@@ -1,10 +1,43 @@
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 
-const cloudName = process.env.CLOUDINARY_CLOUD_NAME || '';
-const apiKey = process.env.CLOUDINARY_API_KEY || '';
-const apiSecret = process.env.CLOUDINARY_API_SECRET || '';
+if (process.env.NODE_ENV !== 'production') {
+  const envPath = path.resolve(__dirname, '../.env');
+  if (fs.existsSync(envPath)) {
+    require('dotenv').config({ path: envPath });
+  }
+}
 
-const authHeader = 'Basic ' + Buffer.from(`${apiKey}:${apiSecret}`).toString('base64');
+function resolveCloudinaryConfig() {
+  let cloudName = process.env.CLOUDINARY_CLOUD_NAME || '';
+  let apiKey = process.env.CLOUDINARY_API_KEY || '';
+  let apiSecret = process.env.CLOUDINARY_API_SECRET || '';
+
+  if ((!cloudName || !apiKey || !apiSecret) && process.env.CLOUDINARY_URL) {
+    try {
+      const parsed = new URL(process.env.CLOUDINARY_URL);
+      cloudName = cloudName || parsed.hostname || '';
+      apiKey = apiKey || decodeURIComponent(parsed.username || '');
+      apiSecret = apiSecret || decodeURIComponent(parsed.password || '');
+    } catch {
+      // Ignore malformed CLOUDINARY_URL; individual env vars still apply
+    }
+  }
+
+  return { cloudName, apiKey, apiSecret };
+}
+
+const { cloudName, apiKey, apiSecret } = resolveCloudinaryConfig();
+const authHeader = apiKey && apiSecret
+  ? 'Basic ' + Buffer.from(`${apiKey}:${apiSecret}`).toString('base64')
+  : '';
+
+function assertConfigured() {
+  if (!cloudName || !apiKey || !apiSecret) {
+    throw new Error('Missing Cloudinary credentials (CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET)');
+  }
+}
 
 /**
  * Upload an image or file buffer / base64 string to Cloudinary
@@ -12,6 +45,7 @@ const authHeader = 'Basic ' + Buffer.from(`${apiKey}:${apiSecret}`).toString('ba
  * @param {object} options - Optional params (e.g., folder, public_id, tags)
  */
 async function upload(file, options = {}) {
+  assertConfigured();
   const timestamp = Math.round(Date.now() / 1000);
   const params = { timestamp, ...options };
 
@@ -47,6 +81,7 @@ async function upload(file, options = {}) {
  * @param {object} options - Optional params (e.g., resource_type)
  */
 async function destroy(publicId, options = {}) {
+  assertConfigured();
   const timestamp = Math.round(Date.now() / 1000);
   const resourceType = options.resource_type || 'image';
   const signatureString = `public_id=${publicId}&timestamp=${timestamp}${apiSecret}`;
@@ -74,6 +109,7 @@ async function destroy(publicId, options = {}) {
  * Get account usage statistics
  */
 async function getUsage() {
+  assertConfigured();
   const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/usage`, {
     headers: { Authorization: authHeader }
   });
@@ -84,6 +120,7 @@ async function getUsage() {
  * List resources
  */
 async function listResources(options = {}) {
+  assertConfigured();
   const resourceType = options.resource_type || 'image';
   const query = options.max_results ? `?max_results=${options.max_results}` : '';
   const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/resources/${resourceType}${query}`, {
@@ -97,6 +134,7 @@ async function listResources(options = {}) {
  * @param {string} folderPath - Folder name or nested path
  */
 async function createFolder(folderPath) {
+  assertConfigured();
   const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/folders/${folderPath}`, {
     method: 'POST',
     headers: { Authorization: authHeader }
@@ -109,6 +147,7 @@ async function createFolder(folderPath) {
  * @param {string} folderPath - Folder name or path
  */
 async function deleteFolder(folderPath) {
+  assertConfigured();
   const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/folders/${folderPath}`, {
     method: 'DELETE',
     headers: { Authorization: authHeader }
@@ -120,6 +159,7 @@ async function deleteFolder(folderPath) {
  * List folders
  */
 async function listFolders() {
+  assertConfigured();
   const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/folders`, {
     headers: { Authorization: authHeader }
   });
@@ -134,9 +174,8 @@ module.exports = {
   createFolder,
   deleteFolder,
   listFolders,
+  isConfigured: Boolean(cloudName && apiKey && apiSecret),
   config: {
-    cloudName,
-    apiKey,
-    apiSecret
+    cloudName
   }
 };
