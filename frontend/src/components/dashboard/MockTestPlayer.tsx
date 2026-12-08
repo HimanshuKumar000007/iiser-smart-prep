@@ -1,11 +1,9 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Clock, CheckCircle2, ChevronLeft, ChevronRight, Bookmark, ArrowRight, RotateCcw, AlertCircle, Loader, LayoutGrid } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { cn, getApiBase } from '../../lib/utils';
 import { MockTestIndex, MockQuestion } from '../../data/mockTests';
 
-const API_BASE =
-  (import.meta as any).env?.VITE_API_URL ??
-  ((import.meta as any).env?.DEV ? 'http://localhost:5000' : 'https://api.iisersmartprep.space');
+const API_BASE = getApiBase();
 
 interface MockTestPlayerProps {
   mockTest: MockTestIndex;

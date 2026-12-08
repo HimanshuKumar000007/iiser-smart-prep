@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { getApiBase } from '../lib/utils';
 
 export type StudentActionType =
   | 'RESUME_ACTIVE_LESSON'
@@ -51,9 +52,7 @@ export interface StudentActionPlan {
   generatedAt: string;
 }
 
-const API_BASE =
-  (import.meta as any).env?.VITE_API_URL ??
-  ((import.meta as any).env?.DEV ? 'http://localhost:5000' : 'https://api.iisersmartprep.space');
+const API_BASE = getApiBase();
 
 export function useStudentActionPlan() {
   const [plan, setPlan] = useState<StudentActionPlan | null>(null);

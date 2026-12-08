@@ -1,16 +1,16 @@
 // Configuration for Backend API URL
-// Replace the URL below with your actual deployed backend URL
-var API_BASE_URL = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" 
-    ? "http://localhost:5000/api" 
-    : "https://api.iisersmartprep.space/api";
+// In Vite dev server (:3000), route through same-origin Vite proxy so LAN/mobile phones work cleanly.
+var _isViteDevPort = window.location.port === "3000";
+var _isLanOrLocalHost = /^(localhost|127\.0\.0\.1|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(window.location.hostname);
+var _apiOrigin = _isViteDevPort
+    ? window.location.origin
+    : (_isLanOrLocalHost ? (window.location.protocol + "//" + window.location.hostname + ":5000") : "https://api.iisersmartprep.space");
+
+var API_BASE_URL = _apiOrigin + "/api";
 
 // Use the exact path requested by the user (/ai)
-var AI_API_URL = (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
-    ? "http://localhost:5000/ai"
-    : "https://api.iisersmartprep.space/ai";
-var AI_HEALTH_URL = (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
-    ? "http://localhost:5000/ai-health"
-    : "https://api.iisersmartprep.space/ai-health";
+var AI_API_URL = _apiOrigin + "/ai";
+var AI_HEALTH_URL = _apiOrigin + "/ai-health";
 
 // Razorpay Key (LIVE)
 const RAZORPAY_KEY_ID = "rzp_live_SC3R47SGOoJHvE";

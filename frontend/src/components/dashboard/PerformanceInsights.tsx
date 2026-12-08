@@ -2,35 +2,24 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { motion } from 'motion/react';
 import { TrendingUp, Target, BookOpen, Clock, AlertTriangle, Star, Activity, BarChart, CheckCircle2, FileText, ArrowRight, RefreshCw } from 'lucide-react';
 import { XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Area, AreaChart } from 'recharts';
-import { cn } from '../../lib/utils';
+import { cn, getApiBase } from '../../lib/utils';
 import { Footer } from '../layout/Footer';
 import { useTheme } from '../../context/ThemeContext';
 
 const getApiBaseCandidates = (): string[] => {
-  const candidates: string[] = [];
+  const candidates: string[] = [getApiBase()];
 
-  // 1. Current window location (if served from same host, e.g. localhost:5000 or custom domain)
-  if (typeof window !== 'undefined' && window.location.origin) {
-    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-      candidates.push('http://localhost:5000');
-    }
-  }
-
-  // 2. window.API_BASE_URL (from /config.js)
   if (typeof window !== 'undefined' && (window as any).API_BASE_URL) {
     const clean = String((window as any).API_BASE_URL).replace(/\/api\/?$/, '');
     if (clean) candidates.push(clean);
   }
 
-  // 3. Vite environment variable
   const metaUrl = (import.meta as any).env?.VITE_API_URL;
   if (metaUrl) {
     const clean = String(metaUrl).replace(/\/api\/?$/, '');
     if (clean) candidates.push(clean);
   }
 
-  // 4. Standard endpoints
-  candidates.push('http://localhost:5000');
   candidates.push('https://api.iisersmartprep.space');
 
   return Array.from(new Set(candidates.filter(Boolean)));

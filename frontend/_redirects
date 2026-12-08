@@ -1,18 +1,39 @@
-# Primary Canonical Redirects for News & Announcements Hub
+# Primary Canonical Redirects for Dashboard & Admin
 /admin /admin/index.html 302
 /admin.html /admin/index.html 302
 /dashboard.html /dashboard-react/index.html 302
 /dashboard /dashboard-react/index.html 302
 /dashboard-react /dashboard-react/index.html 302
 /dashboard-react.html /dashboard-react/index.html 302
-/news-and-announcement.html /news-and-announcements.html 301
-/news-and-announcement /news-and-announcements.html 301
-/news/ /news-and-announcements.html 301
-/news/index.html /news-and-announcements.html 301
+
+# News & Announcements Hub Canonicals (extensionless targets match Cloudflare html_handling)
+/news-and-announcement.html /news-and-announcements 301
+/news-and-announcement /news-and-announcements 301
+/news/ /news-and-announcements 301
+/news/index.html /news-and-announcements 301
+
+# Broken / Legacy SEO URL Consolidation
+/smart_notes /smart_notes/smart_notes_home 301
+/smart_notes/ /smart_notes/smart_notes_home 301
+/smart_notes.html /smart_notes/smart_notes_home 301
+/mock_test /mock_test/full_mock_test_homepage 301
+/mock_test/ /mock_test/full_mock_test_homepage 301
+/pyqs /pyqs/pyq 301
+/pyqs/ /pyqs/pyq 301
+/news/iiser-iat-syllabus-2026 /news/iat-syllabus-2026-checklist 301
+/news/iiser-iat-syllabus-2026.html /news/iat-syllabus-2026-checklist 301
+/iiser-iat-pyq /pyqs/pyq 301
+/iiser-iat-pyq.html /pyqs/pyq 301
+/news/iiser-iat-preparation-strategy /news/iiser-iat-2027-preparation-strategy 301
+/news/iiser-iat-preparation-strategy.html /news/iiser-iat-2027-preparation-strategy 301
+/best-books-for-iiser-iat-chemistry /news/best-book-for-chemistry--for-iat 301
+/news/best-books-for-physics-for-iat /news/best-book-for-physics--for-iat 301
+/news/best-books-for-mathematics-for-iat /news/best-books-for-math-for-iat 301
+/news/best-books-for-mathematics-for-iat.html /news/best-books-for-math-for-iat 301
 
 # Legacy /blog/ redirects to canonical /news/
-/blog/independence-day-special-sale-iat-2027.html /news/independence-day-special-sale-iat-2027.html 301
-/blog/independence-day-special-sale-iat-2027 /news/independence-day-special-sale-iat-2027.html 301
-/blog/iiser-iat-2027-preparation-strategy.html /news/iiser-iat-2027-preparation-strategy.html 301
-/blog/iiser-iat-2027-preparation-strategy /news/iiser-iat-2027-preparation-strategy.html 301
+/blog/independence-day-special-sale-iat-2027.html /news/independence-day-special-sale-iat-2027 301
+/blog/independence-day-special-sale-iat-2027 /news/independence-day-special-sale-iat-2027 301
+/blog/iiser-iat-2027-preparation-strategy.html /news/iiser-iat-2027-preparation-strategy 301
+/blog/iiser-iat-2027-preparation-strategy /news/iiser-iat-2027-preparation-strategy 301
 /blog/* /news/:splat 301

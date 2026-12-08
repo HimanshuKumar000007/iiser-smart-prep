@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { HelpCircle, Mail, Send, Check, Copy, ChevronDown, ChevronUp, Sparkles, MessageCircle, Info, Shield, LifeBuoy, HeartHandshake } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { cn, getApiBase } from '../../lib/utils';
 import { useTheme } from '../../context/ThemeContext';
 
 interface FAQItem {
@@ -73,9 +73,7 @@ export function Support({ onNavigate }: { onNavigate?: (view: string) => void })
 
     setIsSubmitting(true);
     try {
-      const API_BASE =
-        (import.meta as any).env?.VITE_API_URL ??
-        ((import.meta as any).env?.DEV ? 'http://localhost:5000' : 'https://api.iisersmartprep.space');
+      const API_BASE = getApiBase();
 
       const fullMessage = `[Category: ${issueType.toUpperCase()}]
 [Subject: ${subject}]

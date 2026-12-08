@@ -11,6 +11,7 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
+import { getApiBase } from '../lib/utils';
 import type {
   SlsAnalyticsResponse,
   SlsWeaknessResponse,
@@ -20,9 +21,7 @@ import type {
   SlsDashboardData,
 } from '../types/sls';
 
-const API_BASE =
-  (import.meta as any).env?.VITE_API_URL ??
-  ((import.meta as any).env?.DEV ? 'http://localhost:5000' : 'https://api.iisersmartprep.space');
+const API_BASE = getApiBase();
 
 async function fetchJson<T>(url: string, headers: Record<string, string>): Promise<T> {
   const res = await fetch(url, { headers });

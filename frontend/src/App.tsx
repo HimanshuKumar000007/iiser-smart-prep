@@ -56,6 +56,210 @@ function DashboardApp() {
   const [showUserMenu, setShowUserMenu] = useState(false);
   const entitlement = useEntitlement();
   const [currentView, setCurrentView] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      const pathname = window.location.pathname;
+      if (/\/sets(\.html|\/|$)/.test(pathname) || window.location.search.includes('math_sets')) {
+        return 'lesson_reader:math_sets';
+      }
+      if (/\/counting(\.html|\/|$)/.test(pathname) || /\/permutations(\.html|\/|$)/.test(pathname) || window.location.search.includes('math_perm_comb')) {
+        return 'lesson_reader:math_perm_comb';
+      }
+      if (/\/complex(\.html|\/|$)/.test(pathname) || /\/quadratics(\.html|\/|$)/.test(pathname) || window.location.search.includes('math_complex')) {
+        return 'lesson_reader:math_complex';
+      }
+      if (/\/trig(\.html|\/|$)/.test(pathname) || /\/trigonometry(\.html|\/|$)/.test(pathname) || window.location.search.includes('math_trig')) {
+        return 'lesson_reader:math_trig';
+      }
+      if (/\/vectors(\.html|\/|$)/.test(pathname) || window.location.search.includes('math_vec')) {
+        return 'lesson_reader:math_vec';
+      }
+      if (/\/matrices(\.html|\/|$)/.test(pathname) || /\/determinants(\.html|\/|$)/.test(pathname) || window.location.search.includes('math_matrices')) {
+        return 'lesson_reader:math_matrices';
+      }
+      if (/\/coordinate-geometry(\.html|\/|$)/.test(pathname) || /\/straight-lines(\.html|\/|$)/.test(pathname) || window.location.search.includes('math_straight_lines')) {
+        return 'lesson_reader:math_straight_lines';
+      }
+      if (/\/three-dimensional-geometry(\.html|\/|$)/.test(pathname) || /\/3d-geometry(\.html|\/|$)/.test(pathname) || window.location.search.includes('math_3d_geo')) {
+        return 'lesson_reader:math_3d_geo';
+      }
+      if (/\/sequences-and-series(\.html|\/|$)/.test(pathname) || /\/sequences(\.html|\/|$)/.test(pathname) || window.location.search.includes('math_seq_series')) {
+        return 'lesson_reader:math_seq_series';
+      }
+      if (/\/limits-and-continuity(\.html|\/|$)/.test(pathname) || /\/limits(\.html|\/|$)/.test(pathname) || window.location.search.includes('math_limits_deriv')) {
+        return 'lesson_reader:math_limits_deriv';
+      }
+      if (/\/differentiation-and-aod(\.html|\/|$)/.test(pathname) || /\/differentiation(\.html|\/|$)/.test(pathname) || /\/aod(\.html|\/|$)/.test(pathname) || window.location.search.includes('math_diff')) {
+        return 'lesson_reader:math_diff';
+      }
+      if (/\/integration-and-applications(\.html|\/|$)/.test(pathname) || /\/integration(\.html|\/|$)/.test(pathname) || window.location.search.includes('math_integ_basics')) {
+        return 'lesson_reader:math_integ_basics';
+      }
+      if (/\/applications-of-integrals(\.html|\/|$)/.test(pathname) || window.location.search.includes('math_integ')) {
+        return 'lesson_reader:math_integ';
+      }
+      if (/\/differential-equations(\.html|\/|$)/.test(pathname) || /\/diff-eq(\.html|\/|$)/.test(pathname) || window.location.search.includes('math_diff_eq')) {
+        return 'lesson_reader:math_diff_eq';
+      }
+      if (/\/statistics-probability(\.html|\/|$)/.test(pathname) || /\/statistics(\.html|\/|$)/.test(pathname) || /\/probability(\.html|\/|$)/.test(pathname) || window.location.search.includes('math_prob')) {
+        return 'lesson_reader:math_prob';
+      }
+      if (window.location.search.includes('math_stats')) {
+        return 'lesson_reader:math_stats';
+      }
+      if (/\/some-basic-concepts-of-chemistry(\.html|\/|$)/.test(pathname) || /\/basic-concepts-chemistry(\.html|\/|$)/.test(pathname) || window.location.search.includes('chem_basic_concepts')) {
+        return 'lesson_reader:chem_basic_concepts';
+      }
+      if (/\/structure-of-(the-)?atom(\.html|\/|$)/.test(pathname) || /\/atom-structure(\.html|\/|$)/.test(pathname) || window.location.search.includes('chem_atom_struct')) {
+        return 'lesson_reader:chem_atom_struct';
+      }
+      if (/\/classification-of-elements(\.html|\/|$)/.test(pathname) || /\/periodicity(\.html|\/|$)/.test(pathname) || /\/periodic-table(\.html|\/|$)/.test(pathname) || window.location.search.includes('chem_periodic')) {
+        return 'lesson_reader:chem_periodic';
+      }
+      if (/\/chemical-bonding(\.html|\/|$)/.test(pathname) || /\/molecular-structure(\.html|\/|$)/.test(pathname) || window.location.search.includes('chem_bonding')) {
+        return 'lesson_reader:chem_bonding';
+      }
+      if (/\/d-and-f-block(\.html|\/|$)/.test(pathname) || /\/df-block(\.html|\/|$)/.test(pathname) || window.location.search.includes('chem_df_block')) {
+        return 'lesson_reader:chem_df_block';
+      }
+      if (/\/coordination-compounds(\.html|\/|$)/.test(pathname) || /\/coordination(\.html|\/|$)/.test(pathname) || window.location.search.includes('chem_coord')) {
+        return 'lesson_reader:chem_coord';
+      }
+      if (/\/chemical-thermodynamics(\.html|\/|$)/.test(pathname) || window.location.search.includes('chem_thermo')) {
+        return 'lesson_reader:chem_thermo';
+      }
+      if (/\/equilibrium(\.html|\/|$)/.test(pathname) || window.location.search.includes('chem_eq')) {
+        return 'lesson_reader:chem_eq';
+      }
+      if (/\/redox-reactions(\.html|\/|$)/.test(pathname) || /\/redox(\.html|\/|$)/.test(pathname) || window.location.search.includes('chem_redox')) {
+        return 'lesson_reader:chem_redox';
+      }
+      if (/\/solutions(\.html|\/|$)/.test(pathname) || window.location.search.includes('chem_solutions')) {
+        return 'lesson_reader:chem_solutions';
+      }
+      if (/\/electrochemistry(\.html|\/|$)/.test(pathname) || window.location.search.includes('chem_electrochemistry')) {
+        return 'lesson_reader:chem_electrochemistry';
+      }
+      if (/\/chemical-kinetics(\.html|\/|$)/.test(pathname) || /\/kinetics(\.html|\/|$)/.test(pathname) || window.location.search.includes('chem_kinetics')) {
+        return 'lesson_reader:chem_kinetics';
+      }
+      if (/\/organic-chemistry-basics(\.html|\/|$)/.test(pathname) || /\/goc(\.html|\/|$)/.test(pathname) || window.location.search.includes('chem_org_basics')) {
+        return 'lesson_reader:chem_org_basics';
+      }
+      if (/\/hydrocarbons(\.html|\/|$)/.test(pathname) || window.location.search.includes('chem_hydrocarbons')) {
+        return 'lesson_reader:chem_hydrocarbons';
+      }
+      if (/\/haloalkanes(\.html|\/|$)/.test(pathname) || window.location.search.includes('chem_haloalkanes')) {
+        return 'lesson_reader:chem_haloalkanes';
+      }
+      if (/\/alcohols-phenols-ethers(\.html|\/|$)/.test(pathname) || /\/alcohols(\.html|\/|$)/.test(pathname) || window.location.search.includes('chem_alcohol')) {
+        return 'lesson_reader:chem_alcohol';
+      }
+      if (/\/aldehydes-ketones(\.html|\/|$)/.test(pathname) || /\/aldehydes(\.html|\/|$)/.test(pathname) || /\/carboxylic-acids(\.html|\/|$)/.test(pathname) || window.location.search.includes('chem_aldehyde')) {
+        return 'lesson_reader:chem_aldehyde';
+      }
+      if (/\/amines(\.html|\/|$)/.test(pathname) || /\/diazonium(\.html|\/|$)/.test(pathname) || window.location.search.includes('chem_amines')) {
+        return 'lesson_reader:chem_amines';
+      }
+      if (/\/biomolecules(\.html|\/|$)/.test(pathname) || window.location.search.includes('chem_biomolecules')) {
+        return 'lesson_reader:chem_biomolecules';
+      }
+      if (/\/diversity(\.html|\/|$)/.test(pathname) || /\/living-world(\.html|\/|$)/.test(pathname) || window.location.search.includes('bio_diversity')) {
+        return 'lesson_reader:bio_diversity';
+      }
+      if (/\/structural-organisation(\.html|\/|$)/.test(pathname) || /\/frog-anatomy(\.html|\/|$)/.test(pathname) || window.location.search.includes('bio_struct_org')) {
+        return 'lesson_reader:bio_struct_org';
+      }
+      if (/\/cell-structure(\.html|\/|$)/.test(pathname) || /\/cell(\.html|\/|$)/.test(pathname) || window.location.search.includes('bio_cell')) {
+        return 'lesson_reader:bio_cell';
+      }
+      if (/\/plant-physiology(\.html|\/|$)/.test(pathname) || window.location.search.includes('bio_plant_physio')) {
+        return 'lesson_reader:bio_plant_physio';
+      }
+      if (/\/chapter28(\.html|\/|$)/.test(pathname) || /\/semiconductor(\.html|\/|$)/.test(pathname) || /\/semiconductors(\.html|\/|$)/.test(pathname) || window.location.search.includes('phy_semiconductor')) {
+        return 'lesson_reader:phy_semiconductor';
+      }
+      if (/\/chapter27(\.html|\/|$)/.test(pathname) || /\/nuclei(\.html|\/|$)/.test(pathname) || window.location.search.includes('phy_nuclei')) {
+        return 'lesson_reader:phy_nuclei';
+      }
+      if (/\/chapter26(\.html|\/|$)/.test(pathname) || /\/atoms(\.html|\/|$)/.test(pathname) || window.location.search.includes('phy_atoms')) {
+        return 'lesson_reader:phy_atoms';
+      }
+      if (/\/chapter25(\.html|\/|$)/.test(pathname) || /\/dual-nature(\.html|\/|$)/.test(pathname) || window.location.search.includes('phy_dual_nature')) {
+        return 'lesson_reader:phy_dual_nature';
+      }
+      if (/\/chapter24(\.html|\/|$)/.test(pathname) || /\/wave-optics(\.html|\/|$)/.test(pathname) || window.location.search.includes('phy_wave_optics')) {
+        return 'lesson_reader:phy_wave_optics';
+      }
+      if (/\/chapter23(\.html|\/|$)/.test(pathname) || /\/ray-optics(\.html|\/|$)/.test(pathname) || /\/optics(\.html|\/|$)/.test(pathname) || window.location.search.includes('phy_ray_optics')) {
+        return 'lesson_reader:phy_ray_optics';
+      }
+      if (/\/chapter22(\.html|\/|$)/.test(pathname) || /\/electromagnetic-waves(\.html|\/|$)/.test(pathname) || /\/em-waves(\.html|\/|$)/.test(pathname) || window.location.search.includes('phy_em_waves')) {
+        return 'lesson_reader:phy_em_waves';
+      }
+      if (/\/chapter21(\.html|\/|$)/.test(pathname) || /\/alternating-current(\.html|\/|$)/.test(pathname) || /\/ac(\.html|\/|$)/.test(pathname) || window.location.search.includes('phy_ac')) {
+        return 'lesson_reader:phy_ac';
+      }
+      if (/\/chapter20(\.html|\/|$)/.test(pathname) || /\/electromagnetic-induction(\.html|\/|$)/.test(pathname) || /\/em-induction(\.html|\/|$)/.test(pathname) || window.location.search.includes('phy_em_induction')) {
+        return 'lesson_reader:phy_em_induction';
+      }
+      if (/\/chapter19(\.html|\/|$)/.test(pathname) || /\/magnetism-and-matter(\.html|\/|$)/.test(pathname) || /\/magnetism-matter(\.html|\/|$)/.test(pathname) || window.location.search.includes('phy_mag_matter')) {
+        return 'lesson_reader:phy_mag_matter';
+      }
+      if (/\/chapter18(\.html|\/|$)/.test(pathname) || /\/moving-charges(\.html|\/|$)/.test(pathname) || /\/moving-charges-and-magnetism(\.html|\/|$)/.test(pathname) || window.location.search.includes('phy_moving_charges')) {
+        return 'lesson_reader:phy_moving_charges';
+      }
+      if (/\/chapter17(\.html|\/|$)/.test(pathname) || /\/current-electricity(\.html|\/|$)/.test(pathname) || window.location.search.includes('phy_current_elec')) {
+        return 'lesson_reader:phy_current_elec';
+      }
+      if (/\/chapter16(\.html|\/|$)/.test(pathname) || /\/electrostatic-potential(\.html|\/|$)/.test(pathname) || /\/capacitance(\.html|\/|$)/.test(pathname) || window.location.search.includes('phy_potential_cap')) {
+        return 'lesson_reader:phy_potential_cap';
+      }
+      if (/\/chapter15(\.html|\/|$)/.test(pathname) || window.location.search.includes('phy_electrostatics')) {
+        return 'lesson_reader:phy_electrostatics';
+      }
+      if (/\/chapter14(\.html|\/|$)/.test(pathname) || window.location.search.includes('phy_waves')) {
+        return 'lesson_reader:phy_waves';
+      }
+      if (/\/chapter13(\.html|\/|$)/.test(pathname) || window.location.search.includes('phy_oscillations')) {
+        return 'lesson_reader:phy_oscillations';
+      }
+      if (/\/chapter12(\.html|\/|$)/.test(pathname) || window.location.search.includes('phy_kinetic')) {
+        return 'lesson_reader:phy_kinetic_theory';
+      }
+      if (/\/chapter11(\.html|\/|$)/.test(pathname) || window.location.search.includes('phy_thermo')) {
+        return 'lesson_reader:phy_thermo';
+      }
+      if (/\/chapter10(\.html|\/|$)/.test(pathname) || window.location.search.includes('phy_thermal')) {
+        return 'lesson_reader:phy_thermal';
+      }
+      if (/\/chapter9(\.html|\/|$)/.test(pathname) || window.location.search.includes('phy_fluids')) {
+        return 'lesson_reader:phy_fluids';
+      }
+      if (/\/chapter8(\.html|\/|$)/.test(pathname) || window.location.search.includes('phy_solids') || window.location.search.includes('phy_mech_solid')) {
+        return 'lesson_reader:phy_solids';
+      }
+      if (/\/chapter7(\.html|\/|$)/.test(pathname) || window.location.search.includes('phy_gravitation')) {
+        return 'lesson_reader:phy_gravitation';
+      }
+      if (/\/chapter6(\.html|\/|$)/.test(pathname) || window.location.search.includes('phy_rotation')) {
+        return 'lesson_reader:phy_rotation';
+      }
+      if (/\/chapter5(\.html|\/|$)/.test(pathname) || window.location.search.includes('phy_work_energy')) {
+        return 'lesson_reader:phy_work_energy';
+      }
+      if (/\/chapter4(\.html|\/|$)/.test(pathname) || window.location.search.includes('phy_mechanics')) {
+        return 'lesson_reader:phy_mechanics';
+      }
+      if (/\/chapter3(\.html|\/|$)/.test(pathname) || window.location.search.includes('phy_motion_plane')) {
+        return 'lesson_reader:phy_motion_plane';
+      }
+      if (/\/chapter2(\.html|\/|$)/.test(pathname) || window.location.search.includes('phy_motion_straight')) {
+        return 'lesson_reader:phy_motion_straight';
+      }
+      if (/\/chapter1(\.html|\/|$)/.test(pathname) || /\/chapter-1(\.html|\/|$)/.test(pathname) || /\/units(\.html|\/|$)/.test(pathname) || window.location.search.includes('phy_units') || window.location.search.includes('chapter1') || window.location.search.includes('units')) {
+        return 'lesson_reader:phy_units';
+      }
+    }
     return localStorage.getItem('dashboard_current_view') || 'dashboard';
   });
 
@@ -174,8 +378,8 @@ function DashboardApp() {
       />
 
       <main className={cn(
-        "flex-1 lg:ml-64 flex flex-col",
-        isAiView ? "h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none" : "min-h-screen overflow-x-hidden"
+        "flex-1 min-w-0 lg:ml-64 flex flex-col",
+        isAiView ? "h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none" : "min-h-screen overflow-x-clip"
       )}>
         {/* Mobile Header */}
         <div className={`lg:hidden flex items-center justify-between p-4 border-b shrink-0 z-30 transition-colors duration-300 ${
@@ -290,8 +494,21 @@ function DashboardApp() {
             .replace('lesson_reader', '');
           const startAtQuiz = rawId.endsWith('::quiz');
           const lessonId = rawId.replace('::quiz', '');
+          const isUnitsRedesign =
+            lessonId.startsWith('phy_') ||
+            lessonId === 'phy_units' ||
+            lessonId.startsWith('math_') ||
+            lessonId.startsWith('chem_');
           return (
-            <div id="lesson-reader-scroll-container" className="lesson-reader-container px-2 sm:px-4 lg:px-8 pt-4 overflow-y-auto w-full flex-1 flex flex-col">
+            <div
+              id="lesson-reader-scroll-container"
+              className={cn(
+                "lesson-reader-container overflow-y-auto w-full min-w-0 flex-1 flex flex-col",
+                isUnitsRedesign
+                  ? "px-0 pt-0"
+                  : "px-0 sm:px-4 lg:px-8 pt-0 sm:pt-4"
+              )}
+            >
               <SmartLesson
                 onNavigate={handleNavigate}
                 lessonId={lessonId}

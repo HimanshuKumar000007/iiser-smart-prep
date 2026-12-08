@@ -1,17 +1,17 @@
 /* Reconstructed Onboarding CSS - World Class Dark Premium SaaS Theme */
 
 :root {
-  --ob-bg-dark: #030712;
-  --ob-panel-dark: rgba(10, 15, 30, 0.95);
-  --ob-preview-bg: #070b19;
+  --ob-bg-dark: #0b0f19;
+  --ob-panel-dark: rgba(17, 23, 38, 0.98);
+  --ob-preview-bg: #0e1424;
   --ob-border-translucent: rgba(255, 255, 255, 0.08);
-  --ob-border-active: #6366f1;
-  --ob-border-accent: #06b6d4;
+  --ob-border-active: #3b82f6;
+  --ob-border-accent: #0284c7;
   --ob-text-white: #ffffff;
   --ob-text-slate: #94a3b8;
   --ob-text-muted: #64748b;
-  --ob-shadow-glow: 0 0 30px rgba(99, 102, 241, 0.25);
-  --ob-shadow-accent: 0 0 30px rgba(6, 182, 212, 0.25);
+  --ob-shadow-glow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  --ob-shadow-accent: 0 4px 12px rgba(0, 0, 0, 0.2);
   --ob-ease-premium: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -81,23 +81,9 @@
   border-radius: 4px;
 }
 
-/* Ambient Radial Glows */
+/* Ambient Radial Glows removed for calm focus */
 .ob-glow {
-  position: absolute;
-  pointer-events: none;
-  filter: blur(100px);
-  z-index: 1;
-  opacity: 0.6;
-}
-.ob-glow-1 {
-  top: -10%; left: -10%;
-  width: 80%; height: 60%;
-  background: radial-gradient(circle, rgba(99, 102, 241, 0.2) 0%, transparent 70%);
-}
-.ob-glow-2 {
-  bottom: -10%; right: -10%;
-  width: 80%; height: 60%;
-  background: radial-gradient(circle, rgba(6, 182, 212, 0.18) 0%, transparent 70%);
+  display: none;
 }
 
 .ob-preview-header {
@@ -109,12 +95,10 @@
 }
 
 .ob-logo-text {
-  font-weight: 800;
+  font-weight: 700;
   font-size: 0.95rem;
-  letter-spacing: 2px;
-  background: linear-gradient(90deg, #6366f1, #06b6d4);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  letter-spacing: 1px;
+  color: var(--ob-text-white);
 }
 
 .ob-badge {

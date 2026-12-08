@@ -1,0 +1,400 @@
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import {
+  BookOpen,
+  HelpCircle,
+  Share2,
+  Menu,
+  X,
+  Compass,
+  Sparkles,
+  Zap,
+  Atom,
+  Clock,
+  Layers,
+  ChevronRight,
+  TrendingUp,
+  Award,
+  Check,
+  Sigma,
+  FileText,
+  Network
+} from 'lucide-react';
+import { CHAPTER_META, CONCEPTS } from './chapter22Data';
+import { ReadTab } from './ReadTab';
+import { NotesTab } from './NotesTab';
+import { FormulasTab } from './FormulasTab';
+import { ConceptMapTab } from './ConceptMapTab';
+import { PracticeTab } from './PracticeTab';
+
+interface Chapter22RedesignProps {
+  isCompleted?: boolean;
+  onNavigate?: (view: string) => void;
+}
+
+type TabType = 'read' | 'notes' | 'formulas' | 'concept_map' | 'practice';
+
+export const Chapter22Redesign: React.FC<Chapter22RedesignProps> = ({
+  isCompleted: initialCompleted,
+  onNavigate,
+}) => {
+  const [activeTab, setActiveTab] = useState<TabType>('read');
+  const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(0);
+  const [isMobileOutlineOpen, setIsMobileOutlineOpen] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const modulePillsRef = useRef<HTMLDivElement>(null);
+  const tabsRowRef = useRef<HTMLDivElement>(null);
+
+  // Auto-scroll active module pill into view on mobile/tablet
+  useEffect(() => {
+    if (modulePillsRef.current) {
+      const activeBtn = modulePillsRef.current.children[currentConceptIndex] as HTMLElement;
+      if (activeBtn) {
+        activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      }
+    }
+  }, [currentConceptIndex]);
+
+  // Track scroll percentage
+  useEffect(() => {
+    const handleScroll = () => {
+      const totalHeight = document.documentElement.scrollHeight - window.innerHeight;
+      if (totalHeight > 0) {
+        const current = (window.scrollY / totalHeight) * 100;
+        setScrollProgress(Math.min(100, Math.max(0, current)));
+      }
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const handleSelectConcept = (index: number) => {
+    if (index >= 0 && index < CONCEPTS.length) {
+      setCurrentConceptIndex(index);
+      setActiveTab('read');
+      setIsMobileOutlineOpen(false);
+      window.scrollTo({ top: 120, behavior: 'smooth' });
+    }
+  };
+
+  // Persistence of completed concept IDs in localStorage
+  const [completedConcepts, setCompletedConcepts] = useState<boolean[]>(() => {
+    try {
+      const saved = localStorage.getItem('chapter22_completed_concepts');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length === CONCEPTS.length) {
+          return parsed;
+        }
+      }
+    } catch {}
+    return new Array(CONCEPTS.length).fill(false);
+  });
+
+  const completedCount = completedConcepts.filter(Boolean).length;
+  const progressPercent = Math.round((completedCount / CONCEPTS.length) * 100);
+
+  const completedConceptIds = useMemo(() => {
+    return CONCEPTS.filter((_, idx) => completedConcepts[idx]).map((c) => c.id);
+  }, [completedConcepts]);
+
+  const handleTabChange = (tab: TabType) => {
+    setActiveTab(tab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Keyboard navigation shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
+      ) {
+        return;
+      }
+
+      if (e.key === '1') handleTabChange('read');
+      if (e.key === '2') handleTabChange('notes');
+      if (e.key === '3') handleTabChange('formulas');
+      if (e.key === '4') handleTabChange('concept_map');
+      if (e.key === '5') handleTabChange('practice');
+
+      if (activeTab === 'read') {
+        if (e.key === 'ArrowRight' && currentConceptIndex < CONCEPTS.length - 1) {
+          setCurrentConceptIndex((prev) => prev + 1);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        if (e.key === 'ArrowLeft' && currentConceptIndex > 0) {
+          setCurrentConceptIndex((prev) => prev - 1);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [activeTab, currentConceptIndex]);
+
+  const toggleConceptCompletion = (conceptId: string) => {
+    const index = CONCEPTS.findIndex((c) => c.id === conceptId);
+    if (index === -1) return;
+
+    setCompletedConcepts((prev) => {
+      const next = [...prev];
+      next[index] = !next[index];
+      try {
+        localStorage.setItem('chapter22_completed_concepts', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const tabItems: { id: TabType; label: string; icon: React.FC<{ className?: string }> }[] = [
+    { id: 'read', label: 'Detailed Read', icon: BookOpen },
+    { id: 'notes', label: 'Revision Notes', icon: Layers },
+    { id: 'formulas', label: 'Formulas', icon: Atom },
+    { id: 'concept_map', label: 'Concept Map', icon: Compass },
+    { id: 'practice', label: 'IMP Questions', icon: HelpCircle },
+  ];
+
+  return (
+    <div className="w-full min-h-screen bg-[#060916] bg-scientific-grid-dark text-white selection:bg-amber-500/30 selection:text-amber-200 font-heading">
+      {/* Scroll Progress Line */}
+      <div
+        className="fixed top-0 left-0 h-[2.5px] bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 z-50 transition-all duration-75 pointer-events-none"
+        style={{ width: `${scrollProgress}%` }}
+      />
+
+      {/* Top Header & Breadcrumbs */}
+      <header className="sticky top-0 z-30 w-full bg-[#060916]/95 backdrop-blur-md border-b border-white/5 px-3 sm:px-6 py-2.5">
+        <div className="w-full max-w-5xl mx-auto flex items-center justify-between gap-2 sm:gap-4 box-border">
+          <div className="flex items-center gap-1.5 sm:gap-2 text-xs text-white/50 truncate font-heading min-w-0">
+            <button
+              onClick={() => onNavigate?.('smart_lessons')}
+              className="hover:text-white transition-colors cursor-pointer shrink-0 hidden xs:inline"
+            >
+              Smart Lessons
+            </button>
+            <ChevronRight className="w-3.5 h-3.5 shrink-0 text-white/30 hidden xs:inline" />
+            <button
+              onClick={() => onNavigate?.('smart_lessons:Physics')}
+              className="hover:text-white transition-colors cursor-pointer shrink-0"
+            >
+              Physics
+            </button>
+            <ChevronRight className="w-3.5 h-3.5 shrink-0 text-white/30" />
+            <span className="text-white font-medium truncate">
+              <span className="hidden sm:inline">Chapter 22: Electromagnetic Waves</span>
+              <span className="sm:hidden">Ch 22: EM Waves</span>
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            {/* Completion Pill */}
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] sm:text-xs font-mono">
+              <span className="text-white/40 hidden xs:inline">Progress:</span>
+              <span className="text-amber-300 font-bold">{completedCount}/{CONCEPTS.length}</span>
+              <span className="text-white/40 text-[10px] sm:text-xs">({progressPercent}%)</span>
+            </div>
+
+            {/* Mobile Menu Button */}
+            <button
+              onClick={() => setIsMobileOutlineOpen(true)}
+              className="md:hidden p-1.5 rounded-lg bg-white/5 text-white/70 hover:text-white border border-white/10 cursor-pointer"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Chapter Title & Description Card */}
+      <div className="w-full max-w-5xl mx-auto px-3 sm:px-6 pt-3 sm:pt-6 pb-2 box-border">
+        <div className="p-4 sm:p-7 rounded-2xl sm:rounded-3xl bg-gradient-to-r from-[#120F08] via-[#0D0B1C] to-[#070A18] border border-white/10 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6 box-border">
+          <div className="space-y-1.5 flex-1 min-w-0 sm:min-w-[360px] lg:min-w-[420px] max-w-xl shrink-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="whitespace-nowrap px-2.5 py-0.5 rounded-full text-[10px] sm:text-[10.5px] font-mono font-bold uppercase bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0">
+                IISER IAT Physics • Chapter 22
+              </span>
+              <span className="whitespace-nowrap text-[11px] sm:text-xs text-white/40 font-mono shrink-0">{CONCEPTS.length} Core Modules</span>
+            </div>
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-white font-heading tracking-tight">
+              {CHAPTER_META.title}
+            </h1>
+            <p className="text-xs sm:text-[13.5px] text-white/60 max-w-xl leading-relaxed font-heading">
+              {CHAPTER_META.description}
+            </p>
+          </div>
+
+          {/* Module Selector Pills (Horizontally scrollable for 3 modules) */}
+          <div ref={modulePillsRef} className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1.5 sm:pb-0 -mx-1 px-1 flex-1 min-w-0 max-w-full lg:max-w-[48%] xl:max-w-[50%] lg:justify-end no-scrollbar">
+            {CONCEPTS.map((c, idx) => {
+              const isSelected = idx === currentConceptIndex;
+              const isDone = completedConcepts[idx];
+              return (
+                <button
+                  key={c.id}
+                  onClick={() => handleSelectConcept(idx)}
+                  className={`px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs sm:text-[13px] font-semibold font-heading flex items-center justify-center gap-1.5 transition-all cursor-pointer shrink-0 whitespace-nowrap ${
+                    isSelected
+                      ? 'bg-amber-500 text-black shadow-md font-bold'
+                      : isDone
+                      ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                      : 'bg-[#090D22] text-white/70 hover:text-white border border-white/10'
+                  }`}
+                >
+                  <span className="w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-mono shrink-0">
+                    {isDone ? <Check className="w-3 h-3 stroke-[3]" /> : idx + 1}
+                  </span>
+                  <span className="hidden sm:inline">{c.shortTitle || c.title.split(':')[0]}</span>
+                  <span className="sm:hidden font-mono">M{idx + 1}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Main Tabs Navigation Bar */}
+      <div className="sticky top-[45px] z-20 bg-[#060916]/95 backdrop-blur-md border-b border-white/5 px-3 sm:px-6">
+        <div className="w-full max-w-5xl mx-auto flex items-center justify-between gap-2 py-2 box-border">
+          <div ref={tabsRowRef} className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 -mx-1 px-1 flex-1 min-w-0 no-scrollbar">
+            {tabItems.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => handleTabChange(tab.id)}
+                  className={`px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-[13px] font-semibold font-heading flex items-center gap-1.5 sm:gap-2 transition-all whitespace-nowrap cursor-pointer shrink-0 ${
+                    isActive
+                      ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-black shadow-lg font-bold'
+                      : 'bg-transparent text-white/60 hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  <Icon className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isActive ? 'text-black' : 'text-amber-400'}`} />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Single Non-Duplicate Module Status Badge */}
+          <div className="shrink-0 flex items-center pl-1">
+            {completedConcepts[currentConceptIndex] ? (
+              <span className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold font-heading flex items-center gap-1 sm:gap-1.5 bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 whitespace-nowrap">
+                <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5 stroke-[3]" />
+                <span className="hidden xs:inline">Completed</span>
+                <span className="xs:hidden">Done</span>
+              </span>
+            ) : (
+              <span className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-medium font-heading flex items-center gap-1 bg-white/5 text-white/50 border border-white/10 whitespace-nowrap">
+                <span className="hidden xs:inline">In Progress</span>
+                <span className="xs:hidden">Learning</span>
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Main Container */}
+      <div className={(activeTab === 'formulas' || activeTab === 'concept_map') ? "flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8" : "max-w-5xl mx-auto px-4 sm:px-6 py-8"}>
+        {activeTab === 'read' && (
+          <ReadTab
+            currentConceptIndex={currentConceptIndex}
+            onSelectConcept={(idx) => {
+              setCurrentConceptIndex(idx);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            completedConcepts={completedConceptIds}
+            onToggleComplete={toggleConceptCompletion}
+          />
+        )}
+
+        {activeTab === 'notes' && <NotesTab />}
+        {activeTab === 'formulas' && <FormulasTab />}
+        {activeTab === 'concept_map' && (
+          <ConceptMapTab
+            onSelectConcept={(idx) => {
+              setCurrentConceptIndex(idx);
+              setActiveTab('read');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onSelectTab={(tab) => {
+              setActiveTab(tab);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        )}
+        {activeTab === 'practice' && <PracticeTab />}
+      </div>
+
+      {/* Mobile Modules Drawer */}
+      {isMobileOutlineOpen && (
+        <div className="fixed inset-0 z-50 flex">
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 bg-black/80 backdrop-blur-sm"
+            onClick={() => setIsMobileOutlineOpen(false)}
+          />
+
+          {/* Drawer content */}
+          <div className="relative ml-auto w-4/5 max-w-xs h-full bg-[#080C1F] border-l border-white/10 p-5 flex flex-col justify-between overflow-y-auto">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                <span className="text-xs font-bold font-mono uppercase tracking-wider text-amber-400">
+                  Chapter Modules (3)
+                </span>
+                <button
+                  onClick={() => setIsMobileOutlineOpen(false)}
+                  className="p-1.5 text-slate-400 hover:text-white"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                {CONCEPTS.map((concept, idx) => {
+                  const isCurrent = idx === currentConceptIndex;
+                  const isDone = completedConcepts[idx];
+
+                  return (
+                    <button
+                      key={concept.id}
+                      onClick={() => {
+                        setCurrentConceptIndex(idx);
+                        setActiveTab('read');
+                        setIsMobileOutlineOpen(false);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className={`w-full text-left p-3 rounded-xl border transition flex items-start gap-2.5 ${
+                        isCurrent
+                          ? 'bg-amber-500/15 border-amber-500/40 text-white'
+                          : 'bg-white/5 border-white/5 text-slate-300 hover:bg-white/10'
+                      }`}
+                    >
+                      <span className="w-5 h-5 rounded-full bg-slate-900 border border-slate-700 flex items-center justify-center font-mono text-[10px] text-amber-400 shrink-0 mt-0.5">
+                        {idx + 1}
+                      </span>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-xs font-bold truncate">{concept.title}</div>
+                        <div className="text-[10px] text-slate-400 flex items-center gap-1.5 mt-0.5">
+                          <span>{concept.duration}</span>
+                          {isDone && <span className="text-emerald-400 font-semibold">• Completed</span>}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-white/10 text-center text-xs text-slate-400">
+              Progress: <span className="font-mono text-amber-400 font-bold">{progressPercent}%</span>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

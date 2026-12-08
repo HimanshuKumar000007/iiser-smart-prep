@@ -1,0 +1,458 @@
+import { ChemTopicData } from '../../../shared/chem-revision/types';
+
+export const TOPIC_09_STOICHIOMETRY: ChemTopicData = {
+  id: 'chem-ch1-topic-09',
+  number: 9,
+  title: 'Stoichiometry',
+  shortTitle: 'Stoichiometry',
+  priority: 'Very High',
+  estimatedMinutes: 45,
+  syllabusCoverage: [
+    'Universal 4-stage stoichiometry bridge',
+    'Mole-to-mole proportionality',
+    'Mass-to-mass stoichiometry (decomposition, oxidation, combustion)',
+    'Mass-to-particle & particle-to-mass conversions',
+    'Gas-volume stoichiometry & PV = nRT',
+    'Limiting reagent & excess reagent',
+    'Reaction extent ξ & signed ICE tables',
+    'Excess reactant remaining mass/fraction',
+    'Theoretical yield, actual yield & % yield',
+    'Percentage purity combined with yield/LR',
+    'Solution stoichiometry (C = n/V, C₁V₁ = C₂V₂, titrations)',
+    'Sequential reactions (chained yield/transfer)',
+    'Binary mixtures & hydrocarbon combustion gas comparisons',
+    '12 IISER numerical archetypes',
+    'Stoichiometry Master Formula Summary',
+  ],
+  overviewSummary:
+    'Stoichiometry translates balanced chemical equations into exact quantitative predictions across masses, gas volumes, particle counts, aqueous molarities, limiting reagents, reaction extent ($\\xi$), percentage purity, percentage yield, multi-step cascades, and simultaneous mixtures.',
+  modules: [
+    {
+      id: 'c1-t9-m1',
+      code: '9.1',
+      title: 'Introduction to Stoichiometry & Universal Workflow',
+      shortTitle: 'Stoichiometry Workflow',
+      priority: 'Very High',
+      estimatedMinutes: 2,
+      syllabusTag: 'NCERT Core',
+      conceptSnapshot:
+        'Stoichiometry calculates exact amounts of reactants consumed and products generated from balanced chemical equations. Every quantitative chemistry calculation obeys one invariant 4-step pipeline: **(1) Write balanced equation $\\to$ (2) Convert given quantity to moles $\\to$ (3) Apply coefficient ratio $\\to$ (4) Convert moles to requested units**.',
+      diagrams: ['coeff-vs-subscript-stoich'],
+    },
+    {
+      id: 'c1-t9-m2',
+      code: '9.2',
+      title: 'Mole-to-Mole Stoichiometric Proportionality',
+      shortTitle: 'Mole-to-Mole',
+      priority: 'Very High',
+      estimatedMinutes: 3,
+      syllabusTag: 'NCERT Core',
+      conceptSnapshot:
+        'For any balanced reaction $aA + bB \\rightarrow cC + dD$, moles **consumed** of reactants and moles **produced** of products obey strict coefficient proportionality: $\\frac{\\Delta n_A}{a} = \\frac{\\Delta n_B}{b} = \\frac{\\Delta n_C}{c} = \\frac{\\Delta n_D}{d}$.',
+      formulas: [
+        {
+          id: 't9-m2-ratio',
+          title: 'Reacted Stoichiometric Mole Equivalence',
+          latex: String.raw`\frac{n_{\text{reacted}}(A)}{a} = \frac{n_{\text{reacted}}(B)}{b} = \frac{n_{\text{formed}}(C)}{c} = \frac{n_{\text{formed}}(D)}{d}`,
+          condition: 'Applies strictly to amounts REACTED or PRODUCED — never blindly to initial mixed amounts when one reagent is in excess!',
+          commonMistake: 'Applying this equality to initial leftover moles of excess reactants.',
+        },
+      ],
+      workedExamples: [
+        {
+          id: 't9-ex-1',
+          title: 'Mole Chaining in Ammonia Synthesis',
+          prompt: String.raw`How many moles of $\ce{H2}$ react completely to produce $1.50\text{ mol}$ of $\ce{NH3}$ in $\ce{N2 + 3H2 -> 2NH3}$?`,
+          steps: [
+            String.raw`Stoichiometric ratio: $\frac{n(\ce{H2})}{3} = \frac{n(\ce{NH3})}{2}$.`,
+            String.raw`$n(\ce{H2}) = \frac{3}{2} \times 1.50 = 2.25\text{ mol}$.`,
+          ],
+          finalAnswerLatex: String.raw`n(\ce{H2}) = \boxed{2.25\text{ mol}}`,
+          takeaway: 'Required moles = Given moles × (target coeff / given coeff).',
+          isQuickCore: true,
+        },
+      ],
+    },
+    {
+      id: 'c1-t9-m3',
+      code: '9.3',
+      title: 'Mass-to-Mass Stoichiometry',
+      shortTitle: 'Mass-to-Mass',
+      priority: 'Very High',
+      estimatedMinutes: 3,
+      syllabusTag: 'NCERT Core',
+      conceptSnapshot:
+        'Convert mass of known reactant/product $A$ into moles via $n_A = m_A/M_A$, scale by stoichiometric coefficient ratio $\\nu_B/\\nu_A$, and multiply by $M_B$.',
+      formulas: [
+        {
+          id: 't9-m3-mass',
+          title: 'Single-Line Mass-to-Mass Bridge',
+          latex: String.raw`m(B) = \left(\frac{m(A)}{M(A)}\right) \times \left(\frac{\nu_B}{\nu_A}\right) \times M(B)`,
+        },
+      ],
+      workedExamples: [
+        {
+          id: 't9-ex-2',
+          title: 'Calcium Carbonate Calcination (100 g CaCO₃)',
+          prompt: String.raw`$100\text{ g}$ pure $\ce{CaCO3}$ ($M=100$) decomposes completely on strong heating: $\ce{CaCO3(s) -> CaO(s) + CO2(g)}$. Find theoretical masses of $\ce{CaO}$ ($M=56$) and $\ce{CO2}$ ($M=44$).`,
+          steps: [
+            String.raw`$n(\ce{CaCO3}) = 100 / 100 = 1.00\text{ mol}$.`,
+            String.raw`$1:1:1$ stoichiometry $\implies n(\ce{CaO}) = 1.00\text{ mol} \implies m(\ce{CaO}) = 56\text{ g}$; $n(\ce{CO2}) = 1.00\text{ mol} \implies m(\ce{CO2}) = 44\text{ g}$.`,
+          ],
+          finalAnswerLatex: String.raw`m(\ce{CaO}) = \boxed{56\text{ g}}, \qquad m(\ce{CO2}) = \boxed{44\text{ g}} \quad (56+44 = 100\text{ g})`,
+          takeaway: 'Every 100 g of CaCO₃ cleanly releases 44 g CO₂ and leaves 56 g CaO.',
+          isQuickCore: true,
+        },
+      ],
+    },
+    {
+      id: 'c1-t9-m4',
+      code: '9.4',
+      title: 'Mass-to-Particle & Particle-to-Mass Stoichiometry',
+      shortTitle: 'Mass ↔ Particles',
+      priority: 'High',
+      estimatedMinutes: 3,
+      syllabusTag: 'NCERT Core',
+      conceptSnapshot:
+        'Combine stoichiometric mole ratios seamlessly with Avogadro’s constant $N = n N_A$ to count molecules generated or consumed in a chemical reaction.',
+      workedExamples: [
+        {
+          id: 't9-ex-3',
+          title: 'Product Molecules from Reactant Gram Input',
+          prompt: String.raw`Calculate the number of $\ce{NH3}$ molecules formed when $14\text{ g}$ $\ce{N2}$ ($M=28$) reacts completely with excess $\ce{H2}$ via $\ce{N2 + 3H2 -> 2NH3}$.`,
+          steps: [
+            String.raw`$n(\ce{N2}) = 14 / 28 = 0.50\text{ mol}$.`,
+            String.raw`$n(\ce{NH3}) = 2 \times 0.50 = 1.00\text{ mol} \implies N(\ce{NH3}) = 1.00 N_A \approx 6.022 \times 10^{23}\text{ molecules}$.`,
+          ],
+          finalAnswerLatex: String.raw`N(\ce{NH3}) \approx \boxed{6.022 \times 10^{23}\text{ molecules}}`,
+          takeaway: 'Notice 1 mol N₂ generates 2 mol molecules of NH₃ (molecules not conserved, atoms N & H are conserved).',
+        },
+      ],
+    },
+    {
+      id: 'c1-t9-m5',
+      code: '9.5',
+      title: 'Gas-Volume Stoichiometry ($T, P$ Conditions)',
+      shortTitle: 'Gas Stoichiometry',
+      priority: 'High',
+      estimatedMinutes: 3,
+      syllabusTag: 'NCERT Core',
+      conceptSnapshot:
+        'When both known and unknown species are gases at the SAME $T$ and $P$, ratios of coefficients directly equal gas volume ratios. When mixed with solids/liquids (like $\\ce{CaCO3(s)}$ generating $\\ce{CO2(g)}$) or non-STP temperatures, use $V = nRT/P$.',
+      workedExamples: [
+        {
+          id: 't9-ex-4',
+          title: 'Hydrogen Gas Evolved from Magnesium + Acid at Non-STP',
+          prompt: String.raw`$2.4\text{ g}$ of Mg ($M=24$) reacts with excess HCl: $\ce{Mg(s) + 2HCl(aq) -> MgCl2(aq) + H2(g)}$. What volume of $\ce{H2}$ gas collects at $300\text{ K}$ and $1\text{ atm}$ ($R = 0.0821\text{ L}\cdot\text{atm}\,\mathrm{mol^{-1}\,K^{-1}}$)?`,
+          steps: [
+            String.raw`$n(\ce{Mg}) = 2.4 / 24 = 0.10\text{ mol} \implies n(\ce{H2}) = 0.10\text{ mol}$.`,
+            String.raw`Since $T = 300\text{ K} \neq 273.15\text{ K}$, use $V = \frac{nRT}{P} = \frac{0.10 \times 0.0821 \times 300}{1} = 2.463\text{ L}$.`,
+          ],
+          finalAnswerLatex: String.raw`V(\ce{H2}) = \boxed{2.463\text{ L}}`,
+          takeaway: String.raw`Never blindly use $22.4\text{ L/mol}$ at $300\text{ K}$ ($27\,^\circ\mathrm{C}$); solve $PV = nRT$ directly.`,
+        },
+      ],
+    },
+    {
+      id: 'c1-t9-m6',
+      code: '9.6',
+      title: 'Limiting Reagent Identification',
+      shortTitle: 'Limiting Reagent',
+      priority: 'Very High',
+      estimatedMinutes: 4,
+      syllabusTag: 'NCERT Core',
+      conceptSnapshot:
+        'Whenever reactants are mixed in non-stoichiometric amounts, the reaction halts the instant the **limiting reagent (LR)** vanishes. Compare $n_{i,0} / \\nu_i$ across ALL reactants — the **smallest normalized ratio** belongs to the LR and controls ALL product yields.',
+      formulas: [
+        {
+          id: 't9-m6-lr',
+          title: 'Normalized Limiting Reagent Criterion',
+          latex: String.raw`\text{Limiting Reagent} = \arg\min_{i \in \text{reactants}} \left( \frac{n_{i,\text{initial}}}{\nu_i} \right)`,
+          commonMistake: 'Picking whichever reactant has the smallest mass in grams OR smallest raw un-divided mole count! Always divide moles by stoichiometric coefficient $\\nu_i$!',
+        },
+      ],
+      interactiveTool: 'limiting-reagent-simulator',
+      workedExamples: [
+        {
+          id: 't9-ex-5',
+          title: 'Standard 5 mol H₂ + 2 mol O₂ Limiting Problem',
+          prompt: String.raw`Given $5.0\text{ mol}$ $\ce{H2}$ and $2.0\text{ mol}$ $\ce{O2}$ reacting via $\ce{2H2 + O2 -> 2H2O}$, identify the LR, product formed, and excess remaining.`,
+          steps: [
+            String.raw`Compute normalized quantities: $\ce{H2}: \frac{5.0}{2} = 2.50$; $\ce{O2}: \frac{2.0}{1} = 2.00$.`,
+            String.raw`$2.00 < 2.50 \implies \ce{O2}$ is the **limiting reagent**!`,
+            String.raw`$\ce{H2O}$ formed $= 2 \times 2.00 = 4.0\text{ mol}$ ($72\text{ g}$).`,
+            String.raw`$\ce{H2}$ consumed $= 2 \times 2.00 = 4.0\text{ mol} \implies \ce{H2}$ left $= 5.0 - 4.0 = 1.0\text{ mol}$.`,
+          ],
+          finalAnswerLatex: String.raw`\text{LR} = \ce{O2}; \quad \ce{H2O} = \boxed{4.0\text{ mol}}; \quad \text{Excess }\ce{H2\text{ left}} = \boxed{1.0\text{ mol}}`,
+          takeaway: String.raw`Even though 5 mol H₂ vs 2 mol O₂ seems obvious here, for 3 mol N₂ vs 7 mol H₂ ($\ce{N2 + 3H2 -> 2NH3}$), H₂ has MORE moles (7 > 3) yet H₂ IS limiting because $7/3 = 2.33 < 3/1$!`,
+          isQuickCore: true,
+        },
+      ],
+    },
+    {
+      id: 'c1-t9-m7',
+      code: '9.7',
+      title: 'Reaction Extent ($\\xi$) Formalism (IISER Extension)',
+      shortTitle: 'Reaction Extent ξ',
+      priority: 'High',
+      estimatedMinutes: 3,
+      syllabusTag: 'IISER Extension',
+      isExtension: true,
+      conceptSnapshot:
+        'Reaction extent $\\xi$ (moles) unifies all reactant consumption and product generation via $\\Delta n_i = \\nu_i \\xi$, where signed stoichiometric coefficients are negative ($\\nu_i < 0$) for reactants and positive ($\\nu_i > 0$) for products. Completion reaches $\\xi_{\\max} = \\min(n_{i,0}/|\\nu_i|)$.',
+      formulas: [
+        {
+          id: 't9-m7-xi',
+          title: 'Signed Reaction Extent Identity',
+          latex: String.raw`n_i(\xi) = n_{i,0} + \nu_i \xi, \qquad \xi_{\max} = \min_{i \in \text{reactants}} \left(\frac{n_{i,0}}{|\nu_i|}\right)`,
+        },
+      ],
+      interactiveTool: 'reaction-extent-calculator',
+    },
+    {
+      id: 'c1-t9-m8',
+      code: '9.8',
+      title: 'Excess Reagent Remaining & Fraction Consumed',
+      shortTitle: 'Excess Remaining',
+      priority: 'High',
+      estimatedMinutes: 3,
+      syllabusTag: 'NCERT Core',
+      conceptSnapshot:
+        'Unreacted excess material stays physically unchanged alongside newly formed products: $n_{\\text{excess, rem}} = n_{\\text{initial}} - \\nu_{\\text{excess}}\\xi_{\\max}$.',
+      workedExamples: [
+        {
+          id: 't9-ex-6',
+          title: 'Mass & Fraction of Excess Unreacted Ammonia',
+          prompt: String.raw`$28\text{ g}$ $\ce{N2}$ ($1\text{ mol}$) and $8\text{ g}$ $\ce{H2}$ ($4\text{ mol}$) react via $\ce{N2 + 3H2 -> 2NH3}$. Find remaining excess mass and % excess.`,
+          steps: [
+            String.raw`Normalized ratios: $\ce{N2}: 1/1 = 1.00$; $\ce{H2}: 4/3 = 1.33 \implies \ce{N2}$ is LR ($\xi_{\max} = 1\text{ mol}$).`,
+            String.raw`$\ce{H2}$ consumed $= 3 \times 1 = 3.0\text{ mol}$ ($6.0\text{ g}$).`,
+            String.raw`$\ce{H2}$ remaining $= 4.0 - 3.0 = 1.0\text{ mol} = 2.0\text{ g}$ ($25\%$ unreacted excess).`,
+          ],
+          finalAnswerLatex: String.raw`m_{\ce{H2},\,\text{remaining}} = \boxed{2.0\text{ g}}\; (1.0\text{ mol})`,
+          takeaway: 'Always compute excess consumed from LR stoichiometry, then subtract from initial excess quantity.',
+        },
+      ],
+    },
+    {
+      id: 'c1-t9-m9',
+      code: '9.9',
+      title: 'Theoretical Yield, Actual Yield and Percentage Yield',
+      shortTitle: 'Yield Calculations',
+      priority: 'Very High',
+      estimatedMinutes: 3,
+      syllabusTag: 'NCERT Core',
+      conceptSnapshot:
+        String.raw`**Theoretical yield** is the ideal $100\%$ product quantity dictated by the limiting reagent. Incomplete conversion, side reactions, and mechanical transfer losses reduce actual isolated mass, measured by $\%\,\text{Yield} = (\text{Actual} / \text{Theoretical}) \times 100$.`,
+      formulas: [
+        {
+          id: 't9-m9-yield',
+          title: 'Percentage Yield Equation',
+          latex: String.raw`\%\,\text{Yield} = \frac{\text{Actual Yield}}{\text{Theoretical Yield (from LR)}} \times 100 \implies \text{Actual} = \text{Theoretical} \times \frac{\%\,\text{Yield}}{100}`,
+          condition: 'Apparent yields > 100% indicate residual solvent/water contamination, product impurities, or weighing errors — never real mass creation!',
+        },
+      ],
+      workedExamples: [
+        {
+          id: 't9-ex-7',
+          title: 'Theoretical 50 g vs. Actual 40 g Yield',
+          prompt: String.raw`A reaction has a theoretical yield of $50\text{ g}$ product, and $40\text{ g}$ is isolated experimentally. Calculate % yield.`,
+          steps: [String.raw`$\%\,\text{Yield} = \frac{40}{50} \times 100 = 80\%$.`],
+          finalAnswerLatex: String.raw`\%\,\text{Yield} = \boxed{80\%}`,
+          takeaway: 'Theoretical yield always belongs in the denominator.',
+          isQuickCore: true,
+        },
+      ],
+    },
+    {
+      id: 'c1-t9-m10',
+      code: '9.10',
+      title: 'Percentage Purity Combined with Stoichiometry',
+      shortTitle: 'Purity & Yield',
+      priority: 'Very High',
+      estimatedMinutes: 3,
+      syllabusTag: 'NCERT Core',
+      conceptSnapshot:
+        'Impure rocks/ores react ONLY via their active pure fraction ($m_{\\text{pure}} = m_{\\text{sample}} \\times \\%\\text{Purity}/100$, assuming inert gangue). If overall yield $< 100\\%$, multiply theoretical pure-reactant yield by fractional % yield at the END.',
+      interactiveTool: 'stoichiometry-calculator',
+      workedExamples: [
+        {
+          id: 't9-ex-8',
+          title: '250 g Impure Limestone (80% CaCO₃)',
+          prompt: String.raw`A $250\text{ g}$ limestone sample contains $80\%$ pure $\ce{CaCO3}$ ($M=100$). Assuming inert impurities and $100\%$ reaction completion, find $\ce{CO2}$ ($M=44$) mass evolved.`,
+          assumptions: ['Impurities are thermally inert and yield no gas'],
+          steps: [
+            String.raw`Pure $\ce{CaCO3}$ mass $= 250 \times \frac{80}{100} = 200\text{ g}$.`,
+            String.raw`Moles $\ce{CaCO3} = 200 / 100 = 2.00\text{ mol} \implies n(\ce{CO2}) = 2.00\text{ mol}$.`,
+            String.raw`Mass $\ce{CO2} = 2.00 \times 44 = 88\text{ g}$.`,
+          ],
+          finalAnswerLatex: String.raw`m(\ce{CO2}) = \boxed{88\text{ g}}`,
+          takeaway: 'Multiply reactants by (% Purity / 100) BEFORE dividing by molar mass; multiply products by (% Yield / 100) AFTER stoichiometry!',
+          isQuickCore: true,
+        },
+      ],
+    },
+    {
+      id: 'c1-t9-m11',
+      code: '9.11',
+      title: 'Stoichiometry in Solutions (Molarity & Dilution)',
+      shortTitle: 'Solution Stoichiometry',
+      priority: 'Very High',
+      estimatedMinutes: 3,
+      syllabusTag: 'NCERT Core',
+      conceptSnapshot:
+        'Aqueous solution stoichiometry computes solute moles directly from **Molarity** ($C = n / V_{\\text{solution, L}}$) via $n = C V_{\\text{L}}$. Remember $V$ is total **solution** volume (never pure solvent volume!), and simple dilution preserves $n$: $C_1 V_1 = C_2 V_2$.',
+      formulas: [
+        {
+          id: 't9-m11-sol',
+          title: 'Molarity & Dilution Relations',
+          latex: String.raw`C = \frac{n_{\text{solute}}}{V_{\text{solution (L)}}} \implies n = CV_{\text{L}}, \qquad C_1 V_1 = C_2 V_2 \quad (\text{dilution only})`,
+          commonMistake: String.raw`Applying $C_1 V_1 = C_2 V_2$ directly to non-$1:1$ neutralizations like $\ce{H2SO4 + 2NaOH}$ without the stoichiometric factor of 2!`,
+        },
+      ],
+      interactiveTool: 'solution-stoichiometry-calculator',
+      workedExamples: [
+        {
+          id: 't9-ex-9',
+          title: 'Non-1:1 Sulfuric Acid Neutralization by NaOH',
+          prompt: String.raw`What volume (in mL) of $0.40\text{ M}$ $\ce{NaOH}$ neutralizes $40\text{ mL}$ of $0.50\text{ M}$ $\ce{H2SO4}$ via $\ce{H2SO4 + 2NaOH -> Na2SO4 + 2H2O}$?`,
+          steps: [
+            String.raw`Moles $\ce{H2SO4} = 0.50\text{ mol/L} \times 0.040\text{ L} = 0.020\text{ mol}$.`,
+            String.raw`Since $1\text{ H}_2\text{SO}_4$ requires $2\text{ NaOH}$: $n(\ce{NaOH}) = 2 \times 0.020 = 0.040\text{ mol}$.`,
+            String.raw`$V(\ce{NaOH}) = \frac{0.040}{0.40} = 0.100\text{ L} = 100\text{ mL}$.`,
+          ],
+          finalAnswerLatex: String.raw`V(\ce{NaOH}) = \boxed{100\text{ mL}}`,
+          takeaway: 'Moles first ($n = CV$) with balanced stoichiometric ratio eliminates $N_1V_1 = N_2V_2$ normality confusion cleanly.',
+          isQuickCore: true,
+        },
+      ],
+    },
+    {
+      id: 'c1-t9-m12',
+      code: '9.12',
+      title: 'Sequential (Multistep) Reactions',
+      shortTitle: 'Sequential Reactions',
+      priority: 'Very High',
+      estimatedMinutes: 3,
+      syllabusTag: 'IISER Extension',
+      conceptSnapshot:
+        'In multi-step synthesis chains, intermediate products produced in Step 1 become starting feeds for Step 2. Chain molar ratios using Principle of Atom Conservation (POAC) or step-by-step mole chaining — multiplying individual step % yields cleanly.',
+      workedExamples: [
+        {
+          id: 't9-ex-10',
+          title: 'Chained Two-Step Synthesis with Partial Step Yields',
+          prompt: String.raw`In the sequence $\ce{2A -> 3B}$ ($80\%$ yield) followed by $\ce{B + C -> 2D}$ ($50\%$ yield), how many moles of $D$ form from $5.0\text{ mol}$ of $A$ (with excess $C$, zero transfer losses)?`,
+          assumptions: ['Intermediate B transfers completely to Step 2', 'Excess C present'],
+          steps: [
+            String.raw`Step 1: Theoretical $B = \frac{3}{2} \times 5.0 = 7.5\text{ mol}$; at $80\%$ yield, actual $n(B) = 7.5 \times 0.80 = 6.0\text{ mol}$.`,
+            String.raw`Step 2: From $6.0\text{ mol}$ $B$, theoretical $D = 2 \times 6.0 = 12.0\text{ mol}$; at $50\%$ yield, actual $n(D) = 12.0 \times 0.50 = 6.0\text{ mol}$.`,
+          ],
+          finalAnswerLatex: String.raw`n(D)_{\text{net}} = \boxed{6.0\text{ mol}} \quad (\text{Net yield} = 0.80 \times 0.50 = 40\%)`,
+          takeaway: 'Overall multistep fractional yield equals the product of step fractional yields!',
+        },
+      ],
+    },
+    {
+      id: 'c1-t9-m13',
+      code: '9.13',
+      title: 'Mixture and Combustion Stoichiometry (Simultaneous Equations)',
+      shortTitle: 'Mixtures & Combustion',
+      priority: 'Very High',
+      estimatedMinutes: 3,
+      syllabusTag: 'IISER Extension',
+      conceptSnapshot:
+        'When a known total mass of two components reacts simultaneously to yield a measured product gas/precipitate mass, set unknown component mass $x$ and $(m_{\\text{total}} - x)$ and solve two linear mass-stoichiometry equations.',
+      workedExamples: [
+        {
+          id: 't9-ex-11',
+          title: 'Thermal Decomposition of CaCO₃ + MgCO₃ Solid Mixture',
+          prompt: String.raw`A $1.84\text{ g}$ mixture of $\ce{CaCO3}$ ($M=100$) and $\ce{MgCO3}$ ($M=84$) is heated strongly to constant residue, losing $0.88\text{ g}$ as $\ce{CO2}$ ($M=44$). Find the % mass of $\ce{CaCO3}$ in the mixture.`,
+          steps: [
+            String.raw`Let mass of $\ce{CaCO3} = x\text{ g}$ and $\ce{MgCO3} = (1.84 - x)\text{ g}$.`,
+            String.raw`Both carbonates decompose $1:1$ to $\ce{CO2}$: total $n(\ce{CO2}) = \frac{0.88}{44} = 0.020\text{ mol}$.`,
+            String.raw`$\frac{x}{100} + \frac{1.84 - x}{84} = 0.020 \implies 84x + 184 - 100x = 168 \implies 16x = 16 \implies x = 1.00\text{ g}$.`,
+            String.raw`$\%\,\ce{CaCO3} = \frac{1.00}{1.84} \times 100 \approx 54.35\%$.`,
+          ],
+          finalAnswerLatex: String.raw`m(\ce{CaCO3}) = 1.00\text{ g} \implies \boxed{54.35\%\;\ce{CaCO3},\; 45.65\%\;\ce{MgCO3}}`,
+          takeaway: String.raw`Check: $1.00/100 = 0.01\text{ mol}$ + $0.84/84 = 0.01\text{ mol} = 0.02\text{ mol}$ $\ce{CO2}$ (0.88 g) — exact!`,
+          isQuickCore: true,
+        },
+      ],
+    },
+    {
+      id: 'c1-t9-m14',
+      code: '9.14',
+      title: '12 IISER Stoichiometry Practice Synthesis Archetypes',
+      shortTitle: '12 Practice Archetypes',
+      priority: 'Very High',
+      estimatedMinutes: 5,
+      syllabusTag: 'IISER Extension',
+      conceptSnapshot:
+        'Rapid mastery cross-reference consolidating all 12 stoichiometry problem archetypes — verify the entry gate and dominant trap for every archetype.',
+      tables: [
+        {
+          title: '12 Canonical Stoichiometry Archetypes & Entry Keys',
+          headers: ['#', 'Archetype', 'Signature Input Data', 'Core Operation & Equation'],
+          rows: [
+            { cells: ['1', 'Mole-to-Mole', '$n_A \\to n_B$', '$n_B = n_A (\\nu_B/\\nu_A)$'] },
+            { cells: ['2', 'Mass-to-Mass', '$m_A \\to m_B$', '$m_B = (m_A/M_A)(\\nu_B/\\nu_A)M_B$'] },
+            { cells: ['3', 'Gas Volume', '$V_{\\text{STP}}$ or $P,T,V$', '$V_B = V_A(\\nu_B/\\nu_A)$ or $PV=nRT$'] },
+            { cells: ['4', 'Mass ↔ Particle', '$m_A \\to N_B$', '$N_B = (m_A/M_A)(\\nu_B/\\nu_A)N_A$'] },
+            { cells: ['5', 'Limiting Reagent', '2 reactant amounts', '$\\min(n_i / \\nu_i)$ picks LR'] },
+            { cells: ['6', 'Excess Remaining', 'LR + excess amount', '$n_{\\text{rem}} = n_0 - \\nu_{\\text{exc}}\\xi_{\\max}$'] },
+            { cells: ['7', '% Yield', 'Actual vs theoretical product', '$\\text{Actual} = \\text{Theor} \\times (\\%Y/100)$'] },
+            { cells: ['8', 'Impure Sample', 'Bulk mineral mass + purity %', '$m_{\\text{pure}} = m_{\\text{bulk}} \\times (\\%P/100)$'] },
+            { cells: ['9', 'Purity + Yield', 'Impure feed + % isolated', 'Apply purity BEFORE $n$; yield AFTER LR'] },
+            { cells: ['10', 'Solution Titration', '$M_1, V_1, M_2 \\to V_2$', '$n = CV_{\\text{L}}$ + coefficient ratio'] },
+            { cells: ['11', 'Sequential Rxn', 'Step 1 $\\to$ Step 2', 'Chain $n$ and multiply fractional yields'] },
+            { cells: ['12', 'Binary Mixture', '$m_1+m_2=m_{\\text{tot}},\\; n_1+n_2=n_{\\text{tot}}$', '2×2 simultaneous mole equations'] },
+          ],
+        },
+      ],
+      workedExamples: [
+        {
+          id: 't9-ex-12',
+          title: 'Combined Purity + Limiting Reagent + Percentage Yield (Master Synthesis)',
+          prompt: String.raw`$200\text{ g}$ of $50\%$ pure $\ce{CaCO3}$ ($M=100$) reacts with $100\text{ mL}$ of $10\text{ M}$ $\ce{HCl}$ ($\ce{CaCO3 + 2HCl -> CaCl2 + H2O + CO2}$). If reaction yield is $75\%$, find $\ce{CO2}$ mass produced.`,
+          steps: [
+            String.raw`Pure $\ce{CaCO3} = 200 \times 0.50 = 100\text{ g} \implies n(\ce{CaCO3}) = 100/100 = 1.00\text{ mol}$.`,
+            String.raw`$n(\ce{HCl}) = 10\text{ M} \times 0.100\text{ L} = 1.00\text{ mol}$.`,
+            String.raw`LR Check: $\ce{CaCO3}: 1.00/1 = 1.00$; $\ce{HCl}: 1.00/2 = 0.50 \implies \ce{HCl}$ is LIMITING ($\xi_{\max} = 0.50\text{ mol}$)!`,
+            String.raw`Theoretical $\ce{CO2} = 0.50\text{ mol} \times 44 = 22.0\text{ g}$; Actual $\ce{CO2}$ at $75\%$ yield $= 22.0 \times 0.75 = 16.5\text{ g}$.`,
+          ],
+          finalAnswerLatex: String.raw`m(\ce{CO2})_{\text{actual}} = \boxed{16.5\text{ g}}`,
+          takeaway: 'Chain strictly in sequence: % Purity -> Moles -> LR check (n/ν) -> Stoichiometry -> % Yield.',
+          isExtension: true,
+        },
+      ],
+    },
+    {
+      id: 'c1-t9-m15',
+      code: '9.15',
+      title: 'Stoichiometry Master Formula & Decision Sheet',
+      shortTitle: 'Stoichiometry Summary',
+      priority: 'Very High',
+      estimatedMinutes: 3,
+      syllabusTag: 'NCERT Core',
+      conceptSnapshot:
+        'Rapid consolidation of every formula, purity/yield rule, reaction extent constraint, and trap across stoichiometry.',
+      rapidSummary: [
+        '1. Balance the chemical equation strictly before computing ratios.',
+        '2. Apply sample % purity BEFORE dividing by molar mass to get pure initial reactant moles.',
+        '3. Whenever 2+ reactant quantities are supplied, compute $n_i/\\nu_i$ to lock $\\xi_{\\max}$ on the LR.',
+        '4. Compute theoretical product strictly from LR ($n_{\\text{prod}} = \\nu_{\\text{prod}} \\xi_{\\max}$), then scale by (% Yield / 100).',
+        '5. For excess remaining: $n_{\\text{rem}} = n_0 - \\nu_{\\text{exc}} \\xi_{\\max}$; for aqueous solutions use $n = C V_{\\text{L}}$ (solution litres!).',
+      ],
+    },
+  ],
+  masterSummary: [
+    'Universal 4-step pipeline: Balance $\\to$ Moles $\\to$ $\\times(\\nu_{\\text{req}}/\\nu_{\\text{giv}})$ $\\to$ Target units.',
+    'Limiting reagent $= \\min(n_{i,0}/|\\nu_i|)$ governs all product yield; excess stays unreacted.',
+    'Chain sequence for impure industrial problems: Sample Mass $\\times \\%\\text{Purity} \\to \\text{Pure Moles} \\to \\text{LR} \\to \\text{Theoretical Product} \\times \\%\\text{Yield}$.',
+  ],
+  revisionChecklist: [
+    'Can identify LR via normalized $n/\\nu$ ratio rather than minimum mass or minimum raw moles.',
+    'Can solve purity, % yield, solution titration ($C=n/V$), sequential cascades, and binary mixture equations.',
+    'Can track reaction extent $\\xi$ using signed stoichiometric coefficients cleanly.',
+  ],
+};

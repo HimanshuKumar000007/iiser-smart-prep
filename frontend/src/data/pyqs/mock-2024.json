@@ -957,7 +957,7 @@
             "chapterTitle": "Coordinate Geometry",
             "topicId": null,
             "topicTitle": null,
-            "question": "Consider the following subset of the XY-plane: S = {(z - iz̄, |z|²) : z is a complex number}. Which one of the following statements is correct?",
+            "question": "Consider the following subset of the XY-plane: S = {(z - iz*, |z|²) : z is a complex number}. Which one of the following statements is correct?",
             "options": [
                 "S is a parabola",
                 "S is a circle",
@@ -965,7 +965,7 @@
                 "S is a hyperbola"
             ],
             "correct": 0,
-            "explanation": "Let z = x + iy, then z̄ = x - iy. |z|² = x² + y². z - iz̄ = (x+iy) - i(x-iy) = x + iy - ix - y = (x-y) + i(y-x). This seems complex. Actually z - iz̄ = x+iy - i(x-iy) = x+iy-ix-y = (x-y) + i(y-x). If the first coordinate is the real part, then first coordinate is x-y. But the pair is (complex, real)? Or is z-iz̄ treated as real? Actually, if we interpret as: let z - iz̄ = X + iY, but we only take the real value? Or is the mapping (Re(z-iz̄), |z|²)? Standard interpretation: z - iz̄ = x - y (pure real? No, check: i(z̄) = i(x-iy) = ix + y. So z - iz̄ = x+iy - ix - y = (x-y) + i(y-x). For this to be real, x=y, then it's 0. Not likely. Alternative: coordinates are (Re(z-iz̄), |z|²) = (x-y, x²+y²). Then (x-y)² = x² + y² - 2xy. Not straightforward. Another: The point in XY plane corresponds to (Re(z-iz̄), Im(z-iz̄))? Then X = x-y, Y = y-x = -(x-y) = -X. So it's the line Y = -X. But |z|² suggests Y-axis is |z|². So points are (x-y, x²+y²). Let t = x-y, and we need relation between t and x²+y². The set of values x²+y² for fixed x-y=t is a parabola. X = x-y, Y = x²+y². Then Y = x² + (x-X)² = 2x² - 2xX + X². Minimizing over x gives Y ≥ X²/2. The boundary is parabolic.",
+            "explanation": "Let z = x + iy, then z* = x - iy. |z|² = x² + y². z - iz* = (x+iy) - i(x-iy) = x + iy - ix - y = (x-y) + i(y-x). This seems complex. Actually z - iz* = x+iy - i(x-iy) = x+iy-ix-y = (x-y) + i(y-x). If the first coordinate is the real part, then first coordinate is x-y. But the pair is (complex, real)? Or is z-iz* treated as real? Actually, if we interpret as: let z - iz* = X + iY, but we only take the real value? Or is the mapping (Re(z-iz*), |z|²)? Standard interpretation: z - iz* = x - y (pure real? No, check: i(z*) = i(x-iy) = ix + y. So z - iz* = x+iy - ix - y = (x-y) + i(y-x). For this to be real, x=y, then it's 0. Not likely. Alternative: coordinates are (Re(z-iz*), |z|²) = (x-y, x²+y²). Then (x-y)² = x² + y² - 2xy. Not straightforward. Another: The point in XY plane corresponds to (Re(z-iz*), Im(z-iz*))? Then X = x-y, Y = y-x = -(x-y) = -X. So it's the line Y = -X. But |z|² suggests Y-axis is |z|². So points are (x-y, x²+y²). Let t = x-y, and we need relation between t and x²+y². The set of values x²+y² for fixed x-y=t is a parabola. X = x-y, Y = x²+y². Then Y = x² + (x-X)² = 2x² - 2xX + X². Minimizing over x gives Y ≥ X²/2. The boundary is parabolic.",
             "difficulty": "Hard",
             "imagePrompt": null
         },
@@ -1281,13 +1281,13 @@
             "topicTitle": null,
             "question": "[ ] A conducting wire carrying steady current I is shaped as shown with all connected straight segments meeting at right angles. What is the magnetic moment of the current loop?",
             "options": [
-                "Iab(ĵ + k̂)",
-                "Iab(ĵ - k̂)",
-                "√2 Iab(ĵ + k̂)",
-                "Iab(k̂ - ĵ)"
+                "Iab(ĵ + k)",
+                "Iab(ĵ - k)",
+                "√2 Iab(ĵ + k)",
+                "Iab(k - ĵ)"
             ],
             "correct": 1,
-            "explanation": "The shape consists of two rectangular loops in perpendicular planes. One loop in x-y plane with area ab gives moment Iab k̂. Another in x-z plane with area ab gives moment -Iab ĵ (direction depends on current flow). Vector sum gives Iab(ĵ - k̂) or similar depending on current direction in diagram.",
+            "explanation": "The shape consists of two rectangular loops in perpendicular planes. One loop in x-y plane with area ab gives moment Iab k. Another in x-z plane with area ab gives moment -Iab ĵ (direction depends on current flow). Vector sum gives Iab(ĵ - k) or similar depending on current direction in diagram.",
             "difficulty": "Hard",
             "imagePrompt": "3D wire frame showing rectangular current loop with segments of length a and b oriented along x, y, and z axes forming an L-shaped or stepped loop"
         },

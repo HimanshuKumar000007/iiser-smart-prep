@@ -15,7 +15,7 @@ import {
   TrendingUp,
   FileText
 } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { cn, getApiBase } from '../../lib/utils';
 
 interface PYQResultsProps {
   resultId: string;
@@ -29,8 +29,7 @@ export function PYQResults({ resultId, onNavigate }: PYQResultsProps) {
   const [nextAction, setNextAction] = useState<any>(null);
   const [filterMode, setFilterMode] = useState<'all' | 'incorrect'>('all');
 
-  const API_BASE = (import.meta as any).env?.VITE_API_URL ?? 
-    ((import.meta as any).env?.DEV ? 'http://localhost:5000' : 'https://api.iisersmartprep.space');
+  const API_BASE = getApiBase();
 
   useEffect(() => {
     const fetchData = async () => {

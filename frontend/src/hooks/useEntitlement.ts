@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { getApiBase } from '../lib/utils';
 
 export interface Entitlement {
   isPro: boolean;
@@ -10,9 +11,11 @@ export interface Entitlement {
   loading: boolean;
 }
 
-const API_BASE =
-  (import.meta as any).env?.VITE_API_URL ??
-  ((import.meta as any).env?.DEV ? 'http://localhost:5000' : 'https://api.iisersmartprep.space');
+const API_BASE = getApiBase();
+
+let lastFetchTime = 0;
+let lastFetchFailed = false;
+let inFlightPromise: Promise<any> | null = null;
 
 export function useEntitlement() {
   const [entitlement, setEntitlement] = useState<Entitlement>(() => {
@@ -45,11 +48,25 @@ export function useEntitlement() {
       return;
     }
 
+    // Throttle duplicate requests: skip if fetched within 30s or failed within 60s
+    const throttleMs = lastFetchFailed ? 60000 : 30000;
+    if (Date.now() - lastFetchTime < throttleMs && !inFlightPromise) {
+      setEntitlement(prev => ({ ...prev, loading: false }));
+      return;
+    }
+
     try {
-      const res = await fetch(`${API_BASE}/api/check-pro-status`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
+      if (!inFlightPromise) {
+        lastFetchTime = Date.now();
+        inFlightPromise = fetch(`${API_BASE}/api/check-pro-status`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        }).finally(() => {
+          inFlightPromise = null;
+        });
+      }
+      const res = await inFlightPromise;
       if (res.ok) {
+        lastFetchFailed = false;
         const data = await res.json();
         const mappedPro = data.isPro ?? (data.plan === 'PRO' || data.is_pro);
         const mappedStatus = data.status ?? (mappedPro ? 'ACTIVE' : 'FREE');
@@ -64,6 +81,7 @@ export function useEntitlement() {
           loading: false
         });
       } else {
+        lastFetchFailed = true;
         if (res.status === 401) {
           localStorage.removeItem('IAT_TOKEN');
         }
@@ -78,7 +96,7 @@ export function useEntitlement() {
         });
       }
     } catch (err) {
-      console.warn("Failed to fetch entitlement status:", err);
+      lastFetchFailed = true;
       setEntitlement(prev => ({ ...prev, isPro: false, status: 'FREE', loading: false }));
     }
   }, []);

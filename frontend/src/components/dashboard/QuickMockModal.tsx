@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Zap, Lock, AlertTriangle, ChevronDown, Search, Atom, FlaskConical, Dna, Calculator } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { cn, getApiBase } from '../../lib/utils';
 
 import { LESSONS_DATA } from '../../data/lessons';
 
@@ -28,9 +28,7 @@ interface QuickMockModalProps {
   onStartMock: (quickMockId: string, chapterTitle: string, questions: any[]) => void;
 }
 
-const API_BASE =
-  (import.meta as any).env?.VITE_API_URL ??
-  ((import.meta as any).env?.DEV ? 'http://localhost:5000' : 'https://api.iisersmartprep.space');
+const API_BASE = getApiBase();
 
 export function QuickMockModal({ subject, isPro, onNavigate, onClose, onStartMock }: QuickMockModalProps) {
   const [chapters, setChapters] = useState<ChapterCatalogItem[]>([]);

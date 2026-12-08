@@ -26,7 +26,7 @@ import { FormulaBox } from './FormulaBox';
 import { ImportantPoints } from './ImportantPoints';
 import { CommonMistakes } from './CommonMistakes';
 import { QuizResultsScreen } from './QuizResultsScreen';
-import { cn } from '../../lib/utils';
+import { cn, getApiBase } from '../../lib/utils';
 
 // ── Lazy-loaded lesson detail components (one chunk per chapter) ──────────────
 const UnitsLessonDetail            = lazy(() => import('./UnitsLessonDetail').then(m => ({ default: m.UnitsLessonDetail })));
@@ -184,6 +184,38 @@ export function LessonReader({ lessonId, onNavigate, startAtQuiz = false }: Prop
         freeSet.add(firstSubjLesson.id);
       }
     });
+    freeSet.add('phy_motion_straight');
+    freeSet.add('phy_motion_plane');
+    freeSet.add('phy_mechanics');
+    freeSet.add('phy_work_energy');
+    freeSet.add('phy_rotation');
+    freeSet.add('phy_gravitation');
+    freeSet.add('phy_mech_solid');
+    freeSet.add('phy_solids');
+    freeSet.add('phy_mech_fluid');
+    freeSet.add('phy_thermal');
+    freeSet.add('phy_thermo');
+    freeSet.add('phy_kinetic_theory');
+    freeSet.add('phy_oscillations');
+    freeSet.add('phy_waves');
+    freeSet.add('phy_electrostatics');
+    freeSet.add('phy_current_elec');
+    freeSet.add('phy_moving_charges');
+    freeSet.add('phy_mag_matter');
+    freeSet.add('phy_em_induction');
+    freeSet.add('phy_ac');
+    freeSet.add('phy_em_waves');
+    freeSet.add('phy_ray_optics');
+    freeSet.add('phy_wave_optics');
+    freeSet.add('phy_dual_nature');
+    freeSet.add('phy_atoms');
+    freeSet.add('phy_nuclei');
+    freeSet.add('phy_semiconductor');
+    freeSet.add('math_sets');
+    freeSet.add('math_perm_comb');
+    freeSet.add('math_complex');
+    freeSet.add('math_trig');
+    freeSet.add('math_vec');
     return freeSet;
   }, []);
 
@@ -210,8 +242,7 @@ export function LessonReader({ lessonId, onNavigate, startAtQuiz = false }: Prop
     let active = true;
     setLoadingMastery(true);
 
-    const apiBase = (import.meta as any).env?.VITE_API_URL ??
-      ((import.meta as any).env?.DEV ? 'http://localhost:5000' : 'https://api.iisersmartprep.space');
+    const apiBase = getApiBase();
 
     fetch(`${apiBase}/api/sls/mastery`, {
       headers: {
@@ -269,8 +300,7 @@ export function LessonReader({ lessonId, onNavigate, startAtQuiz = false }: Prop
     lastSyncedProgressRef.current = 0;
 
     const token = localStorage.getItem('IAT_TOKEN');
-    const apiBase = (import.meta as any).env?.VITE_API_URL ??
-      ((import.meta as any).env?.DEV ? 'http://localhost:5000' : 'https://api.iisersmartprep.space');
+    const apiBase = getApiBase();
 
     // 1. Check for pending payload in localStorage
     const pendingKey = `pending_quiz_submit_${lesson.id}`;
@@ -573,8 +603,7 @@ export function LessonReader({ lessonId, onNavigate, startAtQuiz = false }: Prop
   const handleSubmitRevision = async () => {
     const token = localStorage.getItem('IAT_TOKEN');
     if (!token) return;
-    const apiBase = (import.meta as any).env?.VITE_API_URL ??
-      ((import.meta as any).env?.DEV ? 'http://localhost:5000' : 'https://api.iisersmartprep.space');
+    const apiBase = getApiBase();
 
     try {
       const timeSpentSeconds = Math.round((Date.now() - startTimeRef.current) / 1000);
@@ -629,8 +658,7 @@ export function LessonReader({ lessonId, onNavigate, startAtQuiz = false }: Prop
     setSubmitError(null);
 
     const token = localStorage.getItem('IAT_TOKEN');
-    const apiBase = (import.meta as any).env?.VITE_API_URL ??
-      ((import.meta as any).env?.DEV ? 'http://localhost:5000' : 'https://api.iisersmartprep.space');
+    const apiBase = getApiBase();
 
     try {
       const res = await fetch(`${apiBase}/api/chapter-quiz/submit`, {
@@ -740,7 +768,7 @@ export function LessonReader({ lessonId, onNavigate, startAtQuiz = false }: Prop
   const isWorkEnergyLesson = lesson.id === 'phy_work_energy';
   const isRotationLesson = lesson.id === 'phy_rotation';
   const isGravitationLesson = lesson.id === 'phy_gravitation';
-  const isSolidsLesson = lesson.id === 'phy_mech_solid';
+  const isSolidsLesson = lesson.id === 'phy_mech_solid' || lesson.id === 'phy_solids';
   const isFluidsLesson = lesson.id === 'phy_mech_fluid';
   const isThermalLesson = lesson.id === 'phy_thermal';
   const isThermoLesson = lesson.id === 'phy_thermo';
@@ -1056,7 +1084,7 @@ export function LessonReader({ lessonId, onNavigate, startAtQuiz = false }: Prop
   }
 
   return (
-    <div ref={containerRef} className="lesson-reader-container max-w-4xl mx-auto w-full space-y-6 mt-2 pb-32 lg:pb-8 px-2 sm:px-4 lg:px-0">
+    <div ref={containerRef} className={cn("lesson-reader-container mx-auto w-full", hasDetailComponent ? "max-w-none px-0 mt-0 space-y-0 pb-0" : "max-w-4xl px-2 sm:px-4 lg:px-0 mt-2 space-y-6 pb-32 lg:pb-8")}>
       
       {/* ── Lazy chapter detail (Suspense shows skeleton while chunk downloads) ── */}
       <Suspense fallback={<ChapterSkeleton />}>
@@ -1158,11 +1186,9 @@ export function LessonReader({ lessonId, onNavigate, startAtQuiz = false }: Prop
               </div>
             </div>
           </div>
-        </>
-      )}
 
-      {/* ── Section 7: Interactive Quick Quiz ─────────────────────────────── */}
-      <div id="sls-quiz-section" className="border border-white/10 rounded-3xl bg-[#070810] p-5 sm:p-7 relative overflow-hidden shadow-2xl">
+          {/* ── Section 7: Interactive Quick Quiz (Only for standard chapters without dedicated interactive views) ── */}
+          <div id="sls-quiz-section" className="border border-white/10 rounded-3xl bg-[#070810] p-5 sm:p-7 relative overflow-hidden shadow-2xl">
         <div className="absolute -top-24 -right-24 w-80 h-80 bg-violet-500/10 blur-[100px] rounded-full pointer-events-none" />
 
         {/* Start Quiz Card */}
@@ -1468,9 +1494,11 @@ export function LessonReader({ lessonId, onNavigate, startAtQuiz = false }: Prop
 
         {/* Quiz finished state is handled by QuizResultsScreen above — nothing to render here */}
       </div>
+      </>
+      )}
 
       {/* ── Section 8: Bottom Navigation (Adjacent Chapters) ────────────────── */}
-      <div className="flex items-center justify-between gap-4 pt-4 border-t border-white/5">
+      <div className="flex items-center justify-between gap-2 sm:gap-4 pt-4 border-t border-white/5 min-w-0 max-w-full">
         {prevLesson ? (
           <button
             onClick={() => {
@@ -1481,7 +1509,7 @@ export function LessonReader({ lessonId, onNavigate, startAtQuiz = false }: Prop
               }
             }}
             className={cn(
-              "flex items-center gap-2.5 text-sm font-bold transition-all group text-left active:scale-95 p-3.5 rounded-2xl flex-1 border",
+              "flex items-center gap-2 sm:gap-2.5 text-sm font-bold transition-all group text-left active:scale-95 p-2.5 sm:p-3.5 rounded-2xl flex-1 min-w-0 max-w-full border",
               isPrevLocked
                 ? "bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border-amber-500/25 hover:border-amber-500/40 hover:bg-amber-500/15 text-amber-300 shadow-[0_0_15px_rgba(245,158,11,0.06)]"
                 : "border-transparent text-white/50 hover:text-white hover:bg-white/5"
@@ -1494,7 +1522,7 @@ export function LessonReader({ lessonId, onNavigate, startAtQuiz = false }: Prop
             ) : (
               <ArrowLeft className="w-5 h-5 transition-transform group-hover:-translate-x-1 shrink-0" />
             )}
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <span className={cn(
                 "text-[10px] block uppercase font-bold mb-0.5 flex items-center gap-1",
                 isPrevLocked ? "text-amber-400" : "text-white/30"
@@ -1517,7 +1545,7 @@ export function LessonReader({ lessonId, onNavigate, startAtQuiz = false }: Prop
             </div>
           </button>
         ) : (
-          <div />
+          <div className="hidden sm:block flex-1" />
         )}
 
         {nextLesson && (
@@ -1530,13 +1558,13 @@ export function LessonReader({ lessonId, onNavigate, startAtQuiz = false }: Prop
               }
             }}
             className={cn(
-              "flex items-center gap-2.5 text-sm font-bold transition-all group text-right active:scale-95 p-3.5 rounded-2xl flex-1 justify-end border",
+              "flex items-center gap-2 sm:gap-2.5 text-sm font-bold transition-all group text-right active:scale-95 p-2.5 sm:p-3.5 rounded-2xl flex-1 min-w-0 max-w-full justify-end border",
               isNextLocked
                 ? "bg-gradient-to-l from-amber-500/10 via-amber-500/5 to-transparent border-amber-500/25 hover:border-amber-500/40 hover:bg-amber-500/15 text-amber-300 shadow-[0_0_15px_rgba(245,158,11,0.06)]"
                 : "border-transparent text-white/50 hover:text-white hover:bg-white/5"
             )}
           >
-            <div className="text-right min-w-0">
+            <div className="text-right min-w-0 flex-1">
               <span className={cn(
                 "text-[10px] block uppercase font-bold mb-0.5 flex items-center justify-end gap-1",
                 isNextLocked ? "text-amber-400" : "text-white/30"

@@ -12,7 +12,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { currentUser } from '../../data/mockData';
-import { cn } from '../../lib/utils';
+import { cn, getApiBase } from '../../lib/utils';
 import { Footer } from '../layout/Footer';
 import { useTheme, Theme } from '../../context/ThemeContext';
 import { useEntitlement } from '../../hooks/useEntitlement';
@@ -33,9 +33,7 @@ export function Settings({ onNavigate }: SettingsProps) {
       if (!token) return;
       setLoadingProfile(true);
       try {
-        const API_BASE =
-          (import.meta as any).env?.VITE_API_URL ??
-          ((import.meta as any).env?.DEV ? 'http://localhost:5000' : 'https://api.iisersmartprep.space');
+        const API_BASE = getApiBase();
         const res = await fetch(`${API_BASE}/api/me`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
@@ -93,9 +91,7 @@ export function Settings({ onNavigate }: SettingsProps) {
     setSubmittingProfile(true);
     try {
       const token = localStorage.getItem('IAT_TOKEN');
-      const API_BASE =
-        (import.meta as any).env?.VITE_API_URL ??
-        ((import.meta as any).env?.DEV ? 'http://localhost:5000' : 'https://api.iisersmartprep.space');
+      const API_BASE = getApiBase();
       const res = await fetch(`${API_BASE}/api/update-profile`, {
         method: 'POST',
         headers: {
@@ -146,9 +142,7 @@ export function Settings({ onNavigate }: SettingsProps) {
     setSubmittingPassword(true);
     try {
       const token = localStorage.getItem('IAT_TOKEN');
-      const API_BASE =
-        (import.meta as any).env?.VITE_API_URL ??
-        ((import.meta as any).env?.DEV ? 'http://localhost:5000' : 'https://api.iisersmartprep.space');
+      const API_BASE = getApiBase();
       const res = await fetch(`${API_BASE}/api/change-password`, {
         method: 'POST',
         headers: {

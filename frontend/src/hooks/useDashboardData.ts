@@ -11,6 +11,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { calculatePrediction, Prediction } from '../lib/PredictionEngine';
 import { generateStudyCoach, StudyCoachData } from '../lib/StudyCoach';
 import { LESSONS_DATA } from '../data/lessons';
+import { getApiBase } from '../lib/utils';
 
 
 
@@ -121,9 +122,7 @@ export interface DashboardData extends DashboardSummaryRaw {
 
 // ── Constants ─────────────────────────────────────────────────────────
 
-const API_BASE =
-  (import.meta as any).env?.VITE_API_URL ??
-  ((import.meta as any).env?.DEV ? 'http://localhost:5000' : 'https://api.iisersmartprep.space');
+const API_BASE = getApiBase();
 
 const HERO_SUBJECTS = ['Physics', 'Chemistry', 'Mathematics', 'Biology'];
 

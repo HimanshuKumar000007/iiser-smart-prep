@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Trophy, Clock, X, ArrowRight, TrendingUp, CheckCircle2, AlertTriangle, ChevronRight, Zap, Target, LineChart, FileText, Star, BrainCircuit, RotateCcw, BarChart, History, Check, Lock } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { cn, getApiBase } from '../../lib/utils';
 import { Footer } from '../layout/Footer';
 import { MOCK_TESTS } from '../../data/mockTests';
 import { MockTestPlayer } from './MockTestPlayer';
@@ -14,9 +14,7 @@ import { QuickMockResults } from './QuickMockResults';
 import { useEntitlement } from '../../hooks/useEntitlement';
 import { Analytics } from '../../lib/analytics';
 
-const API_BASE =
-  (import.meta as any).env?.VITE_API_URL ??
-  ((import.meta as any).env?.DEV ? 'http://localhost:5000' : 'https://api.iisersmartprep.space');
+const API_BASE = getApiBase();
 
 interface MockTestCenterProps {
   onNavigate?: (view: string) => void;

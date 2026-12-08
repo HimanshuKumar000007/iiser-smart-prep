@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Clock, X, ArrowLeft, ArrowRight, CheckCircle2, Bookmark, BookmarkCheck, AlertTriangle } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { cn, getApiBase } from '../../lib/utils';
 
 interface QuickMockPlayerProps {
   quickMockId: string;
@@ -11,9 +11,7 @@ interface QuickMockPlayerProps {
   initialQuestions?: any[];
 }
 
-const API_BASE =
-  (import.meta as any).env?.VITE_API_URL ??
-  ((import.meta as any).env?.DEV ? 'http://localhost:5000' : 'https://api.iisersmartprep.space');
+const API_BASE = getApiBase();
 
 export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSuccess, initialQuestions }: QuickMockPlayerProps) {
   const [questions, setQuestions] = useState<any[]>([]);

@@ -21,14 +21,13 @@
 
 import React, { useEffect, useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import {
-  CheckCircle2, XCircle, MinusCircle, Clock, Zap,
+import { CheckCircle2, XCircle, MinusCircle, Clock, Zap,
   TrendingUp, TrendingDown, Minus, Brain, ArrowRight,
   LayoutDashboard, RotateCcw, Target, BookOpen,
   ChevronDown, ChevronUp, Sparkles, Trophy,
 } from 'lucide-react';
 import type { QuizQuestion } from '../../data/lessonContent';
-import { cn } from '../../lib/utils';
+import { cn, getApiBase } from '../../lib/utils';
 
 // ── Types ─────────────────────────────────────────────────────────────
 
@@ -233,8 +232,7 @@ export function QuizResultsScreen({ attempt, onNavigate, onRetakeQuiz }: Props) 
     const token = localStorage.getItem('IAT_TOKEN');
     if (!token) { setSlsLoading(false); return; }
 
-    const API_BASE = (import.meta as any).env?.VITE_API_URL ??
-      ((import.meta as any).env?.DEV ? 'http://localhost:5000' : 'https://api.iisersmartprep.space');
+    const API_BASE = getApiBase();
 
     fetch(`${API_BASE}/api/sls/recommendations`, {
       headers: { Authorization: `Bearer ${token}` },

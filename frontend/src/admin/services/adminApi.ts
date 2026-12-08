@@ -8,21 +8,9 @@ import {
   ActivityEvent
 } from '../types';
 
-const ADMIN_TOKEN_KEY = 'SMARTPREP_ADMIN_TOKEN';
+import { getApiBase } from '../../lib/utils';
 
-function getApiBase(): string {
-  if (typeof window !== 'undefined') {
-    const hostname = window.location.hostname;
-    const isLocal = hostname === 'localhost' || hostname === '127.0.0.1';
-    if (isLocal) {
-      // In local dev, backend could be on 8080 or 5000; check env override if present
-      const envUrl = (import.meta as any).env?.VITE_API_URL;
-      if (envUrl) return envUrl.replace(/\/$/, '');
-      return 'http://localhost:5000';
-    }
-  }
-  return 'https://api.iisersmartprep.space';
-}
+const ADMIN_TOKEN_KEY = 'SMARTPREP_ADMIN_TOKEN';
 
 export class AdminApiService {
   private static token: string | null = null;

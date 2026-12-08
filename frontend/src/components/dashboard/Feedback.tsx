@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ThumbsUp, Star, Send, ArrowLeft, CheckCircle2, MessageSquare, Sparkles } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { cn, getApiBase } from '../../lib/utils';
 import { useTheme } from '../../context/ThemeContext';
 import { currentUser } from '../../data/mockData';
 
@@ -60,9 +60,7 @@ export function Feedback({ onNavigate }: FeedbackProps) {
 
     setIsSubmitting(true);
     try {
-      const API_BASE =
-        (import.meta as any).env?.VITE_API_URL ??
-        ((import.meta as any).env?.DEV ? 'http://localhost:5000' : 'https://api.iisersmartprep.space');
+      const API_BASE = getApiBase();
 
       const fullMessage = `[Category: FEEDBACK - ${feedbackType.toUpperCase()}]
 [Satisfaction Rating: ${satisfaction}/5 Stars]

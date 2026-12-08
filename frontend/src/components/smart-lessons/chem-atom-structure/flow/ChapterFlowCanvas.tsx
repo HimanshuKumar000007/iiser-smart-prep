@@ -1,0 +1,291 @@
+'use client';
+
+import React, { useMemo, useState, useCallback } from 'react';
+import {
+  ReactFlow,
+  Background,
+  Controls,
+  MiniMap,
+  useNodesState,
+  useEdgesState,
+  type Node,
+  type Edge,
+} from '@xyflow/react';
+import '@xyflow/react/dist/style.css';
+import { CONCEPT_MODULES } from '../ConceptMapData';
+import { FlowConceptNode, FlowModuleRootNode } from './CustomFlowNodes';
+import { OrganicCurvedEdge } from './OrganicCurvedEdge';
+import { InlineMath } from '../ConceptMapVisuals';
+import { ArrowRight, X } from 'lucide-react';
+
+interface ChapterFlowCanvasProps {
+  onSelectConcept?: (index: number) => void;
+  onSelectTab?: (tab: 'read' | 'notes' | 'formulas' | 'concept_map' | 'practice') => void;
+}
+
+export function ChapterFlowCanvas({
+  onSelectConcept,
+  onSelectTab,
+}: ChapterFlowCanvasProps) {
+  const [selectedModuleId, setSelectedModuleId] = useState<string>('m1');
+  const [activeDrawer, setActiveDrawer] = useState<boolean>(false);
+  const [viewMode, setViewMode] = useState<'explore' | 'recall'>('explore');
+
+  const selectedModule = useMemo(
+    () => CONCEPT_MODULES.find((m) => m.id === selectedModuleId) || CONCEPT_MODULES[0],
+    [selectedModuleId]
+  );
+
+  const initialNodes = useMemo(() => {
+    const nodes: Node[] = [];
+    const basePositions: Record<string, { x: number; y: number }> = {
+      m1: { x: 80, y: 70 },
+      m2: { x: 480, y: 70 },
+      m3: { x: 880, y: 70 },
+      m4: { x: 80, y: 500 },
+      m5: { x: 480, y: 500 },
+      m6: { x: 880, y: 500 },
+    };
+
+    CONCEPT_MODULES.forEach((mod) => {
+      const rootPos = basePositions[mod.id] || { x: 100, y: 100 };
+
+      nodes.push({
+        id: mod.id,
+        type: 'moduleRoot',
+        position: rootPos,
+        data: {
+          id: mod.id,
+          moduleNumber: `MODULE ${mod.moduleNumber}`,
+          title: mod.shortTitle,
+          streamTitle: mod.streamTitle,
+          iconName: mod.iconName,
+          accentHex: mod.accentHex,
+          accentBg: mod.accentBg,
+          borderColor: mod.borderColor,
+          conceptCount: mod.subConcepts.length,
+          isSelected: selectedModuleId === mod.id,
+        },
+      });
+
+      const subOffset = 140;
+      const spreadX = 210;
+
+      mod.subConcepts.forEach((sub, sIdx) => {
+        const offsetX = (sIdx - (mod.subConcepts.length - 1) / 2) * spreadX;
+        nodes.push({
+          id: sub.id,
+          type: 'conceptNode',
+          position: {
+            x: rootPos.x + offsetX,
+            y: rootPos.y + subOffset,
+          },
+          data: {
+            id: sub.id,
+            title: sub.title,
+            shortCue: sub.shortCue,
+            hasFormula: !!sub.formula,
+            hasTrap: !!sub.keyTrap,
+            isHighYield: !!sub.isHighYield,
+            accentHex: mod.accentHex,
+            accentBg: mod.accentBg,
+            textColor: mod.accentHex,
+            borderColor: mod.borderColor,
+            mode: viewMode,
+          },
+        });
+      });
+    });
+
+    return nodes;
+  }, [selectedModuleId, viewMode]);
+
+  const initialEdges = useMemo(() => {
+    const edges: Edge[] = [];
+
+    CONCEPT_MODULES.forEach((mod) => {
+      mod.subConcepts.forEach((sub) => {
+        edges.push({
+          id: `e-${mod.id}-${sub.id}`,
+          source: mod.id,
+          target: sub.id,
+          type: 'organicCurved',
+          style: { stroke: mod.accentHex },
+        });
+      });
+    });
+
+    edges.push({ id: 'e-m1-m2', source: 'm1', target: 'm2', type: 'organicCurved', style: { stroke: '#38BDF8' } });
+    edges.push({ id: 'e-m2-m3', source: 'm2', target: 'm3', type: 'organicCurved', style: { stroke: '#10B981' } });
+    edges.push({
+      id: 'e-m3-m4',
+      source: 'm3',
+      target: 'm4',
+      type: 'organicCurved',
+      style: { stroke: '#F59E0B', strokeDasharray: '5,5' },
+    });
+    edges.push({ id: 'e-m4-m5', source: 'm4', target: 'm5', type: 'organicCurved', style: { stroke: '#A855F7' } });
+    edges.push({ id: 'e-m5-m6', source: 'm5', target: 'm6', type: 'organicCurved', style: { stroke: '#EC4899' } });
+
+    return edges;
+  }, []);
+
+  const [nodes, , onNodesChange] = useNodesState(initialNodes);
+  const [edges, , onEdgesChange] = useEdgesState(initialEdges);
+
+  const nodeTypes = useMemo<any>(
+    () => ({
+      conceptNode: FlowConceptNode,
+      moduleRoot: FlowModuleRootNode,
+    }),
+    []
+  );
+
+  const edgeTypes = useMemo(
+    () => ({
+      organicCurved: OrganicCurvedEdge,
+    }),
+    []
+  );
+
+  const handleNodeClick = useCallback((_: React.MouseEvent, node: Node) => {
+    const foundModule = CONCEPT_MODULES.find(
+      (m) => m.id === node.id || m.subConcepts.some((s) => s.id === node.id)
+    );
+    if (foundModule) {
+      setSelectedModuleId(foundModule.id);
+      setActiveDrawer(true);
+    }
+  }, []);
+
+  return (
+    <div className="relative w-full h-[620px] rounded-2xl overflow-hidden border border-white/10 bg-[#050816] shadow-2xl">
+      <div className="absolute top-4 left-4 z-10 flex flex-wrap items-center gap-2 bg-[#080C1F]/90 backdrop-blur-md p-2 rounded-xl border border-white/10 text-xs">
+        <span className="text-[11px] font-mono text-cyan-400 font-bold px-2 py-0.5 rounded bg-cyan-500/10">
+          ATOMIC STRUCTURE FLOW
+        </span>
+        <div className="h-3 w-[1px] bg-white/20" />
+        <button
+          onClick={() => setViewMode('explore')}
+          className={`px-2 py-1 rounded font-mono cursor-pointer transition ${
+            viewMode === 'explore'
+              ? 'bg-cyan-500/20 text-cyan-300 font-bold'
+              : 'text-white/60 hover:text-white'
+          }`}
+        >
+          Explore
+        </button>
+        <button
+          onClick={() => setViewMode('recall')}
+          className={`px-2 py-1 rounded font-mono cursor-pointer transition ${
+            viewMode === 'recall'
+              ? 'bg-purple-500/20 text-purple-300 font-bold'
+              : 'text-white/60 hover:text-white'
+          }`}
+        >
+          Active Recall
+        </button>
+      </div>
+
+      <ReactFlow
+        nodes={nodes}
+        edges={edges}
+        onNodesChange={onNodesChange}
+        onEdgesChange={onEdgesChange}
+        nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
+        onNodeClick={handleNodeClick}
+        fitView
+        fitViewOptions={{ padding: 0.15 }}
+        minZoom={0.3}
+        maxZoom={1.5}
+      >
+        <Background color="#1E293B" gap={20} size={1} />
+        <Controls className="!bg-[#080C1F] !border-white/10 !fill-white" />
+        <MiniMap
+          nodeStrokeWidth={3}
+          zoomable
+          pannable
+          className="!bg-[#080C1F] !border !border-white/10 !rounded-xl overflow-hidden"
+          nodeColor={(n) => (n.type === 'moduleRoot' ? '#38BDF8' : '#64748B')}
+        />
+      </ReactFlow>
+
+      {activeDrawer && (
+        <div className="absolute top-0 right-0 w-full sm:w-[380px] h-full bg-[#080C1F]/95 backdrop-blur-xl border-l border-white/10 p-5 z-20 overflow-y-auto space-y-4 shadow-2xl transition-all">
+          <div className="flex items-center justify-between border-b border-white/10 pb-3">
+            <div>
+              <span className="text-[10px] font-mono text-cyan-400 font-bold uppercase">
+                MODULE {selectedModule.moduleNumber}
+              </span>
+              <h3 className="text-sm font-bold text-white font-heading">
+                {selectedModule.title}
+              </h3>
+            </div>
+            <button
+              onClick={() => setActiveDrawer(false)}
+              className="p-1.5 rounded-lg text-white/50 hover:text-white bg-white/5 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <p className="text-xs text-white/70 leading-relaxed">
+            {selectedModule.description}
+          </p>
+
+          <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-xs font-mono space-y-1">
+            <span className="text-[10px] text-amber-300 font-bold uppercase block">
+              Governing Master Equation
+            </span>
+            <div className="text-amber-200 overflow-x-auto">
+              <InlineMath math={selectedModule.keyFormula} />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="text-[10px] text-white/50 font-mono uppercase tracking-wider">
+              Subconcepts ({selectedModule.subConcepts.length})
+            </span>
+            <div className="space-y-2">
+              {selectedModule.subConcepts.map((sub) => (
+                <div
+                  key={sub.id}
+                  className="p-2.5 rounded-xl bg-[#050816] border border-white/10 text-xs space-y-1"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-white">{sub.title}</span>
+                    {sub.isHighYield && (
+                      <span className="text-[9px] font-mono font-bold text-amber-300 bg-amber-500/10 px-1.5 py-0.5 rounded">
+                        HIGH YIELD
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-white/60">{sub.shortCue}</p>
+                  {sub.formula && (
+                    <div className="mt-1 pt-1 border-t border-white/5 text-cyan-300 font-mono text-[10px] overflow-x-auto">
+                      <InlineMath math={sub.formula} />
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="pt-2">
+            <button
+              onClick={() => {
+                onSelectConcept?.(selectedModule.readTabConceptIndex);
+                onSelectTab?.('read');
+              }}
+              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400 text-xs font-semibold text-cyan-300 transition cursor-pointer"
+            >
+              <span>Jump to Deep Read</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

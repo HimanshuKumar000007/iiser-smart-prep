@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { Clock, X, ArrowLeft, ArrowRight, CheckCircle2, Bookmark, BookmarkCheck, AlertTriangle } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { cn, getApiBase } from '../../lib/utils';
 
 interface PYQPlayerProps {
   questions: any[];
@@ -108,8 +108,7 @@ export function PYQPlayer({
     setIsSubmitting(true);
     setSubmitError(null);
     const token = localStorage.getItem('IAT_TOKEN');
-    const API_BASE = (import.meta as any).env?.VITE_API_URL ?? 
-      ((import.meta as any).env?.DEV ? 'http://localhost:5000' : 'https://api.iisersmartprep.space');
+    const API_BASE = getApiBase();
 
     const formattedAnswers = questions.map(q => ({
       questionId: q.id,

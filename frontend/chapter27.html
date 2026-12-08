@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nuclei | IISER SmartPrep Master Notes</title>
+    
+    <!-- Auto-authenticate guest session if no token exists -->
+    <script>
+      (function() {
+        var token = localStorage.getItem('IAT_TOKEN');
+        if (!token || token === 'undefined' || token === 'null' || token.trim() === '') {
+          localStorage.setItem('IAT_TOKEN', 'guest_session_iat_2027');
+        }
+        localStorage.setItem('IAT_PLAN', 'PRO');
+        localStorage.setItem('dashboard_current_view', 'lesson_reader:phy_nuclei');
+      })();
+    </script>
+    <script src="/config.js"></script>
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+    <!-- Google Fonts: Plus Jakarta Sans, Inter, Geist, Geist Mono, JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800&family=Geist+Mono:wght@400;500;600;700&family=Inter:ital,opsz,wght@0,14..32,300..900;1,14..32,300..900&family=JetBrains+Mono:ital,wght@0,400..800;1,400..800&family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800&display=swap" rel="stylesheet">
+
+    <!-- KaTeX CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css" crossorigin="anonymous">
+  </head>
+  <body class="bg-[#060916] text-white">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

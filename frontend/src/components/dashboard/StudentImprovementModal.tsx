@@ -11,7 +11,7 @@ import {
   Smartphone,
   Check
 } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { cn, getApiBase } from '../../lib/utils';
 import { useTheme } from '../../context/ThemeContext';
 import { Analytics } from '../../lib/analytics';
 
@@ -185,9 +185,7 @@ export function StudentImprovementModal({
     }
 
     const token = localStorage.getItem('IAT_TOKEN');
-    const API_BASE =
-      (import.meta as any).env?.VITE_API_URL ??
-      ((import.meta as any).env?.DEV ? 'http://localhost:5000' : 'https://api.iisersmartprep.space');
+    const API_BASE = getApiBase();
 
     const priorityLabels = selectedPriorities.map(
       id => IMPROVEMENT_OPTIONS.find(opt => opt.id === id)?.title || id

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useEntitlement } from '../../hooks/useEntitlement';
 import { Sparkles, Check, ShieldCheck, AlertCircle, Calendar, CreditCard, Loader2 } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { cn, getApiBase } from '../../lib/utils';
 import { useTheme } from '../../context/ThemeContext';
 import { Analytics } from '../../lib/analytics';
 
@@ -58,9 +58,7 @@ export function Subscription({ returnTo, onNavigate }: SubscriptionProps) {
     }
 
     try {
-      const API_BASE =
-        (import.meta as any).env?.VITE_API_URL ??
-        ((import.meta as any).env?.DEV ? 'http://localhost:5000' : 'https://api.iisersmartprep.space');
+      const API_BASE = getApiBase();
 
       // 1. Create order
       const orderRes = await fetch(`${API_BASE}/api/create-order`, {

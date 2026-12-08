@@ -22,7 +22,7 @@ import {
   X,
   SlidersHorizontal
 } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { cn, getApiBase } from '../../lib/utils';
 import { Footer } from '../layout/Footer';
 import { LESSONS_DATA } from '../../data/lessons';
 import { PYQPlayer } from './PYQPlayer';
@@ -74,8 +74,7 @@ export function PYQHub({ onNavigate, initialTab, initialResultId, initialMockId 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const API_BASE = (import.meta as any).env?.VITE_API_URL ?? 
-    ((import.meta as any).env?.DEV ? 'http://localhost:5000' : 'https://api.iisersmartprep.space');
+  const API_BASE = getApiBase();
 
   // 1. Fetch PYQ summary stats
   const fetchSummary = async () => {

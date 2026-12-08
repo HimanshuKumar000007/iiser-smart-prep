@@ -1,26 +1,31 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-type="software">
   <head>
-    <script>
-      (function() {
-        var token = localStorage.getItem('IAT_TOKEN');
-        if (token && token !== 'undefined' && token !== 'null' && token.trim() !== '') {
-          window.location.replace('dashboard-react/index.html');
-        }
-      })();
-    </script>
-    <script>
-      (function() {
-        const savedTheme = localStorage.getItem('theme') || 'dark';
-        document.documentElement.classList.remove('light', 'dark');
-        document.documentElement.classList.add(savedTheme);
-        document.documentElement.setAttribute('data-theme', savedTheme === 'light' ? 'light_homepage' : 'dark_premium');
-      })();
-    </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>IISER Preparation 2027: Best IISER IAT Mock Tests, PYQs & Notes | IISER SmartPrep</title>
-    <meta name="description" content="Ace your IISER preparation with India's #1 IAT platform. Get 45+ full-length mock tests, chapter-wise quick mocks, official PYQ solutions, concept notes & smart AI revision. Start free!" />
+    <meta name="page-type" content="software" />
+    <meta name="site-kind" content="software" />
+    <link rel="icon" href="favicon-96x96.png" type="image/png" />
+    <script>
+      (() => {
+        const root = document.documentElement;
+        let savedTheme;
+        try {
+          const token = localStorage.getItem('IAT_TOKEN');
+          if (token && token !== 'undefined' && token !== 'null' && token.trim() !== '') {
+            window.location.replace('dashboard-react/index.html');
+          }
+          savedTheme = localStorage.getItem('theme');
+        } catch {
+          // The public homepage works when storage is unavailable.
+        }
+        const theme = savedTheme === 'dark' ? 'dark' : 'light';
+        root.classList.add(theme);
+        root.dataset.theme = theme === 'light' ? 'light_homepage' : 'dark_premium';
+      })();
+    </script>
+    <title>IISER IAT 2027 Preparation | Mock Tests, PYQs &amp; Study Plans</title>
+    <meta name="description" content="Prepare for IISER IAT 2027 with 45+ full-length mock tests, previous year papers, concept notes, and a personalized study plan." />
     <meta name="keywords" content="IISER preparation, IISER IAT preparation, IISER mock test, IISER study material, how to prepare for IISER, IISER IAT 2027, IISER previous year question papers, IAT PYQ, IISER coaching alternative, IAT syllabus, IISER test series" />
     <link rel="canonical" href="https://iisersmartprep.space/" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
@@ -29,7 +34,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://iisersmartprep.space/" />
     <meta property="og:title" content="IISER Preparation 2027: Best IISER IAT Mock Tests, PYQs & Notes" />
-    <meta property="og:description" content="Ace your IISER preparation with India's #1 IAT platform. 45+ full-length mock tests, chapter-wise quick mocks, official PYQ solutions, and smart revision plans." />
+    <meta property="og:description" content="Prepare for IISER IAT 2027 with 45+ full-length mock tests, previous year papers, concept notes, and a personalized study plan." />
     <meta property="og:image" content="https://iisersmartprep.space/assets/iiser_iat_2027_prep.jpg" />
     <meta property="og:site_name" content="IISER SmartPrep" />
 
@@ -37,7 +42,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:url" content="https://iisersmartprep.space/" />
     <meta name="twitter:title" content="IISER Preparation 2027: Best IISER IAT Mock Tests & PYQs" />
-    <meta name="twitter:description" content="Ace your IISER preparation with India's #1 IAT platform. 45+ full-length mock tests, chapter-wise quick mocks, official PYQ solutions, and smart revision plans." />
+    <meta name="twitter:description" content="Prepare for IISER IAT 2027 with 45+ full-length mock tests, previous year papers, concept notes, and a personalized study plan." />
     <meta name="twitter:image" content="https://iisersmartprep.space/assets/iiser_iat_2027_prep.jpg" />
 
     <!-- Structured Data (JSON-LD) -->
@@ -50,11 +55,11 @@
           "@id": "https://iisersmartprep.space/#website",
           "url": "https://iisersmartprep.space/",
           "name": "IISER SmartPrep",
-          "description": "India's smartest preparation platform for IISER Aptitude Test (IAT) featuring full-length mock tests, chapter quick mocks, PYQ simulations, and adaptive study roadmaps.",
+          "description": "Independent online preparation platform for the IISER Aptitude Test (IAT) featuring full-length mock tests, chapter quick mocks, PYQ simulations, and adaptive study roadmaps.",
           "inLanguage": "en-US",
           "potentialAction": {
             "@type": "SearchAction",
-            "target": "https://iisersmartprep.space/news-and-announcements.html?q={search_term_string}",
+            "target": "https://iisersmartprep.space/news-and-announcements?q={search_term_string}",
             "query-input": "required name=search_term_string"
           }
         },
@@ -75,10 +80,10 @@
           "mainEntity": [
             {
               "@type": "Question",
-              "name": "How should I start preparing for IISER Aptitude Test (IAT)?",
+              "name": "How should I start my IISER IAT preparation?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Start by mastering Class 11 and 12 NCERT concepts across all four subjects: Physics, Chemistry, Mathematics, and Biology (PCMB). Focus on conceptual clarity over rote memorization, practice chapter-wise quick mocks, solve official IAT PYQs (2017-2025), and simulate real exam conditions with full-length computer-based tests on IISER SmartPrep."
+                "text": "Start with Class 11 and 12 NCERT concepts across Physics, Chemistry, Mathematics, and Biology. Work through examples before trying a timed mock."
               }
             },
             {
@@ -86,31 +91,31 @@
               "name": "Is IISER preparation harder than JEE Mains or NEET?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "IISER IAT is uniquely conceptual and tests all 4 subjects (PCMB). While JEE Advanced has more complex multi-step math and NEET requires extreme speed in Biology, IISER IAT demands deep interdisciplinary scientific thinking and balanced accuracy across all subjects."
+                "text": "IAT tests analytical questions across Physics, Chemistry, Mathematics, and Biology. JEE and NEET have different subject mixes and demands."
               }
             },
             {
               "@type": "Question",
-              "name": "Can I crack the IISER IAT exam without coaching?",
+              "name": "Can I crack IISER IAT without offline coaching?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Yes, absolutely. With a disciplined self-study schedule, NCERT mastery, comprehensive concept notes, regular chapter-wise mock tests, and systematic PYQ analysis, thousands of students crack IISER IAT every year without expensive offline coaching."
+                "text": "Yes. You can structure self-study around NCERT concepts, past papers, and timed mocks."
               }
             },
             {
               "@type": "Question",
-              "name": "Is 20,000 a good rank in IISER IAT?",
+              "name": "What rank and score are needed to get into IISERs?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "An overall rank under 3,000 to 3,500 is generally required to secure admission into the 7 IISER campuses for general category candidates (with top campuses like IISER Pune and IISER Kolkata closing earlier). A rank of 20,000 is typically outside the admission cutoff range for IISERs."
+                "text": "Cutoffs vary by campus, category, and year. Compare past closing ranks for the campuses you are considering."
               }
             },
             {
               "@type": "Question",
-              "name": "Where can I get free IISER IAT mock tests and previous year papers?",
+              "name": "What is the IISER IAT exam pattern and marking scheme?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "IISER SmartPrep provides free realistic TCS iON-pattern full-length mock tests, chapter quick mocks (16 questions / 30 mins), and previous year question papers with detailed step-by-step solutions for Physics, Chemistry, Mathematics, and Biology."
+                "text": "The IAT is a three-hour computer-based test of 60 questions, with 15 questions per subject. Correct answers earn four marks, incorrect answers lose one mark, and unattempted questions earn zero."
               }
             }
           ]
@@ -120,33 +125,9 @@
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="preload"
-      as="style"
-      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
-    />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-      media="print"
-      onload="this.media='all'"
-    />
-    <noscript>
-      <link
-        href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
-        rel="stylesheet"
-      />
-    </noscript>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&amp;family=Inter:wght@400..700&amp;family=Space+Grotesk:wght@500..700&amp;display=swap" />
     <link rel="stylesheet" href="assets/css/index.css" />
-    <link
-      rel="stylesheet"
-      href="assets/css/onboarding.css"
-      media="print"
-      onload="this.media='all'"
-    />
-    <noscript>
-      <link rel="stylesheet" href="assets/css/onboarding.css" />
-    </noscript>
+    <link rel="stylesheet" href="assets/css/homepage.css" />
 
     <!-- Mixpanel Analytics: SDK stub loader only — init is handled by mixpanel-tracker.js -->
     <script type="text/javascript">
@@ -158,84 +139,35 @@
     <script src="assets/js/mixpanel-tracker.js"></script>
   </head>
   <body>
-    <!-- ============ NAV ============ -->
-    <header>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="site-header" id="top">
       <div class="container">
-        <nav>
-          <a href="#" class="logo">
-            <span class="logo-mark">IS</span>
-            IISER SmartPrep
+        <nav aria-label="Main navigation">
+          <a class="logo" href="#top">
+            <span class="logo-mark" aria-hidden="true">IS</span>
+            <span>IISER SmartPrep</span>
           </a>
           <div class="nav-links" id="navLinks">
-            <a href="#features" onclick="closeMenu()">Features</a>
-            <a href="#how-it-works" onclick="closeMenu()">How it Works</a>
-            <a href="#lessons" onclick="closeMenu()">Smart Lessons</a>
-            <a href="#mock-tests" onclick="closeMenu()">Mock Tests</a>
-            <a href="#pricing" onclick="closeMenu()">Pricing</a>
-            <a href="#faqs" onclick="closeMenu()">FAQs</a>
+            <a href="#features">Study tools</a>
+            <a href="#mock-tests">Mock tests</a>
+            <a href="#pricing">Pricing</a>
+            <a href="#blog-announcements">Guides</a>
           </div>
-          <div class="nav-cta" style="display: flex; align-items: center; gap: 8px;">
-            <button
-              id="themeToggleBtn"
-              style="background: transparent; border: none; color: var(--text); padding: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center;"
-              aria-label="Toggle Theme"
-            >
-              <svg
-                id="themeToggleSun"
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                style="display: none;"
-              >
+          <div class="nav-cta">
+            <button id="themeToggleBtn" class="icon-button theme-toggle" type="button" aria-label="Switch to dark theme">
+              <svg class="theme-sun" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
                 <circle cx="12" cy="12" r="4" />
-                <path d="M12 2v2" />
-                <path d="M12 20v2" />
-                <path d="M4.93 4.93l1.41 1.41" />
-                <path d="M17.66 17.66l1.41 1.41" />
-                <path d="M2 12h2" />
-                <path d="M20 12h2" />
-                <path d="M6.34 17.66l-1.41 1.41" />
-                <path d="M19.07 4.93l-1.41 1.41" />
+                <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41m0-14.14-1.41 1.41M6.34 17.66l-1.41 1.41" />
               </svg>
-              <svg
-                id="themeToggleMoon"
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                style="display: none;"
-              >
-                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+              <svg class="theme-moon" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+                <path d="M20.8 14.2A8.8 8.8 0 0 1 9.8 3.2a9.1 9.1 0 1 0 11 11Z" />
               </svg>
             </button>
-            <a href="login.html" class="btn btn-ghost btn-sm">Log In</a>
-            <a href="#pricing" class="btn btn-primary btn-sm">Premium Access</a>
-            <button
-              class="mobile-toggle"
-              onclick="toggleMenu()"
-              aria-label="Menu"
-            >
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-              >
-                <line x1="3" y1="6" x2="21" y2="6" />
-                <line x1="3" y1="12" x2="21" y2="12" />
-                <line x1="3" y1="18" x2="21" y2="18" />
+            <a class="nav-login" href="login.html">Log in</a>
+            <button class="mobile-toggle icon-button" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+                <path class="menu-lines" d="M3 7h18M3 12h18M3 17h18" />
+                <path class="menu-close" d="m6 6 12 12M18 6 6 18" />
               </svg>
             </button>
           </div>
@@ -243,282 +175,145 @@
       </div>
     </header>
 
-    <main id="main-content">
-      <!-- ============ HERO ============ -->
-      <section class="hero">
+    <main id="main-content" tabindex="-1">
+      <section class="home-hero" aria-labelledby="home-title" data-enter>
         <div class="container">
-          <div class="hero-grid">
-            <div class="reveal visible">
-              <div class="exam-tabs" style="display:inline-flex; background:var(--bg-soft); border:1px solid var(--border); padding:4px; border-radius:100px; margin-bottom:1.5rem;">
-                <button class="hero-tab-btn active" onclick="switchHeroExam('iiser', this)" style="padding:8px 20px; border-radius:100px; border:none; background:var(--panel); color:var(--text); font-weight:600; box-shadow:0 2px 10px rgba(0,0,0,0.1); cursor:pointer;">IISER IAT</button>
-                <button class="hero-tab-btn" onclick="switchHeroExam('nest', this)" style="padding:8px 20px; border-radius:100px; border:none; background:transparent; font-weight:600; color:var(--text-dim); cursor:pointer; transition:all 0.3s;">NEST</button>
+          <div class="home-hero-grid">
+            <div class="hero-copy">
+              <p class="hero-kicker"><span aria-hidden="true"></span> IAT 2027 preparation</p>
+              <h1 id="home-title">IISER IAT prep <em>with a clear plan.</em></h1>
+              <p class="hero-lead">Take a mock, see where you lose marks, and get a study plan for Physics, Chemistry, Mathematics, and Biology.</p>
+              <div class="hero-actions">
+                <a id="roadmap-btn" class="btn btn-primary" href="onboarding.html">Build my study plan <span aria-hidden="true">↗</span></a>
+                <a class="btn btn-ghost" href="/mock_test/full_mock_test_homepage">Browse mock tests <span aria-hidden="true">→</span></a>
               </div>
-              <h1 style="font-size: clamp(2.2rem, 4.5vw, 3.5rem); line-height: 1.15;">
-                Stop Guessing What to Study Next.
-                <span class="grad">Your Complete IISER IAT</span> Preparation System
-              </h1>
-              <p class="lead">
-                Learn concepts, practice chapter quick mocks, attempt official PYQ simulations, identify weak areas, and get personalized next actions—all in one connected preparation system.
-              </p>
-              <div class="hero-ctas">
-                <a id="roadmap-btn" class="btn btn-primary" href="onboarding.html">Start Preparing Free</a>
-                <a href="login.html" class="btn btn-ghost">Login</a>
-              </div>
+              <p class="hero-note">Free to start <span aria-hidden="true">·</span> Studying for NEST? <a href="https://sciprep.in">Visit SciPrep.in <span aria-hidden="true">↗</span></a></p>
             </div>
 
-            <div class="dash-wrap reveal visible">
-              <div class="float-chip fc1">
-                <span>🎯</span>
-                <div>Readiness <span class="num">68%</span></div>
-              </div>
-              <div class="float-chip fc2">
-                <span>🔥</span>
-                <div>Streak <span class="num">14 days</span></div>
-              </div>
-
-              <div class="dash-card">
-                <div class="dash-top">
-                  <div class="who">
-                    <div class="dash-avatar">AR</div>
+            <div class="hero-workspace">
+              <section class="prep-app app-frame" aria-labelledby="preview-title">
+                <div class="prep-app-top">
+                  <div class="prep-app-brand">
+                    <span class="prep-app-mark" aria-hidden="true">IS</span>
+                    <span>SmartPrep workspace</span>
+                  </div>
+                  <span class="prep-app-preview">Sample dashboard</span>
+                </div>
+                <div class="prep-app-body">
+                  <div class="prep-app-heading">
                     <div>
-                      <strong>Aditya's Roadmap</strong>
-                      <span id="hero-target-college">Target: IISER Pune</span>
+                      <h2 id="preview-title">Study overview</h2>
+                      <p id="preview-target">Target <span>IISER Pune</span></p>
+                    </div>
+                    <div class="prep-tracks" role="group" aria-label="Sample exam track">
+                      <button type="button" data-preview-exam="iiser" aria-pressed="true">IAT</button>
+                      <button type="button" data-preview-exam="nest" aria-pressed="false">NEST</button>
                     </div>
                   </div>
-                  <div>
-                    <span style="font-size:0.65rem; color:var(--text-faint); margin-right:0.4rem;">Current Exam:</span>
-                    <select id="exam-dropdown" aria-label="Select Target Exam" onchange="switchDashboardData(this.value)" style="background:rgba(0,0,0,0.05); border:1px solid var(--border); border-radius:6px; padding:0.2rem 0.5rem; font-size:0.75rem; font-weight:600; color:var(--text); cursor:pointer;">
-                      <option value="iiser">IISER IAT</option>
-                      <option value="nest">NEST</option>
-                    </select>
-                  </div>
-                </div>
-
-                <!-- gauge -->
-                <div class="gauge-row">
-                  <div class="gauge">
-                    <svg width="96" height="96" viewBox="0 0 96 96">
-                      <defs>
-                        <linearGradient
-                          id="gaugeGrad"
-                          x1="0%"
-                          y1="0%"
-                          x2="100%"
-                          y2="100%"
-                        >
-                          <stop offset="0%" stop-color="#4F7CFF" />
-                          <stop offset="100%" stop-color="#22D3EE" />
-                        </linearGradient>
-                      </defs>
-                      <circle
-                        class="gauge-track"
-                        cx="48"
-                        cy="48"
-                        r="40"
-                        fill="none"
-                        stroke-width="8"
-                      />
-                      <circle
-                        class="gauge-fill"
-                        cx="48"
-                        cy="48"
-                        r="40"
-                        fill="none"
-                        stroke-width="8"
-                        stroke-dasharray="251.2"
-                        stroke-dashoffset="80"
-                        id="hero-gauge-circle"
-                      />
-                    </svg>
-                    <div class="gauge-label">
-                      <strong id="hero-readiness">68%</strong>
-                      <span>Ready</span>
+                  <div class="prep-overview" aria-live="polite" aria-atomic="true">
+                    <div class="prep-score-card">
+                      <div class="prep-ring" style="--score: 68" aria-hidden="true"><strong id="preview-score-graphic">68%</strong></div>
+                      <div class="prep-score-copy">
+                        <span class="prep-label">Mock readiness</span>
+                        <strong id="preview-score-text">68% <span>· Improving</span></strong>
+                      </div>
+                    </div>
+                    <div class="prep-next-card">
+                      <span class="prep-label"><span class="prep-spark" aria-hidden="true">✳</span> Next revision</span>
+                      <strong id="preview-topic">Chemical Bonding</strong>
+                      <span id="preview-topic-detail">Focus on VSEPR theory</span>
                     </div>
                   </div>
-                  <div class="gauge-info">
-                    <div class="gauge-title" id="hero-countdown">Exam Countdown: 127 Days</div>
-                    <p id="hero-insight">
-                      You're ahead of pace for IAT 2027. Keep Chemistry momentum
-                      going.
-                    </p>
-                  <div class="gauge-stats">
-                    <div><strong>14</strong><span>Day Streak</span></div>
-                    <div><strong id="hero-qs">312</strong><span>Qs This Week</span></div>
-                    <div><strong id="hero-growth">+6%</strong><span>vs Last Week</span></div>
+                  <div class="prep-subjects">
+                    <h3>Subject accuracy</h3>
+                    <ul class="prep-subject-grid">
+                      <li data-subject="physics"><div><span>Physics</span><span class="subject-score">72%</span></div><span class="subject-bar" style="--score: 72" aria-hidden="true"></span></li>
+                      <li data-subject="chemistry"><div><span>Chemistry</span><span class="subject-score">54%</span></div><span class="subject-bar" style="--score: 54" aria-hidden="true"></span></li>
+                      <li data-subject="mathematics"><div><span>Mathematics</span><span class="subject-score">81%</span></div><span class="subject-bar" style="--score: 81" aria-hidden="true"></span></li>
+                      <li data-subject="biology"><div><span>Biology</span><span class="subject-score">63%</span></div><span class="subject-bar" style="--score: 63" aria-hidden="true"></span></li>
+                    </ul>
                   </div>
                 </div>
-              </div>
-
-              <!-- subject progress -->
-              <div class="subj-grid">
-                <div class="subj-pill">
-                  <div class="top"><span>Physics</span><span id="prog-phy-val">72%</span></div>
-                  <div class="bar">
-                    <i id="prog-phy-bar" style="width: 72%; background: #4f7cff; transition: width 0.5s ease;"></i>
-                  </div>
-                </div>
-                <div class="subj-pill">
-                  <div class="top"><span>Chemistry</span><span id="prog-chem-val">54%</span></div>
-                  <div class="bar">
-                    <i id="prog-chem-bar" style="width: 54%; background: #8b5cf6; transition: width 0.5s ease;"></i>
-                  </div>
-                </div>
-                <div class="subj-pill">
-                  <div class="top"><span>Mathematics</span><span id="prog-math-val">81%</span></div>
-                  <div class="bar">
-                    <i id="prog-math-bar" style="width: 81%; background: #22d3ee; transition: width 0.5s ease;"></i>
-                  </div>
-                </div>
-                <div class="subj-pill">
-                  <div class="top"><span>Biology</span><span id="prog-bio-val">63%</span></div>
-                  <div class="bar">
-                    <i id="prog-bio-bar" style="width: 63%; background: #34d399; transition: width 0.5s ease;"></i>
-                  </div>
-                </div>
-              </div>
-
-              <!-- AI rec -->
-              <div class="ai-box">
-                <div class="ic">🤖</div>
-                <p>
-                  <strong>AI recommendation:</strong> Your Chemical Bonding
-                  accuracy dropped 12% this week. Revisit "VSEPR Theory" today —
-                  added to your queue.
-                </p>
-              </div>
+              </section>
             </div>
           </div>
-        </div>
-      </div>
-    </section>
 
-    <!-- ============ TRUST BAR ============ -->
-    <div class="trust-bar">
-      <div class="container">
-        <div class="trust-grid">
-          <div class="trust-item reveal">
-            <strong>45+</strong>
-            <span>Full-Length IAT Mocks</span>
-          </div>
-          <div class="trust-item reveal">
-            <strong>Chapter-wise</strong>
-            <span>Quick Mock Tests</span>
-          </div>
-          <div class="trust-item reveal">
-            <strong>10,000+</strong>
-            <span>Practice Questions</span>
-          </div>
-          <div class="trust-item reveal">
-            <strong>Evidence-Based</strong>
-            <span>Personalized Actions</span>
-          </div>
+          <dl class="hero-facts">
+            <div><dt>Full-length IAT mocks</dt><dd>45+</dd></div>
+            <div><dt>Practice questions</dt><dd>10,000+</dd></div>
+            <div><dt>Physics, Chemistry, Maths &amp; Biology</dt><dd>4 subjects</dd></div>
+          </dl>
         </div>
-      </div>
-    </div>
+      </section>
 
     <!-- ============ FEATURES BENTO ============ -->
     <section class="section" id="features">
       <div class="container">
         <div class="section-head reveal">
-          <span class="eyebrow">Platform</span>
-          <h2>Everything your prep needed, finally in one place</h2>
+          <h2>Study tools for every subject</h2>
           <p>
-            Eight systems working together — so your study time goes exactly
-            where it matters most.
+            Use your mock results to choose which lessons, questions, and past papers to work on next.
           </p>
         </div>
+
+        <ul class="home-resource-links" aria-label="Study resources">
+          <li><a href="/smart_notes/smart_notes_home">Open concept notes <span aria-hidden="true">→</span></a></li>
+          <li><a href="/mock_test/quick_mock_homepage">Browse chapter mocks <span aria-hidden="true">→</span></a></li>
+          <li><a href="/pyqs/pyq">Browse past papers <span aria-hidden="true">→</span></a></li>
+        </ul>
 
         <div class="bento reveal">
           <!-- 1: Personalized Action Plan - large -->
           <div class="bcard span2 bg-1">
-            <div class="b-icon">🗺️</div>
+            <div class="b-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon><line x1="9" y1="3" x2="9" y2="18"></line><line x1="15" y1="6" x2="15" y2="21"></line></svg>
+            </div>
             <h3>Personalized Student Action Plans</h3>
             <p>
               Provides an evidence-driven study schedule prioritizing your highest-impact lessons, revisions, and practice sessions based on recent results.
             </p>
             <div class="mini-roadmap">
               <div class="mini-node">
-                <i style="background: #4f7cff; width: 100%"></i>
+                <i style="background: var(--accent); width: 100%"></i>
               </div>
               <div class="mini-node">
-                <i style="background: #4f7cff; width: 100%"></i>
+                <i style="background: var(--accent); width: 100%"></i>
               </div>
               <div class="mini-node">
-                <i style="background: #22d3ee; width: 60%"></i>
+                <i style="background: var(--accent); width: 60%"></i>
               </div>
               <div class="mini-node">
-                <i style="background: var(--bg-soft); width: 0%"></i>
+                <i style="background: var(--border); width: 0%"></i>
               </div>
               <div class="mini-node">
-                <i style="background: var(--bg-soft); width: 0%"></i>
+                <i style="background: var(--border); width: 0%"></i>
               </div>
             </div>
           </div>
 
           <!-- 2: Weak area detection -->
           <div class="bcard bg-2">
-            <div class="b-icon">🎓</div>
+            <div class="b-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="22" y1="12" x2="18" y2="12"></line><line x1="6" y1="12" x2="2" y2="12"></line><line x1="12" y1="6" x2="12" y2="2"></line><line x1="12" y1="22" x2="12" y2="18"></line></svg>
+            </div>
             <h3>Weak Area Identification</h3>
             <p>
               Pins down specific chapters and concepts that drag your scores down using quiz and mock test accuracy trends.
             </p>
             <div class="mini-radar">
-              <div
-                style="
-                  height: 40%;
-                  background: linear-gradient(
-                    180deg,
-                    #f87171,
-                    rgba(248, 113, 113, 0.1)
-                  );
-                "
-              ></div>
-              <div
-                style="
-                  height: 70%;
-                  background: linear-gradient(
-                    180deg,
-                    #4f7cff,
-                    rgba(79, 124, 255, 0.1)
-                  );
-                "
-              ></div>
-              <div
-                style="
-                  height: 55%;
-                  background: linear-gradient(
-                    180deg,
-                    #8b5cf6,
-                    rgba(139, 92, 246, 0.1)
-                  );
-                "
-              ></div>
-              <div
-                style="
-                  height: 90%;
-                  background: linear-gradient(
-                    180deg,
-                    #22d3ee,
-                    rgba(34, 211, 238, 0.1)
-                  );
-                "
-              ></div>
-              <div
-                style="
-                  height: 30%;
-                  background: linear-gradient(
-                    180deg,
-                    #f87171,
-                    rgba(248, 113, 113, 0.1)
-                  );
-                "
-              ></div>
+              <div style="height: 40%; background: var(--border-strong);"></div>
+              <div style="height: 70%; background: var(--accent);"></div>
+              <div style="height: 55%; background: var(--border-strong);"></div>
+              <div style="height: 90%; background: var(--accent);"></div>
+              <div style="height: 30%; background: var(--red);"></div>
             </div>
           </div>
 
           <!-- 3: Readiness score -->
           <div class="bcard bg-3">
-            <div class="b-icon">📡</div>
+            <div class="b-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+            </div>
             <h3>Readiness Score</h3>
             <p>
               One live percentage that reflects your true preparedness for exam day, updated after every attempt.
@@ -533,20 +328,24 @@
 
           <!-- 4: TCS iON mocks -->
           <div class="bcard bg-4">
-            <div class="b-icon">🖥️</div>
+            <div class="b-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+            </div>
             <h3>Realistic Exam Simulation</h3>
             <p>
               Attempt full mock tests and previous papers in the exact layout, timers, and palettes of the official IAT.
             </p>
             <div class="mini-exam">
               <span>Q 18 / 60</span>
-              <span style="color: var(--cyan)">02:14:33</span>
+              <span style="color: var(--text)">02:14:33</span>
             </div>
           </div>
 
           <!-- 5: Premium Concept Notes - tall -->
           <div class="bcard rowtall bg-5">
-            <div class="b-icon">📚</div>
+            <div class="b-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+            </div>
             <h3>Premium Concept Notes</h3>
             <p>
               Build strong fundamentals across Physics, Chemistry, Biology, and Mathematics with visual diagrams, key formulas, and integrated practice questions.
@@ -558,22 +357,24 @@
             <div class="mini-tasks">
               <div class="task">
                 <div class="check done">✓</div>
-                Cell Structure — complete
+                Cell Structure · complete
               </div>
               <div class="task">
                 <div class="check done">✓</div>
-                Newton's Laws — complete
+                Newton's Laws · complete
               </div>
               <div class="task">
                 <div class="check">·</div>
-                Chemical Bonding — in progress
+                Chemical Bonding · in progress
               </div>
             </div>
           </div>
 
           <!-- 6: Performance analytics -->
           <div class="bcard bg-6">
-            <div class="b-icon">📊</div>
+            <div class="b-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+            </div>
             <h3>Performance Analytics</h3>
             <p>
               Track overall accuracy, time per question, and subject-level progression over time.
@@ -590,22 +391,24 @@
 
           <!-- 7: Revision queue -->
           <div class="bcard bg-7">
-            <div class="b-icon">🔁</div>
+            <div class="b-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+            </div>
             <h3>Smart Revision Recommendations</h3>
             <p>
               Chapters requiring urgent focus automatically appear in your revision list based on time elapsed and mastery declines.
             </p>
             <div class="mini-queue">
               <div class="row">
-                <span class="dot" style="background: #f87171"></span>
-                Thermodynamics — due today
+                <span class="dot" style="background: var(--red)"></span>
+                Thermodynamics · due today
               </div>
               <div class="row">
-                <span class="dot" style="background: #fbbf24"></span> Genetics —
+                <span class="dot" style="background: var(--amber)"></span> Genetics —
                 due tomorrow
               </div>
               <div class="row">
-                <span class="dot" style="background: #34d399"></span> Vectors —
+                <span class="dot" style="background: var(--green)"></span> Vectors —
                 mastered
               </div>
             </div>
@@ -613,7 +416,9 @@
 
           <!-- 8: Daily tasks -->
           <div class="bcard bg-8">
-            <div class="b-icon">✅</div>
+            <div class="b-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+            </div>
             <h3>Daily Action Plans</h3>
             <p>
               A focused, bite-sized checklist generated on your dashboard prioritizing what task to complete next.
@@ -649,25 +454,17 @@
     >
       <div class="container">
         <div class="section-head reveal">
-          <span class="eyebrow">Process</span>
-          <h2>From first assessment to exam-ready, in five steps</h2>
+          <h2>How your study plan works</h2>
           <p>
-            Every plan is generated, never templated — built from your own
-            results and adjusted continuously.
+            Use your mock results to pick your next lesson and update your daily plan.
           </p>
         </div>
 
-        <div class="steps reveal" style="grid-template-columns: repeat(5, 1fr);">
+        <div class="steps reveal">
           <div class="step-card">
             <span class="step-num">STEP 01</span>
-            <h3>Choose Your Exam</h3>
-            <p style="margin-bottom:0.8rem;">Select your target track:</p>
-            <div style="font-size:0.8rem; display:flex; flex-direction:column; gap:0.3rem;">
-              <div style="display:flex; align-items:center; gap:0.4rem;"><span style="color:var(--blue);">○</span> IISER IAT</div>
-              <div style="display:flex; align-items:center; gap:0.4rem;"><span style="color:var(--violet);">○</span> NEST (Coming Soon)</div>
-              <div style="display:flex; align-items:center; gap:0.4rem;"><span style="color:var(--cyan);">○</span> Both Exams</div>
-            </div>
-            <div class="step-arrow">→</div>
+            <h3>Set your IAT goal</h3>
+            <p>Choose how many days and hours you can study each week.</p>
           </div>
           <div class="step-card">
             <span class="step-num">STEP 02</span>
@@ -675,7 +472,6 @@
             <p>
               Attempt introductory full-length IAT mock tests to establish your baseline readiness level.
             </p>
-            <div class="step-arrow">→</div>
           </div>
           <div class="step-card">
             <span class="step-num">STEP 03</span>
@@ -683,15 +479,13 @@
             <p>
               Study concept notes and practice focused chapter-level quick mocks (16 questions / 30 mins).
             </p>
-            <div class="step-arrow">→</div>
           </div>
           <div class="step-card">
             <span class="step-num">STEP 04</span>
             <h3>Analyze Weak Areas</h3>
             <p>
-              Our rule engines track your accuracies per chapter and flag critical gaps automatically.
+              See chapter-by-chapter accuracy and which topics need more practice.
             </p>
-            <div class="step-arrow">→</div>
           </div>
           <div class="step-card">
             <span class="step-num">STEP 05</span>
@@ -704,158 +498,19 @@
       </div>
     </section>
 
-    <!-- ============ DASHBOARD SHOWCASE ============ -->
-    <section class="section">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="eyebrow">Mission Control</span>
-          <h2>Everything about your prep, on one screen</h2>
-          <p>
-            Your dashboard pulls together progress, predictions, and your plan
-            for the day — updated in real time.
-          </p>
-        </div>
-
-        <div class="showcase reveal">
-          <div class="showcase-grid">
-            <div class="sc-main">
-              <h3>
-                Subject Mastery — Last 8 Weeks <span class="tag">PCMB</span>
-              </h3>
-              <div class="sc-chart">
-                <div
-                  style="
-                    height: 45%;
-                    background: linear-gradient(
-                      180deg,
-                      #4f7cff,
-                      rgba(79, 124, 255, 0.08)
-                    );
-                  "
-                ></div>
-                <div
-                  style="
-                    height: 60%;
-                    background: linear-gradient(
-                      180deg,
-                      #8b5cf6,
-                      rgba(139, 92, 246, 0.08)
-                    );
-                  "
-                ></div>
-                <div
-                  style="
-                    height: 55%;
-                    background: linear-gradient(
-                      180deg,
-                      #4f7cff,
-                      rgba(79, 124, 255, 0.08)
-                    );
-                  "
-                ></div>
-                <div
-                  style="
-                    height: 72%;
-                    background: linear-gradient(
-                      180deg,
-                      #22d3ee,
-                      rgba(34, 211, 238, 0.08)
-                    );
-                  "
-                ></div>
-                <div
-                  style="
-                    height: 68%;
-                    background: linear-gradient(
-                      180deg,
-                      #8b5cf6,
-                      rgba(139, 92, 246, 0.08)
-                    );
-                  "
-                ></div>
-                <div
-                  style="
-                    height: 81%;
-                    background: linear-gradient(
-                      180deg,
-                      #22d3ee,
-                      rgba(34, 211, 238, 0.08)
-                    );
-                  "
-                ></div>
-                <div
-                  style="
-                    height: 78%;
-                    background: linear-gradient(
-                      180deg,
-                      #4f7cff,
-                      rgba(79, 124, 255, 0.08)
-                    );
-                  "
-                ></div>
-                <div
-                  style="
-                    height: 88%;
-                    background: linear-gradient(
-                      180deg,
-                      #34d399,
-                      rgba(52, 211, 153, 0.08)
-                    );
-                  "
-                ></div>
-              </div>
-              <div class="sc-chart-labels">
-                <span>W1</span><span>W2</span><span>W3</span><span>W4</span
-                ><span>W5</span><span>W6</span><span>W7</span><span>W8</span>
-              </div>
-            </div>
-            <div class="sc-side">
-              <div class="sc-box">
-                <div class="sc-heading">Preparation Readiness</div>
-                <div class="rank-display">
-                  <strong>Competitive</strong><span>Sufficient evidence established</span>
-                </div>
-                <div class="rank-trend">Syllabus coverage &amp; mock performance tracked</div>
-              </div>
-              <div class="sc-box">
-                <div class="sc-heading">Today's Plan</div>
-                <div class="sc-tasklist">
-                  <div class="sc-task">
-                    <div class="check done">✓</div>
-                    <span class="strike">Morning Physics drill</span>
-                  </div>
-                  <div class="sc-task">
-                    <div class="check"></div>
-                    Chemistry: Chemical Bonding lesson
-                  </div>
-                  <div class="sc-task">
-                    <div class="check"></div>
-                    Revision quiz: Genetics (3 cards)
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <!-- ============ ROADMAP ENGINE (NEW) ============ -->
     <section class="section" id="roadmaps">
       <div class="container">
         <div class="section-head reveal">
-          <span class="eyebrow">Smart Engine</span>
-          <h2>One platform. Tailored preparation pathways.</h2>
+          <h2>Preparation by exam</h2>
           <p>
-            Choose the pathway that matches your dream college targets and get a personalized daily action plan.
+            Prepare for IISER IAT here, or use SciPrep.in for NEST.
           </p>
         </div>
 
         <div class="roadmap-grid reveal" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-top: 2rem;">
           <!-- Option 1 -->
           <div style="background:linear-gradient(180deg, var(--panel, var(--bg-soft)), var(--bg-soft)); border:2px solid var(--blue); border-radius:16px; padding:2rem; box-shadow:0 10px 30px rgba(79, 124, 255, 0.15); position:relative;">
-            <div style="position:absolute; top:-12px; right:20px; background:var(--blue); color:#fff; padding:4px 12px; border-radius:100px; font-size:0.75rem; font-weight:700;">Recommended</div>
-            <div style="display:inline-block; padding:4px 12px; background:rgba(79, 124, 255, 0.1); color:var(--blue); border-radius:100px; font-size:0.75rem; font-weight:700; margin-bottom:1rem;">Option 1</div>
             <h3 style="font-size:1.4rem; margin-bottom:0.5rem;">IISER IAT Focus</h3>
             <p style="color:var(--text-dim); font-size:0.95rem; margin-bottom:1.5rem; line-height:1.5;">
               Balanced preparation across PCMB. Ideal if you're aiming for the 7 IISERs.
@@ -865,10 +520,10 @@
               <li style="display:flex; gap:0.5rem;"><span style="color:var(--blue);">✓</span> IAT-specific mock tests</li>
               <li style="display:flex; gap:0.5rem;"><span style="color:var(--blue);">✓</span> Focus on analytical problem solving</li>
             </ul>
+            <a class="home-inline-link" href="onboarding.html">Build my study plan <span aria-hidden="true">→</span></a>
           </div>
           <!-- Option 2 -->
           <div style="background:var(--bg-soft); border:1px solid var(--border); border-radius:16px; padding:2rem; box-shadow:0 4px 20px rgba(0,0,0,0.03); opacity: 0.85;">
-            <div style="display:inline-block; padding:4px 12px; background:rgba(139, 92, 246, 0.1); color:var(--violet); border-radius:100px; font-size:0.75rem; font-weight:700; margin-bottom:1rem;">Option 2 (Coming Soon)</div>
             <h3 style="font-size:1.4rem; margin-bottom:0.5rem; color: var(--text-dim);">NEST Focus</h3>
             <p style="color:var(--text-dim); font-size:0.95rem; margin-bottom:1.5rem; line-height:1.5;">
               Strategy optimized for NISER and CEBS. Focuses strictly on your 3 strongest subjects.
@@ -876,8 +531,9 @@
             <ul style="list-style:none; padding:0; display:flex; flex-direction:column; gap:0.8rem; font-size:0.9rem; color: var(--text-dim);">
               <li style="display:flex; gap:0.5rem;"><span style="color:var(--violet);">✓</span> Best-of-3 subject optimization</li>
               <li style="display:flex; gap:0.5rem;"><span style="color:var(--violet);">✓</span> NEST previous year papers</li>
-              <li style="display:flex; gap:0.5rem;"><span style="color:var(--violet);">✓</span> Higher difficulty conceptual depth</li>
+              <li style="display:flex; gap:0.5rem;"><span style="color:var(--violet);">✓</span> NEST practice and concept notes</li>
             </ul>
+            <a class="home-inline-link" href="https://sciprep.in">Visit SciPrep.in <span aria-hidden="true">↗</span></a>
           </div>
         </div>
       </div>
@@ -895,10 +551,9 @@
     >
       <div class="container">
         <div class="section-head reveal">
-          <span class="eyebrow">Smart Lessons</span>
-          <h2>Concepts that click, not chapters you skim</h2>
+          <h2>Concept lessons for all four subjects</h2>
           <p>
-            Premium visual concept notes across every subject — each one includes integrated checkpoint practice questions to verify your understanding.
+            Work through visual notes and test your understanding with checkpoint questions.
           </p>
         </div>
 
@@ -916,7 +571,7 @@
               </p>
               <div class="lesson-footer">
                 <span class="xp-tag">Concept Note</span>
-                <span class="quiz-link">Checkpoint quiz →</span>
+                <span class="quiz-link">Checkpoint quiz included</span>
               </div>
             </div>
           </div>
@@ -933,7 +588,7 @@
               </p>
               <div class="lesson-footer">
                 <span class="xp-tag">Concept Note</span>
-                <span class="quiz-link">Checkpoint quiz →</span>
+                <span class="quiz-link">Checkpoint quiz included</span>
               </div>
             </div>
           </div>
@@ -959,7 +614,7 @@
               </p>
               <div class="lesson-footer">
                 <span class="xp-tag">Concept Note</span>
-                <span class="quiz-link">Checkpoint quiz →</span>
+                <span class="quiz-link">Checkpoint quiz included</span>
               </div>
             </div>
           </div>
@@ -989,11 +644,12 @@
               </p>
               <div class="lesson-footer">
                 <span class="xp-tag">Concept Note</span>
-                <span class="quiz-link">Checkpoint quiz →</span>
+                <span class="quiz-link">Checkpoint quiz included</span>
               </div>
             </div>
           </div>
         </div>
+        <a class="home-inline-link" href="/smart_notes/smart_notes_home">Open concept notes <span aria-hidden="true">→</span></a>
       </div>
     </section>
 
@@ -1001,10 +657,9 @@
     <section class="section" id="mock-tests">
       <div class="container">
         <div class="section-head reveal">
-          <span class="eyebrow">Exam Simulators</span>
-          <h2>Walk in already familiar with the screen</h2>
+          <h2>Full-length IAT mock tests</h2>
           <p>
-            Full-length mocks in the exact official layouts for both exams. Practice in the real environment.
+            Practice with a timer and question palette, then use the report to decide what to revise.
           </p>
         </div>
 
@@ -1013,12 +668,15 @@
             <div class="mock-topbar">
               <div class="left">
                 <span class="mock-pill">TCS iON</span>
-                <span class="name">IISER Aptitude Test — Full Mock #14</span>
+                <span class="name">IISER Aptitude Test · Preview</span>
               </div>
-              <div class="mock-timer">⏱ 02:14:33</div>
+              <div class="mock-timer">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                02:14:33
+              </div>
             </div>
             <div class="mock-body">
-              <span class="mock-q-label">Question 18 of 60 — Chemistry</span>
+              <span class="mock-q-label">Question 18 of 60 · Chemistry</span>
               <p class="mock-q-text">
                 Which of the following molecules exhibits
                 <strong>sp³d² hybridization</strong> at the central atom?
@@ -1031,7 +689,7 @@
                 </div>
                 <div class="mock-opt"><span class="lab">D</span> CH₄</div>
               </div>
-              <div class="mock-palette">
+              <div class="mock-palette" aria-label="Sample question palette">
                 <span class="mock-dot done">1</span
                 ><span class="mock-dot done">2</span
                 ><span class="mock-dot done">3</span>
@@ -1048,46 +706,34 @@
               </div>
             </div>
             <div class="mock-footer">
-              <a href="#" class="btn btn-ghost btn-sm">← Previous</a>
-              <a href="#" class="btn btn-primary btn-sm">Next →</a>
+              <a href="/mock_test/full_mock_test_homepage" class="btn btn-ghost btn-sm">Browse mock tests <span aria-hidden="true">→</span></a>
             </div>
           </div>
 
           <div class="mock-side">
             <div class="feature">
-              <div
-                class="ic"
-                style="background: rgba(79, 124, 255, 0.13); color: var(--blue)"
-              >
-                🖥️
+              <div class="ic" style="background: var(--panel-2); color: var(--accent); border: 1px solid var(--border);">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
               </div>
               <div>
                 <h3>IISER IAT Mode (TCS iON)</h3>
                 <p>
-                  Practice the exact PCMB format with the official TCS iON layout. Zero surprises on test day.
+                  Practice all four subjects in a simulator modeled on the IAT interface.
                 </p>
               </div>
             </div>
             <div class="feature">
-              <div
-                class="ic"
-                style="background: rgba(139, 92, 246, 0.13); color: var(--violet)"
-              >
-                ⚡
+              <div class="ic" style="background: var(--panel-2); color: var(--accent); border: 1px solid var(--border);">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
               </div>
               <div>
-                <h3>NEST Mode</h3>
-                <p>
-                  Simulate section-wise time limits and master the best-of-3 subject selection strategy.
-                </p>
+                <h3>Chapter practice</h3>
+                <p>Use shorter chapter mocks to check a topic before your next full-length test.</p>
               </div>
             </div>
             <div class="feature">
-              <div
-                class="ic"
-                style="background: rgba(34, 211, 238, 0.13); color: var(--cyan)"
-              >
-                🧭
+              <div class="ic" style="background: var(--panel-2); color: var(--accent); border: 1px solid var(--border);">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
               </div>
               <div>
                 <h3>Question Palette &amp; Timer</h3>
@@ -1098,14 +744,8 @@
               </div>
             </div>
             <div class="feature">
-              <div
-                class="ic"
-                style="
-                  background: rgba(139, 92, 246, 0.13);
-                  color: var(--violet);
-                "
-              >
-                📈
+              <div class="ic" style="background: var(--panel-2); color: var(--accent); border: 1px solid var(--border);">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
               </div>
               <div>
                 <h3>Detailed Performance Reports</h3>
@@ -1141,13 +781,12 @@
     <section class="section" id="comparison">
       <div class="container">
         <div class="section-head reveal">
-          <span class="eyebrow">IISER IAT vs NEST</span>
-          <h2>Which exam should you target?</h2>
-          <p>We recommend preparing for both. Here is a quick breakdown of how they compare.</p>
+          <h2>IAT and NEST compared</h2>
+          <p>Compare eligible institutes, subjects, and exam formats.</p>
         </div>
         <div class="reveal" style="background:var(--panel); border:1px solid var(--border); border-radius:16px; overflow:hidden; box-shadow:0 4px 20px rgba(0,0,0,0.03); margin-top:2rem;">
           <div style="overflow-x:auto; width:100%;">
-            <table style="width:100%; text-align:left; border-collapse:collapse;">
+            <table aria-label="Comparison of IISER IAT and NEST" style="width:100%; text-align:left; border-collapse:collapse;">
               <thead>
                 <tr style="background:var(--bg-soft); border-bottom:1px solid var(--border);">
                   <th style="padding:1.25rem 1.5rem; font-weight:600; color:var(--text);">Feature</th>
@@ -1184,37 +823,109 @@
     </section>
 
     <!-- ============ TOP INSTITUTES ============ -->
-    <section class="section">
+    <section class="section" id="institutes">
       <div class="container">
         <div class="section-head reveal">
-          <span class="eyebrow">Top Institutes</span>
-          <h2>Your gateways to pure science</h2>
-          <p>Crack IISER IAT or NEST to secure a seat at India's premier research institutions.</p>
+          <h2>Institutes you can apply to</h2>
+          <p>IAT and NEST are routes to different science institutes.</p>
         </div>
         <div class="reveal" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:1.5rem; margin-top:2rem;">
           <div style="background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:2rem; text-align:center; box-shadow:0 4px 10px rgba(0,0,0,0.02);">
-            <div style="font-size:2rem; margin-bottom:1rem;">🏛️</div>
             <h3 style="color:var(--blue); margin-bottom:0.5rem; font-size:1.15rem; font-weight:700;">7 IISERs</h3>
             <p style="font-size:0.9rem; color:var(--text-dim);">Pune, Kolkata, Mohali, Bhopal, Thiruvananthapuram, Tirupati, Berhampur</p>
           </div>
           <div style="background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:2rem; text-align:center; box-shadow:0 4px 10px rgba(0,0,0,0.02);">
-            <div style="font-size:2rem; margin-bottom:1rem;">🔬</div>
             <h3 style="color:var(--violet); margin-bottom:0.5rem; font-size:1.15rem; font-weight:700;">NISER</h3>
             <p style="font-size:0.9rem; color:var(--text-dim);">National Institute of Science Education and Research, Bhubaneswar</p>
           </div>
           <div style="background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:2rem; text-align:center; box-shadow:0 4px 10px rgba(0,0,0,0.02);">
-            <div style="font-size:2rem; margin-bottom:1rem;">⚛️</div>
             <h3 style="color:var(--cyan); margin-bottom:0.5rem; font-size:1.15rem; font-weight:700;">UM-DAE CEBS</h3>
             <p style="font-size:0.9rem; color:var(--text-dim);">Centre for Excellence in Basic Sciences, Mumbai</p>
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- ============ PRICING ============ -->
+    <section class="section" id="pricing">
+      <div class="container">
+        <div class="section-head reveal">
+          <h2>IAT 2027 plans and pricing</h2>
+          <p>
+Start with introductory mocks and sample notes, or get the full library with Pro.
+          </p>
+        </div>
+
+        <div class="pricing-master-wrap reveal">
+          <!-- Master Pricing Card -->
+          <div class="pricing-master-card" id="annualPriceCard">
+            <!-- Left Column: The Offer & Direct CTA -->
+            <div class="pricing-col-left">
+              <div>
+                <div class="master-plan-badge">Full Admission Cycle</div>
+                <h3 class="master-plan-title">IAT 2027 Pro Pass</h3>
+                <p class="master-plan-sub">
+                  Access lasts through IAT 2027. Pay once with no monthly renewal.
+                </p>
+
+                <div class="master-price-row" id="annualPriceContainer">
+                  <span class="master-price-curr">₹599</span>
+                  <span class="master-period-tag">/ one-time payment</span>
+                </div>
+
+              </div>
+
+              <div>
+                <a href="login.html?mode=signup&redirect=dashboard-react%2Findex.html%3FreturnTo%3Dsubscription" class="btn btn-primary btn-block btn-master-cta" id="annualCtaBtn">
+                  <span>Get the Pro Pass</span>
+                  <span>&rarr;</span>
+                </a>
+
+                <div class="master-trust-row">
+                  <span>Payment via Razorpay</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Included Modules -->
+            <div class="pricing-col-right">
+              <div>
+                <div class="value-stack-head">
+                  <span>What Pro includes</span>
+                </div>
+
+                <div class="value-stack-list">
+                  <div class="value-stack-item">
+                    <span>45+ full-length IAT mocks</span>
+                  </div>
+                  <div class="value-stack-item">
+                    <span>Chapter mocks with 16 questions per 30-minute set</span>
+                  </div>
+                  <div class="value-stack-item">
+                    <span>Solved IAT past papers with explanations</span>
+                  </div>
+                  <div class="value-stack-item">
+                    <span>Concept notes and formula sheets</span>
+                  </div>
+                  <div class="value-stack-item">
+                    <span>Step-by-step solutions across all four subjects</span>
+                  </div>
+                  <div class="value-stack-item">
+                    <span>A study plan based on your results</span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <!-- ============ FREE VS PRO COMPARISON ============ -->
     <section class="section" id="comparison-table" style="border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--panel);">
       <div class="container">
         <div class="section-head reveal">
-          <span class="eyebrow">Plan Details</span>
           <h2>Compare Free vs Pro Plans</h2>
           <p>See exactly what is included in each plan to support your preparation.</p>
         </div>
@@ -1270,7 +981,7 @@
         </style>
 
         <div class="compare-table-wrapper reveal">
-          <table class="compare-table">
+          <table class="compare-table" aria-label="Comparison of Free and Pro plans">
             <thead>
               <tr>
                 <th style="width: 40%;">Feature</th>
@@ -1281,182 +992,56 @@
             <tbody>
               <tr>
                 <td class="feature-title">Dashboard &amp; Progress Tracking</td>
-                <td class="value-free"><span class="chk-pro">✓</span> Basic Overview</td>
-                <td class="value-pro"><span class="chk-pro">✓</span> Full Analytics &amp; Mastery</td>
+                <td class="value-free"><span class="chk-pro" aria-hidden="true">✓</span> Basic Overview</td>
+                <td class="value-pro"><span class="chk-pro" aria-hidden="true">✓</span> Full analytics</td>
               </tr>
               <tr>
                 <td class="feature-title">Personalized Daily Action Plans</td>
-                <td class="value-free"><span class="chk-free">✗</span> Not Included</td>
-                <td class="value-pro"><span class="chk-pro">✓</span> Daily Priority Tasks</td>
+                <td class="value-free"><span class="chk-free" aria-hidden="true">✗</span> Not Included</td>
+                <td class="value-pro"><span class="chk-pro" aria-hidden="true">✓</span> Daily Priority Tasks</td>
               </tr>
               <tr>
                 <td class="feature-title">Weak Area Identification</td>
-                <td class="value-free"><span class="chk-pro">✓</span> Preview List</td>
-                <td class="value-pro"><span class="chk-pro">✓</span> Detailed Subject Analytics</td>
+                <td class="value-free"><span class="chk-pro" aria-hidden="true">✓</span> Preview List</td>
+                <td class="value-pro"><span class="chk-pro" aria-hidden="true">✓</span> By subject</td>
               </tr>
               <tr>
                 <td class="feature-title">Full-Length Mock Test Center</td>
-                <td class="value-free"><span class="chk-pro">✓</span> Introductory Mocks Only</td>
-                <td class="value-pro"><span class="chk-pro">✓</span> Unlimited Access to all Mocks</td>
+                <td class="value-free"><span class="chk-pro" aria-hidden="true">✓</span> Sample mocks</td>
+                <td class="value-pro"><span class="chk-pro" aria-hidden="true">✓</span> All mocks</td>
               </tr>
               <tr>
                 <td class="feature-title">Chapter-wise Quick Mocks</td>
-                <td class="value-free"><span class="chk-free">✗</span> Not Included</td>
-                <td class="value-pro"><span class="chk-pro">✓</span> Unlimited (16 Qs / 30 mins)</td>
+                <td class="value-free"><span class="chk-free" aria-hidden="true">✗</span> Not Included</td>
+                <td class="value-pro"><span class="chk-pro" aria-hidden="true">✓</span> Unlimited (16 Qs / 30 mins)</td>
               </tr>
               <tr>
                 <td class="feature-title">Real IAT PYQ Exam Simulation</td>
-                <td class="value-free"><span class="chk-free">✗</span> Not Included</td>
-                <td class="value-pro"><span class="chk-pro">✓</span> All official papers 2017-2025</td>
+                <td class="value-free"><span class="chk-free" aria-hidden="true">✗</span> Not Included</td>
+                <td class="value-pro"><span class="chk-pro" aria-hidden="true">✓</span> All official papers 2017-2025</td>
               </tr>
               <tr>
                 <td class="feature-title">Detailed Solutions &amp; Explanations</td>
-                <td class="value-free"><span class="chk-free">✗</span> Not Included</td>
-                <td class="value-pro"><span class="chk-pro">✓</span> Comprehensive explanations</td>
+                <td class="value-free"><span class="chk-free" aria-hidden="true">✗</span> Not Included</td>
+                <td class="value-pro"><span class="chk-pro" aria-hidden="true">✓</span> Full solutions</td>
               </tr>
               <tr>
                 <td class="feature-title">Premium Concept Notes &amp; Practice</td>
-                <td class="value-free"><span class="chk-pro">✓</span> Preview Chapters</td>
-                <td class="value-pro"><span class="chk-pro">✓</span> Complete PCMB Syllabus</td>
+                <td class="value-free"><span class="chk-pro" aria-hidden="true">✓</span> Preview Chapters</td>
+                <td class="value-pro"><span class="chk-pro" aria-hidden="true">✓</span> Complete PCMB Syllabus</td>
               </tr>
               <tr>
                 <td class="feature-title">Smart Spaced Revision Planner</td>
-                <td class="value-free"><span class="chk-free">✗</span> Not Included</td>
-                <td class="value-pro"><span class="chk-pro">✓</span> Automatic spacing schedules</td>
+                <td class="value-free"><span class="chk-free" aria-hidden="true">✗</span> Not Included</td>
+                <td class="value-pro"><span class="chk-pro" aria-hidden="true">✓</span> Automatic spacing schedules</td>
               </tr>
               <tr>
                 <td class="feature-title">AI Study Coach V2 Chat</td>
-                <td class="value-free"><span class="chk-pro">✓</span> Limited Daily Prompts</td>
-                <td class="value-pro"><span class="chk-pro">✓</span> Unlimited 24/7 AI Mentor</td>
+                <td class="value-free"><span class="chk-pro" aria-hidden="true">✓</span> Limited Daily Prompts</td>
+                <td class="value-pro"><span class="chk-pro" aria-hidden="true">✓</span> Unlimited prompts</td>
               </tr>
             </tbody>
           </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ PRICING ============ -->
-    <section class="section" id="pricing">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="eyebrow">⚡ IAT 2027 Master Pass</span>
-          <h2>One Investment. Zero Recurring Fees. Valid Until IAT 2027</h2>
-          <p>
-            Powered by our Latest AI. Unlimited access to 45+ TCS iON full mocks, chapter-wise PYQs, and 24/7 AI doubt clearing — all the way through IAT 2027.
-          </p>
-        </div>
-
-        <div class="pricing-master-wrap reveal">
-          <!-- Top Ribbon -->
-          <div class="pricing-top-ribbon">
-            <div class="ribbon-tag">
-              <span>🔥</span>
-              <span>Limited Admission Cycle Offer</span>
-            </div>
-            <div class="ribbon-save">
-              <span>Flat 33% Discount (Save ₹300)</span>
-            </div>
-          </div>
-
-          <!-- Master Pricing Card -->
-          <div class="pricing-master-card" id="annualPriceCard">
-            <!-- Left Column: The Offer & Direct CTA -->
-            <div class="pricing-col-left">
-              <div>
-                <div class="master-plan-badge">⚡ Flagship All-Access Pass</div>
-                <h3 class="master-plan-title">Pro All-Access — Target IAT 2027</h3>
-                <p class="master-plan-sub">
-                  Complete, unrestricted access through the entire IAT 2027 admission cycle.
-                  No 1-month or 6-month expiration anxiety — one pass stays active until the day you enter the exam hall.
-                </p>
-
-                <div class="master-price-row" id="annualPriceContainer">
-                  <span class="master-price-old">₹899</span>
-                  <span class="master-price-curr">₹599</span>
-                  <span class="master-discount-tag">33% OFF</span>
-                  <span class="master-period-tag">/ until IAT 2027</span>
-                </div>
-
-                <div class="master-micro-cost">
-                  <span>☕</span>
-                  <span><strong>Just ₹1.64 / day:</strong> Less than half a cup of tea to secure your dream IISER seat!</span>
-                </div>
-              </div>
-
-              <div>
-                <a href="login.html?mode=signup&redirect=dashboard-react%2Findex.html%3FreturnTo%3Dsubscription" class="btn btn-primary btn-block btn-master-cta" id="annualCtaBtn">
-                  <span>Claim IAT 2027 Access for ₹599</span>
-                  <span>&rarr;</span>
-                </a>
-
-                <div class="master-trust-row">
-                  <span>🔒 100% Encrypted &amp; Secure Payment via Razorpay</span>
-                  <span>⚡ Instant 10-Second Digital Activation • Zero Recurring Debits</span>
-                </div>
-
-                <div class="master-social-proof">
-                  <span style="color:#f59e0b;font-size:1.1rem;">★★★★★</span>
-                  <span><strong>4.9/5 Rating</strong> • Trusted by 10,000+ serious IISER aspirants across India</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Right Column: The Hormozi Value Stack & Latest AI Features -->
-            <div class="pricing-col-right">
-              <div>
-                <div class="value-stack-head">
-                  <span>What's Inside (The Real Value Stack)</span>
-                  <span style="color:var(--cyan);font-weight:700;">Our Latest AI Included</span>
-                </div>
-
-                <div class="value-stack-list">
-                  <div class="value-stack-item ai-highlight">
-                    <span>⚡ <strong>Our Latest AI Doubt Solver 2.0</strong> (24/7 instant PCMB step-by-step solutions)</span>
-                    <span class="item-val">₹3,999 val</span>
-                  </div>
-                  <div class="value-stack-item ai-highlight">
-                    <span>🤖 <strong>Our Latest AI Smart Coach V2</strong> (Real-time sub-topic diagnostic engine)</span>
-                    <span class="item-val">₹1,999 val</span>
-                  </div>
-                  <div class="value-stack-item ai-highlight">
-                    <span>📅 <strong>Our Latest AI Study Roadmap</strong> (Daily adaptive planner &amp; spaced revision)</span>
-                    <span class="item-val">₹999 val</span>
-                  </div>
-                  <div class="value-stack-item">
-                    <span>🎯 45+ Full-Length IAT Pattern Mocks (Real TCS iON Interface)</span>
-                    <span class="item-val">₹2,999 val</span>
-                  </div>
-                  <div class="value-stack-item">
-                    <span>📚 Unlimited Chapter-wise Quick Mocks &amp; SLS Practice</span>
-                    <span class="item-val">₹1,499 val</span>
-                  </div>
-                  <div class="value-stack-item">
-                    <span>📝 15+ Years Real IAT Solved PYQs with deep explanations</span>
-                    <span class="item-val">₹1,499 val</span>
-                  </div>
-                  <div class="value-stack-item">
-                    <span>📖 Premium NCERT+ Concept Notes &amp; Practice Question Banks</span>
-                    <span class="item-val">₹999 val</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Value Total Box -->
-              <div class="value-stack-total-box">
-                <div class="value-stack-total-row">
-                  <span>Total Real Standalone Value:</span>
-                  <span style="text-decoration:line-through;color:var(--text-faint);">₹13,994</span>
-                </div>
-                <div class="value-stack-total-row">
-                  <span style="color:var(--text);font-weight:700;">Your Price Today (33% Discount):</span>
-                  <strong>₹599 one-time</strong>
-                </div>
-                <div style="font-size:0.75rem;color:var(--green);font-weight:700;margin-top:0.35rem;">
-                  ✓ You Save ₹13,395+ (95% Value Advantage over traditional coaching)
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </section>
@@ -1465,26 +1050,25 @@
     <section class="blog-home-section" id="blog-announcements">
       <div class="container">
         <div class="section-head reveal">
-          <span class="eyebrow">Announcements &amp; Strategy</span>
-          <h2>Latest Guides &amp; Exclusive Updates</h2>
+          <h2>Preparation guides</h2>
           <p>
-            Insights, preparation frameworks, and special announcements from the IISER SmartPrep team.
+Read about the IAT syllabus, building a study schedule, and preparing for NEST.
           </p>
         </div>
 
         <div class="blog-home-grid reveal">
           <!-- Card 1: SciPrep Launch Announcement -->
-          <article class="blog-home-card" style="border: 2px solid rgba(16, 185, 129, 0.4); background: linear-gradient(180deg, var(--panel), var(--bg-soft));">
+          <article class="blog-home-card" style="border: 1px solid var(--border-strong); background: var(--panel);">
             <div>
-              <span class="blog-home-tag" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 9999px; padding: 0.25rem 0.65rem; font-size: 0.75rem; font-weight: 800; text-transform: uppercase;">🚀 Platform Launch</span>
-              <h3>Introducing SciPrep.in: Dedicated NEST Study Material &amp; Mocks for NISER &amp; CEBS</h3>
+              <span class="blog-home-tag" style="background: rgba(16, 185, 129, 0.1); color: #059669; border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 4px; padding: 0.2rem 0.55rem; font-size: 0.72rem; font-weight: 700; text-transform: uppercase;">Platform Update</span>
+              <h3>SciPrep.in study materials for NEST</h3>
               <p>
-                The creators of IISER SmartPrep launch SciPrep.in — India’s premier dedicated platform for the NEST exam with NCERT+ concept notes, 15+ yrs PYQs, and SMAS mock tests.
+                SciPrep.in offers concept notes, past papers, and mock tests for NEST.
               </p>
             </div>
             <div class="blog-home-footer">
-              <span style="color: #10b981; font-weight: 700;">SciPrep.in 🚀</span>
-              <a href="/news/sciprep-nest-study-material-launch.html" style="font-weight: 700; display: inline-flex; align-items: center; gap: 4px; color: #10b981;">Read Announcement &rarr;</a>
+              <span style="color: var(--accent); font-weight: 600;">SciPrep.in</span>
+              <a href="/news/sciprep-nest-study-material-launch" style="font-weight: 600; display: inline-flex; align-items: center; gap: 4px; color: var(--accent);">Read Announcement &rarr;</a>
             </div>
           </article>
 
@@ -1492,14 +1076,14 @@
           <article class="blog-home-card">
             <div>
               <span class="blog-home-tag" style="background: rgba(139, 92, 246, 0.15); color: #8b5cf6; border: 1px solid rgba(139, 92, 246, 0.3); border-radius: 9999px; padding: 0.25rem 0.65rem; font-size: 0.75rem; font-weight: 800; text-transform: uppercase;">Exam Comparison</span>
-              <h3>IAT vs NEST: Which Exam Should You Target for Top Science Institutes?</h3>
+              <h3>IAT vs NEST exam guide</h3>
               <p>
                 A comprehensive comparison between IISER Aptitude Test and NEST covering exam structure, scoring schemes, SMAS cutoffs, and dual-prep strategies.
               </p>
             </div>
             <div class="blog-home-footer">
               <span>9 min read</span>
-              <a href="/news/IAT-vs-NEST-which-exam-to-target.html" style="font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">Read Comparison &rarr;</a>
+              <a href="/news/IAT-vs-NEST-which-exam-to-target" style="font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">Read Comparison &rarr;</a>
             </div>
           </article>
 
@@ -1507,14 +1091,14 @@
           <article class="blog-home-card">
             <div>
               <span class="blog-home-tag guide">Comprehensive Guide</span>
-              <h3>IISER IAT 2027: Complete Preparation Strategy &amp; 1-Year Study Plan</h3>
+              <h3>IISER IAT 2027 study plan</h3>
               <p>
                 A step-by-step master roadmap covering subject-wise prioritization for Physics, Chemistry, Mathematics, and Biology to crack top IISER campuses.
               </p>
             </div>
             <div class="blog-home-footer">
               <span>12 min read</span>
-              <a href="/news/iiser-iat-2027-preparation-strategy.html" style="display: inline-flex; align-items: center; gap: 4px;">Read Guide &rarr;</a>
+              <a href="/news/iiser-iat-2027-preparation-strategy" style="display: inline-flex; align-items: center; gap: 4px;">Read Guide &rarr;</a>
             </div>
           </article>
         </div>
@@ -1525,8 +1109,7 @@
     <section class="faq-section" id="faqs">
       <div class="container">
         <div class="section-head reveal">
-          <span class="eyebrow">Everything Answered</span>
-          <h2>Frequently Asked Questions on IISER Preparation</h2>
+          <h2>IISER preparation FAQs</h2>
           <p>
             Key answers and strategies to help you navigate your IISER Aptitude Test (IAT) preparation journey.
           </p>
@@ -1536,14 +1119,14 @@
           <details class="faq-item" open>
             <summary class="faq-question">
               <span>How should I start my IISER IAT preparation?</span>
-              <span class="faq-icon">+</span>
+              <span class="faq-icon" aria-hidden="true">+</span>
             </summary>
             <div class="faq-answer">
               <p>
-                Start by thoroughly covering the Class 11 and Class 12 NCERT curriculum across all four subjects: Physics, Chemistry, Mathematics, and Biology (PCMB). Rather than superficial reading, focus on first-principles understanding, derivations, and conceptual links.
+                Start with Class 11 and 12 NCERT concepts across Physics, Chemistry, Mathematics, and Biology. Work through examples before trying a timed mock.
               </p>
               <p>
-                Follow a 3-step loop: learn concepts through <a href="#lessons">Smart Notes</a>, solve chapter-wise quick mocks (16 questions / 30 mins), and test full-length exam temperament using our <a href="/mock_test/full_mock_test_homepage.html">IAT Mock Test Series</a>.
+                Follow a 3-step loop: learn concepts through <a href="#lessons">Smart Notes</a>, solve chapter-wise quick mocks (16 questions / 30 mins), and test full-length exam temperament using our <a href="/mock_test/full_mock_test_homepage">IAT Mock Test Series</a>.
               </p>
             </div>
           </details>
@@ -1551,7 +1134,7 @@
           <details class="faq-item">
             <summary class="faq-question">
               <span>Is IISER preparation harder than JEE Mains or NEET?</span>
-              <span class="faq-icon">+</span>
+              <span class="faq-icon" aria-hidden="true">+</span>
             </summary>
             <div class="faq-answer">
               <p>
@@ -1562,7 +1145,7 @@
                 • <strong>Versus NEET:</strong> NEET emphasizes high-speed recall, while IAT questions are analytical, requiring multi-concept synthesis and logical deduction.
               </p>
               <p>
-                Read our detailed breakdown in the <a href="/news/iiser-iat-vs-jee-the-complete-guide.html">IAT vs JEE Complete Guide</a>.
+                Read our detailed breakdown in the <a href="/news/iiser-iat-vs-jee-the-complete-guide">IAT vs JEE Complete Guide</a>.
               </p>
             </div>
           </details>
@@ -1570,15 +1153,15 @@
           <details class="faq-item">
             <summary class="faq-question">
               <span>Can I crack IISER IAT without offline coaching?</span>
-              <span class="faq-icon">+</span>
+              <span class="faq-icon" aria-hidden="true">+</span>
             </summary>
             <div class="faq-answer">
               <p>
-                Yes! Hundreds of top-rankers crack IISER IAT purely through structured self-study. The key ingredients are:
+                Yes. You can structure self-study around NCERT concepts, past papers, and timed mocks.
               </p>
               <p>
                 1. 100% NCERT command in Biology and Chemistry.<br />
-                2. Rigorous previous year question analysis with our <a href="/pyqs/pyq.html">IAT PYQ Vault</a>.<br />
+                2. Rigorous previous year question analysis with our <a href="/pyqs/pyq">IAT PYQ Vault</a>.<br />
                 3. Weekly simulated CBT mock tests to master time allocation across all 4 sections.
               </p>
             </div>
@@ -1587,14 +1170,14 @@
           <details class="faq-item">
             <summary class="faq-question">
               <span>What rank and score are needed to get into IISERs?</span>
-              <span class="faq-icon">+</span>
+              <span class="faq-icon" aria-hidden="true">+</span>
             </summary>
             <div class="faq-answer">
               <p>
-                For General category candidates, a score of 120–140+ (out of 240) and an overall rank under 3,000–3,500 generally secures admission in one of the 7 IISERs. Top premier institutes like <strong>IISER Pune</strong> and <strong>IISER Kolkata</strong> typically close under Rank 800–1,200.
+                Cutoffs vary by campus, category, and year. Compare past closing ranks for the campuses you are considering.
               </p>
               <p>
-                Check expected cutoff trends for your target campus with our <a href="/iiser-iat-college-predictor.html">IISER IAT College Predictor</a>.
+                Check expected cutoff trends for your target campus with our <a href="/iiser-iat-college-predictor">IISER IAT College Predictor</a>.
               </p>
             </div>
           </details>
@@ -1602,7 +1185,7 @@
           <details class="faq-item">
             <summary class="faq-question">
               <span>What is the IISER IAT exam pattern and marking scheme?</span>
-              <span class="faq-icon">+</span>
+              <span class="faq-icon" aria-hidden="true">+</span>
             </summary>
             <div class="faq-answer">
               <p>
@@ -1624,8 +1207,8 @@
       <div class="container">
         <div class="footer-grid">
           <div class="footer-brand">
-            <a href="#" class="logo">
-              <span class="logo-mark">IS</span>
+            <a href="#top" class="logo">
+              <span class="logo-mark" aria-hidden="true">IS</span>
               IISER SmartPrep
             </a>
             <p>
@@ -1643,24 +1226,22 @@
           </div>
           <div class="footer-col">
             <p class="footer-heading">Resources</p>
-            <a href="https://sciprep.in" target="_blank" rel="noopener noreferrer" style="color: #10b981; font-weight: 700;">SciPrep.in (NEST) ↗</a>
-            <a href="/news/sciprep-nest-study-material-launch.html">SciPrep Announcement</a>
-            <a href="/news/iiser-iat-2027-preparation-strategy.html">IAT Strategy 2027</a>
-            <a href="/pyqs/pyq.html">PYQ Vault</a>
+            <a href="https://sciprep.in" target="_blank" rel="noopener noreferrer" style="color: var(--accent); font-weight: 700;">SciPrep.in (NEST) ↗</a>
+            <a href="/news/sciprep-nest-study-material-launch">SciPrep Announcement</a>
+            <a href="/news/iiser-iat-2027-preparation-strategy">IAT Strategy 2027</a>
+            <a href="/pyqs/pyq">PYQ Vault</a>
             <a href="#faqs">Preparation FAQs</a>
-            <a href="/news-and-announcements.html">News &amp; Guides</a>
+            <a href="/news-and-announcements">News &amp; Guides</a>
           </div>
           <div class="footer-col">
             <p class="footer-heading">Contact</p>
-            <a href="contact-us.html">Contact Us</a>
-            <a href="privacy.html">Privacy Policy</a>
-            <a href="terms.html">Terms &amp; Conditions</a>
+            <a href="/about">About &amp; Methodology</a>
+            <a href="/contact-us">Contact Us</a>
+            <a href="/privacy">Privacy Policy</a>
+            <a href="/terms">Terms &amp; Conditions</a>
           </div>
         </div>
-        <!-- Big Brand Wordmark (AI Fiesta Style) -->
-        <a href="#" onclick="window.scrollTo({top: 0, behavior: 'smooth'}); return false;" class="footer-big-wordmark" aria-label="IISER SmartPrep - Back to top">
-          <span aria-hidden="true">IISER SmartPrep</span>
-        </a>
+        <a href="#top" class="footer-big-wordmark">Back to top ↑</a>
 
         <div class="footer-bottom">
           <span>&copy; 2026 IISER SmartPrep. All rights reserved.</span>
@@ -1674,430 +1255,92 @@
     </footer>
 
     <script>
-      // Mobile menu
-      function toggleMenu() {
-        document.getElementById("navLinks").classList.toggle("active");
-      }
-      function closeMenu() {
-        document.getElementById("navLinks").classList.remove("active");
+      const menuButton = document.querySelector('.mobile-toggle');
+      const navLinks = document.getElementById('navLinks');
+      const mobileNav = window.matchMedia('(max-width: 900px)');
+
+      function setMenuOpen(open) {
+        menuButton.setAttribute('aria-expanded', String(open));
+        menuButton.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+        navLinks.classList.toggle('active', open);
       }
 
-      // Scroll reveal
-      const observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.add("visible");
-              observer.unobserve(entry.target);
-            }
-          });
+      menuButton.addEventListener('click', () => setMenuOpen(!navLinks.classList.contains('active')));
+      navLinks.addEventListener('click', (event) => {
+        const link = event.target.closest('a');
+        if (!link || !mobileNav.matches) return;
+        setMenuOpen(false);
+        const section = document.querySelector(link.hash);
+        section?.setAttribute('tabindex', '-1');
+        section?.focus({ preventScroll: true });
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !navLinks.classList.contains('active')) return;
+        setMenuOpen(false);
+        menuButton.focus();
+      });
+      mobileNav.addEventListener('change', () => setMenuOpen(false));
+
+      const themeButton = document.getElementById('themeToggleBtn');
+      const root = document.documentElement;
+
+      function updateThemeButton() {
+        themeButton.setAttribute('aria-label', root.classList.contains('dark') ? 'Switch to light theme' : 'Switch to dark theme');
+      }
+
+      updateThemeButton();
+      themeButton.addEventListener('click', () => {
+        const theme = root.classList.contains('dark') ? 'light' : 'dark';
+        const dashboardTheme = theme === 'light' ? 'light_homepage' : 'dark_premium';
+        root.classList.toggle('light', theme === 'light');
+        root.classList.toggle('dark', theme === 'dark');
+        root.dataset.theme = dashboardTheme;
+        updateThemeButton();
+        try {
+          localStorage.setItem('theme', theme);
+          localStorage.setItem('dashboard_theme', dashboardTheme);
+        } catch {
+          // The current page can still switch themes without storage.
+        }
+      });
+
+      const previewTracks = {
+        iiser: {
+          target: 'IISER Pune', readiness: 68, topic: 'Chemical Bonding',
+          detail: 'Focus on VSEPR theory', scores: [72, 54, 81, 63],
         },
-        { threshold: 0.12, rootMargin: "0px 0px -40px 0px" },
-      );
+        nest: {
+          target: 'NISER Bhubaneswar', readiness: 74, topic: 'Differentiation',
+          detail: 'Review applications of derivatives', scores: [68, 71, 59, 82],
+        },
+      };
+      const trackButtons = document.querySelectorAll('[data-preview-exam]');
+      const subjectRows = document.querySelectorAll('.prep-subject-grid li');
+      const previewTarget = document.querySelector('#preview-target span');
+      const scoreGraphic = document.getElementById('preview-score-graphic');
+      const scoreText = document.getElementById('preview-score-text');
+      const previewTopic = document.getElementById('preview-topic');
+      const topicDetail = document.getElementById('preview-topic-detail');
 
-      document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
-
-      // Dual-Exam Hero Tabs
-      function switchDashboardData(exam) {
-        if (exam === 'iiser') {
-          document.getElementById('hero-target-college').innerText = 'Target: IISER Pune';
-          document.getElementById('hero-readiness').innerText = '68%';
-          document.getElementById('hero-countdown').innerText = 'Exam Countdown: 127 Days';
-          document.getElementById('hero-insight').innerText = "You're ahead of pace for IAT 2027. Keep Chemistry momentum going.";
-          document.getElementById('hero-qs').innerText = '312';
-          document.getElementById('hero-growth').innerText = '+6%';
-          document.getElementById('hero-gauge-circle').style.strokeDashoffset = '80';
-          
-          document.getElementById('prog-phy-val').innerText = '72%';
-          document.getElementById('prog-phy-bar').style.width = '72%';
-          document.getElementById('prog-chem-val').innerText = '54%';
-          document.getElementById('prog-chem-bar').style.width = '54%';
-          document.getElementById('prog-math-val').innerText = '81%';
-          document.getElementById('prog-math-bar').style.width = '81%';
-          document.getElementById('prog-bio-val').innerText = '63%';
-          document.getElementById('prog-bio-bar').style.width = '63%';
-        } else if (exam === 'nest') {
-          document.getElementById('hero-target-college').innerText = 'Target: NISER Bhubaneswar';
-          document.getElementById('hero-readiness').innerText = '74%';
-          document.getElementById('hero-countdown').innerText = 'Exam Countdown: 114 Days';
-          document.getElementById('hero-insight').innerText = "NEST 2027 prep on track. Biology accuracy is highly consistent.";
-          document.getElementById('hero-qs').innerText = '420';
-          document.getElementById('hero-growth').innerText = 'Top 10%';
-          document.getElementById('hero-gauge-circle').style.strokeDashoffset = '65';
-          
-          document.getElementById('prog-phy-val').innerText = '68%';
-          document.getElementById('prog-phy-bar').style.width = '68%';
-          document.getElementById('prog-chem-val').innerText = '71%';
-          document.getElementById('prog-chem-bar').style.width = '71%';
-          document.getElementById('prog-math-val').innerText = '59%';
-          document.getElementById('prog-math-bar').style.width = '59%';
-          document.getElementById('prog-bio-val').innerText = '82%';
-          document.getElementById('prog-bio-bar').style.width = '82%';
-        }
-      }
-
-      function switchHeroExam(exam, btnElement) {
-        // Update active tab styling
-        document.querySelectorAll('.hero-tab-btn').forEach(btn => {
-          btn.style.background = 'transparent';
-          btn.style.boxShadow = 'none';
-          btn.style.color = 'var(--text-dim)';
-          btn.classList.remove('active');
-        });
-        btnElement.style.background = 'var(--panel)';
-        btnElement.style.boxShadow = '0 2px 10px rgba(0,0,0,0.1)';
-        btnElement.style.color = 'var(--text)';
-        btnElement.classList.add('active');
-        
-        // Sync the dropdown and trigger the dashboard update
-        document.getElementById('exam-dropdown').value = exam;
-        switchDashboardData(exam);
-      }
-    </script>
-    <!-- ============ ONBOARDING PORTAL ============ -->
-    <div id="onboarding-modal" class="ob-modal-overlay">
-      <div class="ob-portal-grid">
-        
-        <!-- LEFT PANEL: Dynamic AI Engine Preview (Desktop only) -->
-        <div class="ob-preview-panel">
-          <!-- Background ambient glow spheres -->
-          <div class="ob-glow ob-glow-1"></div>
-          <div class="ob-glow ob-glow-2"></div>
-          
-          <div class="ob-preview-header">
-            <span class="ob-logo-text">SMARTPREP AI ENGINE</span>
-            <span class="ob-badge" id="preview-exam-badge">Awaiting Exam</span>
-          </div>
-
-          <div class="ob-preview-content">
-            <!-- Dynamic Gauge Dial -->
-            <div class="ob-dial-box">
-              <div class="ob-dial-ring">
-                <svg class="ob-svg-ring" viewBox="0 0 100 100">
-                  <circle class="ring-bg" cx="50" cy="50" r="40"></circle>
-                  <circle class="ring-fill" id="preview-ring-fill" cx="50" cy="50" r="40" stroke-dasharray="251.2" stroke-dashoffset="251.2"></circle>
-                </svg>
-                <div class="ob-dial-text">
-                  <span class="ob-dial-num" id="preview-readiness-val">0%</span>
-                  <span class="ob-dial-label">AI Readiness</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Live Status Stack -->
-            <div class="ob-metrics-stack">
-              <div class="ob-metric-item">
-                <span class="ob-m-label">Syllabus Coverage</span>
-                <strong class="ob-m-val" id="preview-match-val">-</strong>
-              </div>
-              <div class="ob-metric-item">
-                <span class="ob-m-label">Workload Intensity</span>
-                <strong class="ob-m-val" id="preview-intensity-val">Not set</strong>
-              </div>
-              <div class="ob-metric-item">
-                <span class="ob-m-label">Study Focus</span>
-                <strong class="ob-m-val" id="preview-focus-val">General revision</strong>
-              </div>
-            </div>
-
-            <!-- Live Roadmap Milestones Draft -->
-            <div class="ob-milestones-box">
-              <h4 class="ob-box-title">Live Roadmap Blueprint</h4>
-              <div class="ob-milestone-list" id="preview-milestone-list">
-                <p class="ob-placeholder-text">Choose your targets to draft a study curriculum in real-time.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- RIGHT PANEL: Wizard Form Steps -->
-        <div class="ob-wizard-panel">
-          <!-- Close Button -->
-          <button class="ob-close-btn" onclick="closeOnboardingWizard()">&times;</button>
-          
-          <!-- Navigation Steps Progress -->
-          <div class="ob-wizard-header">
-            <div class="ob-progress-steps">
-              <div class="ob-p-step active" id="p-step-1">
-                <span class="step-num">1</span>
-                <span class="step-lbl">Exam</span>
-              </div>
-              <div class="ob-p-step-line"></div>
-              <div class="ob-p-step" id="p-step-2">
-                <span class="step-num">2</span>
-                <span class="step-lbl">Level</span>
-              </div>
-              <div class="ob-p-step-line"></div>
-              <div class="ob-p-step" id="p-step-3">
-                <span class="step-num">3</span>
-                <span class="step-lbl">Routine</span>
-              </div>
-              <div class="ob-p-step-line"></div>
-              <div class="ob-p-step" id="p-step-4">
-                <span class="step-num">4</span>
-                <span class="step-lbl">Blueprint</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="ob-body">
-            <!-- Step 1: Exam -->
-            <div id="ob-step-1" class="ob-step active">
-              <h2 class="ob-title">Which exam are you preparing for?</h2>
-              <p class="ob-subtitle">We will optimize your study blueprint for the chosen syllabus.</p>
-
-              <div class="ob-cards-container">
-                <div class="ob-card" onclick="selectExam('iiser', this)">
-                  <div class="ob-card-icon">🏛️</div>
-                  <div class="ob-card-content">
-                    <h4>IISER IAT Only</h4>
-                    <p>Optimized for IISER Aptitude Test syllabus and mock patterns</p>
-                  </div>
-                  <div class="ob-radio"></div>
-                </div>
-                
-                <div class="ob-card" onclick="selectExam('nest', this)">
-                  <div class="ob-card-icon">🔬</div>
-                  <div class="ob-card-content">
-                    <h4>NEST Only (Coming Soon - Do Not Select)</h4>
-                    <p>Optimized for National Entrance Screening Test (NISER / CEBS)</p>
-                  </div>
-                  <div class="ob-radio"></div>
-                </div>
-
-                <div class="ob-card" onclick="selectExam('both', this)">
-                  <div class="ob-card-icon">⚡</div>
-                  <div class="ob-card-content">
-                    <h4>Both Exams (Recommended)</h4>
-                    <p>Unified timeline (NEST modules Coming Soon)</p>
-                  </div>
-                  <div class="ob-radio"></div>
-                </div>
-              </div>
-
-              <div class="ob-footer">
-                <button class="ob-btn ob-btn-primary" onclick="nextStep(1)">Continue &rarr;</button>
-              </div>
-            </div>
-
-            <!-- Step 2: Level -->
-            <div id="ob-step-2" class="ob-step">
-              <h2 class="ob-title">What is your current level?</h2>
-              <p class="ob-subtitle">Your starting readiness and topic depth adapt to your current standing.</p>
-
-              <div class="ob-cards-container">
-                <div class="ob-card" onclick="selectLevel('beginner', this)">
-                  <div class="ob-card-icon">🌱</div>
-                  <div class="ob-card-content">
-                    <h4>Beginner</h4>
-                    <p>Starting from scratch. Focus on core theories and fundamental formulas.</p>
-                  </div>
-                  <div class="ob-radio"></div>
-                </div>
-
-                <div class="ob-card" onclick="selectLevel('intermediate', this)">
-                  <div class="ob-card-icon">🌿</div>
-                  <div class="ob-card-content">
-                    <h4>Intermediate</h4>
-                    <p>Basics clear. Need structured practice and topic-wise pyq drilling.</p>
-                  </div>
-                  <div class="ob-radio"></div>
-                </div>
-
-                <div class="ob-card" onclick="selectLevel('advanced', this)">
-                  <div class="ob-card-icon">🏆</div>
-                  <div class="ob-card-content">
-                    <h4>Advanced</h4>
-                    <p>Ready for top percentiles. Focus on mock sprints and weak-spot fixes.</p>
-                  </div>
-                  <div class="ob-radio"></div>
-                </div>
-              </div>
-
-              <div class="ob-footer">
-                <button class="ob-btn ob-btn-secondary" onclick="showStep(0)">&larr; Back</button>
-                <button class="ob-btn ob-btn-primary" onclick="nextStep(2)">Continue &rarr;</button>
-              </div>
-            </div>
-
-            <!-- Step 3: Preferences -->
-            <div id="ob-step-3" class="ob-step">
-              <h2 class="ob-title">Design your preparation pace</h2>
-              <p class="ob-subtitle">Customise daily study commitment and focus areas.</p>
-
-              <div class="ob-form-section">
-                <!-- Sliders -->
-                <div class="ob-slider-group">
-                  <div class="ob-slider-label-row">
-                    <span class="ob-label">Study Days Per Week</span>
-                    <span class="ob-slider-val" id="ob-days-val">5 Days</span>
-                  </div>
-                  <input type="range" min="1" max="7" value="5" class="ob-slider" id="ob-days">
-                </div>
-
-                <div class="ob-slider-group" style="margin-top:1.5rem;">
-                  <div class="ob-slider-label-row">
-                    <span class="ob-label">Study Hours Per Day</span>
-                    <span class="ob-slider-val" id="ob-hours-val">3 Hours</span>
-                  </div>
-                  <input type="range" min="1" max="12" value="3" class="ob-slider" id="ob-hours">
-                </div>
-
-                <!-- Subjects -->
-                <div class="ob-subject-selector" style="margin-top:2rem;">
-                  <span class="ob-label">Select Strong Subjects (Select all that apply)</span>
-                  <div class="ob-pill-group">
-                    <div class="ob-pill" onclick="toggleSubject('strong', 'Physics', this)">Physics</div>
-                    <div class="ob-pill" onclick="toggleSubject('strong', 'Chemistry', this)">Chemistry</div>
-                    <div class="ob-pill" onclick="toggleSubject('strong', 'Mathematics', this)">Mathematics</div>
-                    <div class="ob-pill" onclick="toggleSubject('strong', 'Biology', this)">Biology</div>
-                  </div>
-                </div>
-
-                <div class="ob-subject-selector" style="margin-top:1.5rem;">
-                  <span class="ob-label">Select Weak Subjects (Will receive extra focus modules)</span>
-                  <div class="ob-pill-group">
-                    <div class="ob-pill" onclick="toggleSubject('weak', 'Physics', this)">Physics</div>
-                    <div class="ob-pill" onclick="toggleSubject('weak', 'Chemistry', this)">Chemistry</div>
-                    <div class="ob-pill" onclick="toggleSubject('weak', 'Mathematics', this)">Mathematics</div>
-                    <div class="ob-pill" onclick="toggleSubject('weak', 'Biology', this)">Biology</div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="ob-footer" style="margin-top:2.5rem;">
-                <button class="ob-btn ob-btn-secondary" onclick="showStep(1)">&larr; Back</button>
-                <button class="ob-btn ob-btn-accent" onclick="nextStep(3)">Synthesize Study Roadmap &rarr;</button>
-              </div>
-            </div>
-
-            <!-- Step Loading -->
-            <div id="ob-step-loading" class="ob-step">
-              <div class="ob-loading-container">
-                <!-- Holographic Radar Sweep -->
-                <div class="ob-radar-loader">
-                  <div class="ob-radar-sweep"></div>
-                  <div class="ob-radar-grid"></div>
-                  <div class="ob-radar-rings">
-                    <span></span><span></span><span></span>
-                  </div>
-                  <div class="ob-loader-percentage" id="ob-loader-percent">0%</div>
-                </div>
-                
-                <div class="ob-loading-text">Synthesizing personalized plan...</div>
-                
-                <!-- Terminal Debugger Log -->
-                <div class="ob-terminal-box">
-                  <div class="ob-terminal-header">
-                    <span class="terminal-dot red"></span>
-                    <span class="terminal-dot yellow"></span>
-                    <span class="terminal-dot green"></span>
-                    <span class="terminal-title">AI Alignment Status Console</span>
-                  </div>
-                  <div class="ob-terminal-logs" id="ob-terminal-logs">
-                    <div class="terminal-line active">Initializing neural curriculum planner...</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Step Result -->
-            <div id="ob-step-result" class="ob-step">
-              <div class="ob-result-header">
-                <div class="ob-success-badge">
-                  <span class="pulse-ring"></span>
-                  <span class="checkmark">&#10003;</span>
-                </div>
-                <h2 class="ob-title" style="font-size:1.6rem; margin-top:1rem; margin-bottom:0.25rem;">Blueprint Completed</h2>
-                <p class="ob-subtitle" style="font-size:0.95rem; margin-bottom:1.5rem;">Your personalized curriculum has been drafted and calibrated.</p>
-              </div>
-              
-              <!-- Both Exams Optimizer Banner -->
-              <div id="res-intelligence"></div>
-
-              <div class="ob-result-dashboard">
-                <div class="ob-dashboard-row">
-                  <div class="ob-dash-card text-center">
-                    <span class="ob-dash-card-label">Initial Readiness</span>
-                    <strong class="ob-dash-card-value text-green" id="res-readiness">0%</strong>
-                  </div>
-                  <div class="ob-dash-card text-center">
-                    <span class="ob-dash-card-label">Projected Percentile</span>
-                    <strong class="ob-dash-card-value text-cyan" id="res-projection">-</strong>
-                  </div>
-                </div>
-
-                <!-- Timeline inside Result panel -->
-                <div class="ob-result-section" style="margin-top:1.5rem;">
-                  <span class="ob-section-title">Milestone Roadmap Highlights</span>
-                  <div class="ob-result-timeline" id="res-timeline-list">
-                    <!-- Injected dynamically -->
-                  </div>
-                </div>
-
-                <!-- User selections summary tags -->
-                <div class="ob-result-summary-tags" style="margin-top:1.5rem;">
-                  <div class="ob-summary-tag">Target: <strong id="res-exam">IISER IAT</strong></div>
-                  <div class="ob-summary-tag">Current Level: <strong id="res-level">Intermediate</strong></div>
-                  <div class="ob-summary-tag">Routine: <strong id="res-schedule-summary">5 days/wk (3h/day)</strong></div>
-                </div>
-              </div>
-
-              <div class="ob-final-cta-container">
-                <button class="ob-final-cta-btn" onclick="unlockDashboard()">
-                  Unlock Personalized Dashboard
-                  <span class="btn-glow"></span>
-                </button>
-                <div class="ob-final-benefits">
-                  <span><i>✓</i> Save & print roadmap</span>
-                  <span><i>✓</i> Start mock test challenges</span>
-                  <span><i>✓</i> Unlock adaptive dashboard</span>
-                </div>
-              </div>
-            </div>
-
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <script type="module" src="assets/js/onboarding.js"></script>
-    <script>
-      (function() {
-        const toggleBtn = document.getElementById('themeToggleBtn');
-        const sunIcon = document.getElementById('themeToggleSun');
-        const moonIcon = document.getElementById('themeToggleMoon');
-
-        function updateIcons(theme) {
-          if (!sunIcon || !moonIcon) return;
-          if (theme === 'light') {
-            sunIcon.style.display = 'none';
-            moonIcon.style.display = 'block';
-          } else {
-            sunIcon.style.display = 'block';
-            moonIcon.style.display = 'none';
-          }
-        }
-
-        const SALE_END_MS = new Date("2026-08-19T23:59:59+05:30").getTime();
-        const SALE_START_MS = new Date("2026-08-15T00:00:00+05:30").getTime();
-        const now = Date.now();
-        const isSaleActive = now >= SALE_START_MS && now <= SALE_END_MS;
-
-        const currentTheme = localStorage.getItem('theme') || (isSaleActive ? 'light' : 'dark');
-        updateIcons(currentTheme);
-
-        if (toggleBtn) {
-          toggleBtn.addEventListener('click', function() {
-            const nextTheme = document.documentElement.classList.contains('light') ? 'dark' : 'light';
-            document.documentElement.classList.remove('light', 'dark');
-            document.documentElement.classList.add(nextTheme);
-            localStorage.setItem('theme', nextTheme);
-            localStorage.setItem('dashboard_theme', nextTheme === 'light' ? 'light_homepage' : 'dark_premium');
-            updateIcons(nextTheme);
+      trackButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+          if (button.getAttribute('aria-pressed') === 'true') return;
+          const track = previewTracks[button.dataset.previewExam];
+          trackButtons.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+          previewTarget.textContent = track.target;
+          scoreGraphic.textContent = track.readiness + '%';
+          scoreGraphic.parentElement.style.setProperty('--score', track.readiness);
+          scoreText.firstChild.textContent = track.readiness + '% ';
+          previewTopic.textContent = track.topic;
+          topicDetail.textContent = track.detail;
+          subjectRows.forEach((row, index) => {
+            const score = track.scores[index];
+            row.querySelector('.subject-score').textContent = score + '%';
+            row.querySelector('.subject-bar').style.setProperty('--score', score);
           });
-        }
-      })();
+        });
+      });
+      root.classList.add('home-js');
     </script>
   </body>
 </html>

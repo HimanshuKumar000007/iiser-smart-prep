@@ -3125,6 +3125,53 @@ app.post("/api/revision/complete", authMiddleware, requirePro, async (req, res) 
   }
 });
 
+// ==============================================================================
+// 📚 PREMIUM HANDWRITTEN REVISION NOTES SYSTEM (PROTECTED)
+// ==============================================================================
+app.get("/api/revision-notes/:chapterId", authMiddleware, requirePro, async (req, res) => {
+  try {
+    const { chapterId } = req.params;
+    const cid = (chapterId || "").toLowerCase();
+
+    let manifestFile = "data/revision_notes_manifest.json";
+    if (cid === "physics-ch2" || cid === "motion-in-a-straight-line" || cid === "chapter2" || cid === "2") {
+      manifestFile = "data/revision_notes_ch2_manifest.json";
+    } else if (cid === "physics-ch3" || cid === "motion-in-a-plane" || cid === "chapter3" || cid === "3") {
+      manifestFile = "data/revision_notes_ch3_manifest.json";
+    } else if (cid === "physics-ch4" || cid === "laws-of-motion" || cid === "phy_mechanics" || cid === "chapter4" || cid === "4") {
+      manifestFile = "data/revision_notes_ch4_manifest.json";
+    } else if (cid === "physics-ch5" || cid === "work-energy-and-power" || cid === "phy_work_energy" || cid === "chapter5" || cid === "5") {
+      manifestFile = "data/revision_notes_ch5_manifest.json";
+    } else if (cid === "physics-ch6" || cid === "system-of-particles-and-rotational-motion" || cid === "phy_rotation" || cid === "rotational-motion" || cid === "chapter6" || cid === "6") {
+      manifestFile = "data/revision_notes_ch6_manifest.json";
+    } else if (cid === "physics-ch7" || cid === "gravitation" || cid === "phy_gravitation" || cid === "chapter7" || cid === "7") {
+      manifestFile = "data/revision_notes_ch7_manifest.json";
+    } else if (cid === "physics-ch8" || cid === "mechanical-properties-of-solids" || cid === "phy_mech_solid" || cid === "solids" || cid === "chapter8" || cid === "8") {
+      manifestFile = "data/revision_notes_ch8_manifest.json";
+    } else if (cid === "physics-ch9" || cid === "mechanical-properties-of-fluids" || cid === "phy_mech_fluid" || cid === "fluids" || cid === "chapter9" || cid === "9") {
+      manifestFile = "data/revision_notes_ch9_manifest.json";
+    } else if (cid === "physics-ch10" || cid === "thermal-properties-of-matter" || cid === "phy_thermal" || cid === "thermal" || cid === "chapter10" || cid === "10") {
+      manifestFile = "data/revision_notes_ch10_manifest.json";
+    }
+
+    const manifestPath = path.resolve(__dirname, manifestFile);
+    if (!fs.existsSync(manifestPath)) {
+      return res.status(404).json({ success: false, error: "Revision notes not found on server" });
+    }
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+    res.json({
+      success: true,
+      user_id: req.user.id || req.user.userId,
+      isPro: true,
+      manifest
+    });
+  } catch (error) {
+    console.error("Revision notes endpoint error:", error);
+    res.status(500).json({ success: false, error: "Failed to fetch revision notes" });
+  }
+});
+
+
 // 9️⃣ UNIFIED INTELLIGENCE ORCHESTRATION ENGINE (PROTECTED)
 app.get("/api/student/action-plan", authMiddleware, async (req, res) => {
   try {

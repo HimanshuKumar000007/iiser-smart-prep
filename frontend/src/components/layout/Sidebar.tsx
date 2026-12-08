@@ -145,7 +145,7 @@ export function Sidebar({
               {section.items.map(item => {
                 const Icon = item.icon;
                 const isActive = item.id === currentView || 
-                  (item.id === 'smart_lessons' && currentView.startsWith('smart_lessons')) ||
+                  (item.id === 'smart_lessons' && (currentView.startsWith('smart_lessons') || currentView.startsWith('lesson_reader') || currentView.startsWith('/smart-lessons/'))) ||
                   (item.id === 'mock_tests' && currentView.startsWith('mock_tests')) ||
                   (item.id === 'pyqs' && currentView.startsWith('pyqs'));
 

@@ -6,3 +6,60 @@ dist/
 build/
 *.log
 package-lock.json
+
+# -- Environment & Secrets (NEVER commit these) --------------
+.env
+.env.*
+!.env.example
+!.env.sample
+backend/.env
+frontend/.env
+frontend/.env.local
+frontend/.env.production
+frontend/.env.staging
+
+# Secret-bearing upload scripts & private local config
+frontend/public/config.js
+backend/scripts/upload_revision_notes*.js
+
+# IDE, OS & Tooling
+.DS_Store
+Thumbs.db
+*.swp
+*.bak
+.agents/
+.agyignore
+.ignore
+.taste-skill/
+
+# Scratch landing / temp build outputs (keep frontend/dashboard-react & frontend/admin tracked for wrangler.toml)
+frontend/dist/
+*.map
+*.pyc
+__pycache__/
+
+# Reports, scratch & local generator scripts
+reports/
+scratch/
+prompt_*.txt
+audit-report.txt
+audit_results.txt
+dir_audit.txt
+space_counts.txt
+temp_results.txt
+iiser_smartprep_promo.mp4
+assemble_vault_data.py
+cards_mod*.json
+fix_*.py
+generate_batch_*.py
+generate_lesson_data.py
+generate_sitemap.js
+inspect_*.py
+scratch_*.py
+verify_*.py
+write_batch_*.py
+audit_simulation.js
+test.html
+iat
+frontend/.homepage-template.html
+frontend/assets/css/index.css.bak

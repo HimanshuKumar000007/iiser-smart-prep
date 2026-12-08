@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Mail, Send, ArrowLeft, CheckCircle2, Globe, Clock } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { cn, getApiBase } from '../../lib/utils';
 import { useTheme } from '../../context/ThemeContext';
 import { currentUser } from '../../data/mockData';
 
@@ -39,9 +39,7 @@ export function Contact({ onNavigate }: ContactProps) {
 
     setIsSubmitting(true);
     try {
-      const API_BASE =
-        (import.meta as any).env?.VITE_API_URL ??
-        ((import.meta as any).env?.DEV ? 'http://localhost:5000' : 'https://api.iisersmartprep.space');
+      const API_BASE = getApiBase();
 
       const fullMessage = `[Contact Form Submission]
 [Subject: ${subject}]

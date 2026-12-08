@@ -1,8 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
+import { getApiBase } from '../lib/utils';
 
-const API_BASE =
-  (import.meta as any).env?.VITE_API_URL ??
-  ((import.meta as any).env?.DEV ? 'http://localhost:5000' : 'https://api.iisersmartprep.space');
+const API_BASE = getApiBase();
 
 export interface MockResultAnalysisData {
   success: boolean;

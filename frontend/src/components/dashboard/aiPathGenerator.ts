@@ -1,4 +1,5 @@
 import { LESSONS_DATA } from '../../data/lessons';
+import { getApiBase } from '../../lib/utils';
 
 // AI Study Plan Data Models & Generator for "My Path to IISER"
 
@@ -252,9 +253,7 @@ const DAILY_SLOT_STORAGE_KEY = 'smartprep_daily_slots_done';
 const SCHEDULE_PREF_STORAGE_KEY = 'smartprep_schedule_preference';
 const MISSION_STEPS_STORAGE_KEY = 'smartprep_mission_steps_done';
 
-const API_BASE =
-  (import.meta as any).env?.VITE_API_URL ??
-  ((import.meta as any).env?.DEV ? 'http://localhost:5000' : 'https://api.iisersmartprep.space');
+const API_BASE = getApiBase();
 
 let cloudSyncTimer: any = null;
 

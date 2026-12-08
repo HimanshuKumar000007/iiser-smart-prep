@@ -1,9 +1,12 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800&family=Geist+Mono:wght@400;500;600;700&family=Inter:ital,opsz,wght@0,14..32,300..900;1,14..32,300..900&family=JetBrains+Mono:ital,wght@0,400..800;1,400..800&family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800&family=Space+Grotesk:wght@300;400;500;600;700&display=swap');
+@import "katex/dist/katex.min.css";
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Space Grotesk", sans-serif;
+  --font-heading: "Space Grotesk", sans-serif;
+  --font-mono: "JetBrains Mono", "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   
   --color-background: #060814;
   --color-foreground: #ffffff;
@@ -21,25 +24,70 @@
 }
 
 @layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "cv02" 1, "cv03" 1, "cv04" 1, "cv11" 1, "calt" 1;
+  }
+
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
     overflow-x: hidden;
   }
 }
 
-/* Enforce Inter Bold / ExtraBold (700–800 weight) for all lesson/chapter hero section h1 titles */
+/* Enforce crisp high-end typography for all chapter titles & headings */
+.font-heading {
+  font-family: var(--font-heading) !important;
+  letter-spacing: -0.025em;
+}
+
+/* Tabular figures where monospace is requested */
+.font-mono, [data-tabular] {
+  font-family: var(--font-mono) !important;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "zero" 1;
+}
+
+/* High-yield reading typography for serious STEM learning */
+.smartprep-reading-text {
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  line-height: 1.75;
+  letter-spacing: -0.011em;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+/* Enforce Inter / Plus Jakarta Sans Bold / ExtraBold (700–800 weight) for all lesson/chapter hero section h1 titles */
 .lesson-reader-container h1,
 .lesson-reader-container .font-display.font-black,
 .lesson-reader-container .font-display.font-extrabold {
-  font-family: var(--font-sans) !important;
+  font-family: var(--font-heading) !important;
   font-weight: 800 !important; /* ExtraBold */
-  letter-spacing: -0.025em !important; /* tracking-tight equivalent */
+  letter-spacing: -0.028em !important; /* tracking-tight equivalent */
 }
 
+
+/* Scientific blueprint background grid (Dark Mode) */
+.bg-scientific-grid-dark {
+  background-image:
+    linear-gradient(to right, rgba(99, 102, 241, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(99, 102, 241, 0.05) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.glow-indigo-dark {
+  box-shadow:
+    0 0 25px rgba(99, 102, 241, 0.15),
+    0 0 80px rgba(99, 102, 241, 0.06);
+}
 
 /* Custom scrollbar for webkit */
 ::-webkit-scrollbar {
@@ -894,11 +942,11 @@
    LESSON CONTAINER OVERRIDES FOR EDGE-TO-EDGE MOBILE VIEW
    ======================================================== */
 @media (max-width: 640px) {
-  /* Tighten spacing around the lesson reader container itself */
+  /* Allow modern redesigned lessons to manage full-bleed mobile gutters */
   .lesson-reader-container {
-    padding-left: 0.5rem !important;
-    padding-right: 0.5rem !important;
-    padding-top: 0.5rem !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    padding-top: 0 !important;
   }
 
   /* Make lesson detail root wrappers take full space */
@@ -906,20 +954,20 @@
     space-y: 1.25rem !important;
   }
 
-  /* Reduce internal padding of the card sections so they look great on narrow screens */
-  .lesson-reader-container .p-6,
-  .lesson-reader-container .p-5,
-  .lesson-reader-container .p-8 {
-    padding: 1rem !important; /* 16px */
+  /* Legacy padding cap — excluded from universal & responsive revision canvases */
+  .lesson-reader-container :not([data-revision-engine]):not([data-revision-engine] *):not([data-smartprep-rev]):not([data-smartprep-rev] *).p-6,
+  .lesson-reader-container :not([data-revision-engine]):not([data-revision-engine] *):not([data-smartprep-rev]):not([data-smartprep-rev] *).p-5,
+  .lesson-reader-container :not([data-revision-engine]):not([data-revision-engine] *):not([data-smartprep-rev]):not([data-smartprep-rev] *).p-8 {
+    padding: 0.75rem !important;
   }
 
   .lesson-reader-container .rounded-3xl {
-    border-radius: 1.25rem !important;
+    border-radius: 1.125rem !important;
   }
 
-  /* Adjust gap of grid items inside lessons on mobile */
-  .lesson-reader-container .grid {
-    gap: 0.625rem !important;
+  /* Adjust gap of grid items inside legacy lessons on mobile */
+  .lesson-reader-container :not([data-revision-engine]):not([data-revision-engine] *) .grid {
+    gap: 0.625rem;
   }
 }
 
@@ -1165,6 +1213,230 @@ body.ai-tutor-active .mobile-nav-backdrop {
 }
 .light .lesson-reader-container svg circle[fill="#ffffff"] {
   fill: #0f172a !important;
+}
+
+/* 12. Phone Screen & Mobile KaTeX Equation Optimization */
+@media (max-width: 640px) {
+  .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.25rem 0;
+    margin: 0.5rem 0 !important;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+  }
+  .katex-formula {
+    font-size: 1.05em;
+  }
+}
+
+/* 13. Universal Responsive Mobile-First Revision Notes Layer (Math / Physics / Chem) */
+[data-smartprep-rev="true"] {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+@media (max-width: 767px) {
+  [data-smartprep-rev="true"] {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  /* Compact RevisionChapterHeader & MasterRapidRevision outer shells on mobile */
+  [data-smartprep-rev="true"] > div:first-child,
+  [data-smartprep-rev="true"] > section,
+  [data-smartprep-rev="true"] article,
+  [data-smartprep-rev="true"] article > section,
+  [data-smartprep-rev="true"] section > section {
+    border-radius: 0 !important;
+    border-left-width: 0 !important;
+    border-right-width: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  /* Flat-card code notes (Physics Ch 11, 27, 28): flatten outer module cards on <768px */
+  [data-rev-flat-cards="true"] {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  [data-rev-flat-cards="true"] > div[class*="rounded-2xl"],
+  [data-rev-flat-cards="true"] > div.space-y-6 > div[class*="rounded-2xl"],
+  [data-rev-flat-cards="true"] > div.grid > div[class*="rounded-2xl"] {
+    border-radius: 0 !important;
+    border-left-width: 0 !important;
+    border-right-width: 0 !important;
+    border-top-width: 0 !important;
+    padding: 0.75rem 0 1.25rem 0 !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+  }
+  [data-rev-flat-cards="true"] > div.space-y-6 > div[class*="rounded-2xl"]:hover,
+  [data-rev-flat-cards="true"] > div.grid > div[class*="rounded-2xl"]:hover {
+    border-color: rgba(255, 255, 255, 0.1) !important;
+  }
+  [data-rev-flat-cards="true"] .text-xs,
+  [data-rev-flat-cards="true"] .text-sm,
+  [data-rev-flat-cards="true"] p {
+    font-size: 0.9375rem !important; /* 15px on <360px */
+    line-height: 1.68 !important;
+  }
+  [data-rev-flat-cards="true"] .text-\[11\.5px\] {
+    font-size: 0.9375rem !important;
+    line-height: 1.65 !important;
+  }
+
+  /* Compact header padding vertically without erasing horizontal edge width */
+  [data-smartprep-rev="true"] > div:first-child {
+    padding-top: 0.5rem !important;
+    padding-bottom: 0.75rem !important;
+    border-top-width: 0 !important;
+  }
+
+  /* Prevent double padding on wrapper stacks / grids */
+  [data-smartprep-rev="true"] article > section > div.grid,
+  [data-smartprep-rev="true"] article > section > div.space-y-2,
+  [data-smartprep-rev="true"] article > section > div.space-y-2\.5,
+  [data-smartprep-rev="true"] article > section > div.space-y-3 {
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+
+  /* Single-level compact padding ONLY for purposeful boxed blocks (Formulas, Traps, Examples, Tables) */
+  [data-smartprep-rev="true"] article [class*="border"]:not([class*="border-l-2"]):not(button):not(span):not(input):not(select):not(table):not(tr),
+  [data-smartprep-rev="true"] section .grid > div[class*="border"] {
+    padding: 0.625rem !important;
+    border-radius: 0.75rem !important;
+  }
+
+  /* ConceptSnapshot sits flat directly inside canvas with left accent stripe */
+  [data-smartprep-rev="true"] article [class*="border-l-2"] {
+    border-top-width: 0 !important;
+    border-right-width: 0 !important;
+    border-bottom-width: 0 !important;
+    border-left-width: 3px !important;
+    border-radius: 0 !important;
+    padding: 0.25rem 0 0.25rem 0.75rem !important;
+    background-color: transparent !important;
+  }
+
+  /* Mobile Typography Scale: never collapse body prose to 12px */
+  [data-smartprep-rev="true"] h2 {
+    font-size: 1.4375rem !important; /* 23px */
+    line-height: 1.25 !important;
+  }
+  [data-smartprep-rev="true"] h3 {
+    font-size: 1.1875rem !important; /* 19px */
+    line-height: 1.3 !important;
+  }
+  [data-smartprep-rev="true"] h4 {
+    font-size: 1rem !important; /* 16px */
+    line-height: 1.4 !important;
+  }
+  [data-smartprep-rev="true"] p,
+  [data-smartprep-rev="true"] li,
+  [data-smartprep-rev="true"] article > section div:not(.katex):not(.katex *) {
+    font-size: 0.9375rem !important; /* 15px */
+    line-height: 1.68 !important;
+  }
+  [data-smartprep-rev="true"] .katex {
+    font-size: 1.05em !important;
+    position: relative;
+    max-width: 100%;
+  }
+  [data-smartprep-rev="true"] .grid > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  [data-smartprep-rev="true"] .katex-display,
+  [data-smartprep-rev="true"] .text-center > .inline-math,
+  [data-smartprep-rev="true"] .font-mono > .inline-math {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+  [data-smartprep-rev="true"] td,
+  [data-smartprep-rev="true"] th {
+    font-size: 0.8125rem !important; /* 13px */
+    line-height: 1.55 !important;
+    padding: 0.5rem 0.5rem !important;
+  }
+
+  [data-smartprep-rev="true"] .overflow-x-auto {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  [data-smartprep-rev="true"] table {
+    min-width: 100% !important;
+  }
+
+  [data-smartprep-rev="true"] svg {
+    max-width: 100%;
+    height: auto;
+  }
+
+  [data-smartprep-rev="true"] input[type="range"] {
+    width: 100%;
+    min-height: 28px;
+  }
+}
+
+@media (min-width: 360px) and (max-width: 479px) {
+  [data-smartprep-rev="true"] {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  [data-smartprep-rev="true"] h2 {
+    font-size: 1.625rem !important; /* 26px */
+  }
+  [data-smartprep-rev="true"] h3 {
+    font-size: 1.3125rem !important; /* 21px */
+  }
+  [data-smartprep-rev="true"] p,
+  [data-smartprep-rev="true"] li,
+  [data-rev-flat-cards="true"] .text-xs,
+  [data-rev-flat-cards="true"] .text-sm {
+    font-size: 1rem !important; /* 16px */
+  }
+}
+
+@media (min-width: 480px) and (max-width: 767px) {
+  [data-smartprep-rev="true"] {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  [data-smartprep-rev="true"] h2 {
+    font-size: 1.625rem !important; /* 26px */
+  }
+  [data-smartprep-rev="true"] h3 {
+    font-size: 1.3125rem !important; /* 21px */
+  }
+  [data-smartprep-rev="true"] p,
+  [data-smartprep-rev="true"] li,
+  [data-rev-flat-cards="true"] .text-xs,
+  [data-rev-flat-cards="true"] .text-sm {
+    font-size: 1rem !important; /* 16px */
+  }
+}
+
+/* Reduced-motion support for animations across revision modules */
+@media (prefers-reduced-motion: reduce) {
+  [data-revision-engine="universal"] *,
+  [data-smartprep-rev="true"] * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 

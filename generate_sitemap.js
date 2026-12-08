@@ -6,24 +6,34 @@ const today = new Date().toISOString().split('T')[0];
 
 const corePages = [
   { loc: '/', priority: '1.0', changefreq: 'daily' },
-  { loc: '/news-and-announcements.html', priority: '0.95', changefreq: 'daily' },
-  { loc: '/features.html', priority: '0.9', changefreq: 'weekly' },
-  { loc: '/ai_tutor.html', priority: '0.9', changefreq: 'weekly' },
-  { loc: '/smart_notes.html', priority: '0.9', changefreq: 'weekly' },
-  { loc: '/pyqs/pyq.html', priority: '0.9', changefreq: 'weekly' },
-  { loc: '/mock_test/full_mock_test_homepage.html', priority: '0.9', changefreq: 'weekly' },
-  { loc: '/iiser-iat-college-predictor.html', priority: '0.9', changefreq: 'weekly' },
-  { loc: '/iat-planner-pro.html', priority: '0.9', changefreq: 'weekly' },
-  { loc: '/contact-us.html', priority: '0.7', changefreq: 'monthly' },
-  { loc: '/privacy.html', priority: '0.5', changefreq: 'monthly' },
-  { loc: '/terms.html', priority: '0.5', changefreq: 'monthly' }
+  { loc: '/news-and-announcements', priority: '0.95', changefreq: 'daily' },
+  { loc: '/features', priority: '0.9', changefreq: 'weekly' },
+  { loc: '/smart_notes/smart_notes_home', priority: '0.9', changefreq: 'weekly' },
+  { loc: '/pyqs/pyq', priority: '0.9', changefreq: 'weekly' },
+  { loc: '/mock_test/full_mock_test_homepage', priority: '0.9', changefreq: 'weekly' },
+  { loc: '/iiser-iat-college-predictor', priority: '0.9', changefreq: 'weekly' },
+  { loc: '/iat-planner-pro', priority: '0.9', changefreq: 'weekly' },
+  { loc: '/about', priority: '0.7', changefreq: 'monthly' },
+  { loc: '/contact-us', priority: '0.7', changefreq: 'monthly' },
+  { loc: '/privacy', priority: '0.5', changefreq: 'monthly' },
+  { loc: '/terms', priority: '0.5', changefreq: 'monthly' }
 ];
 
+const excludedNewsFiles = new Set([
+  'how-to-crack-iat-in-3-months.html',
+  'iiser-iat-preparation-strategy.html',
+  'iiser-iat-syllabus-2026.html',
+  'independence-day-special-sale-iat-2027.html'
+]);
+
 const newsDir = path.join(__dirname, 'frontend', 'news');
-const newsFiles = fs.readdirSync(newsDir).filter(f => f.endsWith('.html'));
+const newsFiles = fs
+  .readdirSync(newsDir)
+  .filter(f => f.endsWith('.html') && !excludedNewsFiles.has(f))
+  .sort();
 
 const newsPages = newsFiles.map(f => ({
-  loc: '/news/' + f,
+  loc: '/news/' + f.replace(/\.html$/i, ''),
   priority: '0.85',
   changefreq: 'weekly'
 }));
