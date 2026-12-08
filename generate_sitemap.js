@@ -1,8 +1,12 @@
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 
 const base = 'https://iisersmartprep.space';
 const today = new Date().toISOString().split('T')[0];
+
+// Commits from bulk metadata/canonical sweeps that touched many unchanged files at once
+const BULK_SWEEP_COMMITS = new Set(['8cc0c220', '2470f07f', 'e8ed8dd0']);
 
 const corePages = [
   { loc: '/', priority: '1.0', changefreq: 'daily' },
@@ -80,15 +84,98 @@ function escapeXml(str) {
     .replace(/'/g, '&apos;');
 }
 
+function resolveFrontendFile(loc) {
+  if (loc === '/') return path.join(frontendDir, 'index.html');
+  return path.join(frontendDir, loc.replace(/^\//, '') + '.html');
+}
+
+function getRealLastMod(filePath) {
+  const relToRoot = path.relative(__dirname, filePath).replace(/\\/g, '/');
+  try {
+    const statusOut = execFileSync(
+      'git',
+      ['status', '--porcelain', '--', relToRoot],
+      { cwd: __dirname, encoding: 'utf8' }
+    ).trim();
+    if (statusOut) {
+      return today;
+    }
+
+    const logOut = execFileSync(
+      'git',
+      ['log', '-n', '10', '--format=%h %cs', '--', relToRoot],
+      { cwd: __dirname, encoding: 'utf8' }
+    ).trim();
+
+    if (logOut) {
+      const entries = logOut
+        .split(/\r?\n/)
+        .map(line => line.trim().split(/\s+/))
+        .filter(parts => parts.length === 2);
+
+      const meaningful = entries.find(([hash]) => !BULK_SWEEP_COMMITS.has(hash));
+      if (meaningful && /^\d{4}-\d{2}-\d{2}$/.test(meaningful[1])) {
+        return meaningful[1];
+      }
+      if (entries[0] && /^\d{4}-\d{2}-\d{2}$/.test(entries[0][1])) {
+        return entries[0][1];
+      }
+    }
+  } catch (_) {
+    // Fallback to file mtime when Git is unavailable
+  }
+
+  return fs.statSync(filePath).mtime.toISOString().split('T')[0];
+}
+
+function validatePageForSitemap(page, fullUrl, lastmod) {
+  if (/\.html$/i.test(page.loc)) {
+    throw new Error(`Sitemap URL must be extensionless, found: ${page.loc}`);
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(lastmod)) {
+    throw new Error(`Invalid lastmod "${lastmod}" for ${page.loc}`);
+  }
+
+  const filePath = resolveFrontendFile(page.loc);
+  if (!fs.existsSync(filePath)) {
+    throw new Error(`Missing target HTML file for ${page.loc}: ${filePath}`);
+  }
+
+  const html = fs.readFileSync(filePath, 'utf8');
+  if (/<meta\s+name=["']robots["'][^>]*content=["'][^"']*noindex/i.test(html)) {
+    throw new Error(`Blocked noindex page in sitemap: ${page.loc}`);
+  }
+
+  const canonicalMatch =
+    html.match(/<link\s+[^>]*rel=["']canonical["'][^>]*href=["']([^"']+)["']/i) ||
+    html.match(/<link\s+[^>]*href=["']([^"']+)["'][^>]*rel=["']canonical["']/i);
+  if (!canonicalMatch || canonicalMatch[1] !== fullUrl) {
+    throw new Error(
+      `Canonical mismatch for ${page.loc}: expected "${fullUrl}", got "${canonicalMatch ? canonicalMatch[1] : 'MISSING'}"`
+    );
+  }
+}
+
 const allPages = [...corePages, ...newsPages, ...subjectPages];
+const seenLocs = new Set();
 
 let xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
 xml += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n\n';
 
 allPages.forEach(p => {
+  const fullUrl = base + p.loc;
+  if (seenLocs.has(fullUrl)) {
+    throw new Error(`Duplicate sitemap URL detected: ${fullUrl}`);
+  }
+  seenLocs.add(fullUrl);
+
+  const filePath = resolveFrontendFile(p.loc);
+  const lastmod = getRealLastMod(filePath);
+  validatePageForSitemap(p, fullUrl, lastmod);
+
   xml += '  <url>\n';
-  xml += '    <loc>' + escapeXml(base + p.loc) + '</loc>\n';
-  xml += '    <lastmod>' + today + '</lastmod>\n';
+  xml += '    <loc>' + escapeXml(fullUrl) + '</loc>\n';
+  xml += '    <lastmod>' + lastmod + '</lastmod>\n';
   xml += '    <priority>' + p.priority + '</priority>\n';
   xml += '    <changefreq>' + p.changefreq + '</changefreq>\n';
   xml += '  </url>\n\n';
@@ -99,4 +186,4 @@ xml += '</urlset>\n';
 fs.writeFileSync(path.join(__dirname, 'frontend', 'sitemap.xml'), xml);
 fs.writeFileSync(path.join(__dirname, 'sitemap.xml'), xml);
 
-console.log('Successfully generated clean sitemap with ' + allPages.length + ' total URLs!');
+console.log('Successfully generated & validated clean sitemap with ' + allPages.length + ' total URLs!');
