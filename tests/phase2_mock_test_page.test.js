@@ -208,7 +208,7 @@ describe('Phase 2.1 — /news/iiser-iat-mock-test SEO, Content & Video Showcase 
     assert.equal(faq.mainEntity.length, 10);
   });
 
-  test('local showcase images exist, CTA links resolve on disk, and zero Cloudinary URLs load while disabled', () => {
+  test('local showcase images & motion video assets exist under 2 MB and CTA links resolve', () => {
     assert.doesNotMatch(html, /res\.cloudinary\.com/i);
     assert.doesNotMatch(css, /res\.cloudinary\.com/i);
     assert.doesNotMatch(js, /res\.cloudinary\.com/i);
@@ -220,6 +220,15 @@ describe('Phase 2.1 — /news/iiser-iat-mock-test SEO, Content & Video Showcase 
       '/assets/seo/mock-test-showcase-og.jpg'
     ]) {
       assert.ok(fs.existsSync(path.join(FE, asset.replace(/^\//, ''))), `Missing asset ${asset}`);
+    }
+
+    for (const vidAsset of [
+      '/assets/seo/iat-cbt-motion-demo.webm',
+      '/assets/seo/iat-cbt-motion-demo.mp4'
+    ]) {
+      const fullPath = path.join(FE, vidAsset.replace(/^\//, ''));
+      assert.ok(fs.existsSync(fullPath), `Missing rendered video ${vidAsset}`);
+      assert.ok(fs.statSync(fullPath).size < 2 * 1024 * 1024, `Video ${vidAsset} exceeds 2 MB budget`);
     }
 
     const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map(m => m[1]);
@@ -234,10 +243,30 @@ describe('Phase 2.1 — /news/iiser-iat-mock-test SEO, Content & Video Showcase 
     }
   });
 
-  test('Cloudinary video showcase State A (disabled) emits zero video elements or playback events', () => {
+  test('default production MOCK_TEST_SHOWCASE activates smooth CBT motion safely', () => {
     const h = buildShowcaseHarness();
+    const cfg = h.sandbox.window.MOCK_TEST_SHOWCASE;
+    assert.equal(cfg.enabled, true);
+    assert.equal(cfg.video.webmUrl, '/assets/seo/iat-cbt-motion-demo.webm');
+    assert.equal(cfg.video.mp4Url, '/assets/seo/iat-cbt-motion-demo.mp4');
+    assert.equal(cfg.playback.autoplayDesktop, true);
+    assert.equal(cfg.playback.autoplayMobile, false);
+    assert.equal(cfg.playback.muted, true);
+    assert.equal(cfg.playback.preload, 'none');
+
     const res = h.sandbox.window.SmartPrepMotionVideo.init(h.container);
-    assert.equal(h.sandbox.window.MOCK_TEST_SHOWCASE.enabled, false);
+    assert.equal(res.state, 'ready');
+    assert.equal(h.controlsWrap.hidden, false);
+    assert.ok(h.stage.querySelector('video.spv-video'), 'Video element must be attached for enabled showcase');
+  });
+
+  test('Showcase State A (disabled) emits zero video elements or playback events', () => {
+    const h = buildShowcaseHarness();
+    const res = h.sandbox.window.SmartPrepMotionVideo.init(h.container, {
+      enabled: false,
+      video: { webmUrl: '', mp4Url: '' },
+      poster: { desktop: '/assets/seo/mock-test-showcase-desktop.webp', mobile: '/assets/seo/mock-test-showcase-mobile.webp' }
+    });
     assert.equal(res.state, 'static');
     assert.equal(h.container.getAttribute('data-spv-state'), 'static');
     assert.equal(h.controlsWrap.hidden, true);
@@ -246,7 +275,7 @@ describe('Phase 2.1 — /news/iiser-iat-mock-test SEO, Content & Video Showcase 
     assert.equal(h.trackedEvents.length, 0);
   });
 
-  test('Cloudinary video showcase State B (safe test fixture) supports lazy play, pause, replay, and analytics', async () => {
+  test('Showcase State B (mobile tap-to-play config) lazy-loads only on play and tracks events', async () => {
     const h = buildShowcaseHarness();
     const res = h.sandbox.window.SmartPrepMotionVideo.init(h.container, {
       enabled: true,

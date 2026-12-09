@@ -1,17 +1,17 @@
 /**
  * Centralized Cloudinary-Ready Product Showcase Controller
- * State A: enabled = false or empty video URLs -> static poster only (0 video downloads, 0 Cloudinary calls)
- * State B: enabled = true + valid video URL -> accessible playback controls + analytics hooks
+ * State A: enabled = false -> static poster only (0 video downloads)
+ * State B: enabled = true + valid video URL -> accessible playback controls + deferred desktop motion
  * State C: video error or missing URL fallback -> seamless static poster fallback with zero error UI
  */
 (function () {
   window.MOCK_TEST_SHOWCASE = {
-    enabled: false,
-    provider: 'cloudinary',
+    enabled: true,
+    provider: 'cloudflare-cdn',
 
     video: {
-      webmUrl: '',
-      mp4Url: ''
+      webmUrl: '/assets/seo/iat-cbt-motion-demo.webm',
+      mp4Url: '/assets/seo/iat-cbt-motion-demo.mp4'
     },
 
     poster: {
@@ -22,13 +22,13 @@
     title: 'IISER SmartPrep Mock Test Experience',
 
     description:
-      'SmartPrep computer-based mock test interface showing exam navigation, question palette, timer, and marking controls.',
+      'SmartPrep computer-based mock test interface walkthrough: timed question navigation, palette updates, solution review, and score analytics.',
 
     playback: {
-      autoplayDesktop: false,
+      autoplayDesktop: true,
       autoplayMobile: false,
       muted: true,
-      loop: false,
+      loop: true,
       playsInline: true,
       preload: 'none'
     }
@@ -110,6 +110,7 @@
     let videoAttached = false;
     let inViewport = true;
     let userPaused = false;
+    let pausedByScroll = false;
     let completedTracked = false;
 
     const videoEl = document.createElement('video');
@@ -127,7 +128,8 @@
     if (controlsWrap) controlsWrap.hidden = false;
     if (centerBtn) centerBtn.hidden = false;
     container.setAttribute('data-spv-state', 'ready');
-    if (badgeEl) badgeEl.textContent = 'Product Walkthrough';
+    if (captionEl) captionEl.textContent = 'SmartPrep CBT & Analytics Demo';
+    if (badgeEl) badgeEl.textContent = '0:24 · Muted Loop';
 
     function triggerFallback() {
       if (hasFailed) return;
@@ -168,23 +170,31 @@
       }
     }
 
-    function startPlayback() {
+    function startPlayback(isAuto) {
       if (hasFailed) return;
       attachSourcesOnce();
-      const playPromise = videoEl.play();
-      if (playPromise && typeof playPromise.then === 'function') {
-        playPromise.then(function () {
-          updateControls(true);
-        }).catch(function () {
-          triggerFallback();
-        });
+      try {
+        const playPromise = videoEl.play();
+        if (playPromise && typeof playPromise.then === 'function') {
+          playPromise.then(function () {
+            updateControls(true);
+          }).catch(function (err) {
+            if (isAuto && (!err || err.name === 'NotAllowedError')) {
+              updateControls(false);
+            } else {
+              triggerFallback();
+            }
+          });
+        }
+      } catch (_) {
+        triggerFallback();
       }
     }
 
     if (centerBtn) {
       centerBtn.addEventListener('click', function () {
         userPaused = false;
-        startPlayback();
+        startPlayback(false);
       });
     }
 
@@ -193,7 +203,7 @@
         if (hasFailed) return;
         if (videoEl.paused) {
           userPaused = false;
-          startPlayback();
+          startPlayback(false);
         } else {
           userPaused = true;
           videoEl.pause();
@@ -210,7 +220,7 @@
         try {
           videoEl.currentTime = 0;
         } catch (_) {}
-        startPlayback();
+        startPlayback(false);
       });
     }
 
@@ -241,7 +251,11 @@
         entries.forEach(function (entry) {
           inViewport = entry.isIntersecting;
           if (!inViewport && !videoEl.paused) {
+            pausedByScroll = true;
             videoEl.pause();
+          } else if (inViewport && pausedByScroll && !userPaused && !hasFailed) {
+            pausedByScroll = false;
+            startPlayback(true);
           }
         });
       }, { threshold: 0.2 });
@@ -252,12 +266,22 @@
     const mobileAuto = cfg.playback && cfg.playback.autoplayMobile && window.innerWidth < 768;
     if ((desktopAuto || mobileAuto) && !prefersReducedMotion() && !isConstrainedConnection()) {
       const defer = function () {
-        if (inViewport && !userPaused && !hasFailed) startPlayback();
+        if (inViewport && !userPaused && !hasFailed) startPlayback(true);
       };
-      if ('requestIdleCallback' in window) {
-        window.requestIdleCallback(defer, { timeout: 1200 });
+      if (document.readyState === 'complete') {
+        if ('requestIdleCallback' in window) {
+          window.requestIdleCallback(defer, { timeout: 900 });
+        } else {
+          setTimeout(defer, 250);
+        }
       } else {
-        setTimeout(defer, 350);
+        window.addEventListener('load', function () {
+          if ('requestIdleCallback' in window) {
+            window.requestIdleCallback(defer, { timeout: 900 });
+          } else {
+            setTimeout(defer, 250);
+          }
+        }, { once: true });
       }
     }
 
