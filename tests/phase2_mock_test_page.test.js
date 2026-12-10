@@ -173,6 +173,7 @@ describe('Phase 2.1 — /news/iiser-iat-mock-test SEO, Content & Video Showcase 
     assert.ok(descMatch, 'Missing meta description');
     assert.ok(descMatch[1].length >= 120 && descMatch[1].length <= 160, `Description expected 120-160, got ${descMatch[1].length}`);
 
+    assert.match(html, /<meta\s+name="description"\s+content="Take free IISER IAT mock tests for 2027\. Practice 60-question full-length exams, chapter-wise tests and PCMB sample questions with detailed solutions\."/i);
     assert.match(html, /<link\s+rel="canonical"\s+href="https:\/\/iisersmartprep\.space\/news\/iiser-iat-mock-test">/i);
     assert.doesNotMatch(html, /<meta\s+name="robots"[^>]*noindex/i);
 
@@ -192,6 +193,10 @@ describe('Phase 2.1 — /news/iiser-iat-mock-test SEO, Content & Video Showcase 
     assert.match(html, /\+4 Marks/);
     assert.match(html, /240 Marks/);
     assert.match(html, /160 − 10 = 150 marks/);
+    assert.match(html, /5p − 1/);
+    assert.match(html, /\+0\.25/);
+    assert.match(html, /\+0\.67/);
+    assert.match(html, /\+1\.50/);
 
     assert.doesNotMatch(html, /\+3\s*\/\s*-?−?1/);
     assert.doesNotMatch(html, /120\+\s+out of\s+180/i);
@@ -200,6 +205,14 @@ describe('Phase 2.1 — /news/iiser-iat-mock-test SEO, Content & Video Showcase 
     assert.doesNotMatch(html, /no signup required for the first test/i);
     assert.doesNotMatch(html, /₹399|₹499|₹899|₹15,000/);
     assert.match(html, /₹599/);
+
+    // Guard against mathematically flawed guessing claims & developer-jargon leaks
+    assert.doesNotMatch(html, /eliminate at least two distractors/i);
+    assert.doesNotMatch(html, /eliminating four blind guesses saves 4 net marks/i);
+    assert.doesNotMatch(html, /IAT_FULL_01|server\.js|Last Technical &amp; Pattern Review|Root Diagnostic Signal|Verified Standard|Non-native subject switches|Only genuinely accessible free mock papers/i);
+    assert.match(html, /112 Tests \(8 Free\)/);
+    assert.match(html, /60 Tests/);
+    assert.match(html, /36 Tests/);
   });
 
   test('JSON-LD structured data is valid and excludes prohibited schemas while video is disabled', () => {
