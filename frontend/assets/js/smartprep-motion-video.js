@@ -1,8 +1,9 @@
 /**
  * Centralized Cloudinary-Ready Product Showcase Controller
- * State A: enabled = false -> static poster only (0 video downloads)
- * State B: enabled = true + valid video URL -> accessible playback controls + deferred desktop motion
- * State C: video error or missing URL fallback -> seamless static poster fallback with zero error UI
+ * Ambient Mode (default): always-playing seamless muted loop across desktop & mobile with zero play/pause buttons
+ * State A (enabled: false): static poster only (0 video downloads)
+ * State B (enabled: true, hideControls: false): interactive Play/Pause/Replay controls
+ * State C (video error or missing URL): seamless static poster fallback with zero error UI
  */
 (function () {
   window.MOCK_TEST_SHOWCASE = {
@@ -26,11 +27,14 @@
 
     playback: {
       autoplayDesktop: true,
-      autoplayMobile: false,
+      autoplayMobile: true,
+      ambientLoop: true,
+      hideControls: true,
+      pauseWhenOffscreen: false,
       muted: true,
       loop: true,
       playsInline: true,
-      preload: 'none'
+      preload: 'auto'
     }
   };
 
@@ -39,12 +43,6 @@
     const trimmed = url.trim();
     if (!trimmed) return false;
     return /^https:\/\//i.test(trimmed) || (trimmed.startsWith('/') && !trimmed.startsWith('//'));
-  }
-
-  function isConstrainedConnection() {
-    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-    if (!conn) return false;
-    return Boolean(conn.saveData) || conn.effectiveType === 'slow-2g' || conn.effectiveType === '2g';
   }
 
   function prefersReducedMotion() {
@@ -62,6 +60,7 @@
   function initPlayer(container, customConfig) {
     if (!container) return null;
     const cfg = customConfig || window.MOCK_TEST_SHOWCASE;
+    const pb = cfg.playback || {};
     const posterImg = container.querySelector('.spv-poster');
     const mobileSource = container.querySelector('.spv-poster-mobile');
     const centerBtn = container.querySelector('.spv-center-play');
@@ -82,9 +81,11 @@
     const webmUrl = cfg.video && isSafeVideoUrl(cfg.video.webmUrl) ? cfg.video.webmUrl.trim() : '';
     const mp4Url = cfg.video && isSafeVideoUrl(cfg.video.mp4Url) ? cfg.video.mp4Url.trim() : '';
     const hasValidVideo = Boolean(cfg.enabled) && Boolean(webmUrl || mp4Url);
+    const isAmbient = Boolean(pb.ambientLoop || pb.hideControls);
 
     function enterStaticOrFallback(stateName) {
       container.setAttribute('data-spv-state', stateName);
+      if (container.classList) container.classList.remove('spv-ambient');
       if (controlsWrap) controlsWrap.hidden = true;
       if (centerBtn) centerBtn.hidden = true;
       const existingVideo = stage ? stage.querySelector('video.spv-video') : null;
@@ -99,13 +100,11 @@
       if (badgeEl) badgeEl.textContent = 'CBT Interface Preview';
     }
 
-    // State A (disabled) or missing URLs when enabled -> strictly static zero-network state
     if (!hasValidVideo) {
       enterStaticOrFallback(cfg.enabled ? 'fallback' : 'static');
       return { state: cfg.enabled ? 'fallback' : 'static' };
     }
 
-    // State B: Valid video URL provided & enabled === true
     let hasFailed = false;
     let videoAttached = false;
     let inViewport = true;
@@ -117,19 +116,33 @@
     videoEl.className = 'spv-video';
     videoEl.width = 1280;
     videoEl.height = 720;
-    videoEl.muted = cfg.playback ? cfg.playback.muted !== false : true;
-    videoEl.loop = Boolean(cfg.playback && cfg.playback.loop);
-    videoEl.playsInline = cfg.playback ? cfg.playback.playsInline !== false : true;
-    videoEl.preload = (cfg.playback && cfg.playback.preload) || 'none';
+    videoEl.muted = pb.muted !== false;
+    videoEl.loop = pb.loop !== false;
+    videoEl.playsInline = pb.playsInline !== false;
+    videoEl.autoplay = Boolean(isAmbient || pb.autoplayDesktop || pb.autoplayMobile);
+    videoEl.preload = pb.preload || (isAmbient ? 'auto' : 'none');
     videoEl.poster = (cfg.poster && cfg.poster.desktop) || '';
+    if (videoEl.muted) videoEl.setAttribute('muted', '');
+    if (videoEl.loop) videoEl.setAttribute('loop', '');
+    if (videoEl.playsInline) videoEl.setAttribute('playsinline', '');
+    if (videoEl.autoplay) videoEl.setAttribute('autoplay', '');
     videoEl.setAttribute('aria-label', cfg.title || 'SmartPrep Mock Test Product Demo');
     stage.appendChild(videoEl);
 
-    if (controlsWrap) controlsWrap.hidden = false;
-    if (centerBtn) centerBtn.hidden = false;
-    container.setAttribute('data-spv-state', 'ready');
-    if (captionEl) captionEl.textContent = 'SmartPrep CBT & Analytics Demo';
-    if (badgeEl) badgeEl.textContent = '0:24 · Muted Loop';
+    if (isAmbient) {
+      if (container.classList) container.classList.add('spv-ambient');
+      if (controlsWrap) controlsWrap.hidden = true;
+      if (centerBtn) centerBtn.hidden = true;
+      container.setAttribute('data-spv-state', 'ready');
+      if (captionEl) captionEl.textContent = 'SmartPrep computer-based mock test interface';
+      if (badgeEl) badgeEl.textContent = 'CBT Interface Demo';
+    } else {
+      if (controlsWrap) controlsWrap.hidden = false;
+      if (centerBtn) centerBtn.hidden = false;
+      container.setAttribute('data-spv-state', 'ready');
+      if (captionEl) captionEl.textContent = 'SmartPrep CBT & Analytics Demo';
+      if (badgeEl) badgeEl.textContent = '0:24 · Muted Loop';
+    }
 
     function triggerFallback() {
       if (hasFailed) return;
@@ -164,7 +177,7 @@
     function updateControls(playing) {
       if (hasFailed) return;
       container.setAttribute('data-spv-state', playing ? 'playing' : (videoAttached ? 'paused' : 'ready'));
-      if (toggleBtn) {
+      if (!isAmbient && toggleBtn) {
         toggleBtn.setAttribute('aria-pressed', playing ? 'true' : 'false');
         toggleBtn.textContent = playing ? 'Pause Video' : 'Play Video';
       }
@@ -191,42 +204,40 @@
       }
     }
 
-    if (centerBtn) {
-      centerBtn.addEventListener('click', function () {
-        userPaused = false;
-        startPlayback(false);
-      });
-    }
-
-    if (toggleBtn) {
-      toggleBtn.addEventListener('click', function () {
-        if (hasFailed) return;
-        if (videoEl.paused) {
+    if (!isAmbient) {
+      if (centerBtn) {
+        centerBtn.addEventListener('click', function () {
           userPaused = false;
           startPlayback(false);
-        } else {
-          userPaused = true;
-          videoEl.pause();
-          updateControls(false);
-        }
-      });
-    }
-
-    if (replayBtn) {
-      replayBtn.addEventListener('click', function () {
-        if (hasFailed) return;
-        userPaused = false;
-        attachSourcesOnce();
-        try {
-          videoEl.currentTime = 0;
-        } catch (_) {}
-        startPlayback(false);
-      });
+        });
+      }
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', function () {
+          if (hasFailed) return;
+          if (videoEl.paused) {
+            userPaused = false;
+            startPlayback(false);
+          } else {
+            userPaused = true;
+            videoEl.pause();
+            updateControls(false);
+          }
+        });
+      }
+      if (replayBtn) {
+        replayBtn.addEventListener('click', function () {
+          if (hasFailed) return;
+          userPaused = false;
+          attachSourcesOnce();
+          try { videoEl.currentTime = 0; } catch (_) {}
+          startPlayback(false);
+        });
+      }
     }
 
     videoEl.addEventListener('play', function () {
       updateControls(true);
-      trackShowcaseEvent('mock_showcase_play', { provider: cfg.provider || 'cloudinary' });
+      trackShowcaseEvent('mock_showcase_play', { provider: cfg.provider || 'cloudflare-cdn' });
     });
 
     videoEl.addEventListener('pause', function () {
@@ -246,7 +257,7 @@
 
     videoEl.addEventListener('error', triggerFallback);
 
-    if ('IntersectionObserver' in window) {
+    if (pb.pauseWhenOffscreen && 'IntersectionObserver' in window) {
       const observer = new IntersectionObserver(function (entries) {
         entries.forEach(function (entry) {
           inViewport = entry.isIntersecting;
@@ -262,27 +273,11 @@
       observer.observe(container);
     }
 
-    const desktopAuto = cfg.playback && cfg.playback.autoplayDesktop && window.innerWidth >= 768;
-    const mobileAuto = cfg.playback && cfg.playback.autoplayMobile && window.innerWidth < 768;
-    if ((desktopAuto || mobileAuto) && !prefersReducedMotion() && !isConstrainedConnection()) {
-      const defer = function () {
-        if (inViewport && !userPaused && !hasFailed) startPlayback(true);
-      };
-      if (document.readyState === 'complete') {
-        if ('requestIdleCallback' in window) {
-          window.requestIdleCallback(defer, { timeout: 900 });
-        } else {
-          setTimeout(defer, 250);
-        }
-      } else {
-        window.addEventListener('load', function () {
-          if ('requestIdleCallback' in window) {
-            window.requestIdleCallback(defer, { timeout: 900 });
-          } else {
-            setTimeout(defer, 250);
-          }
-        }, { once: true });
-      }
+    const desktopAuto = (isAmbient || pb.autoplayDesktop) && window.innerWidth >= 768;
+    const mobileAuto = (isAmbient || pb.autoplayMobile) && window.innerWidth < 768;
+    if ((desktopAuto || mobileAuto) && !prefersReducedMotion()) {
+      startPlayback(true);
+      return { state: videoEl.paused ? 'ready' : 'playing', triggerFallback: triggerFallback };
     }
 
     return { state: 'ready', triggerFallback: triggerFallback };

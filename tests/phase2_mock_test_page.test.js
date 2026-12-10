@@ -31,8 +31,15 @@ function resolveRouteOnDisk(rawHref) {
 function makeFakeElement(tag) {
   const attrs = {};
   const listeners = {};
+  const classes = new Set();
   const el = {
     tagName: tag.toUpperCase(),
+    classList: {
+      add: (c) => classes.add(c),
+      remove: (c) => classes.delete(c),
+      toggle: (c, f) => (f === undefined ? (classes.has(c) ? (classes.delete(c), false) : (classes.add(c), true)) : (f ? classes.add(c) : classes.delete(c), Boolean(f))),
+      contains: (c) => classes.has(c)
+    },
     children: [],
     hidden: false,
     className: '',
@@ -222,6 +229,8 @@ describe('Phase 2.1 — /news/iiser-iat-mock-test SEO, Content & Video Showcase 
       assert.ok(fs.existsSync(path.join(FE, asset.replace(/^\//, ''))), `Missing asset ${asset}`);
     }
 
+    assert.doesNotMatch(html, /data-spv-toggle|data-spv-replay|spv-center-play/);
+
     for (const vidAsset of [
       '/assets/seo/iat-cbt-motion-demo.webm',
       '/assets/seo/iat-cbt-motion-demo.mp4'
@@ -243,21 +252,28 @@ describe('Phase 2.1 — /news/iiser-iat-mock-test SEO, Content & Video Showcase 
     }
   });
 
-  test('default production MOCK_TEST_SHOWCASE activates smooth CBT motion safely', () => {
+  test('default production MOCK_TEST_SHOWCASE plays continuously without play/pause buttons', () => {
     const h = buildShowcaseHarness();
     const cfg = h.sandbox.window.MOCK_TEST_SHOWCASE;
     assert.equal(cfg.enabled, true);
     assert.equal(cfg.video.webmUrl, '/assets/seo/iat-cbt-motion-demo.webm');
     assert.equal(cfg.video.mp4Url, '/assets/seo/iat-cbt-motion-demo.mp4');
     assert.equal(cfg.playback.autoplayDesktop, true);
-    assert.equal(cfg.playback.autoplayMobile, false);
+    assert.equal(cfg.playback.autoplayMobile, true);
+    assert.equal(cfg.playback.ambientLoop, true);
+    assert.equal(cfg.playback.hideControls, true);
+    assert.equal(cfg.playback.pauseWhenOffscreen, false);
     assert.equal(cfg.playback.muted, true);
-    assert.equal(cfg.playback.preload, 'none');
+    assert.equal(cfg.playback.loop, true);
 
     const res = h.sandbox.window.SmartPrepMotionVideo.init(h.container);
-    assert.equal(res.state, 'ready');
-    assert.equal(h.controlsWrap.hidden, false);
-    assert.ok(h.stage.querySelector('video.spv-video'), 'Video element must be attached for enabled showcase');
+    assert.equal(res.state, 'playing');
+    assert.equal(h.container.classList.contains('spv-ambient'), true);
+    assert.equal(h.controlsWrap.hidden, true);
+    assert.equal(h.centerBtn.hidden, true);
+    const vid = h.stage.querySelector('video.spv-video');
+    assert.ok(vid, 'Video element must be attached for ambient showcase');
+    assert.equal(vid.paused, false);
   });
 
   test('Showcase State A (disabled) emits zero video elements or playback events', () => {
@@ -275,7 +291,7 @@ describe('Phase 2.1 — /news/iiser-iat-mock-test SEO, Content & Video Showcase 
     assert.equal(h.trackedEvents.length, 0);
   });
 
-  test('Showcase State B (mobile tap-to-play config) lazy-loads only on play and tracks events', async () => {
+  test('Showcase State B (optional interactive fixture) lazy-loads on play and tracks events', async () => {
     const h = buildShowcaseHarness();
     const res = h.sandbox.window.SmartPrepMotionVideo.init(h.container, {
       enabled: true,
@@ -320,7 +336,8 @@ describe('Phase 2.1 — /news/iiser-iat-mock-test SEO, Content & Video Showcase 
     failHarness.sandbox.window.SmartPrepMotionVideo.init(failHarness.container, {
       enabled: true,
       video: { webmUrl: '/__fixture__/broken.webm', mp4Url: '/__fixture__/broken.mp4' },
-      poster: { desktop: '/assets/seo/mock-test-showcase-desktop.webp' }
+      poster: { desktop: '/assets/seo/mock-test-showcase-desktop.webp' },
+      playback: { ambientLoop: false, hideControls: false, autoplayDesktop: false, autoplayMobile: false }
     });
     failHarness.toggleBtn.dispatch('click');
     await new Promise(r => setTimeout(r, 10));
