@@ -7,6 +7,7 @@
     <title>IISER IAT Chapter-Wise Mock Tests 2027 | Quick Practice | SmartPrep</title>
     <meta name="description" content="Practice 319 IISER IAT 2027 quick and chapter-wise mock tests across 71 Physics, Chemistry, Math, and Biology chapters, including 18 free timed drills.">
     <link rel="canonical" href="https://iisersmartprep.space/mock_test/quick_mock_homepage">
+    <link rel="icon" href="/favicon-96x96.png" type="image/png">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="IISER SmartPrep">
     <meta property="og:url" content="https://iisersmartprep.space/mock_test/quick_mock_homepage">
@@ -15,7 +16,7 @@
     <meta property="og:image" content="https://iisersmartprep.space/assets/iiser_iat_2027_prep.jpg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=optional" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=optional" rel="stylesheet">
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -24,7 +25,11 @@
           "@type": "Organization",
           "@id": "https://iisersmartprep.space/#organization",
           "name": "IISER SmartPrep",
-          "url": "https://iisersmartprep.space/"
+          "url": "https://iisersmartprep.space/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://iisersmartprep.space/favicon-96x96.png"
+          }
         },
         {
           "@type": "BreadcrumbList",
@@ -46,83 +51,78 @@
     }
     </script>
     <style>
-        /* =========================================
-           1. SHARED DESIGN SYSTEM (Indigo & Slate)
-           ========================================= */
+        /* =========================================================
+           SMARTPREP EDITORIAL LIGHT SYSTEM (Unified with Page 01)
+           ========================================================= */
         :root {
-            --primary: #4f46e5;
-            --primary-dark: #4338ca;
-            --primary-soft: #e0e7ff;
+            --primary: #3b82f6;
+            --primary-dark: #1d4ed8;
+            --primary-soft: #eff6ff;
+            --primary-border: #bfdbfe;
             --secondary: #0f172a;
-
+            --secondary-light: #1e293b;
             --text-main: #1e293b;
             --text-muted: #475569;
             --text-light: #64748b;
-
-            --bg-white: #ffffff;
             --bg-wash: #f8fafc;
+            --bg-white: #ffffff;
             --border: #e2e8f0;
+            --teal: #14b8a6;
+            --green: #166534;
+            --green-soft: #dcfce7;
+            --green-border: #bbf7d0;
+            --amber: #b45309;
+            --amber-soft: #fef3c7;
+            --amber-border: #fde68a;
+            --error: #dc2626;
 
-            --success: #10b981;
-            --success-ink: #15803d;
-            --success-soft: #dcfce7;
-            --warning: #f59e0b;
-            --warning-ink: #b45309;
-            --warning-soft: #fef3c7;
-            --error: #ef4444;
-            --lock: #64748b;
+            --physics: #2563eb;
+            --chemistry: #0891b2;
+            --math: #d97706;
+            --biology: #15803d;
 
-            --physics: #3b82f6;
-            --chemistry: #ec4899;
-            --math: #f59e0b;
-            --biology: #10b981;
-            --misc: #8b5cf6;
-
-            --radius-sm: 8px;
-            --radius-md: 12px;
+            --radius-sm: 10px;
+            --radius-md: 16px;
             --radius-lg: 24px;
             --radius-pill: 100px;
 
-            --shadow-sm: 0 2px 6px -1px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
-            --shadow-md: 0 10px 18px -4px rgba(15, 23, 42, 0.09), 0 4px 6px -4px rgba(15, 23, 42, 0.05);
-            --shadow-lg: 0 20px 25px -5px rgba(15, 23, 42, 0.12), 0 10px 10px -5px rgba(15, 23, 42, 0.04);
-            --shadow-glow: 0 0 20px -5px rgba(79, 70, 229, 0.35);
-
-            --container-width: 1140px;
-
-            --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
-            --transition-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
-            --transition-slow: 280ms cubic-bezier(0.16, 1, 0.3, 1);
-            --transition-spring: 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
+            --shadow-sm: 0 4px 6px -1px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03);
+            --shadow-md: 0 12px 24px -6px rgba(15, 23, 42, 0.08), 0 4px 8px -4px rgba(15, 23, 42, 0.04);
+            --shadow-lg: 0 24px 48px -12px rgba(15, 23, 42, 0.22);
         }
 
         * {
+            box-sizing: border-box;
             margin: 0;
             padding: 0;
-            box-sizing: border-box;
-            outline: none;
             -webkit-tap-highlight-color: transparent;
         }
 
         html {
             scroll-behavior: smooth;
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
+            overflow-x: clip;
+            max-width: 100%;
         }
 
         body {
-            font-family: 'Inter', system-ui, -apple-system, sans-serif;
-            color: var(--text-main);
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: var(--secondary);
             background: var(--bg-wash);
-            line-height: 1.6;
+            line-height: 1.65;
             min-height: 100vh;
-            overflow-x: hidden;
+            overflow-x: clip;
+            max-width: 100%;
+            -webkit-font-smoothing: antialiased;
         }
 
         a {
             text-decoration: none;
             color: inherit;
-            transition: all var(--transition-base);
+            transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        button {
+            font-family: inherit;
         }
 
         button:focus-visible,
@@ -133,16 +133,29 @@
             outline-offset: 2px;
         }
 
+        .skip-link {
+            position: fixed;
+            left: 1rem;
+            top: -120px;
+            z-index: 2500;
+            padding: 0.65rem 1rem;
+            background: var(--bg-white);
+            border: 2px solid var(--primary);
+            border-radius: var(--radius-sm);
+            font-weight: 700;
+            color: var(--secondary);
+        }
+        .skip-link:focus { top: 0.75rem; }
+
         .container {
-            width: 92%;
-            max-width: var(--container-width);
+            width: min(calc(100% - 2rem), 1200px);
             margin: 0 auto;
         }
 
-        /* =========================================
-           2. FLOATING HEADER
-           ========================================= */
-        .header {
+        /* =========================================================
+           1. FLOATING PILL HEADER + MOBILE DRAWER (Page 01 Matched)
+           ========================================================= */
+        header.header {
             position: fixed;
             top: 16px;
             left: 0;
@@ -151,142 +164,187 @@
             display: flex;
             justify-content: center;
             pointer-events: none;
-            transition: top var(--transition-slow);
+            padding: 0 0.75rem;
+            transition: top 0.22s ease;
         }
 
-        .header.scrolled {
-            top: 0;
+        header.header.scrolled {
+            top: 8px;
         }
 
-        .header__container {
+        .nav-shell {
             pointer-events: auto;
-            background: rgba(255, 255, 255, 0.92);
-            backdrop-filter: blur(16px);
-            border: 1px solid rgba(226, 232, 240, 0.9);
-            box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.08);
-            padding: 0.65rem 1.25rem;
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        .nav-container {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(226, 232, 240, 0.92);
+            box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.1);
+            padding: 0.6rem 1.2rem;
             border-radius: var(--radius-pill);
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 0.75rem;
-            width: 92%;
-            max-width: var(--container-width);
-            transition: all var(--transition-slow);
+            gap: 1rem;
         }
 
-        .header.scrolled .header__container {
-            width: 100%;
-            max-width: 100%;
-            border-radius: 0;
-            border-top: 0;
-            border-left: 0;
-            border-right: 0;
-            background: rgba(255, 255, 255, 0.97);
-            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
-            padding: 0.85rem 1.5rem;
-        }
-
-        .header__brand {
-            display: flex;
-            align-items: center;
-            gap: 0.65rem;
+        .logo {
+            font-size: 1.1rem;
             font-weight: 800;
-            font-size: 1.05rem;
             color: var(--secondary);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            white-space: nowrap;
+            flex-shrink: 0;
             letter-spacing: -0.02em;
-            min-width: 0;
         }
 
-        .header__logo {
-            width: 34px;
-            height: 34px;
-            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-            border-radius: var(--radius-sm);
+        .nav-links {
+            display: flex;
+            gap: 1.35rem;
+            align-items: center;
+        }
+
+        .nav-links a {
+            font-size: 0.88rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .nav-links a:hover,
+        .nav-links a.active {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .nav-right {
             display: flex;
             align-items: center;
-            justify-content: center;
-            color: white;
-            box-shadow: var(--shadow-sm);
+            gap: 0.55rem;
             flex-shrink: 0;
         }
 
-        .header__brand span {
+        .auth-buttons {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            min-height: 44px;
+            padding: 0.65rem 1.35rem;
+            border-radius: var(--radius-pill);
+            font-weight: 600;
+            font-size: 0.92rem;
+            cursor: pointer;
+            border: 1px solid transparent;
+            text-align: center;
+            white-space: nowrap;
+            transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease, color 0.18s ease;
+        }
+
+        .btn-sm {
+            min-height: 38px;
+            padding: 0.45rem 1rem;
+            font-size: 0.84rem;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #ffffff;
+            border-color: var(--primary);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            border-color: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+
+        .btn-outline {
+            background: var(--bg-white);
+            color: var(--secondary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-outline:hover {
+            border-color: var(--primary);
             color: var(--primary);
         }
 
-        .header__actions {
-            display: flex;
+        .mobile-toggle {
+            display: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--bg-white);
+            color: var(--secondary);
             align-items: center;
-            gap: 0.5rem;
+            justify-content: center;
+            cursor: pointer;
             flex-shrink: 0;
         }
 
-        .header__dash {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.4rem;
-            min-height: 40px;
-            padding: 0.45rem 1rem;
-            background: var(--primary);
-            color: #ffffff;
-            border: 1px solid var(--primary);
-            font-size: 0.85rem;
-            font-weight: 600;
-            border-radius: var(--radius-pill);
-            text-decoration: none;
-            white-space: nowrap;
-        }
-
-        .header__dash:hover {
-            background: var(--primary-dark);
-            border-color: var(--primary-dark);
-        }
-
-        .header__exit {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.4rem;
-            min-height: 40px;
-            padding: 0.45rem 0.95rem;
+        .mobile-drawer {
+            display: none;
+            margin-top: 0.5rem;
+            background: rgba(255, 255, 255, 0.98);
             border: 1px solid var(--border);
-            background: transparent;
-            color: var(--text-muted);
-            font-size: 0.85rem;
+            border-radius: 20px;
+            padding: 0.75rem 0.95rem 0.95rem;
+            box-shadow: var(--shadow-md);
+        }
+
+        .mobile-drawer.open { display: block; }
+
+        .mobile-drawer-links {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .mobile-drawer-links a {
+            padding: 0.6rem 0.65rem;
+            border-radius: 10px;
+            font-size: 0.92rem;
             font-weight: 600;
-            border-radius: var(--radius-pill);
-            cursor: pointer;
-            text-decoration: none;
-            white-space: nowrap;
-            transition: all var(--transition-base);
-        }
-
-        .header__exit:hover {
-            border-color: var(--text-main);
             color: var(--secondary);
-            background: white;
         }
 
-        /* =========================================
-           3. COMPACT HERO & BREADCRUMB
-           ========================================= */
-        .page-wrapper {
-            padding-top: 6.25rem;
-            padding-bottom: 4rem;
+        .mobile-drawer-links a:hover {
+            background: var(--primary-soft);
+            color: var(--primary-dark);
+        }
+
+        /* =========================================================
+           2. COMPACT EDITORIAL HERO BAND (Above-the-Fold Focused)
+           ========================================================= */
+        .page-hero {
+            padding: 5.85rem 0 2rem;
+            background: linear-gradient(180deg, #eff6ff 0%, #ffffff 100%);
+            border-bottom: 1px solid var(--border);
         }
 
         .breadcrumb {
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            justify-content: center;
             gap: 0.4rem;
-            font-size: 0.8125rem;
-            font-weight: 600;
+            font-size: 0.8rem;
             color: var(--text-light);
-            margin-bottom: 0.75rem;
+            font-weight: 500;
+            margin-bottom: 1rem;
         }
 
         .breadcrumb a:hover {
@@ -294,126 +352,154 @@
             text-decoration: underline;
         }
 
-        .hero {
-            text-align: center;
-            max-width: 760px;
-            margin: 0 auto 1.75rem;
-        }
-
-        .hero__title {
-            font-size: clamp(1.65rem, 3.8vw, 2.35rem);
-            font-weight: 800;
-            color: var(--secondary);
-            letter-spacing: -0.03em;
-            margin-bottom: 0.55rem;
-            line-height: 1.18;
-        }
-
-        .hero__subtitle {
-            color: var(--text-muted);
-            font-size: 1rem;
-            font-weight: 500;
-            line-height: 1.55;
-            max-width: 650px;
-            margin: 0 auto;
-        }
-
-        /* =========================================
-           4. STATS OVERVIEW GRID
-           ========================================= */
-        .stats {
+        .hero-grid {
             display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 0.85rem;
-            margin-bottom: 1.5rem;
-        }
-
-        .stat {
-            display: flex;
-            flex-direction: column;
+            grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+            gap: clamp(1.25rem, 3vw, 2.5rem);
             align-items: center;
-            justify-content: center;
-            text-align: center;
-            padding: 0.9rem 0.75rem;
-            background: white;
-            border-radius: var(--radius-md);
-            border: 1px solid var(--border);
-            box-shadow: var(--shadow-sm);
-            transition: all var(--transition-base);
         }
 
-        .stat--interactive {
-            cursor: pointer;
-            background: linear-gradient(to bottom, #ffffff, #f0fdf4);
-            border-color: #bbf7d0;
-        }
-
-        .stat:hover {
-            transform: translateY(-2px);
-            box-shadow: var(--shadow-md);
-            border-color: var(--primary-soft);
-        }
-
-        .stat__value {
-            font-size: 1.6rem;
-            font-weight: 800;
-            color: var(--primary);
-            line-height: 1.05;
-            letter-spacing: -0.02em;
-            font-variant-numeric: tabular-nums;
-        }
-
-        .stat--interactive .stat__value {
-            color: var(--success-ink);
-        }
-
-        .stat__label {
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.3rem 0.8rem;
+            background: var(--bg-white);
+            border: 1px solid #dbeafe;
+            color: var(--primary-dark);
+            border-radius: var(--radius-pill);
             font-size: 0.72rem;
             font-weight: 700;
-            color: var(--text-main);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.75rem;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .hero-badge-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--primary);
+        }
+
+        .page-hero h1 {
+            font-size: clamp(1.6rem, 2.9vw, 2.3rem);
+            font-weight: 800;
+            line-height: 1.14;
+            letter-spacing: -0.025em;
+            color: var(--secondary);
+            margin-bottom: 0.55rem;
+        }
+
+        .hero-desc {
+            font-size: 0.96rem;
+            color: var(--text-muted);
+            line-height: 1.62;
+            max-width: 600px;
+            margin-bottom: 1.05rem;
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.65rem;
+        }
+
+        .hero-specs {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.7rem;
+        }
+
+        .hero-spec-card {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: center;
+            text-align: left;
+            background: var(--bg-white);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 0.85rem 1rem;
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+        }
+
+        .hero-spec-card--free {
+            width: 100%;
+            cursor: pointer;
+            border-color: var(--green-border);
+            background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 100%);
+        }
+
+        .hero-spec-card--free:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+            border-color: #86efac;
+        }
+
+        .hero-spec-k {
+            font-size: 0.72rem;
+            font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.04em;
-            margin-top: 0.25rem;
-        }
-
-        .stat__hint {
-            font-size: 0.72rem;
             color: var(--text-light);
-            font-weight: 500;
-            margin-top: 0.15rem;
         }
 
-        /* =========================================
-           5. PROGRESS & PENDING LAUNCH BANNERS
-           ========================================= */
+        .hero-spec-card--free .hero-spec-k {
+            color: var(--green);
+        }
+
+        .hero-spec-v {
+            font-size: 1.45rem;
+            font-weight: 800;
+            color: var(--secondary);
+            line-height: 1.15;
+            font-variant-numeric: tabular-nums;
+            margin: 0.12rem 0;
+        }
+
+        .hero-spec-card--free .hero-spec-v {
+            color: var(--green);
+        }
+
+        .hero-spec-hint {
+            font-size: 0.76rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        /* =========================================================
+           3. PRACTICE WORKSPACE & CONTROL BAR
+           ========================================================= */
+        .library-workspace {
+            padding: 1.75rem 0 3.75rem;
+            background: var(--bg-wash);
+        }
+
         .library-banner {
             display: none;
             align-items: center;
             justify-content: space-between;
             flex-wrap: wrap;
             gap: 0.75rem 1rem;
-            padding: 0.8rem 1.1rem;
+            padding: 0.85rem 1.15rem;
             border-radius: var(--radius-md);
-            margin-bottom: 1.25rem;
-            font-size: 0.875rem;
+            margin-bottom: 1rem;
+            font-size: 0.88rem;
             border: 1px solid var(--border);
-            background: #ffffff;
+            background: var(--bg-white);
             box-shadow: var(--shadow-sm);
         }
 
-        .library-banner.show {
-            display: flex;
-        }
+        .library-banner.show { display: flex; }
 
         .library-banner--pending {
-            border-color: #a5b4fc;
-            background: #eef2ff;
+            border-color: #93c5fd;
+            background: var(--primary-soft);
             color: var(--secondary);
-        }
-
-        .library-banner--progress {
-            border-color: #cbd5e1;
-            background: #ffffff;
         }
 
         .banner-pills {
@@ -427,111 +513,103 @@
             display: inline-flex;
             align-items: center;
             gap: 0.35rem;
-            padding: 0.25rem 0.7rem;
+            padding: 0.24rem 0.7rem;
             border-radius: var(--radius-pill);
             font-size: 0.78rem;
             font-weight: 700;
             background: var(--bg-wash);
             border: 1px solid var(--border);
-            color: var(--text-main);
+            color: var(--secondary);
         }
 
         .banner-pill--amber {
-            background: var(--warning-soft);
-            border-color: #fde68a;
-            color: var(--warning-ink);
+            background: var(--amber-soft);
+            border-color: var(--amber-border);
+            color: var(--amber);
         }
 
         .banner-pill--green {
-            background: var(--success-soft);
-            border-color: #bbf7d0;
-            color: var(--success-ink);
+            background: var(--green-soft);
+            border-color: var(--green-border);
+            color: var(--green);
         }
 
-        .banner-btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 36px;
-            padding: 0.4rem 0.95rem;
-            border-radius: var(--radius-pill);
-            background: var(--primary);
-            color: #ffffff;
-            border: none;
-            font-size: 0.82rem;
-            font-weight: 700;
-            cursor: pointer;
-            white-space: nowrap;
-        }
-
-        .banner-btn:hover {
-            background: var(--primary-dark);
-        }
-
-        /* =========================================
-           6. SUBJECT TABS & ACCESS / SEARCH CONTROLS
-           ========================================= */
-        .filter-wrapper {
-            background: white;
-            padding: 0.45rem;
-            border-radius: var(--radius-lg);
+        .control-panel {
+            background: var(--bg-white);
             border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 0.9rem;
+            margin-bottom: 1.15rem;
             box-shadow: var(--shadow-sm);
-            margin-bottom: 1rem;
+        }
+
+        .filter-wrapper {
+            padding-bottom: 0.8rem;
+            margin-bottom: 0.8rem;
+            border-bottom: 1px solid var(--border);
         }
 
         .filter-tabs {
             display: flex;
             flex-wrap: wrap;
-            justify-content: center;
-            gap: 0.35rem;
-            padding: 0.15rem;
+            align-items: center;
+            gap: 0.4rem;
         }
 
         .filter-tab {
-            position: relative;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 0.45rem;
-            min-height: 44px;
-            padding: 0.5rem 1rem;
-            border: 1px solid transparent;
-            background: transparent;
-            color: var(--text-muted);
-            font-family: inherit;
-            font-size: 0.875rem;
-            font-weight: 600;
+            min-height: 40px;
+            padding: 0.45rem 0.95rem;
             border-radius: var(--radius-pill);
+            border: 1px solid var(--border);
+            background: var(--bg-wash);
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
             cursor: pointer;
             white-space: nowrap;
-            transition: all var(--transition-base);
+            transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+        }
+
+        .filter-tab svg {
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+            opacity: 0.82;
         }
 
         .filter-tab:hover {
             color: var(--secondary);
-            background: var(--bg-wash);
+            border-color: #cbd5e1;
+            background: #f1f5f9;
         }
 
         .filter-tab.active {
-            color: white;
-            background: var(--primary);
-            box-shadow: 0 4px 10px rgba(79, 70, 229, 0.24);
+            background: var(--secondary);
+            color: #ffffff;
+            border-color: var(--secondary);
+        }
+
+        .filter-tab.active svg {
+            opacity: 1;
         }
 
         .filter-tab__count {
-            font-size: 0.72rem;
-            padding: 0.12rem 0.5rem;
-            background: var(--bg-wash);
+            font-size: 0.74rem;
+            padding: 0.1rem 0.48rem;
+            background: rgba(15, 23, 42, 0.06);
             color: var(--text-muted);
             border-radius: var(--radius-pill);
             font-weight: 700;
-            transition: all var(--transition-base);
+            font-variant-numeric: tabular-nums;
         }
 
         .filter-tab.active .filter-tab__count {
-            background: rgba(255, 255, 255, 0.22);
-            color: white;
+            background: rgba(255, 255, 255, 0.18);
+            color: #ffffff;
         }
 
         .controls-toolbar {
@@ -539,53 +617,50 @@
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 0.75rem 1rem;
-            margin-bottom: 1rem;
+            gap: 0.75rem;
         }
 
         .access-pills {
             display: inline-flex;
-            flex-wrap: wrap;
             align-items: center;
-            gap: 0.4rem;
-            background: white;
-            padding: 0.35rem;
+            gap: 0.25rem;
+            background: var(--bg-wash);
+            padding: 0.25rem;
             border-radius: var(--radius-pill);
             border: 1px solid var(--border);
-            box-shadow: var(--shadow-sm);
         }
 
         .access-pill {
             display: inline-flex;
             align-items: center;
-            gap: 0.35rem;
-            min-height: 38px;
-            padding: 0.4rem 0.9rem;
+            justify-content: center;
+            gap: 0.32rem;
+            min-height: 36px;
+            padding: 0.35rem 0.85rem;
             border: none;
             background: transparent;
             color: var(--text-muted);
-            font-family: inherit;
-            font-size: 0.82rem;
-            font-weight: 700;
+            font-size: 0.8rem;
+            font-weight: 600;
             border-radius: var(--radius-pill);
             cursor: pointer;
-            transition: all var(--transition-fast);
             white-space: nowrap;
+            transition: background-color 0.16s ease, color 0.16s ease;
         }
 
         .access-pill:hover {
-            background: var(--bg-wash);
             color: var(--secondary);
         }
 
         .access-pill.active[data-access="all"] {
-            background: var(--primary-soft);
-            color: var(--primary-dark);
+            background: var(--bg-white);
+            color: var(--secondary);
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
         }
 
         .access-pill.active[data-access="free"] {
-            background: var(--success-soft);
-            color: var(--success-ink);
+            background: var(--green-soft);
+            color: var(--green);
         }
 
         .access-pill.active[data-access="pro"] {
@@ -593,81 +668,97 @@
             color: #ffffff;
         }
 
+        .access-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #16a34a;
+            flex-shrink: 0;
+        }
+
         .access-pill__num {
-            opacity: 0.8;
+            opacity: 0.78;
             font-size: 0.75rem;
+            font-variant-numeric: tabular-nums;
         }
 
         .search {
             position: relative;
             flex: 1 1 300px;
-            min-width: 240px;
+            min-width: 220px;
         }
 
         .search__input {
             width: 100%;
-            min-height: 46px;
-            padding: 0.65rem 5.2rem 0.65rem 2.85rem;
+            min-height: 42px;
+            padding: 0.55rem 5rem 0.55rem 2.6rem;
             border: 1px solid var(--border);
             border-radius: var(--radius-pill);
             font-family: inherit;
-            font-size: 0.9375rem;
+            font-size: 0.88rem;
             font-weight: 500;
-            background: white;
-            transition: all var(--transition-base);
-            color: var(--text-main);
-            box-shadow: var(--shadow-sm);
+            background: var(--bg-wash);
+            color: var(--secondary);
+            transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
         }
 
         .search__input::placeholder {
             color: var(--text-light);
         }
 
-        .search__input:hover {
-            border-color: var(--text-light);
-        }
-
         .search__input:focus {
+            outline: none;
+            background: var(--bg-white);
             border-color: var(--primary);
-            box-shadow: 0 0 0 3px var(--primary-soft), var(--shadow-sm);
+            box-shadow: 0 0 0 3px var(--primary-soft);
         }
 
         .search__icon {
             position: absolute;
-            left: 1.05rem;
+            left: 0.95rem;
             top: 50%;
             transform: translateY(-50%);
             color: var(--text-light);
             pointer-events: none;
         }
 
+        .search__kbd {
+            position: absolute;
+            right: 0.85rem;
+            top: 50%;
+            transform: translateY(-50%);
+            padding: 0.1rem 0.45rem;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--bg-white);
+            color: var(--text-light);
+            font-size: 0.72rem;
+            font-weight: 700;
+            pointer-events: none;
+        }
+
         .search__clear {
             position: absolute;
-            right: 0.45rem;
+            right: 0.35rem;
             top: 50%;
             transform: translateY(-50%);
             display: none;
             align-items: center;
             gap: 0.25rem;
-            min-height: 36px;
-            padding: 0.25rem 0.75rem;
+            min-height: 32px;
+            padding: 0.2rem 0.7rem;
             border: 1px solid var(--border);
-            background: var(--bg-wash);
-            color: var(--text-main);
-            font-family: inherit;
-            font-size: 0.78rem;
+            background: var(--bg-white);
+            color: var(--secondary);
+            font-size: 0.76rem;
             font-weight: 700;
             border-radius: var(--radius-pill);
             cursor: pointer;
         }
 
-        .search__clear.show {
-            display: inline-flex;
-        }
-
-        .search__clear:hover {
-            background: #e2e8f0;
-        }
+        .search__clear.show { display: inline-flex; }
+        .search__clear.show ~ .search__kbd { display: none; }
+        .search__clear:hover { background: #f1f5f9; }
 
         .results-meta {
             display: flex;
@@ -675,18 +766,17 @@
             align-items: center;
             justify-content: space-between;
             gap: 0.5rem 1rem;
-            margin-bottom: 1.5rem;
-            padding: 0.55rem 0.25rem;
-            font-size: 0.875rem;
+            margin-bottom: 1.25rem;
+            padding: 0.25rem 0.1rem;
+            font-size: 0.85rem;
             color: var(--text-muted);
             font-weight: 600;
-            border-bottom: 1px solid var(--border);
         }
 
         .results-meta__actions {
             display: flex;
             align-items: center;
-            gap: 0.65rem;
+            gap: 0.55rem;
             flex-wrap: wrap;
         }
 
@@ -695,241 +785,235 @@
             align-items: center;
             justify-content: center;
             min-height: 34px;
-            padding: 0.3rem 0.8rem;
+            padding: 0.3rem 0.85rem;
             border-radius: var(--radius-pill);
-            border: 1px solid #cbd5e1;
-            background: white;
-            color: var(--primary-dark);
-            font-family: inherit;
+            border: 1px solid var(--border);
+            background: var(--bg-white);
+            color: var(--secondary);
             font-size: 0.8rem;
-            font-weight: 700;
+            font-weight: 600;
             cursor: pointer;
         }
 
         .reset-btn:hover {
-            background: var(--primary-soft);
             border-color: var(--primary);
+            color: var(--primary-dark);
         }
 
-        /* =========================================
-           7. SECTION HEADERS
-           ========================================= */
-        .section-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 0.75rem;
-            margin: 1.75rem 0 1rem;
-            padding-bottom: 0.65rem;
-            border-bottom: 2px solid var(--border);
-        }
-
-        .section-header__left {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-        }
-
-        .section-header__icon {
-            width: 38px;
-            height: 38px;
-            border-radius: var(--radius-sm);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.15rem;
-            background: var(--primary-soft);
-            color: var(--primary);
-            flex-shrink: 0;
-        }
-
-        .section-header__title {
-            font-size: 1.15rem;
-            font-weight: 800;
-            color: var(--secondary);
-        }
-
-        .section-header__sub {
-            font-size: 0.8125rem;
-            color: var(--text-muted);
-            font-weight: 500;
-        }
-
-        /* Prevent initial pre-hydration shift of lower directory section */
+        /* Prevent pre-hydration CLS below #contentArea */
         #contentArea[data-ready="false"] {
             min-height: 1200px;
         }
 
-        /* =========================================
-           8. QUICK MOCKS GRID
-           ========================================= */
+        /* =========================================================
+           4. SECTION HEADERS (Signature Page 01 4px Left Accent Bar)
+           ========================================================= */
+        .section-header {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.5rem 1rem;
+            margin: 1.75rem 0 1rem;
+            padding-bottom: 0.65rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        #quickMocksSection .section-header {
+            margin-top: 0.25rem;
+        }
+
+        .section-header__title {
+            font-size: 1.18rem;
+            font-weight: 800;
+            color: var(--secondary);
+            letter-spacing: -0.015em;
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            line-height: 1.25;
+        }
+
+        .section-header__title::before {
+            content: '';
+            width: 4px;
+            height: 22px;
+            border-radius: 2px;
+            background: var(--section-accent, var(--primary));
+            flex-shrink: 0;
+        }
+
+        .section-header__sub {
+            font-size: 0.84rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            margin-top: 0.2rem;
+            padding-left: calc(4px + 0.65rem);
+        }
+
+        /* =========================================================
+           5. QUICK MOCK CARDS (Editorial .mock-card Craft)
+           ========================================================= */
         .quick-mocks {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
             gap: 0.85rem;
             margin-bottom: 2.25rem;
         }
 
         .quick-mock {
-            position: relative;
-            background: white;
+            background: var(--bg-white);
             border: 1px solid var(--border);
             border-radius: var(--radius-md);
-            padding: 1.15rem 0.9rem;
-            text-align: center;
+            padding: 1rem 1.05rem;
             cursor: pointer;
-            transition: transform var(--transition-base), box-shadow var(--transition-base), border-color var(--transition-base);
-            overflow: hidden;
             display: flex;
             flex-direction: column;
-            align-items: center;
             justify-content: space-between;
-            gap: 0.4rem;
+            gap: 0.65rem;
+            transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
         }
 
         .quick-mock:hover {
-            border-color: var(--primary);
-            transform: translateY(-3px);
+            transform: translateY(-2px);
             box-shadow: var(--shadow-md);
+            border-color: var(--primary);
         }
 
         .quick-mock.free {
-            border: 2px solid var(--primary);
-            background: linear-gradient(to bottom, #ffffff, #f5f3ff);
+            border-color: #bfdbfe;
+            background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+        }
+
+        .quick-mock.free:hover {
+            border-color: var(--primary);
         }
 
         .quick-mock.locked {
-            background: #f8fafc;
-            border-color: #cbd5e1;
+            background: var(--bg-white);
         }
 
         .quick-mock.locked:hover {
-            border-color: var(--text-light);
-            transform: translateY(-2px);
-            box-shadow: var(--shadow-sm);
+            border-color: #94a3b8;
         }
 
-        .quick-mock__badge {
-            position: absolute;
-            top: 0.65rem;
-            right: 0.65rem;
-            width: 8px;
-            height: 8px;
-            background: var(--success);
-            border-radius: 50%;
-            box-shadow: 0 0 0 2px white;
-        }
-
-        .quick-mock__lock {
-            position: absolute;
-            top: 0.6rem;
-            right: 0.65rem;
-            color: var(--lock);
-            font-size: 0.85rem;
-        }
-
-        .quick-mock__number {
-            font-size: 1.35rem;
-            font-weight: 800;
-            color: var(--primary);
-            line-height: 1.1;
+        .card-top {
             display: flex;
-            align-items: baseline;
-            justify-content: center;
-            gap: 2px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
         }
 
-        .quick-mock__number span {
-            font-size: 0.8rem;
-            font-weight: 600;
-            color: var(--text-light);
-        }
-
-        .quick-mock.locked .quick-mock__number {
-            color: var(--text-main);
-        }
-
-        .quick-mock__label {
-            font-size: 0.78rem;
+        .card-code {
+            font-size: 0.74rem;
             font-weight: 700;
-            color: var(--secondary);
-            line-height: 1.3;
+            color: var(--text-light);
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.03em;
         }
 
-        .quick-mock__meta {
-            font-size: 0.72rem;
-            color: var(--text-muted);
-            font-weight: 600;
-        }
-
-        .quick-mock__tags {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 0.3rem;
-            margin-top: 0.15rem;
-        }
-
-        .quick-mock__tag,
-        .mock-card__tag {
+        .mock-tag {
             display: inline-flex;
             align-items: center;
             gap: 0.25rem;
-            padding: 0.22rem 0.65rem;
+            padding: 0.2rem 0.6rem;
             border-radius: var(--radius-pill);
-            font-size: 0.65rem;
-            font-weight: 800;
+            font-size: 0.68rem;
+            font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.04em;
+            white-space: nowrap;
         }
 
         .quick-mock__tag--free,
         .mock-card__tag--free {
-            background: var(--success-soft);
-            color: var(--success-ink);
+            background: var(--green-soft);
+            color: var(--green);
         }
 
         .quick-mock__tag--pro,
         .mock-card__tag--pro {
-            background: var(--secondary);
-            color: white;
+            background: #f1f5f9;
+            color: var(--text-muted);
+            border: 1px solid var(--border);
         }
 
         .tag--resume {
-            background: var(--warning-soft);
-            color: var(--warning-ink);
+            background: var(--amber-soft);
+            color: var(--amber);
         }
 
         .tag--done {
-            background: #dbeafe;
-            color: #1d4ed8;
+            background: var(--primary-soft);
+            color: var(--primary-dark);
         }
 
-        /* =========================================
-           9. CHAPTER-WISE ACCORDION
-           ========================================= */
+        .card-title {
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: var(--secondary);
+            line-height: 1.32;
+        }
+
+        .card-meta {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            margin-top: 0.2rem;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .card-tags-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+            margin-top: 0.35rem;
+        }
+
+        .card-foot {
+            padding-top: 0.6rem;
+            border-top: 1px solid #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--primary-dark);
+        }
+
+        .locked .card-foot {
+            color: var(--text-muted);
+        }
+
+        .quick-mock:hover .card-foot,
+        .mock-card:hover .card-foot {
+            color: var(--primary-dark);
+        }
+
+        /* =========================================================
+           6. CHAPTER ACCORDION & INNER DRILL CARDS
+           ========================================================= */
         .topics {
             display: flex;
             flex-direction: column;
-            gap: 0.7rem;
+            gap: 0.65rem;
         }
 
         .topic {
-            background: white;
+            background: var(--bg-white);
             border: 1px solid var(--border);
             border-radius: var(--radius-md);
             overflow: hidden;
-            transition: border-color var(--transition-base), box-shadow var(--transition-base);
+            transition: border-color 0.18s ease, box-shadow 0.18s ease;
         }
 
         .topic:hover {
-            border-color: #c7d2fe;
+            border-color: #cbd5e1;
             box-shadow: var(--shadow-sm);
         }
 
         .topic.expanded {
-            border-color: var(--primary);
+            border-color: #93c5fd;
             box-shadow: var(--shadow-md);
         }
 
@@ -937,19 +1021,18 @@
             width: 100%;
             text-align: left;
             border: none;
-            font-family: inherit;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 0.75rem;
             padding: 0.95rem 1.15rem;
             cursor: pointer;
-            background: white;
-            transition: background var(--transition-base);
+            background: var(--bg-white);
+            transition: background-color 0.16s ease;
         }
 
         .topic:hover .topic__header {
-            background: var(--bg-wash);
+            background: #fcfdff;
         }
 
         .topic__info {
@@ -961,15 +1044,19 @@
         }
 
         .topic__icon {
-            width: 44px;
-            height: 44px;
-            border-radius: var(--radius-sm);
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.35rem;
             flex-shrink: 0;
         }
+
+        .topic--physics .topic__icon { background: #eff6ff; color: var(--physics); }
+        .topic--chemistry .topic__icon { background: #ecfeff; color: var(--chemistry); }
+        .topic--math .topic__icon { background: #fffbeb; color: var(--math); }
+        .topic--biology .topic__icon { background: #f0fdf4; color: var(--biology); }
 
         .topic__text {
             min-width: 0;
@@ -977,7 +1064,7 @@
         }
 
         .topic__title {
-            font-size: 0.98rem;
+            font-size: 0.97rem;
             font-weight: 700;
             color: var(--secondary);
             margin-bottom: 0.25rem;
@@ -988,7 +1075,7 @@
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            gap: 0.35rem 0.6rem;
+            gap: 0.35rem 0.5rem;
             font-size: 0.78rem;
             color: var(--text-muted);
             font-weight: 600;
@@ -997,8 +1084,7 @@
         .topic__pill {
             display: inline-flex;
             align-items: center;
-            gap: 0.25rem;
-            padding: 0.14rem 0.52rem;
+            padding: 0.14rem 0.55rem;
             border-radius: var(--radius-pill);
             font-size: 0.7rem;
             font-weight: 700;
@@ -1009,15 +1095,9 @@
         }
 
         .topic__pill--free {
-            background: var(--success-soft);
-            border-color: #bbf7d0;
-            color: var(--success-ink);
-        }
-
-        .topic__pill--pro {
-            background: #f1f5f9;
-            border-color: #cbd5e1;
-            color: var(--secondary);
+            background: var(--green-soft);
+            border-color: var(--green-border);
+            color: var(--green);
         }
 
         .topic__arrow {
@@ -1029,23 +1109,22 @@
             align-items: center;
             justify-content: center;
             color: var(--text-muted);
-            transition: all var(--transition-base);
             border: 1px solid var(--border);
             flex-shrink: 0;
-            font-size: 0.78rem;
+            transition: transform 0.22s ease, background-color 0.18s ease, color 0.18s ease;
         }
 
         .topic.expanded .topic__arrow {
             transform: rotate(180deg);
-            background: var(--primary);
-            color: white;
-            border-color: var(--primary);
+            background: var(--secondary);
+            color: #ffffff;
+            border-color: var(--secondary);
         }
 
         .topic__content {
             max-height: 0;
             overflow: hidden;
-            transition: max-height var(--transition-slow);
+            transition: max-height 0.28s cubic-bezier(0.16, 1, 0.3, 1);
             background: var(--bg-wash);
         }
 
@@ -1056,25 +1135,22 @@
 
         .topic__mocks {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
             gap: 0.75rem;
-            padding: 1rem;
+            padding: 1rem 1.15rem;
         }
 
         .mock-card {
-            position: relative;
-            background: white;
+            background: var(--bg-white);
             border: 1px solid var(--border);
-            border-radius: var(--radius-sm);
-            padding: 0.95rem 0.75rem;
-            text-align: center;
+            border-radius: 14px;
+            padding: 0.9rem 0.95rem;
             cursor: pointer;
-            transition: all var(--transition-base);
             display: flex;
             flex-direction: column;
-            align-items: center;
             justify-content: space-between;
-            gap: 0.35rem;
+            gap: 0.55rem;
+            transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
         }
 
         .mock-card:hover {
@@ -1084,111 +1160,140 @@
         }
 
         .mock-card.free {
-            border-color: #bbf7d0;
-            background: linear-gradient(to bottom, #ffffff, #f0fdf4);
+            border-color: var(--green-border);
+            background: linear-gradient(180deg, #f8fffb 0%, #ffffff 100%);
         }
 
-        .mock-card.locked {
-            background: #f8fafc;
-            border-color: #cbd5e1;
-        }
-
-        .mock-card__lock {
-            position: absolute;
-            top: 0.45rem;
-            right: 0.5rem;
-            color: var(--lock);
-            font-size: 0.75rem;
+        .mock-card.locked:hover {
+            border-color: #94a3b8;
         }
 
         .mock-card__number {
-            font-size: 0.9rem;
-            font-weight: 800;
-            color: var(--primary);
-        }
-
-        .mock-card.locked .mock-card__number {
-            color: var(--text-main);
+            font-size: 0.94rem;
+            font-weight: 700;
+            color: var(--secondary);
         }
 
         .mock-card__meta {
-            font-size: 0.72rem;
+            font-size: 0.75rem;
             color: var(--text-muted);
-            font-weight: 600;
+            font-weight: 500;
+            font-variant-numeric: tabular-nums;
         }
 
-        .topic--physics .topic__icon { background: #dbeafe; }
-        .topic--chemistry .topic__icon { background: #fce7f3; }
-        .topic--math .topic__icon { background: #fef3c7; }
-        .topic--biology .topic__icon { background: #d1fae5; }
-
-        /* =========================================
-           10. CRAWLABLE GUIDE & CHAPTER DIRECTORY
-           ========================================= */
-        .seo-directory {
-            margin: 2.5rem 0 1rem;
-            padding: 1.5rem 1.75rem;
-            background: #ffffff;
+        /* =========================================================
+           7. EMPTY STATE & CRAWLABLE GUIDE DIRECTORY
+           ========================================================= */
+        .empty {
+            text-align: center;
+            padding: 3rem 1.25rem;
+            margin: 1rem 0;
+            background: var(--bg-white);
             border: 1px solid var(--border);
-            border-radius: var(--radius-md);
-            box-shadow: var(--shadow-sm);
+            border-radius: var(--radius-lg);
+            color: var(--text-muted);
+            display: none;
         }
 
-        .seo-directory h2 {
-            font-size: 1.25rem;
+        .empty.show { display: block; }
+
+        .empty__icon {
+            width: 56px;
+            height: 56px;
+            margin: 0 auto 0.9rem;
+            background: var(--primary-soft);
+            color: var(--primary-dark);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .empty__title {
+            font-size: 1.1rem;
             font-weight: 800;
-            color: var(--secondary);
-            margin-bottom: 0.65rem;
-        }
-
-        .seo-directory h3 {
-            font-size: 1rem;
-            font-weight: 700;
             color: var(--secondary);
             margin-bottom: 0.35rem;
         }
 
+        .seo-directory-band {
+            background: var(--bg-white);
+            border-top: 1px solid var(--border);
+            padding: 3rem 0 3.5rem;
+        }
+
+        .seo-directory h2 {
+            font-size: clamp(1.35rem, 2.2vw, 1.65rem);
+            font-weight: 800;
+            color: var(--secondary);
+            margin-bottom: 0.65rem;
+            letter-spacing: -0.02em;
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+        }
+
+        .seo-directory h2::before {
+            content: '';
+            width: 4px;
+            height: 24px;
+            background: var(--primary);
+            border-radius: 2px;
+            flex-shrink: 0;
+        }
+
         .seo-directory__lead {
-            font-size: 0.95rem;
-            line-height: 1.65;
+            font-size: 0.96rem;
+            line-height: 1.72;
             color: var(--text-muted);
-            margin-bottom: 1.1rem;
+            max-width: 78ch;
+            margin-bottom: 1.5rem;
         }
 
         .seo-guide-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 0.9rem;
-            margin-bottom: 1.25rem;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
         }
 
         .seo-guide-card {
-            padding: 0.95rem 1rem;
+            padding: 1.15rem 1.2rem;
             background: var(--bg-wash);
             border: 1px solid var(--border);
             border-radius: var(--radius-md);
+        }
+
+        .seo-guide-card h3 {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--secondary);
+            margin-bottom: 0.4rem;
+        }
+
+        .seo-guide-card p {
             font-size: 0.88rem;
-            line-height: 1.55;
-            color: var(--text-main);
+            line-height: 1.6;
+            color: var(--text-muted);
         }
 
         .chapter-details-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 0.75rem;
-            margin-bottom: 1.25rem;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.85rem;
+            margin-bottom: 1.75rem;
         }
 
         .chapter-details {
             background: var(--bg-wash);
             border: 1px solid var(--border);
             border-radius: var(--radius-md);
-            padding: 0.75rem 0.95rem;
+            padding: 0.9rem 1.1rem;
         }
 
         .chapter-details summary {
             font-weight: 700;
-            font-size: 0.9rem;
+            font-size: 0.92rem;
             color: var(--secondary);
             cursor: pointer;
             list-style: none;
@@ -1198,86 +1303,152 @@
             gap: 0.5rem;
         }
 
-        .chapter-details summary::-webkit-details-marker {
-            display: none;
+        .chapter-details summary::-webkit-details-marker { display: none; }
+
+        .summary-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .subj-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
         }
 
         .chapter-details ul {
-            margin-top: 0.65rem;
+            margin-top: 0.7rem;
             padding-left: 1.15rem;
-            font-size: 0.82rem;
-            line-height: 1.55;
+            font-size: 0.84rem;
+            line-height: 1.6;
             color: var(--text-muted);
         }
 
         .chapter-details a.dir-cta {
             display: inline-block;
-            margin-top: 0.55rem;
-            font-size: 0.82rem;
+            margin-top: 0.65rem;
+            font-size: 0.84rem;
             font-weight: 700;
             color: var(--primary-dark);
         }
 
-        .chapter-details a.dir-cta:hover {
-            text-decoration: underline;
-        }
+        .chapter-details a.dir-cta:hover { text-decoration: underline; }
 
         .seo-links {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.6rem 1.1rem;
-            padding-top: 1rem;
-            border-top: 1px solid var(--border);
-            font-size: 0.875rem;
-            font-weight: 700;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 0.75rem;
+            margin-bottom: 2.25rem;
         }
 
-        .seo-links a {
-            color: var(--primary-dark);
-        }
-
-        .seo-links a:hover {
-            text-decoration: underline;
-        }
-
-        /* =========================================
-           11. EMPTY STATE & MODALS & TOAST
-           ========================================= */
-        .empty {
-            text-align: center;
-            padding: 3rem 1.25rem;
-            margin: 1rem 0;
-            background: white;
-            border: 1px solid var(--border);
-            border-radius: var(--radius-md);
-            color: var(--text-muted);
-            display: none;
-        }
-
-        .empty.show {
-            display: block;
-        }
-
-        .empty__icon {
-            width: 68px;
-            height: 68px;
-            margin: 0 auto 0.85rem;
-            background: var(--bg-wash);
-            border-radius: 50%;
+        .seo-link-card {
             display: flex;
             align-items: center;
-            justify-content: center;
-            font-size: 2rem;
+            justify-content: space-between;
+            gap: 0.5rem;
+            padding: 0.85rem 1rem;
+            background: var(--bg-white);
             border: 1px solid var(--border);
-        }
-
-        .empty__title {
-            font-size: 1.15rem;
-            font-weight: 800;
+            border-radius: var(--radius-md);
+            font-size: 0.88rem;
+            font-weight: 700;
             color: var(--secondary);
-            margin-bottom: 0.35rem;
         }
 
+        .seo-link-card:hover {
+            border-color: var(--primary);
+            color: var(--primary-dark);
+            box-shadow: var(--shadow-sm);
+            transform: translateY(-2px);
+        }
+
+        /* Bottom Slate CTA Card (Exact Page 01 Match) */
+        .cta-section {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            border-radius: var(--radius-lg);
+            padding: clamp(1.75rem, 3.5vw, 2.5rem);
+            text-align: center;
+            color: #ffffff;
+        }
+
+        .cta-section h3 {
+            font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+            font-weight: 800;
+            margin-bottom: 0.6rem;
+            color: #ffffff;
+        }
+
+        .cta-section p {
+            color: #cbd5e1;
+            max-width: 58ch;
+            margin: 0 auto 1.25rem;
+            font-size: 0.95rem;
+        }
+
+        .cta-buttons {
+            display: flex;
+            gap: 0.85rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        /* =========================================================
+           8. FOOTER (Unified with Page 01)
+           ========================================================= */
+        footer.site-footer {
+            background: var(--bg-white);
+            border-top: 1px solid var(--border);
+            padding: 3.5rem 0 2rem;
+        }
+
+        .footer-flex {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2.25rem;
+            justify-content: space-between;
+            margin-bottom: 2rem;
+        }
+
+        .footer-cols {
+            display: flex;
+            gap: 3rem;
+            flex-wrap: wrap;
+        }
+
+        .footer-cols h3 {
+            margin-bottom: 0.75rem;
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: var(--secondary);
+        }
+
+        .footer-cols ul {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+        }
+
+        .footer-cols a {
+            color: var(--text-muted);
+            font-size: 0.86rem;
+        }
+
+        .footer-cols a:hover { color: var(--primary); }
+
+        .footer-bottom {
+            text-align: center;
+            border-top: 1px solid var(--border);
+            padding-top: 1.35rem;
+            color: var(--text-light);
+            font-size: 0.82rem;
+        }
+
+        /* =========================================================
+           9. MODALS & TOAST
+           ========================================================= */
         .modal {
             position: fixed;
             inset: 0;
@@ -1288,7 +1459,7 @@
             padding: 1rem;
             opacity: 0;
             visibility: hidden;
-            transition: all var(--transition-slow);
+            transition: opacity 0.22s ease, visibility 0.22s ease;
         }
 
         .modal.show {
@@ -1299,44 +1470,52 @@
         .modal__overlay {
             position: absolute;
             inset: 0;
-            background: rgba(15, 23, 42, 0.6);
+            background: rgba(15, 23, 42, 0.65);
             backdrop-filter: blur(4px);
         }
 
         .modal__content {
             position: relative;
             width: 100%;
-            max-width: 450px;
-            background: white;
+            max-width: 440px;
+            background: var(--bg-white);
+            border: 1px solid var(--border);
             border-radius: var(--radius-lg);
-            padding: 2.25rem 2rem;
+            padding: 2rem 1.75rem;
             text-align: center;
-            transform: scale(0.95);
-            transition: all var(--transition-spring);
             box-shadow: var(--shadow-lg);
             max-height: 92vh;
             overflow-y: auto;
         }
 
-        .modal.show .modal__content {
-            transform: scale(1);
+        .modal-close {
+            position: absolute;
+            top: 0.85rem;
+            right: 0.85rem;
+            width: 34px;
+            height: 34px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--bg-wash);
+            color: var(--secondary);
+            cursor: pointer;
+            font-size: 1.1rem;
         }
 
         .modal__icon {
-            width: 60px;
-            height: 60px;
-            margin: 0 auto 1.15rem;
+            width: 52px;
+            height: 52px;
+            margin: 0 auto 1rem;
             background: var(--primary-soft);
-            color: var(--primary);
+            color: var(--primary-dark);
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.6rem;
         }
 
         .modal__title {
-            font-size: 1.4rem;
+            font-size: 1.3rem;
             font-weight: 800;
             color: var(--secondary);
             margin-bottom: 0.45rem;
@@ -1344,131 +1523,123 @@
 
         .modal__text {
             color: var(--text-muted);
-            font-size: 0.95rem;
-            margin-bottom: 1.25rem;
+            font-size: 0.92rem;
+            margin-bottom: 1.15rem;
             line-height: 1.55;
         }
 
         .modal__selected {
             display: inline-block;
-            padding: 0.3rem 0.75rem;
+            padding: 0.28rem 0.75rem;
             border-radius: var(--radius-pill);
             background: var(--bg-wash);
             border: 1px solid var(--border);
-            font-size: 0.8rem;
+            font-size: 0.78rem;
             font-weight: 700;
             color: var(--secondary);
-            margin-bottom: 0.85rem;
+            margin-bottom: 0.8rem;
         }
 
         .modal__price {
-            font-size: 2.75rem;
+            font-size: 2.5rem;
             font-weight: 800;
-            color: var(--primary);
-            margin-bottom: 0.25rem;
+            color: var(--secondary);
             line-height: 1;
-            letter-spacing: -0.02em;
+            letter-spacing: -0.025em;
+            margin-bottom: 0.25rem;
         }
 
         .modal__features {
             background: var(--bg-wash);
+            border: 1px solid var(--border);
             border-radius: var(--radius-md);
-            padding: 1rem 1.15rem;
-            margin-bottom: 1.25rem;
+            padding: 0.9rem 1rem;
+            margin-bottom: 1.15rem;
             text-align: left;
         }
 
         .modal__feature {
             display: flex;
             align-items: center;
-            gap: 0.65rem;
-            font-size: 0.9rem;
-            color: var(--text-main);
+            gap: 0.6rem;
+            font-size: 0.88rem;
+            color: var(--secondary);
             font-weight: 600;
-            padding: 0.35rem 0;
+            padding: 0.3rem 0;
         }
 
         .modal__feature::before {
             content: '✓';
-            width: 20px;
-            height: 20px;
-            background: var(--success);
-            color: white;
+            width: 18px;
+            height: 18px;
+            background: var(--green-soft);
+            color: var(--green);
             border-radius: 50%;
-            display: flex;
+            display: inline-flex;
             align-items: center;
             justify-content: center;
-            font-size: 0.72rem;
+            font-size: 0.7rem;
             font-weight: 800;
             flex-shrink: 0;
         }
 
         .modal__btn {
             width: 100%;
-            min-height: 46px;
-            padding: 0.75rem 1rem;
+            min-height: 44px;
+            padding: 0.7rem 1rem;
             background: var(--primary);
-            color: white;
+            color: #ffffff;
             border: none;
             border-radius: var(--radius-pill);
-            font-family: inherit;
-            font-size: 0.95rem;
+            font-size: 0.92rem;
             font-weight: 700;
             cursor: pointer;
-            transition: all var(--transition-base);
-            box-shadow: 0 4px 10px rgba(79, 70, 229, 0.22);
-            margin-bottom: 0.65rem;
+            margin-bottom: 0.55rem;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            text-decoration: none;
         }
 
-        .modal__btn:hover {
-            background: var(--primary-dark);
-        }
+        .modal__btn:hover { background: var(--primary-dark); }
 
         .modal__btn-secondary {
             width: 100%;
-            min-height: 44px;
-            padding: 0.65rem 1rem;
-            background: transparent;
-            color: var(--text-muted);
+            min-height: 42px;
+            padding: 0.6rem 1rem;
+            background: var(--bg-white);
+            color: var(--secondary);
             border: 1px solid var(--border);
             border-radius: var(--radius-pill);
-            font-family: inherit;
-            font-size: 0.9rem;
+            font-size: 0.88rem;
             font-weight: 600;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            text-decoration: none;
             margin-bottom: 0.45rem;
         }
 
         .modal__btn-secondary:hover {
-            border-color: var(--text-main);
-            color: var(--secondary);
-            background: white;
+            border-color: var(--primary);
+            color: var(--primary-dark);
         }
 
         .toast {
             position: fixed;
-            top: 90px;
+            top: 86px;
             left: 50%;
-            transform: translateX(-50%) translateY(-16px);
+            transform: translateX(-50%) translateY(-14px);
             background: var(--secondary);
-            color: white;
-            padding: 0.65rem 1.35rem;
+            color: #ffffff;
+            padding: 0.6rem 1.25rem;
             border-radius: var(--radius-pill);
             font-weight: 600;
-            font-size: 0.9rem;
+            font-size: 0.88rem;
             z-index: 3000;
             opacity: 0;
             visibility: hidden;
-            transition: all var(--transition-spring);
-            box-shadow: var(--shadow-lg);
+            transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
+            box-shadow: var(--shadow-md);
         }
 
         .toast.show {
@@ -1477,75 +1648,73 @@
             transform: translateX(-50%) translateY(0);
         }
 
-        .toast--success { background: var(--success); }
+        .toast--success { background: var(--green); }
         .toast--error { background: var(--error); }
 
-        /* =========================================
-           12. RESPONSIVE BREAKPOINTS (320px–1440px)
-           ========================================= */
+        /* =========================================================
+           10. RESPONSIVE BREAKPOINTS (320px – 1440px)
+           ========================================================= */
+        @media (max-width: 900px) {
+            .nav-links, .auth-buttons { display: none; }
+            .mobile-toggle { display: inline-flex; }
+            .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 1.15rem; }
+            .seo-guide-grid { grid-template-columns: minmax(0, 1fr); }
+            .chapter-details-grid { grid-template-columns: minmax(0, 1fr); }
+        }
+
         @media (max-width: 768px) {
-            .header { top: 10px; }
-            .header__container { padding: 0.55rem 0.95rem; width: 94%; }
-            .page-wrapper { padding-top: 5.5rem; }
-            .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
-            .stat { padding: 0.8rem 0.6rem; }
-            .stat__value { font-size: 1.4rem; }
+            .page-hero { padding: 5.1rem 0 1.45rem; }
             .quick-mocks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
-            .topic__mocks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; padding: 0.85rem; }
-            .seo-directory { padding: 1.2rem 1rem; }
+            .topic__mocks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; padding: 0.85rem; }
+            .footer-cols { gap: 2rem; }
         }
 
         @media (max-width: 639px) {
+            header.header { top: 10px; }
+            .nav-container { padding: 0.5rem 0.9rem; }
+            .logo { font-size: 1rem; }
+            .hero-specs { gap: 0.5rem; }
+            .hero-spec-card { padding: 0.65rem 0.8rem; }
+            .hero-spec-v { font-size: 1.25rem; }
+            .hero-spec-hint { font-size: 0.7rem; }
+            .control-panel { padding: 0.7rem; }
             .filter-wrapper {
-                border-radius: var(--radius-md);
                 overflow-x: auto;
                 -webkit-overflow-scrolling: touch;
+                padding-bottom: 0.6rem;
+                margin-bottom: 0.6rem;
             }
             .filter-tabs {
                 flex-wrap: nowrap;
-                justify-content: flex-start;
                 min-width: max-content;
             }
             .controls-toolbar {
                 flex-direction: column;
                 align-items: stretch;
+                gap: 0.6rem;
             }
             .access-pills {
                 display: grid;
                 grid-template-columns: repeat(3, minmax(0, 1fr));
-                gap: 0.25rem;
                 width: 100%;
-                padding: 0.25rem;
-                border-radius: var(--radius-md);
+                gap: 0.25rem;
             }
             .access-pill {
-                justify-content: center;
-                padding: 0.42rem 0.35rem;
+                padding: 0.35rem 0.3rem;
                 font-size: 0.74rem;
-                gap: 0.22rem;
+                gap: 0.2rem;
             }
-            .access-pill__num {
-                font-size: 0.7rem;
-            }
-            .search {
-                flex: 1 1 auto;
-                min-width: 0;
-                width: 100%;
-            }
+            .access-pill__num { font-size: 0.68rem; }
+            .search { min-width: 0; width: 100%; flex: 1 1 auto; }
+            .search__kbd { display: none; }
+            .topic__header { padding: 0.85rem 0.9rem; }
+            .topic__icon { width: 36px; height: 36px; }
         }
 
-        @media (max-width: 480px) {
-            .hide-mobile { display: none; }
-            .header__exit span { display: none; }
-            .header__exit { padding: 0.45rem 0.6rem; }
-            .topic__header { padding: 0.85rem 0.95rem; }
-            .topic__icon { width: 40px; height: 40px; font-size: 1.2rem; }
-            .modal__content { padding: 1.75rem 1.25rem; }
-        }
-
-        @media (max-width: 360px) {
-            .topic__mocks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; padding: 0.7rem; }
-            .quick-mock { padding: 0.95rem 0.65rem; }
+        @media (max-width: 390px) {
+            .quick-mock, .mock-card { padding: 0.8rem 0.75rem; }
+            .card-title { font-size: 0.88rem; }
+            .hero-actions .btn { width: 100%; }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -1555,201 +1724,228 @@
                 transition-duration: 0.01ms !important;
             }
         }
-
-        @media print {
-            .header, .filter-wrapper, .controls-toolbar, .modal, .toast { display: none !important; }
-        }
     </style>
 </head>
 
 <body>
-    <!-- Header -->
+    <a class="skip-link" href="#library-workspace">Skip to practice library</a>
+
+    <!-- Unified Page 01 Floating Pill Header + Accessible Mobile Drawer -->
     <header class="header" id="header">
-        <div class="header__container">
-            <a href="/" class="header__brand" aria-label="IISER SmartPrep Home">
-                <div class="header__logo">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path
-                            d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z">
-                        </path>
+        <div class="nav-shell">
+            <div class="nav-container">
+                <a href="/" class="logo" aria-label="IISER SmartPrep Home">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
                     </svg>
+                    <span>IISER Smart Prep</span>
+                </a>
+
+                <nav class="nav-links" aria-label="Main navigation">
+                    <a href="/">Home</a>
+                    <a href="/news/iiser-iat-mock-test">Mock Tests</a>
+                    <a href="/mock_test/full_mock_test_homepage">Full Series</a>
+                    <a href="/mock_test/quick_mock_homepage" class="active">Quick Mocks</a>
+                    <a href="/pyqs/pyq">PYQs</a>
+                    <a href="/smart_notes/smart_notes_home">Smart Notes</a>
+                </nav>
+
+                <div class="nav-right">
+                    <div class="auth-buttons">
+                        <a href="/login?redirect=%2Fmock_test%2Fquick_mock_homepage" id="headerAuthBtn" class="btn btn-outline btn-sm">Log In</a>
+                        <a href="/login?mode=signup&redirect=%2Fmock_test%2Fquick_mock_homepage" id="headerSignupBtn" class="btn btn-primary btn-sm">Get Started</a>
+                    </div>
+                    <button type="button" class="mobile-toggle" id="mobileMenuBtn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobileDrawer" onclick="app.toggleMobileDrawer()">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                            <path d="M4 7h16M4 12h16M4 17h16"></path>
+                        </svg>
+                    </button>
                 </div>
-                <span class="hide-mobile">IISER Smart Prep</span> <span>Quick Mocks</span>
-            </a>
-            <div class="header__actions">
-                <a href="/login?redirect=%2Fmock_test%2Fquick_mock_homepage" id="headerAuthBtn" class="header__dash">Log In</a>
-                <a href="/news/iiser-iat-mock-test" class="header__exit hide-mobile" title="Mock Test Guide">Guide ↗</a>
-                <button type="button" class="header__exit" onclick="app.navigateTo('/')" aria-label="Exit to Home">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                        <polyline points="16 17 21 12 16 7"></polyline>
-                        <line x1="21" y1="12" x2="9" y2="12"></line>
-                    </svg>
-                    <span class="hide-mobile">Exit</span>
-                </button>
+            </div>
+
+            <div class="mobile-drawer" id="mobileDrawer">
+                <div class="mobile-drawer-links">
+                    <a href="/">Home</a>
+                    <a href="/news/iiser-iat-mock-test">IAT Mock Test Guide</a>
+                    <a href="/mock_test/full_mock_test_homepage">Full-Length Mock Series</a>
+                    <a href="/mock_test/quick_mock_homepage">Quick &amp; Chapter Mocks</a>
+                    <a href="/pyqs/pyq">Previous Year Papers</a>
+                    <a href="/smart_notes/smart_notes_home">NCERT Smart Notes</a>
+                    <a href="/login?redirect=%2Fmock_test%2Fquick_mock_homepage" id="mobileAuthLink">Log In / Create Free Account</a>
+                </div>
             </div>
         </div>
     </header>
 
-    <!-- Main Content -->
-    <main class="page-wrapper">
-        <div class="container">
-            <nav class="breadcrumb" aria-label="Breadcrumb">
-                <a href="/">Home</a>
-                <span aria-hidden="true">→</span>
-                <a href="/news/iiser-iat-mock-test">IAT Mock Tests</a>
-                <span aria-hidden="true">→</span>
-                <span>Quick &amp; Chapter-Wise Library</span>
-            </nav>
+    <main>
+        <!-- Compact Editorial Hero Band (Matches Page 01 Visual Tokens) -->
+        <section class="page-hero">
+            <div class="container">
+                <nav class="breadcrumb" aria-label="Breadcrumb">
+                    <a href="/">Home</a>
+                    <span aria-hidden="true">/</span>
+                    <a href="/news/iiser-iat-mock-test">IAT Mock Tests</a>
+                    <span aria-hidden="true">/</span>
+                    <span aria-current="page"><strong>Quick &amp; Chapter-Wise Library</strong></span>
+                </nav>
 
-            <!-- Hero -->
-            <section class="hero">
-                <h1 class="hero__title">IISER IAT Quick &amp; Chapter-Wise Mock Tests</h1>
-                <p class="hero__subtitle">Practice individual chapters, attempt timed quick mock tests and strengthen your Physics, Chemistry, Mathematics and Biology preparation.</p>
-            </section>
-
-            <!-- Verified Dynamic Stats -->
-            <div class="stats" id="statsBar">
-                <div class="stat">
-                    <span class="stat__value" id="statTotalTests">319</span>
-                    <span class="stat__label">Practice Tests</span>
-                    <span class="stat__hint" id="statTotalHint">40 Quick + 279 Chapter</span>
-                </div>
-                <button type="button" class="stat stat--interactive" onclick="app.setAccessFilter('free')" title="Show all free practice tests">
-                    <span class="stat__value" id="statFreeTests">18</span>
-                    <span class="stat__label">Free Tests</span>
-                    <span class="stat__hint" id="statFreeHint">10 Quick + 8 Physics</span>
-                </button>
-                <div class="stat">
-                    <span class="stat__value" id="statChapters">71</span>
-                    <span class="stat__label">Chapters</span>
-                    <span class="stat__hint" id="statChapterHint">28P · 19C · 14M · 10B</span>
-                </div>
-                <div class="stat">
-                    <span class="stat__value" id="statSubjects">4</span>
-                    <span class="stat__label">Subjects</span>
-                    <span class="stat__hint">30m · 15 Qs · +4/−1</span>
-                </div>
-            </div>
-
-            <!-- Pending Post-Login Launch Banner -->
-            <div class="library-banner library-banner--pending" id="pendingLaunchBanner" role="region" aria-label="Selected mock test ready">
-                <div>
-                    <strong id="pendingLaunchTitle">Selected test ready to start</strong>
-                    <div style="font-size:0.8rem;color:var(--text-muted);" id="pendingLaunchMeta">Verified access · Timer starts when you click Launch</div>
-                </div>
-                <div class="banner-pills">
-                    <button type="button" class="banner-btn" id="pendingLaunchBtn">Start Test →</button>
-                    <button type="button" class="reset-btn" onclick="app.dismissPendingLaunch()">Dismiss</button>
-                </div>
-            </div>
-
-            <!-- Genuine Authenticated Student Progress Banner -->
-            <div class="library-banner library-banner--progress" id="studentProgressBar" role="region" aria-label="Your practice progress">
-                <div class="banner-pills" id="studentProgressPills"></div>
-                <div class="banner-pills">
-                    <button type="button" class="banner-btn" id="resumeLatestBtn" style="display:none;">Resume Draft →</button>
-                </div>
-            </div>
-
-            <!-- Subject Navigation -->
-            <div class="filter-wrapper">
-                <div class="filter-tabs" role="tablist" aria-label="Filter mocks by subject">
-                    <button type="button" class="filter-tab active" data-filter="all" data-subject="all" role="tab"
-                        aria-selected="true" onclick="app.setFilter('all')">
-                        📚 All <span class="filter-tab__count" id="tabCount-all">319</span>
-                    </button>
-                    <button type="button" class="filter-tab" data-filter="misc" data-subject="misc" role="tab" aria-selected="false"
-                        onclick="app.setFilter('misc')">
-                        ⚡ Quick <span class="filter-tab__count" id="tabCount-misc">40</span>
-                    </button>
-                    <button type="button" class="filter-tab" data-filter="physics" data-subject="physics" role="tab"
-                        aria-selected="false" onclick="app.setFilter('physics')">
-                        ⚛️ Physics <span class="filter-tab__count" id="tabCount-physics">28 Ch</span>
-                    </button>
-                    <button type="button" class="filter-tab" data-filter="chemistry" data-subject="chemistry" role="tab"
-                        aria-selected="false" onclick="app.setFilter('chemistry')">
-                        🧪 Chemistry <span class="filter-tab__count" id="tabCount-chemistry">19 Ch</span>
-                    </button>
-                    <button type="button" class="filter-tab" data-filter="math" data-subject="math" role="tab" aria-selected="false"
-                        onclick="app.setFilter('math')">
-                        📐 Math <span class="filter-tab__count" id="tabCount-math">14 Ch</span>
-                    </button>
-                    <button type="button" class="filter-tab" data-filter="biology" data-subject="biology" role="tab"
-                        aria-selected="false" onclick="app.setFilter('biology')">
-                        🧬 Biology <span class="filter-tab__count" id="tabCount-biology">10 Ch</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Access Filter + Search Toolbar -->
-            <div class="controls-toolbar">
-                <div class="access-pills" role="group" aria-label="Filter tests by access level">
-                    <button type="button" class="access-pill active" data-access="all" aria-pressed="true" onclick="app.setAccessFilter('all')">
-                        All Tests <span class="access-pill__num" id="accessCount-all">(319)</span>
-                    </button>
-                    <button type="button" class="access-pill" data-access="free" aria-pressed="false" onclick="app.setAccessFilter('free')">
-                        ● Free Tests <span class="access-pill__num" id="accessCount-free">(18)</span>
-                    </button>
-                    <button type="button" class="access-pill" data-access="pro" aria-pressed="false" onclick="app.setAccessFilter('pro')">
-                        🔒 Pro Tests <span class="access-pill__num" id="accessCount-pro">(301)</span>
-                    </button>
-                </div>
-
-                <div class="search">
-                    <input type="text" class="search__input" id="searchInput"
-                        placeholder="Search chapters, subjects, or mock # (press /)"
-                        oninput="app.handleSearch(this.value)" aria-label="Search chapters, subjects, topics, or mock numbers">
-                    <svg class="search__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2" aria-hidden="true">
-                        <circle cx="11" cy="11" r="8"></circle>
-                        <path d="m21 21-4.35-4.35"></path>
-                    </svg>
-                    <button type="button" class="search__clear" id="searchClearBtn" onclick="app.clearSearch()" aria-label="Clear search">✕ Clear</button>
-                </div>
-            </div>
-
-            <!-- Live Results Status -->
-            <div class="results-meta" id="resultsMetaBar">
-                <span id="resultsCountText" aria-live="polite">Showing 319 practice tests across Quick Mocks &amp; 71 chapters</span>
-                <div class="results-meta__actions">
-                    <button type="button" class="reset-btn" id="expandVisibleBtn" onclick="app.toggleAllVisible()" style="display:none;">Expand Chapters</button>
-                    <button type="button" class="reset-btn" id="resetFiltersBtn" onclick="app.resetFilters()" style="display:none;">Reset Filters</button>
-                </div>
-            </div>
-
-            <!-- Content Area -->
-            <div id="contentArea" data-ready="false">
-                <!-- Quick Mocks Section -->
-                <div id="quickMocksSection">
-                    <div class="section-header">
-                        <div class="section-header__left">
-                            <div class="section-header__icon">⚡</div>
-                            <div>
-                                <h2 class="section-header__title" id="quickMocksTitle">Quick Mocks (40 Mixed Tests)</h2>
-                                <div class="section-header__sub">Quick Mocks 1–10 unlock free with a student account · Quick Mocks 11–40 require Pro</div>
-                            </div>
+                <div class="hero-grid">
+                    <div>
+                        <div class="hero-badge"><span class="hero-badge-dot" aria-hidden="true"></span>IAT 2027 · PCMB PRACTICE LIBRARY</div>
+                        <h1>IISER IAT Quick &amp; Chapter-Wise Mock Tests</h1>
+                        <p class="hero-desc">Practice individual chapters, attempt timed quick mock tests and strengthen your Physics, Chemistry, Mathematics and Biology preparation.</p>
+                        <div class="hero-actions">
+                            <button type="button" class="btn btn-primary btn-sm" onclick="app.setAccessFilter('free')">Start Free Tests (18) →</button>
+                            <a href="/news/iiser-iat-mock-test" class="btn btn-outline btn-sm">Exam Pattern &amp; Guide</a>
                         </div>
                     </div>
-                    <div class="quick-mocks" id="quickMocksGrid"></div>
+
+                    <div class="hero-specs" id="statsBar" aria-label="Verified practice library inventory">
+                        <div class="hero-spec-card stat">
+                            <span class="hero-spec-k">Practice Tests</span>
+                            <span class="hero-spec-v" id="statTotalTests">319</span>
+                            <span class="hero-spec-hint" id="statTotalHint">40 Quick + 279 Chapter</span>
+                        </div>
+                        <button type="button" class="hero-spec-card hero-spec-card--free stat" onclick="app.setAccessFilter('free')" title="Filter to all 18 free practice sets">
+                            <span class="hero-spec-k">Free Tests →</span>
+                            <span class="hero-spec-v" id="statFreeTests">18</span>
+                            <span class="hero-spec-hint" id="statFreeHint">10 Quick + 8 Physics</span>
+                        </button>
+                        <div class="hero-spec-card stat">
+                            <span class="hero-spec-k">NCERT Chapters</span>
+                            <span class="hero-spec-v" id="statChapters">71</span>
+                            <span class="hero-spec-hint" id="statChapterHint">28P · 19C · 14M · 10B</span>
+                        </div>
+                        <div class="hero-spec-card stat">
+                            <span class="hero-spec-k">Format &amp; Rules</span>
+                            <span class="hero-spec-v" id="statSubjects">4</span>
+                            <span class="hero-spec-hint">30m · 15 Qs · +4/−1</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Practice Library Controls & Test Grid -->
+        <section class="library-workspace" id="library-workspace">
+            <div class="container">
+                <!-- Pending Post-Login Launch Banner -->
+                <div class="library-banner library-banner--pending" id="pendingLaunchBanner" role="region" aria-label="Selected mock test ready">
+                    <div>
+                        <strong id="pendingLaunchTitle">Selected test ready to start</strong>
+                        <div style="font-size:0.82rem;color:var(--text-muted);" id="pendingLaunchMeta">Verified access · Timer starts when you click Launch</div>
+                    </div>
+                    <div class="banner-pills">
+                        <button type="button" class="btn btn-primary btn-sm" id="pendingLaunchBtn">Launch Test →</button>
+                        <button type="button" class="reset-btn" onclick="app.dismissPendingLaunch()">Dismiss</button>
+                    </div>
                 </div>
 
-                <!-- Subject Topics -->
-                <div class="topics" id="topicsList"></div>
-            </div>
+                <!-- Genuine Authenticated Student Progress Banner -->
+                <div class="library-banner" id="studentProgressBar" role="region" aria-label="Your practice progress">
+                    <div class="banner-pills" id="studentProgressPills"></div>
+                    <div class="banner-pills">
+                        <button type="button" class="btn btn-primary btn-sm" id="resumeLatestBtn" style="display:none;">Resume Draft →</button>
+                    </div>
+                </div>
 
-            <!-- Empty State -->
-            <div class="empty" id="emptyState">
-                <div class="empty__icon">🔍</div>
-                <h3 class="empty__title">No matching mock tests found</h3>
-                <p style="margin-bottom: 1rem;">Try a different chapter keyword, mock number, or switch the Free/Pro access filter.</p>
-                <button type="button" class="banner-btn" onclick="app.resetFilters()">Reset All Filters</button>
-            </div>
+                <!-- Control Panel: Subject Tabs + Access Switcher + Search -->
+                <div class="control-panel">
+                    <div class="filter-wrapper">
+                        <div class="filter-tabs" role="tablist" aria-label="Filter mocks by subject">
+                            <button type="button" class="filter-tab active" data-filter="all" data-subject="all" role="tab" aria-selected="true" onclick="app.setFilter('all')">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>
+                                All <span class="filter-tab__count" id="tabCount-all">319</span>
+                            </button>
+                            <button type="button" class="filter-tab" data-filter="misc" data-subject="misc" role="tab" aria-selected="false" onclick="app.setFilter('misc')">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                                Quick <span class="filter-tab__count" id="tabCount-misc">40</span>
+                            </button>
+                            <button type="button" class="filter-tab" data-filter="physics" data-subject="physics" role="tab" aria-selected="false" onclick="app.setFilter('physics')">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="2"></circle><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(45 12 12)"></ellipse><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-45 12 12)"></ellipse></svg>
+                                Physics <span class="filter-tab__count" id="tabCount-physics">28 Ch</span>
+                            </button>
+                            <button type="button" class="filter-tab" data-filter="chemistry" data-subject="chemistry" role="tab" aria-selected="false" onclick="app.setFilter('chemistry')">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 3h6M10 3v5l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-3.5L14 8V3"></path></svg>
+                                Chemistry <span class="filter-tab__count" id="tabCount-chemistry">19 Ch</span>
+                            </button>
+                            <button type="button" class="filter-tab" data-filter="math" data-subject="math" role="tab" aria-selected="false" onclick="app.setFilter('math')">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 4H6l6 8-6 8h12"></path></svg>
+                                Math <span class="filter-tab__count" id="tabCount-math">14 Ch</span>
+                            </button>
+                            <button type="button" class="filter-tab" data-filter="biology" data-subject="biology" role="tab" aria-selected="false" onclick="app.setFilter('biology')">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22c4-4 6-8.5 6-13a6 6 0 1 0-12 0c0 4.5 2 9 6 13z"></path><path d="M12 9v13"></path></svg>
+                                Biology <span class="filter-tab__count" id="tabCount-biology">10 Ch</span>
+                            </button>
+                        </div>
+                    </div>
 
-            <!-- Crawlable Chapter & Strategy Guide Below Library -->
-            <section class="seo-directory" id="chapterDirectory" aria-label="Chapter-Wise Quick Mock Guide and Directory">
+                    <div class="controls-toolbar">
+                        <div class="access-pills" role="group" aria-label="Filter tests by access level">
+                            <button type="button" class="access-pill active" data-access="all" aria-pressed="true" onclick="app.setAccessFilter('all')">
+                                All Tests <span class="access-pill__num" id="accessCount-all">(319)</span>
+                            </button>
+                            <button type="button" class="access-pill" data-access="free" aria-pressed="false" onclick="app.setAccessFilter('free')">
+                                <span class="access-dot" aria-hidden="true"></span>
+                                Free Tests <span class="access-pill__num" id="accessCount-free">(18)</span>
+                            </button>
+                            <button type="button" class="access-pill" data-access="pro" aria-pressed="false" onclick="app.setAccessFilter('pro')">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                                Pro Tests <span class="access-pill__num" id="accessCount-pro">(301)</span>
+                            </button>
+                        </div>
+
+                        <div class="search">
+                            <input type="text" class="search__input" id="searchInput" placeholder="Search chapter, subject, or mock #" oninput="app.handleSearch(this.value)" aria-label="Search chapters, subjects, topics, or mock numbers">
+                            <svg class="search__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <path d="m21 21-4.35-4.35"></path>
+                            </svg>
+                            <button type="button" class="search__clear" id="searchClearBtn" onclick="app.clearSearch()" aria-label="Clear search">Clear</button>
+                            <kbd class="search__kbd" aria-hidden="true">/</kbd>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Results Meta Bar -->
+                <div class="results-meta" id="resultsMetaBar">
+                    <span id="resultsCountText" aria-live="polite">Showing 40 Quick Mocks &amp; 71 Chapters (279 drills) · 319 tests</span>
+                    <div class="results-meta__actions">
+                        <button type="button" class="reset-btn" id="expandVisibleBtn" onclick="app.toggleAllVisible()" style="display:none;">Expand Chapters</button>
+                        <button type="button" class="reset-btn" id="resetFiltersBtn" onclick="app.resetFilters()" style="display:none;">Reset Filters</button>
+                    </div>
+                </div>
+
+                <!-- Main Rendered Library -->
+                <div id="contentArea" data-ready="false">
+                    <div id="quickMocksSection">
+                        <div class="section-header" style="--section-accent: var(--primary);">
+                            <div>
+                                <h2 class="section-header__title" id="quickMocksTitle">Quick Mocks (40 Mixed Tests)</h2>
+                                <div class="section-header__sub">Quick Mocks 1–10 unlock free with a student account · Quick Mocks 11–40 require Pro Pass</div>
+                            </div>
+                        </div>
+                        <div class="quick-mocks" id="quickMocksGrid"></div>
+                    </div>
+
+                    <div class="topics" id="topicsList"></div>
+                </div>
+
+                <!-- Empty State -->
+                <div class="empty" id="emptyState">
+                    <div class="empty__icon" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path></svg>
+                    </div>
+                    <h3 class="empty__title">No matching mock tests found</h3>
+                    <p style="margin-bottom:1rem;font-size:0.9rem;">Try another chapter name, mock number, or switch the Free/Pro filter.</p>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="app.resetFilters()">Reset All Filters</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Below-the-Fold Crawlable Syllabus Index & Strategy (Matches Page 01 Band Structure) -->
+        <section class="seo-directory-band" id="chapterDirectory" aria-label="Chapter-Wise Quick Mock Guide and Directory">
+            <div class="container seo-directory">
                 <h2>About IISER IAT Quick &amp; Chapter-Wise Mock Tests</h2>
                 <p class="seo-directory__lead">
                     Focused 30-minute practice sessions isolate single NCERT chapters or mixed-concept drills under official +4 / −1 marking discipline before you commit 180 minutes to a full IAT paper. Use chapter drills immediately after revising notes to catch formula and calculation gaps early.
@@ -1762,7 +1958,7 @@
                     </div>
                     <div class="seo-guide-card">
                         <h3>Pair Results With Smart Notes</h3>
-                        <p>Review every wrong or slow question right after submitting, mark weak NCERT concepts inside <a href="/smart_notes/smart_notes_home" style="color:var(--primary-dark);font-weight:700;">Smart Notes</a>, then reattempt a fresh drill from the same chapter.</p>
+                        <p>Review every wrong or slow question right after submitting, reinforce weak concepts inside <a href="/smart_notes/smart_notes_home" style="color:var(--primary-dark);font-weight:700;">Smart Notes</a>, then attempt another drill in the same chapter.</p>
                     </div>
                     <div class="seo-guide-card">
                         <h3>Move to Full 180-Min Papers</h3>
@@ -1770,10 +1966,13 @@
                     </div>
                 </div>
 
-                <h3 style="margin-bottom: 0.65rem;">Complete 71-Chapter Syllabus Index (PCMB)</h3>
+                <h3 style="font-size:1.08rem;font-weight:800;margin-bottom:0.8rem;color:var(--secondary);">Complete 71-Chapter Syllabus Index (PCMB)</h3>
                 <div class="chapter-details-grid">
                     <details class="chapter-details">
-                        <summary>⚛️ Physics — 28 Chapters (110 Tests) <span>▾</span></summary>
+                        <summary>
+                            <span class="summary-label"><span class="subj-dot" style="background:var(--physics);" aria-hidden="true"></span>Physics — 28 Chapters (110 Tests)</span>
+                            <span>▾</span>
+                        </summary>
                         <ul>
                             <li>Units and Measurements (4 Free Drills)</li>
                             <li>Motion in a Straight Line (4 Free Drills)</li>
@@ -1808,7 +2007,10 @@
                     </details>
 
                     <details class="chapter-details">
-                        <summary>🧪 Chemistry — 19 Chapters (76 Tests) <span>▾</span></summary>
+                        <summary>
+                            <span class="summary-label"><span class="subj-dot" style="background:var(--chemistry);" aria-hidden="true"></span>Chemistry — 19 Chapters (76 Tests)</span>
+                            <span>▾</span>
+                        </summary>
                         <ul>
                             <li>Some Basic Concepts of Chemistry</li>
                             <li>Structure of the Atom</li>
@@ -1834,7 +2036,10 @@
                     </details>
 
                     <details class="chapter-details">
-                        <summary>📐 Mathematics — 14 Chapters (53 Tests) <span>▾</span></summary>
+                        <summary>
+                            <span class="summary-label"><span class="subj-dot" style="background:var(--math);" aria-hidden="true"></span>Mathematics — 14 Chapters (53 Tests)</span>
+                            <span>▾</span>
+                        </summary>
                         <ul>
                             <li>Sets, Relations and Logic</li>
                             <li>Basic counting techniques</li>
@@ -1855,7 +2060,10 @@
                     </details>
 
                     <details class="chapter-details">
-                        <summary>🧬 Biology — 10 Chapters (40 Tests) <span>▾</span></summary>
+                        <summary>
+                            <span class="summary-label"><span class="subj-dot" style="background:var(--biology);" aria-hidden="true"></span>Biology — 10 Chapters (40 Tests)</span>
+                            <span>▾</span>
+                        </summary>
                         <ul>
                             <li>Diversity in the Living World</li>
                             <li>Structural Organisation</li>
@@ -1873,28 +2081,93 @@
                 </div>
 
                 <div class="seo-links">
-                    <a href="/news/iiser-iat-mock-test">IISER IAT Mock Test Guide →</a>
-                    <a href="/mock_test/full_mock_test_homepage">Full-Length Mock Series →</a>
-                    <a href="/smart_notes/smart_notes_home">Chapter Smart Notes →</a>
-                    <a href="/pyqs/pyq">Solved PYQ Papers →</a>
-                    <a href="/news/iat-syllabus-2026-checklist">IAT Syllabus Checklist →</a>
-                    <a href="/news/iiser-subject-wise-mock-test">Subject-Wise Strategy →</a>
-                    <a href="/iiser-iat-college-predictor">IAT College Predictor →</a>
+                    <a href="/news/iiser-iat-mock-test" class="seo-link-card"><span>IISER IAT Mock Test Guide</span><span aria-hidden="true">→</span></a>
+                    <a href="/mock_test/full_mock_test_homepage" class="seo-link-card"><span>Full-Length Mock Series</span><span aria-hidden="true">→</span></a>
+                    <a href="/smart_notes/smart_notes_home" class="seo-link-card"><span>Chapter Smart Notes</span><span aria-hidden="true">→</span></a>
+                    <a href="/pyqs/pyq" class="seo-link-card"><span>Solved PYQ Papers</span><span aria-hidden="true">→</span></a>
+                    <a href="/news/iat-syllabus-2026-checklist" class="seo-link-card"><span>IAT Syllabus Checklist</span><span aria-hidden="true">→</span></a>
+                    <a href="/news/iiser-subject-wise-mock-test" class="seo-link-card"><span>Subject-Wise Strategy</span><span aria-hidden="true">→</span></a>
+                    <a href="/iiser-iat-college-predictor" class="seo-link-card"><span>IAT College Predictor</span><span aria-hidden="true">→</span></a>
                 </div>
-            </section>
-        </div>
+
+                <!-- Preserved Slate CTA Strip Matching Page 01 -->
+                <div class="cta-section">
+                    <h3>Ready to Test Full 3-Hour Stamina?</h3>
+                    <p>Combine 30-minute chapter drills with full 60-question timed mock tests to lock in speed, accuracy, and negative-marking discipline.</p>
+                    <div class="cta-buttons">
+                        <a href="/mock_test/full_mock_test_homepage" class="btn btn-primary">Browse Full-Length Series →</a>
+                        <a href="/news/iiser-iat-mock-test" class="btn btn-outline" style="background:#ffffff;color:#0f172a;">Read Mock Test Guide</a>
+                    </div>
+                </div>
+            </div>
+        </section>
     </main>
+
+    <!-- Unified Clean White Footer (Exact Page 01 Structure) -->
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-flex">
+                <div style="max-width:320px;">
+                    <a href="/" class="logo" style="margin-bottom:0.75rem;">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                        </svg>
+                        <span>IISER Smart Prep</span>
+                    </a>
+                    <p style="color:var(--text-muted);font-size:0.88rem;margin:0;">
+                        Independent preparation platform helping IISER Aptitude Test aspirants practice mock papers, previous-year tests, and NCERT Smart Notes systematically.
+                    </p>
+                </div>
+
+                <div class="footer-cols">
+                    <div>
+                        <h3>Platform</h3>
+                        <ul>
+                            <li><a href="/ai_tutor">AI Tutor</a></li>
+                            <li><a href="/mock_test/full_mock_test_homepage">Full Mock Tests</a></li>
+                            <li><a href="/mock_test/quick_mock_homepage">Quick &amp; Chapter Mocks</a></li>
+                            <li><a href="/#pricing">Pro Pass</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3>Resources</h3>
+                        <ul>
+                            <li><a href="/news/iat-syllabus-2026-checklist">IAT Syllabus Checklist</a></li>
+                            <li><a href="/pyqs/pyq">Previous Year Papers</a></li>
+                            <li><a href="/news/iiser-iat-2027-preparation-strategy">Preparation Strategy</a></li>
+                            <li><a href="/iiser-iat-college-predictor">College &amp; Rank Predictor</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3>Support</h3>
+                        <ul>
+                            <li><a href="/#faq">Platform FAQ</a></li>
+                            <li><a href="/contact-us">Contact</a></li>
+                            <li><a href="/privacy">Privacy Policy</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                &copy; 2026 IISER SmartPrep (iisersmartprep.space). Independent preparation platform — not affiliated with the IISER Joint Admissions Committee (iiseradmission.in) or TCS iON.
+            </div>
+        </div>
+    </footer>
 
     <!-- Upgrade Modal (Aligned to IAT 2027 Pro Pass Single Source of Truth) -->
     <div class="modal" id="upgradeModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
         <div class="modal__overlay" onclick="app.closeModal()"></div>
         <div class="modal__content">
-            <div class="modal__icon">🔒</div>
+            <button type="button" class="modal-close" aria-label="Close upgrade modal" onclick="app.closeModal()">×</button>
+            <div class="modal__icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            </div>
             <span class="modal__selected" id="proSelectedTest" style="display:none;"></span>
             <h2 class="modal__title" id="modalTitle">Unlock IAT 2027 Pro Pass</h2>
             <p class="modal__text">Get full access to all 40 Quick Mocks, 279 NCERT chapter drills across 71 chapters, and 45 full-length IAT papers.</p>
             <div class="modal__price">₹599</div>
-            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">One-time payment · Valid until IAT 2027</p>
+            <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 1rem;">One-time payment · Valid until IAT 2027</p>
             <div class="modal__features">
                 <div class="modal__feature">All 40 Quick Mocks &amp; 279 Chapter Drills</div>
                 <div class="modal__feature">All 45 Full-Length Mock Papers</div>
@@ -1911,7 +2184,10 @@
     <div class="modal" id="authPromptModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
         <div class="modal__overlay" onclick="app.closeAuthModal()"></div>
         <div class="modal__content">
-            <div class="modal__icon">🧪</div>
+            <button type="button" class="modal-close" aria-label="Close sign in prompt" onclick="app.closeAuthModal()">×</button>
+            <div class="modal__icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><polyline points="16 11 18 13 22 9"></polyline></svg>
+            </div>
             <span class="modal__selected" id="authSelectedTest" style="display:none;"></span>
             <h2 class="modal__title" id="authModalTitle">Sign in to Start Practicing</h2>
             <p class="modal__text">Quick Mocks 1–10 and 8 Physics chapter drills unlock free with a student account so your timer and score analysis are saved.</p>
@@ -1929,7 +2205,7 @@
     <script>
         /**
          * IISER Smart Prep - Quick & Chapter-Wise Mock Library Application
-         * Dynamically backed by window.QUICK_MOCKS_CONFIG with genuine progress sync
+         * Unified Page 01 editorial light system + QUICK_MOCKS_CONFIG backend sync
          */
         class MockTestApp {
             constructor() {
@@ -1954,7 +2230,7 @@
                         proTests: 301,
                         chapters: 71
                     },
-                    progressMap: new Map() // key `${type}:${id}` -> { status, answered, total, bestScore, lastAttempted }
+                    progressMap: new Map()
                 };
 
                 this.init();
@@ -1991,6 +2267,15 @@
                 this.syncHeaderAuth();
             }
 
+            toggleMobileDrawer() {
+                const drawer = document.getElementById('mobileDrawer');
+                const btn = document.getElementById('mobileMenuBtn');
+                if (!drawer || !btn) return;
+                const open = drawer.classList.toggle('open');
+                btn.setAttribute('aria-expanded', String(open));
+                btn.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+            }
+
             buildReturnUrl(extraParams = {}) {
                 const params = new URLSearchParams();
                 if (this.state.filter && this.state.filter !== 'all') params.set('filter', this.state.filter);
@@ -2007,6 +2292,8 @@
                 const isLogged = this.hasValidToken();
                 this.state.isLoggedIn = isLogged;
                 const btn = document.getElementById('headerAuthBtn');
+                const signupBtn = document.getElementById('headerSignupBtn');
+                const mobAuth = document.getElementById('mobileAuthLink');
                 const dest = encodeURIComponent(this.buildReturnUrl(pendingMeta ? {
                     pendingMock: pendingMeta.mockId,
                     pendingType: pendingMeta.type
@@ -2023,13 +2310,24 @@
                     upgradeLoginBtn.style.display = isLogged ? 'none' : 'inline-flex';
                 }
 
-                if (!btn) return;
-                if (isLogged) {
-                    btn.textContent = 'Dashboard →';
-                    btn.href = '/dashboard?returnTo=mock_tests';
-                } else {
-                    btn.textContent = 'Log In';
-                    btn.href = `/login?redirect=${encodeURIComponent(this.buildReturnUrl())}`;
+                if (btn) {
+                    if (isLogged) {
+                        btn.textContent = 'Dashboard →';
+                        btn.href = '/dashboard?returnTo=mock_tests';
+                        btn.className = 'btn btn-primary btn-sm';
+                    } else {
+                        btn.textContent = 'Log In';
+                        btn.href = `/login?redirect=${encodeURIComponent(this.buildReturnUrl())}`;
+                        btn.className = 'btn btn-outline btn-sm';
+                    }
+                }
+                if (signupBtn) {
+                    signupBtn.style.display = isLogged ? 'none' : 'inline-flex';
+                    signupBtn.href = `/login?mode=signup&redirect=${encodeURIComponent(this.buildReturnUrl())}`;
+                }
+                if (mobAuth) {
+                    mobAuth.textContent = isLogged ? 'Open Student Dashboard →' : 'Log In / Create Free Account';
+                    mobAuth.href = isLogged ? '/dashboard?returnTo=mock_tests' : `/login?redirect=${encodeURIComponent(this.buildReturnUrl())}`;
                 }
             }
 
@@ -2097,38 +2395,6 @@
              */
             generateData() {
                 const cfg = Array.isArray(window.QUICK_MOCKS_CONFIG) ? window.QUICK_MOCKS_CONFIG : [];
-                const topicMetaIcons = {
-                    'Units and Measurements': '📏', 'Motion in a Straight Line': '🚀', 'Motion in a Plane': '📐',
-                    'Laws of Motion': '⚖️', 'Work, Energy and Power': '⚡', 'System of Particles and Rotational Motion': '🔄',
-                    'Gravitation': '🌍', 'Mechanical Properties of Solids': '🧱', 'Mechanical Properties of Fluids': '💧',
-                    'Thermal Properties of Matter': '🌡️', 'Thermodynamics': '🔥', 'Kinetic Theory': '💨',
-                    'Oscillations': '📳', 'Waves': '〰️', 'Electric Charges and Fields': '⚡',
-                    'Electrostatic Potential and Capacitance': '🔋', 'Current Electricity': '💡',
-                    'Moving Charges and Magnetism': '🧲', 'Magnetism and Matter': '🧭', 'Electromagnetic Induction': '⚡',
-                    'Alternating Current': '🔌', 'Electromagnetic Waves': '📻', 'Ray Optics and Optical Instruments': '👁️',
-                    'Wave Optics': '🌈', 'Dual Nature of Radiation and Matter': '✨', 'Atoms': '⚛️',
-                    'Nuclei': '🔬', 'Semiconductor Electronics': '💻', 'Some Basic Concepts of Chemistry': '⚛️',
-                    'Structure of the Atom': '🔭', 'Classification of Elements and Periodicity': '📊',
-                    'Chemical Bonding and Molecular Structure': '🔗', 'The d- & f-block elements': '🧪',
-                    'Coordination compounds': '🧬', 'Equilibrium': '⚖️', 'Redox Reactions': '⚡',
-                    'Solutions': '💧', 'Electrochemistry': '🔋', 'Chemical Kinetics': '⏱️',
-                    'Organic Chemistry - Basic Principles': '🧫', 'Hydrocarbons': '⛽',
-                    'Haloalkanes and haloarenes': '🧪', 'Alcohols, phenols, and ethers': '🍷',
-                    'Aldehydes, ketones, and carboxylic acids': '🧬',
-                    'Organic compounds containing nitrogen': '🧪', 'Biomolecules': '🧬',
-                    'Sets, Relations and Logic': '🧮', 'Basic counting techniques': '🔢',
-                    'Complex numbers and equations': '🔣', 'Trigonometric functions': '📐',
-                    'Vectors': '➡️', 'Matrices & determinants': '🔲', 'Coordinate geometry': '📍',
-                    'Three-dimensional geometry': '🔷', 'Sequences & series': '📊',
-                    'Limit & continuity': '➰', 'Differentiation': '📉', 'Integration': '∫',
-                    'Differential equations': '∂', 'Statistics & Probability': '📊',
-                    'Diversity in the Living World': '🌿', 'Structural Organisation': '🌱',
-                    'Cell: Structure And Functions': '🧬', 'Plant Physiology': '🌻',
-                    'Human Physiology': '🫀', 'Reproduction': '🧫',
-                    'Genetics and Evolution': '🧬', 'Biology In Human Welfare': '💊',
-                    'Biotechnology': '🔬', 'Ecology': '🌍'
-                };
-
                 const subjectAliasMap = {
                     physics: 'physics',
                     chemistry: 'chemistry',
@@ -2149,7 +2415,6 @@
                             id: item.id,
                             name: title,
                             label: subLabel,
-                            icon: item.icon || '⚡',
                             free: Boolean(item.isFree),
                             subject: 'misc',
                             searchText: `${title} quick ${item.id} ${subLabel} mixed ${accessWord}`.toLowerCase()
@@ -2169,7 +2434,6 @@
                         map.set(topicName, {
                             id: `${subjKey}-${map.size + 1}`,
                             name: topicName,
-                            icon: topicMetaIcons[topicName] || item.icon || '📘',
                             subject: subjKey,
                             mocks: []
                         });
@@ -2249,9 +2513,6 @@
                 setText('accessCount-pro', `(${st.proTests})`);
             }
 
-            /**
-             * Genuine in-progress session & result scanner (never fabricates metrics)
-             */
             loadLocalProgress() {
                 this.data.progressMap.clear();
                 if (!this.hasValidToken()) return;
@@ -2261,8 +2522,8 @@
                         const key = localStorage.key(i);
                         if (!key) continue;
 
-                        let matchQuick = key.match(/^IAT_SESSION_QUICK_(\d+)$/);
-                        let matchSubj = key.match(/^IAT_SESSION_SUBJECT_(\d+)$/);
+                        const matchQuick = key.match(/^IAT_SESSION_QUICK_(\d+)$/);
+                        const matchSubj = key.match(/^IAT_SESSION_SUBJECT_(\d+)$/);
                         if (matchQuick || matchSubj) {
                             const type = matchQuick ? 'quick' : 'subject';
                             const id = Number((matchQuick || matchSubj)[1]);
@@ -2336,7 +2597,6 @@
                             if (!mid || mid < 1) return;
                             const title = String(row.mockTitle || '').toLowerCase();
                             const totalQs = Number(row.total_questions || row.totalQuestions || (row.correct + row.wrong + row.skipped) || 0);
-                            // Disambiguate Full mocks (60 Qs) vs Quick Mocks (id 1..40, ~15 Qs) vs Chapter Drills (id 41..319)
                             let type = null;
                             if (mid >= 41 && mid <= 319) type = 'subject';
                             else if (mid <= 40 && (title.includes('quick') || (totalQs > 0 && totalQs <= 25))) type = 'quick';
@@ -2380,7 +2640,7 @@
                     return;
                 }
 
-                let inProgList = [];
+                const inProgList = [];
                 let completedCount = 0;
                 let bestScore = null;
 
@@ -2397,12 +2657,12 @@
                     }
                 });
 
-                let html = `<span style="font-weight:800;color:var(--secondary);">Your Progress:</span>`;
+                let html = '<span style="font-weight:800;color:var(--secondary);">Your Progress:</span>';
                 if (inProgList.length > 0) {
-                    html += `<span class="banner-pill banner-pill--amber">⏳ ${inProgList.length} In Progress</span>`;
+                    html += `<span class="banner-pill banner-pill--amber">${inProgList.length} In Progress</span>`;
                 }
                 if (completedCount > 0) {
-                    html += `<span class="banner-pill banner-pill--green">✓ ${completedCount} Completed</span>`;
+                    html += `<span class="banner-pill banner-pill--green">${completedCount} Completed</span>`;
                 }
                 if (bestScore !== null) {
                     html += `<span class="banner-pill">Best Score: ${bestScore}</span>`;
@@ -2430,7 +2690,6 @@
                 const testInfo = this.findTestMeta(pendingId, pendingType);
                 if (!testInfo) return;
 
-                // Clean pendingMock from URL without breaking active subject filter
                 params.delete('pendingMock');
                 params.delete('pendingType');
                 const cleanUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '');
@@ -2623,7 +2882,6 @@
 
                     const topicMatched = topic.searchText.includes(q);
                     if (topicMatched) {
-                        // If query matched a specific mock number inside the chapter (e.g. "mock 42" or "42") prioritize matching mocks if specific
                         const numQuery = q.replace(/^mock\s*#?0*/i, '').trim();
                         const exactMockMatches = /^\d+$/.test(numQuery)
                             ? matchingMocks.filter(m => String(m.id) === numQuery)
@@ -2715,16 +2973,21 @@
 
                 const isProUser = this.state.isPro;
                 const hasLogged = this.state.isLoggedIn;
+                const lockSvg = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>';
 
                 grid.innerHTML = filtered.map(mock => {
                     const isUnlocked = mock.free || isProUser;
                     const prog = hasLogged ? this.data.progressMap.get(`quick:${mock.id}`) : null;
+                    const codeNum = String(mock.id).padStart(2, '0');
 
                     let statusTag = '';
+                    let ctaLabel = isUnlocked ? 'Start Practice →' : 'Unlock Pro →';
                     if (prog && prog.status === 'in_progress') {
-                        statusTag = `<span class="quick-mock__tag tag--resume">Resume (${prog.answered}/${prog.total})</span>`;
+                        statusTag = `<span class="mock-tag tag--resume">Resume (${prog.answered}/${prog.total})</span>`;
+                        ctaLabel = 'Resume Test →';
                     } else if (prog && prog.status === 'completed') {
-                        statusTag = `<span class="quick-mock__tag tag--done">Best ${prog.bestScore}/${prog.maxScore}</span>`;
+                        statusTag = `<span class="mock-tag tag--done">Best ${prog.bestScore}/${prog.maxScore}</span>`;
+                        ctaLabel = 'Reattempt →';
                     }
 
                     return `
@@ -2736,15 +2999,19 @@
                              aria-label="${mock.name}, ${mock.label}, 30 minutes, 15 questions, ${mock.free ? 'Free' : 'Pro'}"
                              onclick="app.startMock(${mock.id}, ${mock.free}, 'quick')"
                              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();app.startMock(${mock.id}, ${mock.free}, 'quick');}">
-                            ${isUnlocked ? '<div class="quick-mock__badge" title="Free test"></div>' : '<div class="quick-mock__lock" aria-hidden="true">🔒</div>'}
-                            <div class="quick-mock__number">${mock.id}<span>/${this.data.stats.quickTests}</span></div>
-                            <div class="quick-mock__label">${mock.label}</div>
-                            <div class="quick-mock__meta">30 min · 15 Qs</div>
-                            <div class="quick-mock__tags">
-                                <span class="quick-mock__tag ${mock.free ? 'quick-mock__tag--free' : 'quick-mock__tag--pro'}">
-                                    ${mock.free ? 'Free' : 'Pro'}
-                                </span>
-                                ${statusTag}
+                            <div>
+                                <div class="card-top">
+                                    <span class="card-code">QUICK ${codeNum}</span>
+                                    <span class="mock-tag ${mock.free ? 'quick-mock__tag--free' : 'quick-mock__tag--pro'}">
+                                        ${!isUnlocked ? lockSvg : ''}${mock.free ? 'Free' : 'Pro'}
+                                    </span>
+                                </div>
+                                <div class="card-title" style="margin-top:0.45rem;">${mock.label}</div>
+                                <div class="card-meta">30 min · 15 Qs · +4/−1</div>
+                                ${statusTag ? `<div class="card-tags-row">${statusTag}</div>` : ''}
+                            </div>
+                            <div class="card-foot">
+                                <span>${ctaLabel}</span>
                             </div>
                         </div>
                     `;
@@ -2758,11 +3025,33 @@
                 let mockCount = 0;
 
                 const subjectMetaMap = {
-                    physics: { icon: '⚛️', color: '#3b82f6', title: 'Physics' },
-                    chemistry: { icon: '🧪', color: '#ec4899', title: 'Chemistry' },
-                    math: { icon: '📐', color: '#f59e0b', title: 'Mathematics' },
-                    biology: { icon: '🧬', color: '#10b981', title: 'Biology' }
+                    physics: {
+                        color: 'var(--physics)',
+                        title: 'Physics Chapters',
+                        sub: 'Mechanics, Electrodynamics, Optics & Modern Physics · 30 min per drill',
+                        svg: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="2"></circle><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(45 12 12)"></ellipse><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-45 12 12)"></ellipse></svg>'
+                    },
+                    chemistry: {
+                        color: 'var(--chemistry)',
+                        title: 'Chemistry Chapters',
+                        sub: 'Physical, Inorganic & Organic Chemistry NCERT Units · 30 min per drill',
+                        svg: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 3h6M10 3v5l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-3.5L14 8V3"></path></svg>'
+                    },
+                    math: {
+                        color: 'var(--math)',
+                        title: 'Mathematics Chapters',
+                        sub: 'Calculus, Algebra, Vectors & Probability · 30 min per drill',
+                        svg: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 4H6l6 8-6 8h12"></path></svg>'
+                    },
+                    biology: {
+                        color: 'var(--biology)',
+                        title: 'Biology Chapters',
+                        sub: 'Genetics, Physiology, Biotechnology & Ecology · 30 min per drill',
+                        svg: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22c4-4 6-8.5 6-13a6 6 0 1 0-12 0c0 4.5 2 9 6 13z"></path><path d="M12 9v13"></path></svg>'
+                    }
                 };
+                const lockSvg = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>';
+                const chevSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>';
 
                 subjectsToRender.forEach(subject => {
                     const filteredTopics = this.getFilteredTopicsForSubject(subject);
@@ -2775,16 +3064,10 @@
                     const subjectMeta = subjectMetaMap[subject];
 
                     html += `
-                        <div class="section-header">
-                            <div class="section-header__left">
-                                <div class="section-header__icon" style="background: ${subjectMeta.color}1a; color: ${subjectMeta.color};">
-                                    ${subjectMeta.icon}
-                                </div>
-                                <div>
-                                    <h2 class="section-header__title" style="color: ${subjectMeta.color};">
-                                        ${subjectMeta.title} (${filteredTopics.length} Chapters · ${subjMocksTotal} Tests)
-                                    </h2>
-                                </div>
+                        <div class="section-header" style="--section-accent: ${subjectMeta.color};">
+                            <div>
+                                <h2 class="section-header__title">${subjectMeta.title} (${filteredTopics.length} Chapters · ${subjMocksTotal} Tests)</h2>
+                                <div class="section-header__sub">${subjectMeta.sub}</div>
                             </div>
                         </div>
                     `;
@@ -2811,10 +3094,13 @@
                             const isUnlocked = mock.free || this.state.isPro;
                             const prog = this.state.isLoggedIn ? this.data.progressMap.get(`subject:${mock.id}`) : null;
                             let progPill = '';
+                            let actionText = isUnlocked ? 'Start Drill →' : 'Unlock Pro →';
                             if (prog && prog.status === 'in_progress') {
-                                progPill = `<span class="mock-card__tag tag--resume">Resume (${prog.answered}/${prog.total})</span>`;
+                                progPill = `<span class="mock-tag tag--resume">Resume (${prog.answered}/${prog.total})</span>`;
+                                actionText = 'Resume Drill →';
                             } else if (prog && prog.status === 'completed') {
-                                progPill = `<span class="mock-card__tag tag--done">Score ${prog.bestScore}/${prog.maxScore}</span>`;
+                                progPill = `<span class="mock-tag tag--done">Score ${prog.bestScore}/${prog.maxScore}</span>`;
+                                actionText = 'Reattempt →';
                             }
 
                             return `
@@ -2826,14 +3112,18 @@
                                      aria-label="${topic.name} ${mock.name}, 30 minutes, 15 questions, ${mock.free ? 'Free' : 'Pro'}"
                                      onclick="app.startMock(${mock.id}, ${mock.free}, 'subject')"
                                      onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();app.startMock(${mock.id}, ${mock.free}, 'subject');}">
-                                    ${!isUnlocked ? '<div class="mock-card__lock" aria-hidden="true">🔒</div>' : ''}
-                                    <div class="mock-card__number">${mock.name}</div>
-                                    <div class="mock-card__meta">30 min · 15 Qs</div>
-                                    <div class="quick-mock__tags">
-                                        <span class="mock-card__tag ${mock.free ? 'mock-card__tag--free' : 'mock-card__tag--pro'}">
-                                            ${mock.free ? 'Free' : 'Pro'}
-                                        </span>
-                                        ${progPill}
+                                    <div>
+                                        <div class="card-top">
+                                            <span class="mock-card__number">${mock.name}</span>
+                                            <span class="mock-tag ${mock.free ? 'mock-card__tag--free' : 'mock-card__tag--pro'}">
+                                                ${!isUnlocked ? lockSvg : ''}${mock.free ? 'Free' : 'Pro'}
+                                            </span>
+                                        </div>
+                                        <div class="mock-card__meta" style="margin-top:0.35rem;">30 min · 15 Qs · +4/−1</div>
+                                        ${progPill ? `<div class="card-tags-row">${progPill}</div>` : ''}
+                                    </div>
+                                    <div class="card-foot">
+                                        <span>${actionText}</span>
                                     </div>
                                 </div>
                             `;
@@ -2843,13 +3133,13 @@
                             <div class="topic topic--${subject} ${shouldExpand ? 'expanded' : ''}" id="topic-${topic.id}">
                                 <button type="button" class="topic__header" aria-expanded="${shouldExpand ? 'true' : 'false'}" onclick="app.toggleTopic('${topic.id}')">
                                     <div class="topic__info">
-                                        <div class="topic__icon" aria-hidden="true">${topic.icon}</div>
+                                        <div class="topic__icon" aria-hidden="true">${subjectMeta.svg}</div>
                                         <div class="topic__text">
                                             <div class="topic__title">${topic.name}</div>
                                             <div class="topic__meta">
                                                 <span class="topic__pill">${topic.visibleMocks.length} Test${topic.visibleMocks.length === 1 ? '' : 's'}</span>
                                                 <span class="topic__pill">15 Qs · 30 min</span>
-                                                <span class="topic__pill ${topic.freeCount > 0 ? 'topic__pill--free' : 'topic__pill--pro'}">
+                                                <span class="topic__pill ${topic.freeCount > 0 ? 'topic__pill--free' : ''}">
                                                     ${topic.freeCount > 0 ? `${topic.freeCount} Free` : 'Pro Pass'}
                                                 </span>
                                                 ${activeDrafts > 0 ? `<span class="topic__pill tag--resume">${activeDrafts} In Progress</span>` : ''}
@@ -2857,7 +3147,7 @@
                                             </div>
                                         </div>
                                     </div>
-                                    <span class="topic__arrow" aria-hidden="true">▼</span>
+                                    <span class="topic__arrow" aria-hidden="true">${chevSvg}</span>
                                 </button>
                                 <div class="topic__content">
                                     <div class="topic__mocks">${cardsHtml}</div>
