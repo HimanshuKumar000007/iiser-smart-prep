@@ -1338,7 +1338,7 @@
             <div class="article-section" id="subject-practice">
               <h2>Subject-Wise and Chapter-Wise Practice</h2>
               <p>
-                Practice chapter-by-chapter across <strong>71 NCERT topics (15 questions, 30 minutes per set)</strong>. Open any subject in Quick Mocks via its top filter tab, or preview chapters below.
+                Practice chapter-by-chapter across <strong>71 NCERT topics (15 questions, 30 minutes per set)</strong>. Open any subject below to jump directly into its filtered drills on Quick Mocks, or preview chapters right here.
               </p>
 
               <div class="mock-grid">
@@ -1347,7 +1347,7 @@
                   <h3>IISER Physics Mock Tests</h3>
                   <p>Conceptual and calculus-based practice across Kinematics, Rotational Motion, Electrostatics, Current Electricity, Optics, and Modern Physics.</p>
                   <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.65rem;">
-                    <a href="/mock_test/quick_mock_homepage" class="btn btn-outline btn-sm" onclick="smartPrepTrack('subject_mock_click', {subject:'physics'})">Open Physics in Quick Mocks →</a>
+                    <a href="/mock_test/quick_mock_homepage?filter=physics" class="btn btn-outline btn-sm" onclick="smartPrepTrack('subject_mock_click', {subject:'physics'})">Practice Physics Mocks →</a>
                     <button type="button" onclick="jumpToChapPreview('physics', 0)" style="background:none;border:none;color:var(--primary-dark);font-size:0.84rem;font-weight:700;cursor:pointer;padding:0.25rem 0;text-decoration:underline;">Preview chapters ↓</button>
                   </div>
                 </article>
@@ -1356,7 +1356,7 @@
                   <h3>IISER Chemistry Mock Tests</h3>
                   <p>Equilibrium, Chemical Kinetics, Electrochemistry, Coordination Compounds, Periodic Trends, and Organic Reaction Mechanisms.</p>
                   <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.65rem;">
-                    <a href="/mock_test/quick_mock_homepage" class="btn btn-outline btn-sm" onclick="smartPrepTrack('subject_mock_click', {subject:'chemistry'})">Open Chemistry in Quick Mocks →</a>
+                    <a href="/mock_test/quick_mock_homepage?filter=chemistry" class="btn btn-outline btn-sm" onclick="smartPrepTrack('subject_mock_click', {subject:'chemistry'})">Practice Chemistry Mocks →</a>
                     <button type="button" onclick="jumpToChapPreview('chemistry', 1)" style="background:none;border:none;color:var(--primary-dark);font-size:0.84rem;font-weight:700;cursor:pointer;padding:0.25rem 0;text-decoration:underline;">Preview chapters ↓</button>
                   </div>
                 </article>
@@ -1365,7 +1365,7 @@
                   <h3>IISER Mathematics Mock Tests</h3>
                   <p>Differential &amp; Integral Calculus, Matrices &amp; Determinants, Vectors &amp; 3D Geometry, Complex Numbers, and Probability.</p>
                   <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.65rem;">
-                    <a href="/mock_test/quick_mock_homepage" class="btn btn-outline btn-sm" onclick="smartPrepTrack('subject_mock_click', {subject:'mathematics'})">Open Maths in Quick Mocks →</a>
+                    <a href="/mock_test/quick_mock_homepage?filter=math" class="btn btn-outline btn-sm" onclick="smartPrepTrack('subject_mock_click', {subject:'mathematics'})">Practice Maths Mocks →</a>
                     <button type="button" onclick="jumpToChapPreview('math', 2)" style="background:none;border:none;color:var(--primary-dark);font-size:0.84rem;font-weight:700;cursor:pointer;padding:0.25rem 0;text-decoration:underline;">Preview chapters ↓</button>
                   </div>
                 </article>
@@ -1374,7 +1374,7 @@
                   <h3>IISER Biology Mock Tests</h3>
                   <p>Cell Structure, Molecular Inheritance, Plant &amp; Human Physiology, Biotechnology, and Ecology built for both PCB and PCM learners.</p>
                   <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.65rem;">
-                    <a href="/mock_test/quick_mock_homepage" class="btn btn-outline btn-sm" onclick="smartPrepTrack('subject_mock_click', {subject:'biology'})">Open Biology in Quick Mocks →</a>
+                    <a href="/mock_test/quick_mock_homepage?filter=biology" class="btn btn-outline btn-sm" onclick="smartPrepTrack('subject_mock_click', {subject:'biology'})">Practice Biology Mocks →</a>
                     <button type="button" onclick="jumpToChapPreview('biology', 3)" style="background:none;border:none;color:var(--primary-dark);font-size:0.84rem;font-weight:700;cursor:pointer;padding:0.25rem 0;text-decoration:underline;">Preview chapters ↓</button>
                   </div>
                 </article>
@@ -2064,7 +2064,7 @@
       const grid = document.getElementById('chapGrid');
       if (!grid) return;
       grid.innerHTML = list.map(function (ch) {
-        return '<a href="/mock_test/quick_mock_homepage" class="chap-item" onclick="smartPrepTrack(\'subject_mock_click\', {subject:\'' + subj + '\'})">'
+        return '<a href="/mock_test/quick_mock_homepage?filter=' + encodeURIComponent(subj) + '" class="chap-item" onclick="smartPrepTrack(\'subject_mock_click\', {subject:\'' + subj + '\'})">'
           + '<div class="chap-item-title">' + ch.title + '</div>'
           + '<div class="chap-item-meta"><span>15 Qs · 30 Min</span>'
           + '<span class="mock-tag ' + (ch.free ? 'tag-free' : 'tag-pro') + '">' + ch.tier + '</span></div></a>';

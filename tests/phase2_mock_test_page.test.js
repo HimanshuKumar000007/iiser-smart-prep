@@ -213,6 +213,20 @@ describe('Phase 2.1 — /news/iiser-iat-mock-test SEO, Content & Video Showcase 
     assert.match(html, /112 Tests \(8 Free\)/);
     assert.match(html, /60 Tests/);
     assert.match(html, /36 Tests/);
+
+    // Subject CTAs route directly into Quick Mocks with subject filter query params
+    for (const f of ['physics', 'chemistry', 'math', 'biology']) {
+      assert.match(html, new RegExp(`href="/mock_test/quick_mock_homepage\\?filter=${f}"`));
+    }
+
+    // Quick Mocks page supports ?filter= query param, accurate ₹599 pricing, no fake countdown, and sign-in prompt modal
+    const qmHtml = fs.readFileSync(path.join(FE, 'mock_test', 'quick_mock_homepage.html'), 'utf8');
+    assert.match(qmHtml, /applyInitialFilter\(\)/);
+    assert.match(qmHtml, /URLSearchParams\(window\.location\.search\)/);
+    assert.match(qmHtml, /id="authPromptModal"/);
+    assert.match(qmHtml, /₹599/);
+    assert.doesNotMatch(qmHtml, /₹399|₹999|IAT_SALE_EXPIRY_4DAY|countdown-line|<base\s+target=/i);
+    assert.match(qmHtml, /<link\s+rel="canonical"\s+href="https:\/\/iisersmartprep\.space\/mock_test\/quick_mock_homepage">/i);
   });
 
   test('JSON-LD structured data is valid and excludes prohibited schemas while video is disabled', () => {

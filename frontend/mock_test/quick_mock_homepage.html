@@ -171,10 +171,10 @@
         }
 
         .header__exit {
-            display: flex;
+            display: inline-flex;
             align-items: center;
-            gap: 0.5rem;
-            padding: 0.5rem 1rem;
+            gap: 0.45rem;
+            padding: 0.5rem 0.95rem;
             border: 1px solid var(--border);
             background: transparent;
             color: var(--text-muted);
@@ -182,6 +182,8 @@
             font-weight: 600;
             border-radius: var(--radius-pill);
             cursor: pointer;
+            text-decoration: none;
+            white-space: nowrap;
             transition: all var(--transition-base);
         }
 
@@ -189,6 +191,33 @@
             border-color: var(--text-main);
             color: var(--secondary);
             background: white;
+        }
+
+        .header__actions {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .header__dash {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.5rem 0.95rem;
+            background: var(--primary);
+            color: #ffffff;
+            border: 1px solid var(--primary);
+            font-size: 0.875rem;
+            font-weight: 600;
+            border-radius: var(--radius-pill);
+            text-decoration: none;
+            white-space: nowrap;
+            transition: all var(--transition-base);
+        }
+
+        .header__dash:hover {
+            background: var(--primary-dark);
+            border-color: var(--primary-dark);
         }
 
         /* =========================================
@@ -1151,7 +1180,6 @@
             }
         }
     </style>
-    <base target="_blank">
 </head>
 
 <body>
@@ -1169,15 +1197,22 @@
                 </div>
                 <span class="hide-mobile">IISER Smart Prep</span> <span>Quick Mocks</span>
             </div>
-            <button class="header__exit" onclick="app.navigateTo('/')">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                    <polyline points="16 17 21 12 16 7"></polyline>
-                    <line x1="21" y1="12" x2="9" y2="12"></line>
-                </svg>
-                <span>Exit</span>
-            </button>
+            <div class="header__actions">
+                <a href="/login?redirect=%2Fmock_test%2Fquick_mock_homepage" id="headerAuthBtn" class="header__dash">Log In</a>
+                <button class="header__exit" onclick="app.navigateTo('/news/iiser-iat-mock-test')" title="Mock Test Guide">
+                    <span class="hide-mobile">Guide</span>
+                    <span aria-hidden="true">↗</span>
+                </button>
+                <button class="header__exit" onclick="app.navigateTo('/')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                        <polyline points="16 17 21 12 16 7"></polyline>
+                        <line x1="21" y1="12" x2="9" y2="12"></line>
+                    </svg>
+                    <span class="hide-mobile">Exit</span>
+                </button>
+            </div>
         </div>
     </header>
 
@@ -1193,8 +1228,8 @@
             <!-- Stats -->
             <div class="stats">
                 <div class="stat">
-                    <span class="stat__value">172</span>
-                    <span class="stat__label">Total Mocks</span>
+                    <span class="stat__value">324</span>
+                    <span class="stat__label">Total Tests</span>
                 </div>
                 <div class="stat">
                     <span class="stat__value">40</span>
@@ -1303,24 +1338,36 @@
         </div>
     </main>
 
-    <!-- Upgrade Modal -->
+    <!-- Upgrade Modal (Aligned to IAT 2027 Pro Pass Single Source of Truth) -->
     <div class="modal" id="upgradeModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
         <div class="modal__overlay" onclick="app.closeModal()"></div>
         <div class="modal__content">
             <div class="modal__icon">🔒</div>
-            <h2 class="modal__title" id="modalTitle">Unlock Pro Access</h2>
-            <p class="modal__text">Get unlimited access to all 172+ mock tests with detailed solutions and analytics</p>
-            <div style="font-size: 1.1rem; color: var(--text-muted); text-decoration: line-through; margin-bottom: 0.25rem;">₹999</div>
-            <div class="modal__price">₹399</div>
-            <div id="countdown-line" style="color: #ef4444; font-weight: 700; font-size: 0.9rem; margin-bottom: 1rem;">Offer ends in 4 days ⏳</div>
+            <h2 class="modal__title" id="modalTitle">Unlock IAT 2027 Pro Pass</h2>
+            <p class="modal__text">Get full access to all 40 Quick Mocks, 284 NCERT chapter drills, and 45 full-length IAT mock papers.</p>
+            <div class="modal__price">₹599</div>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">One-time payment · Valid until IAT 2027</p>
             <div class="modal__features">
-                <div class="modal__feature">All 172+ Mock Tests</div>
-                <div class="modal__feature">Detailed Solutions</div>
-                <div class="modal__feature">Performance Analytics</div>
-                <div class="modal__feature">Ad-free Experience</div>
+                <div class="modal__feature">All 40 Quick Mocks &amp; 284 Chapter Drills</div>
+                <div class="modal__feature">All 45 Full-Length Mock Papers</div>
+                <div class="modal__feature">Step-by-Step Written Solutions</div>
+                <div class="modal__feature">Subject &amp; Accuracy Analytics</div>
             </div>
-            <button class="modal__btn" onclick="app.goToPricing()">Upgrade Now</button>
+            <button class="modal__btn" onclick="app.goToPricing()">View Pro Pass Details</button>
             <button class="modal__btn-secondary" onclick="app.closeModal()">Maybe Later</button>
+        </div>
+    </div>
+
+    <!-- Sign-In Prompt Modal (Handles logged-out launches cleanly instead of a dead-end toast) -->
+    <div class="modal" id="authPromptModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+        <div class="modal__overlay" onclick="app.closeAuthModal()"></div>
+        <div class="modal__content">
+            <div class="modal__icon">🧪</div>
+            <h2 class="modal__title" id="authModalTitle">Sign in to Start Practicing</h2>
+            <p class="modal__text">Quick Mocks 1–10 and 8 Physics chapter drills unlock free with a student account so your timer and score analysis are saved.</p>
+            <a href="/login?mode=signup&redirect=%2Fmock_test%2Fquick_mock_homepage" id="authSignupLink" class="modal__btn" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;">Create Free Account →</a>
+            <a href="/login?mode=login&redirect=%2Fmock_test%2Fquick_mock_homepage" id="authLoginLink" class="modal__btn-secondary" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;margin-bottom:0.5rem;">Log In to Existing Account</a>
+            <button type="button" class="modal__btn-secondary" style="border:none;" onclick="app.closeAuthModal()">Continue Browsing</button>
         </div>
     </div>
 
@@ -1356,10 +1403,55 @@
             init() {
                 this.generateData();
                 this.checkProStatus();
+                this.syncHeaderAuth();
+                this.applyInitialFilter();
                 this.render();
                 this.setupEventListeners();
                 this.setupKeyboardShortcuts();
                 this.setupAccessibility();
+            }
+
+            syncHeaderAuth() {
+                const token = localStorage.getItem('IAT_TOKEN');
+                const btn = document.getElementById('headerAuthBtn');
+                const currentDest = encodeURIComponent(window.location.pathname + window.location.search);
+                const signupLink = document.getElementById('authSignupLink');
+                const loginLink = document.getElementById('authLoginLink');
+                if (signupLink) signupLink.href = `/login?mode=signup&redirect=${currentDest}`;
+                if (loginLink) loginLink.href = `/login?mode=login&redirect=${currentDest}`;
+                if (!btn) return;
+                if (token && token !== 'undefined' && token !== 'null' && token.trim() !== '') {
+                    btn.textContent = 'Dashboard →';
+                    btn.href = '/dashboard?returnTo=mock_tests';
+                } else {
+                    btn.textContent = 'Log In';
+                    btn.href = `/login?redirect=${currentDest}`;
+                }
+            }
+
+            applyInitialFilter() {
+                const params = new URLSearchParams(window.location.search);
+                const raw = (params.get('filter') || params.get('subject') || window.location.hash.replace('#', '')).trim().toLowerCase();
+                const alias = {
+                    all: 'all',
+                    misc: 'misc',
+                    quick: 'misc',
+                    physics: 'physics',
+                    chemistry: 'chemistry',
+                    math: 'math',
+                    maths: 'math',
+                    mathematics: 'math',
+                    biology: 'biology'
+                };
+                const target = alias[raw];
+                if (target) {
+                    this.state.filter = target;
+                    document.querySelectorAll('.filter-tab').forEach(tab => {
+                        const isActive = tab.dataset.filter === target;
+                        tab.classList.toggle('active', isActive);
+                        tab.setAttribute('aria-selected', isActive);
+                    });
+                }
             }
 
             /**
@@ -1557,8 +1649,8 @@
             startMock(mockId, isFree, type) {
                 const token = localStorage.getItem('IAT_TOKEN');
 
-                if (!token) {
-                    this.showToast('Please login first', 'error');
+                if (!token || token === 'undefined' || token === 'null' || token.trim() === '') {
+                    this.openAuthModal();
                     return;
                 }
 
@@ -1751,6 +1843,22 @@
                 document.body.style.overflow = '';
             }
 
+            openAuthModal() {
+                const m = document.getElementById('authPromptModal');
+                if (m) {
+                    m.classList.add('show');
+                    document.body.style.overflow = 'hidden';
+                }
+            }
+
+            closeAuthModal() {
+                const m = document.getElementById('authPromptModal');
+                if (m) {
+                    m.classList.remove('show');
+                    document.body.style.overflow = '';
+                }
+            }
+
             /**
              * Navigation
              */
@@ -1804,9 +1912,10 @@
              */
             setupKeyboardShortcuts() {
                 document.addEventListener('keydown', (e) => {
-                    // ESC to close modal
+                    // ESC to close modals
                     if (e.key === 'Escape') {
                         this.closeModal();
+                        this.closeAuthModal();
                     }
 
                     // / to focus search
@@ -1844,37 +1953,6 @@
 
         // Initialize app
         const app = new MockTestApp();
-    </script>
-    <script>
-        (function() {
-            const countdownElement = document.getElementById('countdown-line');
-            let expiry = localStorage.getItem('IAT_SALE_EXPIRY_4DAY');
-            if (!expiry) {
-                expiry = Date.now() + (4 * 24 * 60 * 60 * 1000);
-                localStorage.setItem('IAT_SALE_EXPIRY_4DAY', expiry);
-            } else {
-                expiry = parseInt(expiry);
-            }
-            function updateCountdown() {
-                const now = Date.now();
-                const diff = expiry - now;
-                if (diff <= 0) {
-                    if (countdownElement) {
-                        countdownElement.innerHTML = "Extended for limited time 🔥";
-                    }
-                    return;
-                }
-                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-                const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-                const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-                const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-                if (countdownElement) {
-                    countdownElement.innerHTML = `Offer ends in ${days}d ${hours}h ${minutes}m ${seconds}s ⏳`;
-                }
-            }
-            setInterval(updateCountdown, 1000);
-            updateCountdown();
-        })();
     </script>
 </body>
 
