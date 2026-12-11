@@ -87,21 +87,23 @@
       femaleQuota: true,
       officialPortal: 'https://ugadmissions.iitm.ac.in/bsiat/',
       cutoffSourceUrl: 'https://ugadmissions.iitm.ac.in/bsiat/seatallotment/orcr.php',
-      summary: 'Not an IISER campus. Offers 4-Year BS Medical Sciences & Engineering and 4-Year BS Chemistry via separate IITM allotment.'
+      summary: 'Not an IISER campus. 2026 Brochure (page 11): B.S. Medical Sciences & Engineering requires Mathematics + 2 science subjects; B.S. Chemistry requires Chemistry + 2 subjects among Biology/Math/Physics (PCB accepted without Math).'
     }
   };
 
-  // Source provenance URLs
+  // Source provenance URLs (live portals verified Dec 11, 2026)
   const SRC_IISER_PORTAL = 'https://www.iiseradmission.in/closing-ranks';
   const SRC_IISER_FAQS = 'https://www.iiseradmission.in/faqs';
   const SRC_IISER_SEAT = 'https://www.iiseradmission.in/seat';
   const SRC_IISC_CUTOFF = 'https://bs-ug.iisc.ac.in/admissions/previous-year-cutoff';
   const SRC_IISC_PROCESS = 'https://bs-ug.iisc.ac.in/admissions/selection-process';
   const SRC_IITM_ORCR = 'https://ugadmissions.iitm.ac.in/bsiat/seatallotment/orcr.php';
-  const SRC_IITM_BROCHURE = 'https://ugadmissions.iitm.ac.in/bsiat/pdf/SeatAllotmentBrochure_2026.pdf';
+  const SRC_IITM_BROCHURE = 'https://ugadmissions.iitm.ac.in/bsiat/pdf/Brochure_BS_2026_V1.pdf';
+  const SRC_IITM_ALLOTMENT_BROCHURE = 'https://ugadmissions.iitm.ac.in/bsiat/pdf/SeatAllotmentBrochure_2026.pdf';
 
   function makeIISERRecord({
-    year, instituteId, programmeId, programmeName, mathMandatory = false,
+    year, instituteId, programmeId, programmeName, mathMandatory = false, chemistryMandatory = false,
+    requiredSubjectsRule = 'Class 12 Science stream with at least three among Physics, Chemistry, Mathematics, and Biology.',
     category, round, closingRank, openingRank = null, rankType = 'overall',
     programmeClosedAfterRound = null, verificationStatus = 'reported_official_archive',
     notes = ''
@@ -115,6 +117,8 @@
       programmeId,
       programmeName,
       mathMandatory,
+      chemistryMandatory,
+      requiredSubjectsRule,
       category,
       reservationSubtype: 'All Candidates',
       rankType,
@@ -332,6 +336,8 @@
         programmeId: 'BS_RESEARCH',
         programmeName: '4-Year Bachelor of Science (Research)',
         mathMandatory: true,
+        chemistryMandatory: true,
+        requiredSubjectsRule: 'IISc BS Research requires Physics, Chemistry, and Mathematics (PCM) in Class 12.',
         category: e.cat,
         reservationSubtype: e.subtype,
         rankType: e.rt,
@@ -343,12 +349,12 @@
         verificationStatus: 'official_portal_verified',
         publicationDate: pubDate,
         lastVerifiedDate: LAST_VERIFIED_DATE,
-        notes: 'Separate application on admissions.iisc.ac.in; Class 12 PCM (>=60% / pass for SC/ST) mandatory.'
+        notes: e.note || 'Separate application on admissions.iisc.ac.in; Class 12 PCM (>=60% / pass for SC/ST) mandatory.'
       });
     });
   }
 
-  // Official IISc 2026-27 (Round 2 announced 09 July 2026)
+  // Official IISc 2026-27 (Round 2 announced 09 July 2026) — verified bullet on portal: GN, GN(F), KM, PwD = Overall rank; reserved = Category rank
   addIIScYear(2026, '2026-07-09', 'Round 2 (09 Jul 2026)', [
     { cat: 'GEN', subtype: 'Gender-Neutral', rt: 'overall', val: 54 },
     { cat: 'GEN', subtype: 'Female-Only', rt: 'overall', val: 253 },
@@ -364,7 +370,7 @@
     { cat: 'KM', subtype: 'All Candidates', rt: 'overall', val: 60 }
   ]);
 
-  // Official IISc 2025-26
+  // Official IISc 2025-26 — verified bullet on portal: PWD and KM = Overall rank; reserved = Category rank
   addIIScYear(2025, null, '2025-26 Final Published', [
     { cat: 'GEN', subtype: 'Gender-Neutral', rt: 'overall', val: 43 },
     { cat: 'GEN', subtype: 'Female-Only', rt: 'overall', val: 141 },
@@ -380,7 +386,8 @@
     { cat: 'KM', subtype: 'All Candidates', rt: 'overall', val: 45 }
   ]);
 
-  // Official IISc 2024-25
+  // Official IISc 2024-25 — Note: 2024-25 IAT tab prints "Cut-off based on Category rank" without an Overall-rank bullet for PWD/KM,
+  // so PWD (20) & KM (4) are explicitly withheld from numeric comparison ("undocumented_rank_type") rather than inferred from magnitude.
   addIIScYear(2024, null, '2024-25 Published', [
     { cat: 'GEN', subtype: 'Gender-Neutral', rt: 'overall', val: 38 },
     { cat: 'GEN', subtype: 'Female-Only', rt: 'overall', val: 94 },
@@ -392,54 +399,69 @@
     { cat: 'SC', subtype: 'Female-Only', rt: 'category', val: 61 },
     { cat: 'ST', subtype: 'Gender-Neutral', rt: 'category', val: 46 },
     { cat: 'ST', subtype: 'Female-Only', rt: 'category', val: 69 },
-    { cat: 'GEN_PWD', subtype: 'All Candidates', rt: 'overall', val: 20 },
-    { cat: 'KM', subtype: 'All Candidates', rt: 'overall', val: 4 }
+    { cat: 'GEN_PWD', subtype: 'All Candidates', rt: 'undocumented_rank_type', val: 20, note: '2024-25 IAT portal lacks an explicit Overall-rank footnote for PWD; comparison withheld.' },
+    { cat: 'KM', subtype: 'All Candidates', rt: 'undocumented_rank_type', val: 4, note: '2024-25 IAT portal lacks an explicit Overall-rank footnote for KM; comparison withheld.' }
   ]);
 
-  // Official IIT Madras 2026 Final Round (Round 8) Opening & Closing Ranks (ugadmissions.iitm.ac.in/bsiat/seatallotment/orcr.php)
-  const IITM_2026_R8 = [
-    // BS Medical Sciences & Engineering
-    { programmeId: 'IITM_MSE', programmeName: 'B.S. in Medical Sciences & Engineering (4 Years)', cat: 'GEN', subtype: 'Gender-Neutral', rt: 'overall', open: 34, close: 387 },
-    { programmeId: 'IITM_MSE', programmeName: 'B.S. in Medical Sciences & Engineering (4 Years)', cat: 'GEN', subtype: 'Female-Only', rt: 'overall', open: 155, close: 200 },
-    { programmeId: 'IITM_MSE', programmeName: 'B.S. in Medical Sciences & Engineering (4 Years)', cat: 'EWS', subtype: 'Gender-Neutral', rt: 'category', open: 114, close: 228 },
-    { programmeId: 'IITM_MSE', programmeName: 'B.S. in Medical Sciences & Engineering (4 Years)', cat: 'EWS', subtype: 'Female-Only', rt: 'category', open: 34, close: 34 },
-    { programmeId: 'IITM_MSE', programmeName: 'B.S. in Medical Sciences & Engineering (4 Years)', cat: 'OBC', subtype: 'Gender-Neutral', rt: 'category', open: 65, close: 193 },
-    { programmeId: 'IITM_MSE', programmeName: 'B.S. in Medical Sciences & Engineering (4 Years)', cat: 'OBC', subtype: 'Female-Only', rt: 'category', open: 76, close: 105 },
-    { programmeId: 'IITM_MSE', programmeName: 'B.S. in Medical Sciences & Engineering (4 Years)', cat: 'SC', subtype: 'Gender-Neutral', rt: 'category', open: 109, close: 203 },
-    { programmeId: 'IITM_MSE', programmeName: 'B.S. in Medical Sciences & Engineering (4 Years)', cat: 'SC', subtype: 'Female-Only', rt: 'category', open: 231, close: 231 },
-    { programmeId: 'IITM_MSE', programmeName: 'B.S. in Medical Sciences & Engineering (4 Years)', cat: 'ST', subtype: 'Gender-Neutral', rt: 'category', open: 32, close: 118 },
-    { programmeId: 'IITM_MSE', programmeName: 'B.S. in Medical Sciences & Engineering (4 Years)', cat: 'GEN_PWD', subtype: 'Gender-Neutral', rt: 'common_or_category_pwd', open: 7532, close: 7532 },
-    { programmeId: 'IITM_MSE', programmeName: 'B.S. in Medical Sciences & Engineering (4 Years)', cat: 'OBC_PWD', subtype: 'Gender-Neutral', rt: 'common_or_category_pwd', open: 20341, close: 20341 },
+  // Official IIT Madras 2026 Final Round Allotment (ugadmissions.iitm.ac.in/bsiat/seatallotment/orcr.php)
+  // Subject eligibility verified directly against Brochure_BS_2026_V1.pdf (page 11):
+  // - Medical Sciences & Engineering: Mathematics + >=2 of Biology, Chemistry, Physics (mathMandatory: true)
+  // - Chemistry: Chemistry + >=2 of Biology, Mathematics, Physics (mathMandatory: false, chemistryMandatory: true -> PCB eligible!)
+  const IITM_2026_FINAL = [
+    // BS Medical Sciences & Engineering (IAT rank lists + special admission pools SEA/FACE)
+    { programmeId: 'IITM_MSE', programmeName: 'B.S. in Medical Sciences & Engineering (4 Years)', math: true, chem: false, cat: 'GEN', subtype: 'Gender-Neutral', rt: 'overall', open: 34, close: 387 },
+    { programmeId: 'IITM_MSE', programmeName: 'B.S. in Medical Sciences & Engineering (4 Years)', math: true, chem: false, cat: 'GEN', subtype: 'Female-Only', rt: 'overall', open: 155, close: 200 },
+    { programmeId: 'IITM_MSE', programmeName: 'B.S. in Medical Sciences & Engineering (4 Years)', math: true, chem: false, cat: 'EWS', subtype: 'Gender-Neutral', rt: 'category', open: 114, close: 228 },
+    { programmeId: 'IITM_MSE', programmeName: 'B.S. in Medical Sciences & Engineering (4 Years)', math: true, chem: false, cat: 'EWS', subtype: 'Female-Only', rt: 'category', open: 34, close: 34 },
+    { programmeId: 'IITM_MSE', programmeName: 'B.S. in Medical Sciences & Engineering (4 Years)', math: true, chem: false, cat: 'OBC', subtype: 'Gender-Neutral', rt: 'category', open: 65, close: 193 },
+    { programmeId: 'IITM_MSE', programmeName: 'B.S. in Medical Sciences & Engineering (4 Years)', math: true, chem: false, cat: 'OBC', subtype: 'Female-Only', rt: 'category', open: 76, close: 105 },
+    { programmeId: 'IITM_MSE', programmeName: 'B.S. in Medical Sciences & Engineering (4 Years)', math: true, chem: false, cat: 'SC', subtype: 'Gender-Neutral', rt: 'category', open: 109, close: 203 },
+    { programmeId: 'IITM_MSE', programmeName: 'B.S. in Medical Sciences & Engineering (4 Years)', math: true, chem: false, cat: 'SC', subtype: 'Female-Only', rt: 'category', open: 231, close: 231 },
+    { programmeId: 'IITM_MSE', programmeName: 'B.S. in Medical Sciences & Engineering (4 Years)', math: true, chem: false, cat: 'ST', subtype: 'Gender-Neutral', rt: 'category', open: 32, close: 118 },
+    { programmeId: 'IITM_MSE', programmeName: 'B.S. in Medical Sciences & Engineering (4 Years)', math: true, chem: false, cat: 'GEN_PWD', subtype: 'Gender-Neutral', rt: 'common_or_category_pwd', open: 7532, close: 7532 },
+    { programmeId: 'IITM_MSE', programmeName: 'B.S. in Medical Sciences & Engineering (4 Years)', math: true, chem: false, cat: 'OBC_PWD', subtype: 'Gender-Neutral', rt: 'common_or_category_pwd', open: 20341, close: 20341 },
+    { programmeId: 'IITM_MSE', programmeName: 'B.S. in Medical Sciences & Engineering (4 Years)', math: true, chem: false, cat: 'SEA', subtype: 'Gender-Neutral', rt: 'special_channel_rank', open: 3, close: 3, note: 'Sports Excellence Admission (SEA) channel uses separate sports merit rankings; not comparable with standard IAT ranks.' },
+    { programmeId: 'IITM_MSE', programmeName: 'B.S. in Medical Sciences & Engineering (4 Years)', math: true, chem: false, cat: 'SEA', subtype: 'Female-Only', rt: 'special_channel_rank', open: 1, close: 1, note: 'Sports Excellence Admission (SEA) Female-Only channel uses separate sports merit rankings.' },
+    { programmeId: 'IITM_MSE', programmeName: 'B.S. in Medical Sciences & Engineering (4 Years)', math: true, chem: false, cat: 'FACE', subtype: 'Gender-Neutral', rt: 'special_channel_rank', open: 4, close: 4, note: 'Fine Arts & Culture Excellence (FACE) channel uses separate arts merit rankings; not comparable with standard IAT ranks.' },
+    { programmeId: 'IITM_MSE', programmeName: 'B.S. in Medical Sciences & Engineering (4 Years)', math: true, chem: false, cat: 'FACE', subtype: 'Female-Only', rt: 'special_channel_rank', open: 8, close: 8, note: 'Fine Arts & Culture Excellence (FACE) Female-Only channel uses separate arts merit rankings.' },
 
-    // BS Chemistry (4 Years)
-    { programmeId: 'IITM_CHEM', programmeName: 'B.S. in Chemistry (4 Years)', cat: 'GEN', subtype: 'Gender-Neutral', rt: 'overall', open: 89, close: 1390 },
-    { programmeId: 'IITM_CHEM', programmeName: 'B.S. in Chemistry (4 Years)', cat: 'GEN', subtype: 'Female-Only', rt: 'overall', open: 547, close: 1334 },
-    { programmeId: 'IITM_CHEM', programmeName: 'B.S. in Chemistry (4 Years)', cat: 'EWS', subtype: 'Gender-Neutral', rt: 'category', open: 223, close: 292 },
-    { programmeId: 'IITM_CHEM', programmeName: 'B.S. in Chemistry (4 Years)', cat: 'EWS', subtype: 'Female-Only', rt: 'category', open: 334, close: 334 },
-    { programmeId: 'IITM_CHEM', programmeName: 'B.S. in Chemistry (4 Years)', cat: 'OBC', subtype: 'Gender-Neutral', rt: 'category', open: 295, close: 561 },
-    { programmeId: 'IITM_CHEM', programmeName: 'B.S. in Chemistry (4 Years)', cat: 'OBC', subtype: 'Female-Only', rt: 'category', open: 279, close: 544 },
-    { programmeId: 'IITM_CHEM', programmeName: 'B.S. in Chemistry (4 Years)', cat: 'SC', subtype: 'Gender-Neutral', rt: 'category', open: 200, close: 458 },
-    { programmeId: 'IITM_CHEM', programmeName: 'B.S. in Chemistry (4 Years)', cat: 'SC', subtype: 'Female-Only', rt: 'category', open: 333, close: 333 },
-    { programmeId: 'IITM_CHEM', programmeName: 'B.S. in Chemistry (4 Years)', cat: 'ST', subtype: 'Gender-Neutral', rt: 'category', open: 149, close: 354 },
-    { programmeId: 'IITM_CHEM', programmeName: 'B.S. in Chemistry (4 Years)', cat: 'ST', subtype: 'Female-Only', rt: 'category', open: 284, close: 284 },
-    { programmeId: 'IITM_CHEM', programmeName: 'B.S. in Chemistry (4 Years)', cat: 'GEN_PWD', subtype: 'Gender-Neutral', rt: 'common_or_category_pwd', open: 19773, close: 19773 },
-    { programmeId: 'IITM_CHEM', programmeName: 'B.S. in Chemistry (4 Years)', cat: 'OBC_PWD', subtype: 'Gender-Neutral', rt: 'common_or_category_pwd', open: 22746, close: 22746 }
+    // BS Chemistry (4 Years) — Class 12 Chemistry + any 2 of Bio/Math/Physics (PCB eligible without Math per 2026 Brochure p.11)
+    { programmeId: 'IITM_CHEM', programmeName: 'B.S. in Chemistry (4 Years)', math: false, chem: true, cat: 'GEN', subtype: 'Gender-Neutral', rt: 'overall', open: 89, close: 1390 },
+    { programmeId: 'IITM_CHEM', programmeName: 'B.S. in Chemistry (4 Years)', math: false, chem: true, cat: 'GEN', subtype: 'Female-Only', rt: 'overall', open: 547, close: 1334 },
+    { programmeId: 'IITM_CHEM', programmeName: 'B.S. in Chemistry (4 Years)', math: false, chem: true, cat: 'EWS', subtype: 'Gender-Neutral', rt: 'category', open: 223, close: 292 },
+    { programmeId: 'IITM_CHEM', programmeName: 'B.S. in Chemistry (4 Years)', math: false, chem: true, cat: 'EWS', subtype: 'Female-Only', rt: 'category', open: 334, close: 334 },
+    { programmeId: 'IITM_CHEM', programmeName: 'B.S. in Chemistry (4 Years)', math: false, chem: true, cat: 'OBC', subtype: 'Gender-Neutral', rt: 'category', open: 295, close: 561 },
+    { programmeId: 'IITM_CHEM', programmeName: 'B.S. in Chemistry (4 Years)', math: false, chem: true, cat: 'OBC', subtype: 'Female-Only', rt: 'category', open: 279, close: 544 },
+    { programmeId: 'IITM_CHEM', programmeName: 'B.S. in Chemistry (4 Years)', math: false, chem: true, cat: 'SC', subtype: 'Gender-Neutral', rt: 'category', open: 200, close: 458 },
+    { programmeId: 'IITM_CHEM', programmeName: 'B.S. in Chemistry (4 Years)', math: false, chem: true, cat: 'SC', subtype: 'Female-Only', rt: 'category', open: 333, close: 333 },
+    { programmeId: 'IITM_CHEM', programmeName: 'B.S. in Chemistry (4 Years)', math: false, chem: true, cat: 'ST', subtype: 'Gender-Neutral', rt: 'category', open: 149, close: 354 },
+    { programmeId: 'IITM_CHEM', programmeName: 'B.S. in Chemistry (4 Years)', math: false, chem: true, cat: 'ST', subtype: 'Female-Only', rt: 'category', open: 284, close: 284 },
+    { programmeId: 'IITM_CHEM', programmeName: 'B.S. in Chemistry (4 Years)', math: false, chem: true, cat: 'GEN_PWD', subtype: 'Gender-Neutral', rt: 'common_or_category_pwd', open: 19773, close: 19773 },
+    { programmeId: 'IITM_CHEM', programmeName: 'B.S. in Chemistry (4 Years)', math: false, chem: true, cat: 'OBC_PWD', subtype: 'Gender-Neutral', rt: 'common_or_category_pwd', open: 22746, close: 22746 },
+    { programmeId: 'IITM_CHEM', programmeName: 'B.S. in Chemistry (4 Years)', math: false, chem: true, cat: 'SEA', subtype: 'Gender-Neutral', rt: 'special_channel_rank', open: 5, close: 5, note: 'Sports Excellence Admission (SEA) channel uses separate sports merit rankings; not comparable with standard IAT ranks.' },
+    { programmeId: 'IITM_CHEM', programmeName: 'B.S. in Chemistry (4 Years)', math: false, chem: true, cat: 'SEA', subtype: 'Female-Only', rt: 'special_channel_rank', open: 2, close: 2, note: 'Sports Excellence Admission (SEA) Female-Only channel uses separate sports merit rankings.' },
+    { programmeId: 'IITM_CHEM', programmeName: 'B.S. in Chemistry (4 Years)', math: false, chem: true, cat: 'FACE', subtype: 'Gender-Neutral', rt: 'special_channel_rank', open: 7, close: 7, note: 'Fine Arts & Culture Excellence (FACE) channel uses separate arts merit rankings; not comparable with standard IAT ranks.' },
+    { programmeId: 'IITM_CHEM', programmeName: 'B.S. in Chemistry (4 Years)', math: false, chem: true, cat: 'FACE', subtype: 'Female-Only', rt: 'special_channel_rank', open: 6, close: 6, note: 'Fine Arts & Culture Excellence (FACE) Female-Only channel uses separate arts merit rankings.' }
   ];
 
-  IITM_2026_R8.forEach(r => {
+  IITM_2026_FINAL.forEach(r => {
     CLOSING_RANK_RECORDS.push({
-      id: `2026-IITM-${r.programmeId}-${r.cat}-${r.subtype}-R8`,
+      id: `2026-IITM-${r.programmeId}-${r.cat}-${r.subtype}-Final`,
       year: 2026,
       instituteId: 'IITM',
       instituteName: INSTITUTES.IITM.name,
       isIISER: false,
       programmeId: r.programmeId,
       programmeName: r.programmeName,
-      mathMandatory: true,
+      mathMandatory: r.math,
+      chemistryMandatory: r.chem,
+      requiredSubjectsRule: r.math
+        ? '2026 IITM Brochure (page 11): Class 12 Mathematics and at least two subjects among Biology, Chemistry, and Physics.'
+        : '2026 IITM Brochure (page 11): Class 12 Chemistry and at least two subjects among Biology, Mathematics, and Physics (PCB students eligible without Mathematics).',
       category: r.cat,
       reservationSubtype: r.subtype,
       rankType: r.rt,
-      round: 'Final Round (Round 8)',
+      round: 'Final Round Allotment',
       openingRank: r.open,
       closingRank: r.close,
       programmeClosedAfterRound: null,
@@ -447,15 +469,18 @@
       verificationStatus: 'official_portal_verified',
       publicationDate: null,
       lastVerifiedDate: LAST_VERIFIED_DATE,
-      notes: 'Separate IIT Madras BS allotment (not an IISER BS-MS programme); Math required per brochure rules, PwD falls back to CRL/Category rank if separate PwD list absent.'
+      notes: r.note || 'Official IITM BS-IAT allotment (Brochure p.11 subject criteria & SeatAllotmentBrochure p.7 PwD fallback footnote).'
     });
   });
 
   // =========================================================================
   // D. ILLUSTRATIVE SCORE-TO-RANK SCENARIOS (PUBLICLY REPORTED, NOT OFFICIAL JAC DATA)
   // IISER does NOT publish official Marks-vs-Rank tables.
-  // Models separated by year; monotonic non-increasing ranges only within [100, 240].
-  // Below 100 marks ([-60, 99]): explicitly returns insufficient paired observations.
+  // Strict rules:
+  // 1. Models separated by year (never blended).
+  // 2. Observed anchor range capped strictly at supportedMin..supportedMax (NO extrapolation to 240 marks).
+  // 3. No substitution of 210 or 125 observations into 200 or 120 checkpoints for 2024.
+  // 4. Below supportedMin or above supportedMax returns Insufficient data.
   // =========================================================================
   const MARKS_TO_RANK_SCENARIOS = {
     '2026': {
@@ -463,13 +488,11 @@
       label: '2026 Reference Curve (Publicly Reported Bands)',
       isOfficial: false,
       rankType: 'overall',
-      provenance: 'Publicly compiled student score reports & coaching disclosures for IAT 2026 (unverified, not official IISER data; exact underlying sample size unpublished).',
+      provenance: 'Unverified public coaching disclosures and self-reported student score-rank pairs for IAT 2026 (not official IISER JAC statistics; underlying sample size unpublished).',
       supportedMin: 100,
-      supportedMax: 240,
-      modelMethod: 'Piecewise monotonic log-linear band interpolation across public anchor intervals; no random jitter and no synthetic +/-8% confidence intervals.',
+      supportedMax: 200,
+      modelMethod: 'Piecewise monotonic log-linear interpolation across identical 100–200 checkpoints; above 200 and below 100 return Insufficient data to avoid unsupported extrapolation.',
       anchors: [
-        { marks: 240, lowRank: 1, highRank: 10 },
-        { marks: 220, lowRank: 8, highRank: 30 },
         { marks: 200, lowRank: 35, highRank: 100 },
         { marks: 180, lowRank: 150, highRank: 380 },
         { marks: 170, lowRank: 380, highRank: 850 },
@@ -484,16 +507,14 @@
     },
     '2025': {
       key: '2025',
-      label: '2025 Post-Surge Scenario (Publicly Reported Bands)',
+      label: '2025 Reference Curve (Publicly Reported Bands)',
       isOfficial: false,
       rankType: 'overall',
-      provenance: 'Publicly reported IAT 2025 score-vs-rank clusters reflecting increased test-taker volume (unverified, not official IISER data).',
+      provenance: 'Publicly compiled IAT 2025 score-to-rank bands reflecting higher registration turnout (unverified public observations; sample size unpublished).',
       supportedMin: 100,
-      supportedMax: 240,
-      modelMethod: 'Piecewise monotonic log-linear band interpolation separated cleanly from 2024 and 2026 cycles.',
+      supportedMax: 200,
+      modelMethod: 'Piecewise monotonic log-linear interpolation strictly within observed 100–200 checkpoints.',
       anchors: [
-        { marks: 240, lowRank: 1, highRank: 10 },
-        { marks: 220, lowRank: 5, highRank: 25 },
         { marks: 200, lowRank: 25, highRank: 100 },
         { marks: 180, lowRank: 250, highRank: 600 },
         { marks: 160, lowRank: 1300, highRank: 2100 },
@@ -507,20 +528,17 @@
     },
     '2024': {
       key: '2024',
-      label: '2024 Pre-Surge Historical Baseline (Publicly Reported)',
+      label: '2024 Reported AIR (Historical Pre-2025 Cycle)',
       isOfficial: false,
       rankType: 'overall',
-      provenance: 'Publicly reported 2024 pre-surge baseline bands (unverified; prior to higher registration volume and separate channel changes).',
+      provenance: 'Publicly reported 2024 score-rank observations at verified 100, 140, 160, and 180 score points (no direct 200-mark or 120-mark anchor in series; earlier 210/125 substitutions removed).',
       supportedMin: 100,
-      supportedMax: 240,
-      modelMethod: 'Separate historical comparison curve to illustrate why paper difficulty & applicant counts shift marks-to-rank outcomes.',
+      supportedMax: 180,
+      modelMethod: 'Strictly within verified 100–180 anchors; scores above 180 and direct unverified 200/120 substitution avoided.',
       anchors: [
-        { marks: 240, lowRank: 1, highRank: 5 },
-        { marks: 210, lowRank: 10, highRank: 45 },
         { marks: 180, lowRank: 60, highRank: 220 },
         { marks: 160, lowRank: 280, highRank: 650 },
         { marks: 140, lowRank: 900, highRank: 1700 },
-        { marks: 125, lowRank: 1800, highRank: 3200 },
         { marks: 110, lowRank: 3200, highRank: 5200 },
         { marks: 100, lowRank: 5000, highRank: 7500 }
       ]
@@ -531,7 +549,7 @@
   const SEAT_MATRIX_SUMMARY = {
     totalIISERSeatsPublished: 2343,
     sourceUrl: SRC_IISER_SEAT,
-    note: 'Total 2,343 seats across all 7 IISERs (inclusive of BS-MS, BS, B.Tech, and supernumerary categories) cited on the official portal; per-campus 2027 distribution is marked "To be updated shortly" on iiseradmission.in/seat.',
+    note: 'Total 2,343 seats across all 7 IISERs (inclusive of BS-MS, BS, B.Tech, and supernumerary categories) cited on the official portal as a provisional reference; per-campus and category-wise 2027 intake remains marked "To be updated shortly" on iiseradmission.in/seat.',
     iiscVerified2026Intake: {
       total: 125,
       genderNeutral: 100,
@@ -557,7 +575,8 @@
       SRC_IISC_CUTOFF,
       SRC_IISC_PROCESS,
       SRC_IITM_ORCR,
-      SRC_IITM_BROCHURE
+      SRC_IITM_BROCHURE,
+      SRC_IITM_ALLOTMENT_BROCHURE
     },
     INSTITUTES,
     CLOSING_RANK_RECORDS,

@@ -1269,11 +1269,11 @@
 
                                 <div class="field-row-2">
                                     <div>
-                                        <label class="field-label" for="rankScenarioSelect">Historical Reference Scenario</label>
+                                        <label class="field-label" for="rankScenarioSelect">Select Reference Year</label>
                                         <select id="rankScenarioSelect" class="select-control">
-                                            <option value="2026">2026 Reference (Publicly Reported)</option>
-                                            <option value="2025">2025 Post-Surge Scenario</option>
-                                            <option value="2024">2024 Pre-Surge Baseline</option>
+                                            <option value="2026">2026 Reported (Public Bands)</option>
+                                            <option value="2025">2025 Reported (Public Bands)</option>
+                                            <option value="2024">2024 Reported AIR</option>
                                         </select>
                                     </div>
                                     <div>
@@ -1325,13 +1325,15 @@
                                     2026 Public Score-to-Rank Reality Check
                                 </h2>
                                 <div class="side-note-box">
-                                    <strong>No official IISER marks-vs-rank table exists.</strong> IISER publishes round-wise closing ranks, not score-to-rank tables. These illustrative ranges aggregate unverified 2026 public observations &mdash; treat them as planning ranges rather than guarantees.
+                                    <strong>No official IISER marks-vs-rank table exists.</strong> IISER publishes round-wise closing ranks, not score-to-rank tables. These estimated historical rank ranges summarize unverified public observations (sample sizes unpublished) strictly within verified score points &mdash; scores below 100 or above 200 show <em>Insufficient data</em> rather than guessing up to 240.
                                 </div>
-                                <div class="anchor-row"><span>200+ / 240</span><strong>AIR ~35 – 100 (Public 2026)</strong></div>
+                                <div class="anchor-row"><span>200 / 240</span><strong>AIR ~35 – 100 (Public 2026)</strong></div>
+                                <div class="anchor-row"><span>180 / 240</span><strong>AIR ~150 – 380</strong></div>
                                 <div class="anchor-row"><span>160 / 240</span><strong>AIR ~1,100 – 1,600</strong></div>
                                 <div class="anchor-row"><span>140 / 240</span><strong>AIR ~3,200 – 4,200</strong></div>
                                 <div class="anchor-row"><span>120 / 240</span><strong>AIR ~7,500 – 8,800</strong></div>
-                                <p class="field-help" style="margin-top: 0.6rem;">Notice that 2024 pre-surge bands ran substantially lower (e.g., 140 marks corresponded roughly to AIR 900–1,700 in 2024 vs 3,200–4,200 in 2026). Switching the scenario selector shows each year separately.</p>
+                                <div class="anchor-row"><span>100 / 240</span><strong>AIR ~15,000 – 18,500</strong></div>
+                                <p class="field-help" style="margin-top: 0.6rem;">Notice that 2024 reported AIR bands ran lower (e.g., 140 marks corresponded roughly to AIR 900–1,700 in 2024 vs 3,200–4,200 in 2026). Switching Select Reference Year shows each cycle separately.</p>
                             </div>
                         </div>
                     </div>
@@ -1438,14 +1440,14 @@
 
                             <div class="tool-side-panel">
                                 <h2 style="font-size: 0.98rem; font-weight: 800; color: var(--secondary); margin-bottom: 0.65rem;">
-                                    Deterministic Comparison Rules
+                                    How Your Rank Is Compared
                                 </h2>
-                                <div class="anchor-row"><span>Within historical cutoff</span><strong style="color:var(--green);">Rank &le; C</strong></div>
+                                <div class="anchor-row"><span>Within historical cutoff</span><strong style="color:var(--green);">Rank &le; Closing Rank (C)</strong></div>
                                 <div class="anchor-row"><span>Near historical cutoff</span><strong style="color:var(--iat-dark);">Within +15% planning band</strong></div>
                                 <div class="anchor-row"><span>Outside historical cutoff</span><strong style="color:var(--red);">Rank &gt; 1.15 &times; C</strong></div>
-                                <div class="anchor-row"><span>Eligibility needs review</span><strong style="color:#92400e;">Class 12 Math missing (PCB)</strong></div>
+                                <div class="anchor-row"><span>Eligibility needs review</span><strong style="color:#92400e;">Required Class 12 subject missing</strong></div>
                                 <p class="field-help" style="margin-top: 0.65rem;">
-                                    The +15% "Near cutoff" buffer is a transparent planning heuristic, not a probability guarantee. IISER JAC does not publish female-only cutoffs; gender-specific cutoffs apply only in separate partner portals (IISc &amp; IITM).
+                                    The +15% "Near cutoff" buffer is a transparent planning threshold, not a probability guarantee. IISERs do not publish female-only cutoffs; gender-specific pools apply only to separate portals (IISc &amp; IITM). Note: per IIT Madras 2026 Brochure (page 11), B.S. Chemistry accepts Chemistry + Bio/Math/Physics (PCB eligible without Math), whereas B.S. Medical Sciences &amp; Engineering requires Mathematics.
                                 </p>
                             </div>
                         </div>
@@ -1459,7 +1461,7 @@
                                 <select id="expScope" class="select-control" onchange="renderExplorer()">
                                     <option value="ALL">All Institutions (7 IISERs + IISc + IITM)</option>
                                     <option value="IISER">7 IISER Campuses Only</option>
-                                    <option value="PARTNER">Separate Partner Portals (IISc &amp; IITM)</option>
+                                    <option value="PARTNER">Other Institutions Accepting IAT (IISc &amp; IITM)</option>
                                 </select>
                             </div>
                             <div>
@@ -1498,6 +1500,8 @@
                                     <option value="GEN_PWD">PwD (General)</option>
                                     <option value="OBC_PWD">PwD (OBC-NCL)</option>
                                     <option value="KM">Kashmiri Migrant (KM)</option>
+                                    <option value="SEA">SEA (Sports Excellence - Special Pool)</option>
+                                    <option value="FACE">FACE (Fine Arts - Special Pool)</option>
                                 </select>
                             </div>
                             <div>
@@ -1513,7 +1517,7 @@
                                     <option value="Round 7">Round 7</option>
                                     <option value="Round 9 (Final)">Round 9 (Final)</option>
                                     <option value="Round 2 (09 Jul 2026)">IISc Round 2 (09 Jul 2026)</option>
-                                    <option value="Final Round (Round 8)">IITM Final Round (Round 8)</option>
+                                    <option value="Final Round Allotment">IITM Final Round Allotment</option>
                                 </select>
                             </div>
                             <div style="display:flex; align-items:flex-end;">
@@ -1535,13 +1539,31 @@
                                         <th>Opening</th>
                                         <th>Closing Rank</th>
                                         <th>Rank Type</th>
-                                        <th>Provenance</th>
+                                        <th>Data Source</th>
                                     </tr>
                                 </thead>
-                                <tbody id="explorerTableBody"></tbody>
+                                <tbody id="explorerTableBody">
+                                    <tr><td>2026</td><td><strong>IISER Pune</strong></td><td>5-Year BS-MS Dual Degree</td><td>GEN (All Candidates)</td><td>Round 1</td><td>&mdash;</td><td><strong>263</strong></td><td>overall</td><td><a href="https://www.iiseradmission.in/closing-ranks" target="_blank" rel="noopener noreferrer" class="inline-link">Archived Cycle</a></td></tr>
+                                    <tr><td>2026</td><td><strong>IISER Pune</strong></td><td>5-Year BS-MS Dual Degree</td><td>GEN (All Candidates)</td><td>Round 3</td><td>&mdash;</td><td><strong>809</strong></td><td>overall</td><td><a href="https://www.iiseradmission.in/closing-ranks" target="_blank" rel="noopener noreferrer" class="inline-link">Archived Cycle</a></td></tr>
+                                    <tr><td>2026</td><td><strong>IISER Kolkata</strong></td><td>5-Year BS-MS Dual Degree</td><td>GEN (All Candidates)</td><td>Round 4</td><td>&mdash;</td><td><strong>2,184</strong></td><td>overall</td><td><a href="https://www.iiseradmission.in/closing-ranks" target="_blank" rel="noopener noreferrer" class="inline-link">Archived Cycle</a></td></tr>
+                                    <tr><td>2026</td><td><strong>IISER Kolkata</strong></td><td>5-Year BS-MS in Computational &amp; Data Sciences (Math req.)</td><td>GEN (All Candidates)</td><td>Round 4</td><td>&mdash;</td><td><strong>1,316</strong></td><td>overall</td><td><a href="https://www.iiseradmission.in/closing-ranks" target="_blank" rel="noopener noreferrer" class="inline-link">Archived Cycle</a></td></tr>
+                                    <tr><td>2026</td><td><strong>IISER Mohali</strong></td><td>5-Year BS-MS Dual Degree</td><td>GEN (All Candidates)</td><td>Round 5</td><td>&mdash;</td><td><strong>2,698</strong></td><td>overall</td><td><a href="https://www.iiseradmission.in/closing-ranks" target="_blank" rel="noopener noreferrer" class="inline-link">Archived Cycle</a></td></tr>
+                                    <tr><td>2026</td><td><strong>IISER Bhopal</strong></td><td>5-Year BS-MS Dual Degree</td><td>GEN (All Candidates)</td><td>Round 4</td><td>&mdash;</td><td><strong>3,240</strong></td><td>overall</td><td><a href="https://www.iiseradmission.in/closing-ranks" target="_blank" rel="noopener noreferrer" class="inline-link">Archived Cycle</a></td></tr>
+                                    <tr><td>2026</td><td><strong>IISER Bhopal</strong></td><td>4-Year B.Tech in Electrical Engineering &amp; Computer Science (Math req.)</td><td>GEN (All Candidates)</td><td>Round 4</td><td>&mdash;</td><td><strong>2,805</strong></td><td>overall</td><td><a href="https://www.iiseradmission.in/closing-ranks" target="_blank" rel="noopener noreferrer" class="inline-link">Archived Cycle</a></td></tr>
+                                    <tr><td>2026</td><td><strong>IISER Thiruvananthapuram</strong></td><td>5-Year BS-MS Dual Degree</td><td>GEN (All Candidates)</td><td>Round 4</td><td>&mdash;</td><td><strong>3,591</strong></td><td>overall</td><td><a href="https://www.iiseradmission.in/closing-ranks" target="_blank" rel="noopener noreferrer" class="inline-link">Archived Cycle</a></td></tr>
+                                    <tr><td>2026</td><td><strong>IISER Tirupati</strong></td><td>5-Year BS-MS Dual Degree</td><td>GEN (All Candidates)</td><td>Round 4</td><td>&mdash;</td><td><strong>4,152</strong></td><td>overall</td><td><a href="https://www.iiseradmission.in/closing-ranks" target="_blank" rel="noopener noreferrer" class="inline-link">Archived Cycle</a></td></tr>
+                                    <tr><td>2026</td><td><strong>IISER Berhampur</strong></td><td>5-Year BS-MS Dual Degree</td><td>GEN (All Candidates)</td><td>Round 9 (Final)</td><td>&mdash;</td><td><strong>5,433</strong></td><td>overall</td><td><a href="https://www.iiseradmission.in/closing-ranks" target="_blank" rel="noopener noreferrer" class="inline-link">Archived Cycle</a></td></tr>
+                                    <tr><td>2026</td><td><strong>IISER Berhampur</strong></td><td>5-Year BS-MS Dual Degree</td><td>OBC (All Candidates)</td><td>Round 9 (Final)</td><td>&mdash;</td><td><strong>14,671</strong></td><td>overall</td><td><a href="https://www.iiseradmission.in/closing-ranks" target="_blank" rel="noopener noreferrer" class="inline-link">Archived Cycle</a></td></tr>
+                                    <tr><td>2026</td><td><strong>IISER Berhampur</strong></td><td>5-Year BS-MS Dual Degree</td><td>EWS (All Candidates)</td><td>Round 9 (Final)</td><td>&mdash;</td><td><strong>15,796</strong></td><td>overall</td><td><a href="https://www.iiseradmission.in/closing-ranks" target="_blank" rel="noopener noreferrer" class="inline-link">Archived Cycle</a></td></tr>
+                                    <tr><td>2026</td><td><strong>IISER Berhampur</strong></td><td>5-Year BS-MS Dual Degree</td><td>SC (All Candidates)</td><td>Round 9 (Final)</td><td>&mdash;</td><td><strong>24,962</strong></td><td>overall</td><td><a href="https://www.iiseradmission.in/closing-ranks" target="_blank" rel="noopener noreferrer" class="inline-link">Archived Cycle</a></td></tr>
+                                    <tr><td>2026</td><td><strong>IISER Berhampur</strong></td><td>5-Year BS-MS Dual Degree</td><td>ST (All Candidates)</td><td>Round 9 (Final)</td><td>&mdash;</td><td><strong>45,107</strong></td><td>overall</td><td><a href="https://www.iiseradmission.in/closing-ranks" target="_blank" rel="noopener noreferrer" class="inline-link">Archived Cycle</a></td></tr>
+                                    <tr><td>2026</td><td><strong>IISc Bengaluru (Separate Portal)</strong></td><td>4-Year Bachelor of Science (Research) (Math req.)</td><td>GEN (Gender-Neutral)</td><td>Round 2 (09 Jul 2026)</td><td>&mdash;</td><td><strong>54</strong></td><td>overall</td><td><a href="https://bs-ug.iisc.ac.in/admissions/previous-year-cutoff" target="_blank" rel="noopener noreferrer" class="inline-link">Official Portal</a></td></tr>
+                                    <tr><td>2026</td><td><strong>IIT Madras (Separate Portal)</strong></td><td>B.S. in Medical Sciences &amp; Engineering (4 Years) (Math req.)</td><td>GEN (Gender-Neutral)</td><td>Final Round Allotment</td><td>34</td><td><strong>387</strong></td><td>overall</td><td><a href="https://ugadmissions.iitm.ac.in/bsiat/seatallotment/orcr.php" target="_blank" rel="noopener noreferrer" class="inline-link">Official Portal</a></td></tr>
+                                    <tr><td>2026</td><td><strong>IIT Madras (Separate Portal)</strong></td><td>B.S. in Chemistry (4 Years) (Chemistry req.; PCB eligible)</td><td>GEN (Gender-Neutral)</td><td>Final Round Allotment</td><td>89</td><td><strong>1,390</strong></td><td>overall</td><td><a href="https://ugadmissions.iitm.ac.in/bsiat/seatallotment/orcr.php" target="_blank" rel="noopener noreferrer" class="inline-link">Official Portal</a></td></tr>
+                                </tbody>
                             </table>
                         </div>
-                        <p class="field-help" style="margin-top:0.65rem;" id="explorerCountNote"></p>
+                        <p class="field-help" style="margin-top:0.65rem;" id="explorerCountNote">Showing summary 2026 closing-rank rows across 7 IISERs, IISc Bengaluru, and IIT Madras (197 total audited records load dynamically when filtering).</p>
                     </div>
                 </div>
             </div>
@@ -1587,10 +1609,10 @@
 
                         <div id="partnerInstitutesBlock" style="margin-top: 1.75rem;">
                             <h2 style="font-size:1.14rem; font-weight:800; color:var(--secondary); margin-bottom:0.35rem;">
-                                Separate-Application Partner Institutions (Not IISER Campuses)
+                                Other Institutions Accepting IAT (IISc &amp; IIT Madras &mdash; Separate Portals)
                             </h2>
                             <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:0.9rem;">
-                                <strong>IISc Bengaluru</strong> and <strong>IIT Madras</strong> accept IAT scores through independent admission portals with distinct eligibility, female supernumerary pools, and rank-type rules. IISER JAC cutoffs never transfer to IISc or IITM.
+                                <strong>IISc Bengaluru</strong> and <strong>IIT Madras</strong> are separate institutions with independent portals, distinct female pools, and different rank bases. Per IIT Madras 2026 Brochure (page 11), <strong>B.S. Chemistry</strong> accepts PCB candidates (Chemistry + 2 science subjects), whereas <strong>B.S. Medical Sciences &amp; Engineering</strong> and <strong>IISc BS Research</strong> require Class 12 Mathematics. Special admission pools (SEA Sports / FACE Fine Arts) use non-IAT merit lists and are excluded from IAT rank comparison.
                             </p>
                             <div id="partnerCardsContainer"></div>
                         </div>
@@ -1603,25 +1625,29 @@
                         </div>
 
                         <div class="side-card" id="cutoff-visuals">
-                            <h3>Marks vs Overall AIR (2024 vs 2025 vs 2026 Reported)</h3>
+                            <h3>Estimated Historical Rank Ranges (2024 vs 2025 vs 2026)</h3>
                             <p style="font-size:0.78rem; color:var(--text-light); margin-bottom:0.65rem;">
-                                Higher performance sits near the top (Rank #1). Curves represent unverified public bands separated by year &mdash; never merged.
+                                Higher scores sit near the top (Rank #1). Curves plot unverified public anchor bands separately by year &mdash; zero extrapolation up to 240 marks.
                             </p>
                             <div id="marksRankSvgWrap" style="width:100%; overflow:hidden;"></div>
                             <details style="margin-top:0.6rem; font-size:0.8rem; color:var(--text-muted);">
-                                <summary style="cursor:pointer; font-weight:700; color:var(--iat-dark);">View Accessible Marks-vs-Rank Data Table</summary>
+                                <summary style="cursor:pointer; font-weight:700; color:var(--iat-dark);">View Identical-Checkpoint Marks-vs-Rank Data Table</summary>
                                 <div class="table-wrap" style="margin-top:0.5rem;">
                                     <table class="data-table">
-                                        <thead><tr><th>Score</th><th>2026 Reported AIR</th><th>2025 Reported AIR</th><th>2024 Pre-Surge AIR</th></tr></thead>
+                                        <thead><tr><th>Score (/240)</th><th>2026 Reported AIR</th><th>2025 Reported AIR</th><th>2024 Reported AIR</th></tr></thead>
                                         <tbody>
-                                            <tr><td>200</td><td>35 – 100</td><td>25 – 100</td><td>10 – 45 (210)</td></tr>
+                                            <tr><td>200</td><td>35 – 100</td><td>25 – 100</td><td>Insufficient data</td></tr>
+                                            <tr><td>180</td><td>150 – 380</td><td>250 – 600</td><td>60 – 220</td></tr>
                                             <tr><td>160</td><td>1,100 – 1,600</td><td>1,300 – 2,100</td><td>280 – 650</td></tr>
                                             <tr><td>140</td><td>3,200 – 4,200</td><td>3,800 – 5,200</td><td>900 – 1,700</td></tr>
-                                            <tr><td>120</td><td>7,500 – 8,800</td><td>9,500 – 13,000</td><td>1,800 – 3,200 (125)</td></tr>
+                                            <tr><td>120</td><td>7,500 – 8,800</td><td>9,500 – 13,000</td><td>Insufficient data</td></tr>
                                             <tr><td>100</td><td>15,000 – 18,500</td><td>21,000 – 28,000</td><td>5,000 – 7,500</td></tr>
                                         </tbody>
                                     </table>
                                 </div>
+                                <p style="font-size:0.74rem; color:var(--text-light); margin-top:0.45rem; margin-bottom:0;">
+                                    <strong>Method &amp; Source Notes:</strong> Aggregated from non-official public score disclosures &amp; coaching datasets (exact sample sizes unpublished; not official IISER statistics). Identical checkpoints used across all years; missing 2024 anchors (200 and 120 marks) and scores &gt;200 (up to 240) or &lt;100 show <em>Insufficient data</em> rather than substituting different scores (such as 210 or 125).
+                                </p>
                             </details>
                         </div>
 
@@ -1634,9 +1660,9 @@
                         </div>
 
                         <div class="side-card">
-                            <h3>Verified Total Seat Reference &amp; GoI Quotas</h3>
+                            <h3>Provisional Official Seat Total Reference &amp; Quotas</h3>
                             <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:0.65rem;">
-                                Official IISER portal cites <strong>2,343 total seats</strong> across 7 IISERs (BS-MS, BS, B.Tech &amp; supernumerary). Per-campus 2027 rows currently await release on <a href="https://www.iiseradmission.in/seat" target="_blank" rel="noopener noreferrer" class="inline-link">iiseradmission.in/seat</a>. Separately, IISc Bengaluru reports <strong>125 total seats</strong> (100 Gender-Neutral + 20 Female supernumerary + 5 Foreign/OCI).
+                                Official IISER portal cites <strong>2,343 total seats</strong> across 7 IISERs (inclusive of BS-MS, BS, B.Tech &amp; supernumerary categories) as an overall reference. However, <strong>per-campus and category-wise 2027 distribution remains pending</strong> (<em>"To be updated shortly"</em> on <a href="https://www.iiseradmission.in/seat" target="_blank" rel="noopener noreferrer" class="inline-link">iiseradmission.in/seat</a>) and is not finalized 2027 intake. Separately, IISc Bengaluru documents <strong>125 total seats</strong> (100 Gender-Neutral + 20 Female supernumerary + 5 Foreign/OCI), and IIT Madras 2026 Brochure documents <strong>36</strong> (B.S. Medical Sciences &amp; Engg) and <strong>50</strong> (B.S. Chemistry) core seats plus SEA/FACE/SCOPE supernumerary seats.
                             </p>
                             <div class="anchor-row"><span>GEN-EWS</span><strong>10%</strong></div>
                             <div class="anchor-row"><span>OBC-NCL</span><strong>27%</strong></div>
@@ -1648,13 +1674,13 @@
             </div>
         </section>
 
-        <!-- TRANSPARENT METHODOLOGY & SOURCE TABLE -->
+        <!-- DATA SOURCES & METHODOLOGY -->
         <section class="content-section" id="methodology">
             <div class="container">
                 <article class="editorial-card">
-                    <h2>Transparent Data Methodology &amp; Verification Provenance</h2>
+                    <h2>Data Sources &amp; Verification</h2>
                     <p>
-                        Reliable admission planning requires separating <strong>official counselling outputs</strong> from <strong>estimated score-to-rank approximations</strong>. IISER SmartPrep audits every dataset separately and withholds unsupported cells as <em>Insufficient data</em> rather than guessing missing multipliers.
+                        Reliable admission planning separates <strong>official institutional records</strong> from <strong>estimated historical rank ranges</strong>. IISER SmartPrep audits every dataset separately and withholds unverified or mismatched comparisons as <em>Insufficient data</em> rather than guessing missing multipliers.
                     </p>
 
                     <div class="table-wrap" style="margin-bottom: 1.25rem;">
@@ -1664,39 +1690,39 @@
                                     <th>Dataset Category</th>
                                     <th>Coverage &amp; Rank Type</th>
                                     <th>Primary Source Reference</th>
-                                    <th>Verification Status (Verified Dec 11, 2026)</th>
+                                    <th>Verification Status (Audited Dec 11, 2026)</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr>
-                                    <td><strong>Official Partner Cutoffs (IISc &amp; IITM)</strong></td>
-                                    <td>IISc BS Research (2024–2026 IAT); IITM B.S. Medical Sciences &amp; B.S. Chemistry (2026 Round 8) &mdash; Overall AIR for GN/PwD/KM &amp; Category rank for reserved columns</td>
-                                    <td><a href="https://bs-ug.iisc.ac.in/admissions/previous-year-cutoff" target="_blank" rel="noopener noreferrer" class="inline-link">bs-ug.iisc.ac.in</a> &middot; <a href="https://ugadmissions.iitm.ac.in/bsiat/seatallotment/orcr.php" target="_blank" rel="noopener noreferrer" class="inline-link">ugadmissions.iitm.ac.in</a></td>
-                                    <td><strong>Directly Retrieved Official Portal Records</strong></td>
+                                    <td><strong>Other Institutions Accepting IAT (IISc &amp; IITM)</strong></td>
+                                    <td>IISc BS Research (2024–2026 IAT); IITM B.S. Medical Sciences &amp; B.S. Chemistry (2026 Final Round Allotment) &mdash; Common Rank List (Overall AIR) for GEN/GN(F), Category Rank for EWS/OBC-NCL/SC/ST; SEA/FACE special channels excluded from IAT rank comparison</td>
+                                    <td><a href="https://bs-ug.iisc.ac.in/admissions/previous-year-cutoff" target="_blank" rel="noopener noreferrer" class="inline-link">bs-ug.iisc.ac.in</a> &middot; <a href="https://ugadmissions.iitm.ac.in/bsiat/seatallotment/orcr.php" target="_blank" rel="noopener noreferrer" class="inline-link">IITM OR-CR</a> &middot; <a href="https://ugadmissions.iitm.ac.in/bsiat/pdf/Brochure_BS_2026_V1.pdf" target="_blank" rel="noopener noreferrer" class="inline-link">IITM 2026 Brochure</a></td>
+                                    <td><strong>Directly Verified Official Portal Records</strong></td>
                                 </tr>
                                 <tr>
                                     <td><strong>Official IISER Rules &amp; Seat Total</strong></td>
-                                    <td>60 Qs (+4/-1), no sectional cutoffs, 2,343 total seats, Class 12 Math programme eligibility, SAF rules</td>
+                                    <td>60 MCQs (+4/-1), no sectional cutoffs, 2,343 provisional total seats across 7 IISERs (per-campus 2027 intake pending), Class 12 Mathematics rules for specific BS/B.Tech programmes</td>
                                     <td><a href="https://www.iiseradmission.in/faqs" target="_blank" rel="noopener noreferrer" class="inline-link">iiseradmission.in/faqs</a> &middot; <a href="https://www.iiseradmission.in/seat" target="_blank" rel="noopener noreferrer" class="inline-link">iiseradmission.in/seat</a></td>
-                                    <td><strong>Directly Verified Official Portal Text</strong> (2027 per-campus distribution marked "To be updated")</td>
+                                    <td><strong>Directly Verified Official Portal Text</strong> (2027 campus breakdown pending)</td>
                                 </tr>
                                 <tr>
-                                    <td><strong>IISER 2026 &amp; 2025 Multi-Round Closing Ranks</strong></td>
-                                    <td>2026 Rounds 1–9 (Overall AIR across category columns); 2025 R1 &amp; R9 Final (Category rank in EWS/OBC/SC/ST)</td>
+                                    <td><strong>IISER 2026 &amp; 2025 Archived Closing Ranks</strong></td>
+                                    <td>2026 Rounds 1–9 (Overall AIR across category columns); 2025 R1 &amp; R9 Final (Category Rank in EWS/OBC/SC/ST)</td>
                                     <td><a href="https://www.iiseradmission.in/closing-ranks" target="_blank" rel="noopener noreferrer" class="inline-link">iiseradmission.in/closing-ranks</a></td>
-                                    <td><strong>Archived Cycle Compilation</strong> (2027 portal displays "Will be updated soon"; missing rows kept null)</td>
+                                    <td><strong>Preserved Archived Cycle Compilation</strong> (2027 portal says "Will be updated soon" and legacy 2026 subpages return 404; missing cells kept null)</td>
                                 </tr>
                                 <tr>
-                                    <td><strong>Marks-vs-Rank Score Scenarios (2024–2026)</strong></td>
-                                    <td>Empirical planning intervals within 100–240 marks (-60 to 99 marked insufficient data)</td>
+                                    <td><strong>Estimated Historical Rank Ranges (2024–2026)</strong></td>
+                                    <td>Non-official bands across 100–200 marks (2025/2026) &amp; 100–180 marks (2024); scores &lt;100 or &gt;200 return <em>Insufficient data</em></td>
                                     <td>Publicly reported student scorecards &amp; community disclosures</td>
-                                    <td><strong>Unverified Historical Observations</strong> (NOT official IISER JAC data; illustrative only)</td>
+                                    <td><strong>Unverified Historical Observations</strong> (sample sizes unpublished; NOT official IISER data)</td>
                                 </tr>
                                 <tr>
-                                    <td><strong>Planning Comparison Labels</strong></td>
-                                    <td>Within (&le; C), Near (&le; 1.15 &times; C), Outside (&gt; 1.15 &times; C)</td>
-                                    <td>SmartPrep deterministic comparison engine</td>
-                                    <td><strong>Illustrative Planning Convention</strong> (Not a statistical admission probability)</td>
+                                    <td><strong>How Your Rank Is Compared</strong></td>
+                                    <td>Within (&le; Closing Rank), Near (&le; 1.15 &times; Closing Rank), Outside (&gt; 1.15 &times; Closing Rank)</td>
+                                    <td>SmartPrep rule-based comparison engine</td>
+                                    <td><strong>Illustrative Planning Convention</strong> (Not an admission probability)</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -1710,7 +1736,7 @@
                         </div>
                         <div class="info-subcard">
                             <h4>2025 IISER Reserved Columns, IISc &amp; IITM</h4>
-                            <p style="margin-bottom:0;">By contrast, 2025 archived IISER reserved-category columns (e.g., Pune OBC-NCL 1,101; SC 563) and partner institutions (IISc 2026 OBC-NCL 56; IITM OBC-NCL 193) report <strong>Category Ranks</strong> while reporting Overall/CRL ranks for General/UR and PwD/KM. Our engine prevents comparing Overall AIR directly against Category-Rank records.</p>
+                            <p style="margin-bottom:0;">By contrast, 2025 archived IISER reserved-category columns (e.g., Pune OBC-NCL 1,101; SC 563) and partner institutions (IISc 2026 OBC-NCL 56; IITM OBC-NCL 193) report <strong>Category Ranks</strong> while reporting Overall / Common Rank List (CRL) ranks for General/UR and PwD/KM. Our engine prevents comparing Overall AIR directly against Category-Rank records.</p>
                         </div>
                     </div>
 
@@ -1745,7 +1771,7 @@
                             <span aria-hidden="true">&minus;</span>
                         </button>
                         <div class="faq-ans">
-                            The tool offers three transparent modes: (1) an illustrative Marks-to-Rank estimator built from unverified public score bands, (2) a deterministic Overall-AIR College Predictor comparing your rank directly against historical closing ranks (`R &le; C`), and (3) a multi-year Cutoff Explorer across 7 IISERs plus separate partner portals (IISc Bengaluru and IIT Madras).
+                            The tool offers three transparent modes: (1) an estimated historical Marks-to-Rank calculator built from non-official public score bands, (2) a rule-based Overall-AIR College Predictor comparing your rank directly against historical closing ranks (Rank &le; Closing Rank), and (3) a multi-year Cutoff Explorer across 7 IISERs plus other institutions accepting IAT (IISc Bengaluru and IIT Madras).
                         </div>
                     </div>
 
@@ -1825,7 +1851,7 @@
                             <span aria-hidden="true">&minus;</span>
                         </button>
                         <div class="faq-ans">
-                            Yes. Under official guidelines, applicants who studied at least three science subjects among Physics, Chemistry, Mathematics, and Biology in Class 12 can apply. PCM candidates also satisfy the mandatory Class 12 Mathematics rule for IISER Bhopal B.Tech &amp; Economic Sciences, IISER Kolkata Computational &amp; Data Sciences, IISER Tirupati Economic &amp; Statistical Sciences, IISc Bengaluru, and IIT Madras BS programmes (subject to passing-year and board aggregate % criteria on iiseradmission.in).
+                            Yes &mdash; based on 2026 official guidelines, applicants who studied at least three science subjects among Physics, Chemistry, Mathematics, and Biology in Class 12 qualify for IISER 5-Year BS-MS programmes. PCM candidates also satisfy the Class 12 Mathematics rule for IISER Bhopal B.Tech &amp; Economic Sciences, IISER Kolkata Computational &amp; Data Sciences, IISER Tirupati Economic &amp; Statistical Sciences, IISc Bengaluru, and IIT Madras B.S. Medical Sciences &amp; Engineering (plus B.S. Chemistry via Chemistry + Math/Physics; subject to aggregate % and 2027 brochure rules).
                         </div>
                     </div>
 
@@ -1835,7 +1861,7 @@
                             <span aria-hidden="true">&minus;</span>
                         </button>
                         <div class="faq-ans">
-                            Yes &mdash; PCB satisfies the 3-of-PCMB subject requirement for standard 5-Year BS-MS science programmes across all 7 IISERs, subject to Class 12 aggregate percentage rules (60% General/OBC-NCL/EWS; 55% SC/ST/PwD in 2026 rules) and year-of-passing norms. However, PCB candidates without Class 12 Mathematics are ineligible for B.Tech, BS Economics, BS Computational/Data Sciences, IISc BS Research, and IIT Madras BS Medical Sciences.
+                            Yes &mdash; PCB satisfies the 3-of-PCMB subject requirement for standard 5-Year BS-MS science programmes across all 7 IISERs, <strong>and</strong> under IIT Madras's 2026 Brochure (page 11), PCB candidates also satisfy the subject requirement for <strong>IIT Madras B.S. in Chemistry</strong> (which requires Chemistry and at least two subjects among Biology, Mathematics, and Physics), subject to Class 12 board percentage criteria (60% General/OBC-NCL/EWS; 55% SC/ST/PwD) and pending 2027 rules. However, PCB candidates without Class 12 Mathematics are ineligible for IISER B.Tech, BS Economics, BS Computational &amp; Data Sciences, IISc BS Research, and IIT Madras B.S. Medical Sciences &amp; Engineering.
                         </div>
                     </div>
 
@@ -1855,7 +1881,7 @@
                             <span aria-hidden="true">&minus;</span>
                         </button>
                         <div class="faq-ans">
-                            Yes, based on recent admission cycles, IISc Bengaluru (4-Year BS Research) and IIT Madras (4-Year B.S. Medical Sciences &amp; Engineering and 4-Year B.S. Chemistry) accepted IAT scores. However, both institutions require <strong>separate applications on their own admission portals</strong> before their institutional deadlines, have distinct seat pools and Class 12 Mathematics rules, and must not be confused with the centralized 7-IISER counselling portal.
+                            Yes, based on 2026 admission cycles, IISc Bengaluru (4-Year BS Research) and IIT Madras (4-Year B.S. Medical Sciences &amp; Engineering and 4-Year B.S. Chemistry) accepted IAT scores. Both institutions require <strong>separate applications on their own admission portals</strong> and enforce programme-specific Class 12 subject rules: per IIT Madras's 2026 Brochure (page 11), B.S. Medical Sciences &amp; Engineering requires Mathematics (+ 2 science subjects), whereas B.S. Chemistry requires Chemistry (+ at least 2 of Biology, Mathematics, Physics), meaning PCB candidates meet the subject rule for B.S. Chemistry. Full eligibility for 2027 depends on board aggregate % and official 2027 announcements.
                         </div>
                     </div>
 
@@ -1865,7 +1891,7 @@
                             <span aria-hidden="true">&minus;</span>
                         </button>
                         <div class="faq-ans">
-                            You can enter realistic mock scores (-60 to 240) to understand how historical target scores roughly compare against 2026/2025/2024 planning bands, while keeping in mind that mock paper difficulty and self-paced test conditions differ from the live national exam cohort. Practice realistic timed exams using <a href="/news/iiser-iat-mock-test" class="inline-link">SmartPrep Free Mock Tests</a> and <a href="/pyqs/pyq" class="inline-link">Past IISER Papers</a>.
+                            You can enter realistic scores (-60 to 240; estimated rank bands cover observed 100–200 anchors for 2025/2026 and 100–180 for 2024) to understand how target scores historically compared, while remembering that self-paced mock conditions differ from live exam normalization. Practice timed papers using <a href="/news/iiser-iat-mock-test" class="inline-link">SmartPrep Free Mock Tests</a>, <a href="/mock_test/quick_mock_homepage" class="inline-link">Quick &amp; Chapter Drills</a>, and <a href="/pyqs/pyq" class="inline-link">Past IISER Papers</a>.
                         </div>
                     </div>
                 </article>
@@ -1874,9 +1900,9 @@
                 <article class="editorial-card" id="official-sources" style="margin-bottom:0;">
                     <h2>Official Admission Sources &amp; Editorial Disclosure</h2>
                     <ul style="padding-left:1.25rem; color:var(--text-muted); font-size:0.92rem; line-height:1.75; margin-bottom:0.85rem;">
-                        <li><strong>IISER Joint Admissions Committee:</strong> <a href="https://www.iiseradmission.in/" target="_blank" rel="noopener noreferrer" class="inline-link">iiseradmission.in</a> &middot; <a href="https://www.iiseradmission.in/closing-ranks" target="_blank" rel="noopener noreferrer" class="inline-link">Closing Ranks</a> &middot; <a href="https://www.iiseradmission.in/seat" target="_blank" rel="noopener noreferrer" class="inline-link">Seat Matrix</a> &middot; <a href="https://www.iiseradmission.in/faqs" target="_blank" rel="noopener noreferrer" class="inline-link">Official FAQs</a></li>
+                        <li><strong>IISER Joint Admissions Committee:</strong> <a href="https://www.iiseradmission.in/" target="_blank" rel="noopener noreferrer" class="inline-link">iiseradmission.in</a> &middot; <a href="https://www.iiseradmission.in/closing-ranks" target="_blank" rel="noopener noreferrer" class="inline-link">Closing Ranks (2027 Transition Notice)</a> &middot; <a href="https://www.iiseradmission.in/seat" target="_blank" rel="noopener noreferrer" class="inline-link">Seat Matrix</a> &middot; <a href="https://www.iiseradmission.in/faqs" target="_blank" rel="noopener noreferrer" class="inline-link">Official FAQs</a> <em>(Note: earlier 2026 static paths on info.iiseradmission.in/pages/closing_ranks.html and /pages/closing_ranks.html now return 404 on the 2027 portal; archived 2026/2025 rows in our tool reflect preserved cycle snapshots.)</em></li>
                         <li><strong>IISc Bengaluru UG Portal (BS Research):</strong> <a href="https://bs-ug.iisc.ac.in/admissions/previous-year-cutoff" target="_blank" rel="noopener noreferrer" class="inline-link">Previous-Year Cutoffs</a> &middot; <a href="https://bs-ug.iisc.ac.in/admissions/selection-process" target="_blank" rel="noopener noreferrer" class="inline-link">Selection Process</a></li>
-                        <li><strong>IIT Madras BS IAT Portal (B.S. MSE &amp; B.S. Chemistry):</strong> <a href="https://ugadmissions.iitm.ac.in/bsiat/" target="_blank" rel="noopener noreferrer" class="inline-link">ugadmissions.iitm.ac.in/bsiat</a> &middot; <a href="https://ugadmissions.iitm.ac.in/bsiat/seatallotment/orcr.php" target="_blank" rel="noopener noreferrer" class="inline-link">Official 2026 OR-CR</a></li>
+                        <li><strong>IIT Madras BS IAT Portal (B.S. MSE &amp; B.S. Chemistry):</strong> <a href="https://ugadmissions.iitm.ac.in/bsiat/" target="_blank" rel="noopener noreferrer" class="inline-link">ugadmissions.iitm.ac.in/bsiat</a> &middot; <a href="https://ugadmissions.iitm.ac.in/bsiat/seatallotment/orcr.php" target="_blank" rel="noopener noreferrer" class="inline-link">Official 2026 OR-CR</a> &middot; <a href="https://ugadmissions.iitm.ac.in/bsiat/pdf/Brochure_BS_2026_V1.pdf" target="_blank" rel="noopener noreferrer" class="inline-link">2026 Information Brochure (PDF)</a> &middot; <a href="https://ugadmissions.iitm.ac.in/bsiat/pdf/SeatAllotmentBrochure_2026.pdf" target="_blank" rel="noopener noreferrer" class="inline-link">Seat Allotment Brochure</a></li>
                     </ul>
                     <p style="font-size:0.86rem; margin-bottom:0;"><strong>Independent Platform Disclosure:</strong> IISER SmartPrep is an independent preparation platform and is not affiliated with IISERs Joint Admissions Committee, IISc Bengaluru, or IIT Madras. Last dataset audit: <strong>December 11, 2026</strong>. Report discrepancies via <a href="/contact-us" class="inline-link">Contact Us</a>.</p>
                 </article>
@@ -2159,9 +2185,13 @@
                     : 'Subject combination covers B.Tech & BS-MS tracks';
 
                 if (est.status === 'insufficient_data') {
+                    const scenarioObj = DATA.MARKS_TO_RANK_SCENARIOS[est.scenarioKey] || { supportedMax: 200 };
+                    const aboveSupported = est.marks > scenarioObj.supportedMax;
                     document.getElementById('resMetric2Label').textContent = 'Estimated Overall AIR';
                     document.getElementById('resMetric2Val').textContent = 'Insufficient Data';
-                    document.getElementById('resMetric2Sub').textContent = `No paired public bands below 100 marks (${est.scenarioKey})`;
+                    document.getElementById('resMetric2Sub').textContent = aboveSupported
+                        ? `No verified anchor points above ${scenarioObj.supportedMax} marks (${est.scenarioKey})`
+                        : `No paired public bands below 100 marks (${est.scenarioKey})`;
 
                     document.getElementById('collegeCardsContainer').innerHTML = `
                         <div class="college-card border-amber">
@@ -2174,15 +2204,17 @@
                     `;
                     document.getElementById('partnerCardsContainer').innerHTML = '<div class="college-card border-slate"><div class="inst-name">Insufficient data</div><p style="font-size:0.85rem;color:var(--text-muted);margin-top:0.25rem;">Enter your official Overall AIR or Category Rank in Mode 2 to compare against IISc Bengaluru and IIT Madras closing ranks.</p></div>';
                     renderSideAnalysis({
-                        title: `No Extrapolation Below 100 Marks (${est.scenarioKey})`,
-                        notes: 'SmartPrep intentionally disables numeric rank extrapolation below publicly observed 100-mark clusters instead of fabricating rank formulas.',
+                        title: aboveSupported
+                            ? `No Extrapolation Above ${scenarioObj.supportedMax} Marks (${est.scenarioKey})`
+                            : `No Extrapolation Below 100 Marks (${est.scenarioKey})`,
+                        notes: 'SmartPrep stops numerical rank estimation outside verified historical anchor points rather than fabricating estimates up to 240 marks or down to -60.',
                         scenarioProvenance: est.provenance
                     });
                     uiState.lastSharePayload = {
                         mode: 'Rank Predictor',
                         referenceYear: `${scenarioKey} Public Reported Bands`,
                         rankType: 'Overall AIR (Estimated Range)',
-                        inputSummary: `Marks ${est.marks}/240 | Category ${category} | Stream ${stream} -> Insufficient data (<100 marks)`,
+                        inputSummary: `Marks ${est.marks}/240 | Category ${category} | Stream ${stream} -> Insufficient data`,
                         results: []
                     };
                     return;
@@ -2336,7 +2368,7 @@
                 }
 
                 renderSideAnalysis({
-                    title: `${year} Deterministic Rank Comparison (${userRankType.toUpperCase()})`,
+                    title: `${year} Historical Cutoff Comparison (${userRankType.toUpperCase()})`,
                     notes: cmp.nearCutoffConvention,
                     scenarioProvenance: 'Comparing exact user rank against stored historical records (zero multipliers, zero artificial confidence intervals).'
                 });
@@ -2423,12 +2455,12 @@
             window.resetExplorerFilters = resetExplorerFilters;
 
             function renderStaticCharts() {
-                // Chart 1: Lightweight SVG with Rank #1 at TOP (lower numerical rank visually higher = better)
+                // Chart 1: Lightweight SVG with Rank #1 at TOP (100..200 observed score axis — no 240 extrapolation)
                 const svgEl = document.getElementById('marksRankSvgWrap');
                 if (svgEl && DATA) {
                     const W = 380, H = 210, padL = 46, padR = 16, padT = 18, padB = 28;
                     const maxRankLog = Math.log10(30000);
-                    const toX = m => padL + ((m - 100) / (240 - 100)) * (W - padL - padR);
+                    const toX = m => padL + ((m - 100) / (200 - 100)) * (W - padL - padR);
                     const toY = r => {
                         const lr = Math.log10(Math.max(1, r));
                         return padT + (lr / maxRankLog) * (H - padT - padB);
@@ -2439,8 +2471,8 @@
                         .map(p => `${toX(p.marks).toFixed(1)},${toY((p.lowRank + p.highRank) / 2).toFixed(1)}`)
                         .join(' ');
 
-                    const yTicks = [10, 100, 1000, 10000];
-                    const xTicks = [100, 140, 180, 220];
+                    const yTicks = [25, 100, 1000, 10000];
+                    const xTicks = [100, 120, 140, 160, 180, 200];
 
                     svgEl.innerHTML = `
                         <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Marks vs Rank historical comparison chart showing rank 1 at top">
@@ -2449,7 +2481,7 @@
                             <polyline fill="none" stroke="#2563eb" stroke-width="2.4" points="${pts('2026')}"/>
                             <polyline fill="none" stroke="#d97706" stroke-width="2" stroke-dasharray="4 3" points="${pts('2025')}"/>
                             <polyline fill="none" stroke="#16a34a" stroke-width="2" stroke-dasharray="2 2" points="${pts('2024')}"/>
-                            <text x="${W - padR}" y="12" font-size="8.5" fill="#2563eb" text-anchor="end" font-weight="700">— 2026 Reported   -- 2025   ·· 2024 Pre-Surge</text>
+                            <text x="${W - padR}" y="12" font-size="8.5" fill="#2563eb" text-anchor="end" font-weight="700">— 2026 Reported   -- 2025   ·· 2024 Reported AIR</text>
                         </svg>
                     `;
                 }

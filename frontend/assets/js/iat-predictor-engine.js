@@ -82,6 +82,9 @@
     const scenario = DATA.MARKS_TO_RANK_SCENARIOS[String(scenarioKey)] || DATA.MARKS_TO_RANK_SCENARIOS['2026'];
 
     if (marks < scenario.supportedMin || marks > scenario.supportedMax) {
+      const boundMsg = marks > scenario.supportedMax
+        ? `No verified public anchor observations exist above ${scenario.supportedMax} marks in the ${scenario.key} model (do not extrapolate numerically up to 240 without observations).`
+        : `No reliable paired student score-to-rank observations are available below ${scenario.supportedMin} marks for the ${scenario.key} model.`;
       return {
         status: 'insufficient_data',
         marks,
@@ -91,7 +94,7 @@
         lowRank: null,
         highRank: null,
         midpointRank: null,
-        reason: `No reliable paired student score-to-rank data is available below ${scenario.supportedMin} marks for the ${scenario.key} model. Although ${marks} is a mathematically valid IAT score (-60 to 240), point rank extrapolation below observed bands is disabled to avoid fabricated estimates. Use the College Predictor tab with an actual overall AIR once announced.`,
+        reason: `${boundMsg} Although ${marks} is a mathematically valid IAT score (-60 to 240), SmartPrep stops extrapolating outside verified score intervals. Use the College Predictor tab with your actual overall rank once released.`,
         provenance: scenario.provenance
       };
     }
@@ -127,22 +130,38 @@
     };
   }
 
-  function classifyComparison({ rankMin, rankMax, closingRank, rankTypeMatch, mathOk, record }) {
+  function classifyComparison({ rankMin, rankMax, closingRank, rankTypeMatch, mathOk, chemOk = true, record }) {
     if (!mathOk && record.mathMandatory) {
       return {
         code: 'eligibility_review',
         label: 'Eligibility needs review',
         tone: 'amber',
-        summary: 'Programme requires Mathematics in Class 12 (official brochure rule).'
+        summary: record.requiredSubjectsRule || 'Class 12 Mathematics required for this programme (2026 reference rule; verify 2027 criteria).'
+      };
+    }
+
+    if (!chemOk && record.chemistryMandatory) {
+      return {
+        code: 'eligibility_review',
+        label: 'Eligibility needs review',
+        tone: 'amber',
+        summary: record.requiredSubjectsRule || 'Class 12 Chemistry required for this programme.'
       };
     }
 
     if (!rankTypeMatch) {
+      const basisLabel = record.rankType === 'special_channel_rank'
+        ? 'a separate non-IAT special admission channel list (SEA/FACE)'
+        : record.rankType === 'undocumented_rank_type'
+          ? 'an unverified rank basis (excluded rather than guessed)'
+          : record.rankType === 'common_or_category_pwd'
+            ? 'a CRL/Category PwD fallback rule rather than a standalone IAT rank'
+            : `${record.rankType.replace(/_/g, ' ')} ranks`;
       return {
         code: 'insufficient_data',
         label: 'Insufficient data',
         tone: 'slate',
-        summary: `Rank-type mismatch: this historical column records ${record.rankType.replace(/_/g, ' ')} ranks rather than your selected rank type.`
+        summary: `Comparison withheld: This historical column uses ${basisLabel} rather than your selected rank type.`
       };
     }
 
@@ -204,6 +223,7 @@
     }
 
     const hasMath = stream === 'PCM' || stream === 'PCMB';
+    const hasChem = stream === 'PCM' || stream === 'PCB' || stream === 'PCMB';
     const yr = Number(year);
 
     let candidates = DATA.CLOSING_RANK_RECORDS.filter(rec => {
@@ -250,24 +270,36 @@
       insufficient_data: 5
     };
 
+    const WITHHELD_RANK_TYPES = new Set([
+      'special_channel_rank',
+      'undocumented_rank_type',
+      'common_or_category_pwd'
+    ]);
+
     const evaluated = candidates.map(rec => {
-      const rankTypeMatch = rec.rankType === userRankType;
+      const rankTypeMatch = !WITHHELD_RANK_TYPES.has(rec.rankType) && rec.rankType === userRankType;
       const classification = classifyComparison({
         rankMin: rMin,
         rankMax: rMax,
         closingRank: rec.closingRank,
         rankTypeMatch,
         mathOk: hasMath,
+        chemOk: hasChem,
         record: rec
       });
+      const eligMsg = rec.mathMandatory
+        ? (hasMath
+            ? 'Class 12 Mathematics rule satisfied under 2026 criteria; verify aggregate % and 2027 updates on official portal.'
+            : (rec.requiredSubjectsRule || 'Class 12 Mathematics required for this programme (2026 rule; verify 2027 updates).'))
+        : rec.chemistryMandatory
+          ? (hasChem
+              ? '2026 IITM Brochure (p.11): Requires Chemistry + at least 2 of Biology, Math, Physics — PCB meets this without Math (verify aggregate % & 2027 rules).'
+              : 'Class 12 Chemistry mandatory per IITM brochure.')
+          : 'Science stream (any 3 of PCMB) accepted historically; verify board aggregate % and year-of-passing criteria.';
       return {
         record: rec,
         classification,
-        eligibilityNote: rec.mathMandatory
-          ? (hasMath
-              ? 'Class 12 Mathematics criterion met; verify board percentage & year-of-passing rules on official portal.'
-              : 'Class 12 Mathematics required for this programme (verify official brochure).')
-          : 'Science stream (any 3 of PCMB) accepted historically; verify board aggregate % and year-of-passing criteria.'
+        eligibilityNote: eligMsg
       };
     }).sort((a, b) => {
       const diff = (ORDER[a.classification.code] || 9) - (ORDER[b.classification.code] || 9);

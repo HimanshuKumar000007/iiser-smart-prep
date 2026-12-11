@@ -146,12 +146,34 @@ describe('IISER College & Rank Predictor 2027 — SEO, Statistical & Functional 
     assert.equal(validSum.marks, 140);
   });
 
-  test('enforces strict rank monotonicity across 100..240 for all 3 scenarios and Insufficient data below 100', () => {
+  test('verifies student-friendly terminology, crawlable Cutoff Explorer initial HTML, and clean marks-vs-rank checkpoints', () => {
+    assert.match(html, /How Your Rank Is Compared/);
+    assert.match(html, /Data Sources &amp; Verification/);
+    assert.match(html, /Select Reference Year/);
+    assert.match(html, /2024 Reported AIR/);
+    assert.match(html, /Other Institutions Accepting IAT/);
+    assert.match(html, /Estimated Historical Rank Ranges/);
+    assert.doesNotMatch(html, /\(210\)|\(125\)|Pre-Surge|Deterministic Comparison Rules|Verification Provenance/);
+
+    // Crawlable initial Cutoff Explorer HTML rows must not be empty
+    const tbodyMatch = html.match(/<tbody id="explorerTableBody">([\s\S]*?)<\/tbody>/);
+    assert.ok(tbodyMatch, 'Missing #explorerTableBody in HTML');
+    const rowCount = (tbodyMatch[1].match(/<tr>/g) || []).length;
+    assert.ok(rowCount >= 15, `Expected crawlable summary rows inside #explorerTableBody, found ${rowCount}`);
+    assert.match(tbodyMatch[1], /IISER Pune/);
+    assert.match(tbodyMatch[1], /IISER Berhampur/);
+    assert.match(tbodyMatch[1], /5,433/);
+    assert.match(tbodyMatch[1], /B\.S\. in Chemistry/);
+    assert.match(tbodyMatch[1], /PCB eligible/);
+  });
+
+  test('enforces strict rank monotonicity within observed bands (100..200 / 100..180) and Insufficient data outside bounds', () => {
     for (const scenarioKey of ['2026', '2025', '2024']) {
+      const maxSupported = scenarioKey === '2024' ? 180 : 200;
       let prevLow = 0;
       let prevHigh = 0;
       let prevMid = 0;
-      for (let m = 240; m >= 100; m--) {
+      for (let m = maxSupported; m >= 100; m--) {
         const res = engine.estimateRankRange(m, scenarioKey);
         assert.equal(res.status, 'ok', `Scenario ${scenarioKey} failed at ${m}`);
         assert.ok(res.lowRank <= res.midpointRank && res.midpointRank <= res.highRank);
@@ -163,10 +185,10 @@ describe('IISER College & Rank Predictor 2027 — SEO, Statistical & Functional 
         prevMid = res.midpointRank;
       }
 
-      // Below 100 must explicitly report Insufficient data without extrapolation
-      for (const lowScore of [99, 60, 0, -60]) {
-        const lowRes = engine.estimateRankRange(lowScore, scenarioKey);
-        assert.equal(lowRes.status, 'insufficient_data', `Expected insufficient_data for ${lowScore} (${scenarioKey})`);
+      // Above supportedMax (no extrapolation up to 240) and below 100 must return Insufficient data
+      for (const unsupportedScore of [240, 220, maxSupported + 1, 99, 60, 0, -60]) {
+        const res = engine.estimateRankRange(unsupportedScore, scenarioKey);
+        assert.equal(res.status, 'insufficient_data', `Expected insufficient_data for ${unsupportedScore} (${scenarioKey})`);
       }
     }
 
@@ -280,13 +302,91 @@ describe('IISER College & Rank Predictor 2027 — SEO, Statistical & Functional 
     const btechEecs = pcbCheck.results.find(x => x.record.programmeId === 'BTECH_EECS');
     assert.ok(btechEecs, 'Expected Bhopal B.Tech EECS in Bhopal results');
     assert.equal(btechEecs.classification.label, 'Eligibility needs review');
+
+    // 6. IIT Madras 2026 Brochure p.11: PCB eligible for B.S. Chemistry, NOT B.S. Medical Sciences & Engg
+    const pcbIITM = engine.compareAgainstCutoffs({
+      rankMin: 300,
+      userRankType: 'overall',
+      category: 'GEN',
+      stream: 'PCB',
+      year: 2026,
+      round: 'ALL',
+      instituteFilter: 'IITM',
+      includePartnerInstitutes: 'ONLY_PARTNERS'
+    });
+    const iitmChem = pcbIITM.results.find(x => x.record.programmeId === 'IITM_CHEM');
+    const iitmMse = pcbIITM.results.find(x => x.record.programmeId === 'IITM_MSE');
+    assert.ok(iitmChem && iitmMse, 'Expected IITM Chemistry and Medical Sciences results');
+    assert.equal(iitmChem.classification.label, 'Within historical cutoff');
+    assert.equal(iitmMse.classification.label, 'Eligibility needs review');
+
+    // 7. Special admission channels (SEA/FACE), IITM PwD fallback, & IISc 2024 PWD/KM withhold comparison
+    const seaRes = engine.compareAgainstCutoffs({
+      rankMin: 2,
+      userRankType: 'overall',
+      category: 'SEA',
+      stream: 'PCMB',
+      year: 2026,
+      round: 'ALL',
+      instituteFilter: 'IITM',
+      includePartnerInstitutes: 'ONLY_PARTNERS'
+    });
+    assert.ok(seaRes.results.length >= 2);
+    assert.ok(seaRes.results.every(x => x.classification.label === 'Insufficient data'));
+
+    const iisc2024Pwd = engine.compareAgainstCutoffs({
+      rankMin: 10,
+      userRankType: 'overall',
+      category: 'GEN_PWD',
+      stream: 'PCM',
+      year: 2024,
+      round: 'ALL',
+      instituteFilter: 'IISc',
+      includePartnerInstitutes: 'ONLY_PARTNERS'
+    });
+    assert.equal(iisc2024Pwd.results.length, 1);
+    assert.equal(iisc2024Pwd.results[0].classification.label, 'Insufficient data');
+  });
+
+  test('verifies 2026 IISER Berhampur Round 9 exact boundary conditions & category-rank rejection', () => {
+    const checkBerhampurR9 = (rankMin, category = 'GEN', userRankType = 'overall') =>
+      engine.compareAgainstCutoffs({
+        rankMin,
+        userRankType,
+        category,
+        stream: 'PCMB',
+        year: 2026,
+        round: 'Round 9 (Final)',
+        instituteFilter: 'Berhampur',
+        includePartnerInstitutes: false
+      }).results[0];
+
+    // UR closing rank = 5,433 (Math.ceil(5433 * 1.15) = 6,248)
+    assert.equal(checkBerhampurR9(5432, 'GEN').classification.label, 'Within historical cutoff');
+    assert.equal(checkBerhampurR9(5433, 'GEN').classification.label, 'Within historical cutoff');
+    assert.equal(checkBerhampurR9(5434, 'GEN').classification.label, 'Near historical cutoff');
+    assert.equal(checkBerhampurR9(6000, 'GEN').classification.label, 'Near historical cutoff');
+    assert.equal(checkBerhampurR9(6248, 'GEN').classification.label, 'Near historical cutoff');
+    assert.equal(checkBerhampurR9(6249, 'GEN').classification.label, 'Outside historical cutoff');
+    assert.equal(checkBerhampurR9(7000, 'GEN').classification.label, 'Outside historical cutoff');
+
+    // Reserved categories using Overall AIR in 2026
+    assert.equal(checkBerhampurR9(14671, 'OBC').classification.label, 'Within historical cutoff');
+    assert.equal(checkBerhampurR9(15796, 'EWS').classification.label, 'Within historical cutoff');
+    assert.equal(checkBerhampurR9(24962, 'SC').classification.label, 'Within historical cutoff');
+    assert.equal(checkBerhampurR9(45107, 'ST').classification.label, 'Within historical cutoff');
+
+    // Reject Category rank 500 OBC-NCL against 2026 overall-rank records
+    const catMismatch = checkBerhampurR9(500, 'OBC', 'category');
+    assert.equal(catMismatch.classification.code, 'insufficient_data');
+    assert.equal(catMismatch.classification.label, 'Insufficient data');
   });
 
   test('verifies dataset uniqueness, zero IISER gender cutoffs, Mohali multi-round ordering, and explorer/share functions', () => {
     const records = data.CLOSING_RANK_RECORDS;
-    assert.equal(records.length, 189);
+    assert.equal(records.length, 197);
     const ids = new Set(records.map(r => r.id));
-    assert.equal(ids.size, 189, 'Dataset contains duplicate record IDs');
+    assert.equal(ids.size, 197, 'Dataset contains duplicate record IDs');
 
     // No Female-Only or gender multiplier on IISERs
     const iiserGenderRecords = records.filter(r => r.isIISER && r.reservationSubtype !== 'All Candidates');
