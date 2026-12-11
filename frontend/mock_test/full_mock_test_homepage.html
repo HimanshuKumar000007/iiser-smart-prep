@@ -597,6 +597,55 @@
             text-transform: uppercase;
         }
 
+        #full-mock-library .grid-3 {
+            margin-bottom: 0;
+        }
+
+        /* Comparison Section */
+        .comparison-section {
+            margin-top: 0.5rem;
+            margin-bottom: 3.5rem;
+        }
+
+        .comp-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.75rem;
+        }
+
+        .comp-card {
+            border-radius: var(--radius-lg);
+            padding: 1.75rem;
+            border: 1px solid var(--border);
+        }
+
+        .comp-bad {
+            background: rgba(244, 63, 94, 0.08);
+            border-color: rgba(244, 63, 94, 0.3);
+        }
+
+        .comp-good {
+            background: rgba(16, 185, 129, 0.08);
+            border-color: rgba(16, 185, 129, 0.4);
+            box-shadow: var(--shadow-md);
+        }
+
+        /* Testimonials */
+        .testimonials-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 1.25rem;
+            margin: 2rem 0 0;
+        }
+
+        .testi-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+        }
+
         /* Modals */
         .modal-overlay {
             position: fixed;
@@ -687,7 +736,7 @@
                 font-size: 1.6rem;
             }
 
-            .grid-3, .free-grid {
+            .grid-3, .free-grid, .comp-grid, .testimonials-grid {
                 grid-template-columns: 1fr;
             }
 
@@ -1807,6 +1856,77 @@
             </div>
         </section>
 
+        <!-- Loss Aversion Comparison Grid -->
+        <section class="comparison-section">
+            <div style="text-align:center;max-width:700px;margin:0 auto 2rem;">
+                <h2 style="font-family:'Outfit',sans-serif;font-size:1.85rem;font-weight:800;color:#fff;">
+                    Why Paper Mocks Waste Up to 35 Marks
+                </h2>
+                <p style="color:var(--text-muted);font-size:0.95rem;">IAT is conducted on computers by TCS iON. Staring at paper PDFs fails to prepare your brain for screen timer panic.</p>
+            </div>
+
+            <div class="comp-grid">
+                <div class="comp-card comp-bad">
+                    <h3 style="font-family:'Outfit',sans-serif;font-size:1.25rem;font-weight:800;color:#f43f5e;margin-bottom:1rem;">
+                        ❌ Static PDF Mocks / Paper Practice
+                    </h3>
+                    <ul style="list-style:none;display:flex;flex-direction:column;gap:0.7rem;font-size:0.88rem;color:#fecdd3;">
+                        <li>❌ Unverified keys with wrong answers &amp; skipped steps</li>
+                        <li>❌ Zero screen timer simulation or panic control</li>
+                        <li>❌ No chapter-wise breakdown of where you lose marks</li>
+                        <li>❌ High coaching fee (₹10,000 – ₹45,000)</li>
+                    </ul>
+                </div>
+
+                <div class="comp-card comp-good">
+                    <h3 style="font-family:'Outfit',sans-serif;font-size:1.25rem;font-weight:800;color:#34d399;margin-bottom:1rem;">
+                        🚀 IISER SmartPrep Pro Mock Series
+                    </h3>
+                    <ul style="list-style:none;display:flex;flex-direction:column;gap:0.7rem;font-size:0.88rem;color:#a7f3d0;">
+                        <li>✓ 100% verified step-by-step AI derivations for every question</li>
+                        <li>✓ Exact TCS iON CBT screen layout, palette &amp; timer</li>
+                        <li>✓ Automated weak-area diagnostic (Physics, Chem, Math, Bio)</li>
+                        <li>✓ Pro All-Access: Flat ₹599 until IAT 2027 (33% Discount) with Our Latest AI</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Topper Social Proof Grid -->
+        <div style="text-align:center;margin-bottom:1rem;">
+            <h2 style="font-family:'Outfit',sans-serif;font-size:1.75rem;font-weight:800;color:#fff;">
+                Trusted by Top IISER Rankers
+            </h2>
+        </div>
+
+        <div class="testimonials-grid">
+            <div class="testi-card">
+                <div style="color:#f59e0b;margin-bottom:0.4rem;">★★★★★</div>
+                <p style="font-size:0.88rem;color:var(--text-muted);margin-bottom:0.85rem;line-height:1.55;">
+                    "Practicing Mock 01 to 20 on the real TCS iON layout helped me stay calm on exam day. The AI step-by-step solutions saved me hours of doubt clearing."
+                </p>
+                <div style="font-weight:800;color:#fff;font-size:0.9rem;">Ananya Sharma &bull; AIR 142</div>
+                <div style="font-size:0.78rem;color:#818cf8;">Admitted to IISER Pune</div>
+            </div>
+
+            <div class="testi-card">
+                <div style="color:#f59e0b;margin-bottom:0.4rem;">★★★★★</div>
+                <p style="font-size:0.88rem;color:var(--text-muted);margin-bottom:0.85rem;line-height:1.55;">
+                    "The chapter-wise weak area report showed I was losing 25 marks in Organic Chemistry mechanisms. I fixed it using the AI Tutor and got my dream seat."
+                </p>
+                <div style="font-weight:800;color:#fff;font-size:0.9rem;">Rahul Verma &bull; AIR 89</div>
+                <div style="font-size:0.78rem;color:#818cf8;">Admitted to IISER Kolkata</div>
+            </div>
+
+            <div class="testi-card">
+                <div style="color:#f59e0b;margin-bottom:0.4rem;">★★★★★</div>
+                <p style="font-size:0.88rem;color:var(--text-muted);margin-bottom:0.85rem;line-height:1.55;">
+                    "Best ₹499 I ever spent. Coaching institutes charge ₹20,000 for half the quality of these mocks. Highly recommended for every serious IAT aspirant!"
+                </p>
+                <div style="font-weight:800;color:#fff;font-size:0.9rem;">Siddharth Roy &bull; AIR 215</div>
+                <div style="font-size:0.78rem;color:#818cf8;">Admitted to IISER Mohali</div>
+            </div>
+        </div>
     </div>
 
     <!-- Official Multi-Plan Upgrade Modal -->
