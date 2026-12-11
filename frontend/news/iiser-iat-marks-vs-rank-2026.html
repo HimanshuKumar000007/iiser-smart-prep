@@ -100,26 +100,26 @@
     }
     </script>
 
-    <!-- Google Fonts with Metric-Matched Fallback to Prevent Tablet/Mobile CLS -->
+    <!-- Google Fonts with display=optional & Metric-Matched Arial Fallback to Eliminate Mobile/Tablet CLS -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=optional" rel="stylesheet">
 
     <style>
         @font-face {
             font-family: 'Plus Jakarta Fallback';
-            src: local('Segoe UI'), local('Arial'), local('Helvetica Neue'), sans-serif;
-            size-adjust: 100%;
-            ascent-override: 98%;
+            src: local('Arial'), local('Helvetica Neue'), local('Roboto'), local('Segoe UI'), sans-serif;
+            size-adjust: 106%;
+            ascent-override: 94%;
             descent-override: 24%;
             line-gap-override: 0%;
         }
 
         @font-face {
             font-family: 'Outfit Fallback';
-            src: local('Segoe UI'), local('Arial'), sans-serif;
-            size-adjust: 100%;
-            ascent-override: 96%;
+            src: local('Arial'), local('Helvetica Neue'), local('Roboto'), local('Segoe UI'), sans-serif;
+            size-adjust: 105%;
+            ascent-override: 95%;
             descent-override: 24%;
             line-gap-override: 0%;
         }
