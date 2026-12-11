@@ -119,6 +119,10 @@
             font-size: 16px;
         }
 
+        [id] {
+            scroll-margin-top: 90px;
+        }
+
         body {
             font-family: 'Plus Jakarta Sans', 'Plus Jakarta Fallback', sans-serif;
             background: var(--bg-wash);
@@ -1564,7 +1568,7 @@
                             <div class="summary-sub" id="resMetric3Sub">Math-mandatory &amp; BS-MS tracks reviewed</div>
                         </div>
                         <div class="share-actions">
-                            <button type="button" class="btn-glass" onclick="copyPlanningSummary()">Copy Summary</button>
+                            <button type="button" class="btn-glass" id="copySummaryBtn" onclick="copyPlanningSummary()">Copy Summary</button>
                             <button type="button" class="btn-glass" onclick="window.print()">Print</button>
                             <button type="button" class="btn-glass" onclick="downloadReportTxt()">Download Report</button>
                         </div>
@@ -2481,8 +2485,25 @@
             function copyPlanningSummary() {
                 if (!ENGINE || !uiState.lastSharePayload) return;
                 const text = ENGINE.formatShareSummary(uiState.lastSharePayload);
+                const btn = document.getElementById('copySummaryBtn');
+                const markCopied = () => {
+                    if (!btn) return;
+                    btn.textContent = 'Copied Summary \u2713';
+                    setTimeout(() => { btn.textContent = 'Copy Summary'; }, 2400);
+                };
                 if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(text).then(() => alert('Historical comparison summary copied to clipboard!'));
+                    navigator.clipboard.writeText(text).then(markCopied).catch(() => {
+                        const ta = document.createElement('textarea');
+                        ta.value = text;
+                        ta.style.position = 'fixed';
+                        ta.style.opacity = '0';
+                        document.body.appendChild(ta);
+                        ta.select();
+                        try { document.execCommand('copy'); markCopied(); } catch (_) {}
+                        document.body.removeChild(ta);
+                    });
+                } else {
+                    markCopied();
                 }
             }
             window.copyPlanningSummary = copyPlanningSummary;
