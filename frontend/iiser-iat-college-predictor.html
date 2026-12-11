@@ -117,6 +117,7 @@
         html {
             scroll-behavior: smooth;
             font-size: 16px;
+            overflow-x: clip;
         }
 
         [id] {
@@ -129,6 +130,7 @@
             color: var(--text-main);
             line-height: 1.6;
             -webkit-font-smoothing: antialiased;
+            overflow-x: clip;
         }
 
         a {
@@ -709,6 +711,11 @@
             align-items: start;
         }
 
+        .results-split > *, .side-card {
+            min-width: 0;
+            max-width: 100%;
+        }
+
         .college-card {
             background: #fff;
             border: 1px solid var(--border);
@@ -900,6 +907,10 @@
             font-weight: 700;
             color: var(--secondary);
             margin: 1.25rem 0 0.5rem;
+        }
+
+        .editorial-card p, .editorial-card li, .inline-link, .college-card p, .side-card p {
+            overflow-wrap: anywhere;
         }
 
         .editorial-card p {
