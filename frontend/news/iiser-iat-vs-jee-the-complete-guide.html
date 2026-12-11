@@ -138,8 +138,18 @@
             font-size: 16px;
         }
 
+        /* Font-metric matched fallback to prevent layout shift when Plus Jakarta Sans swaps in */
+        @font-face {
+            font-family: 'Plus Jakarta Fallback';
+            src: local('Arial'), local('Helvetica Neue'), local('Roboto'), local('Segoe UI');
+            size-adjust: 106%;
+            ascent-override: 94%;
+            descent-override: 24%;
+            line-gap-override: 0%;
+        }
+
         body {
-            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-family: 'Plus Jakarta Sans', 'Plus Jakarta Fallback', -apple-system, BlinkMacSystemFont, sans-serif;
             color: var(--text-main);
             background: var(--bg-wash);
             line-height: 1.65;
@@ -1494,7 +1504,7 @@
                         <div class="subtitle">BS-MS, BS &amp; Select B.Tech</div>
                         <div class="exam-features">
                             <div class="exam-feature">PCMB (15 Qs per subject)</div>
-                            <div class="exam-feature">60 MCQs &middot; 240 Marks (+4 / &minus;1)</div>
+                            <div class="exam-feature">60 MCQs &middot; 240 Marks <span style="white-space: nowrap;">(+4 / &minus;1)</span></div>
                             <div class="exam-feature">Avg 3.0 min / question</div>
                             <div class="exam-feature">7 IISERs + Separate Partner Apps</div>
                         </div>
