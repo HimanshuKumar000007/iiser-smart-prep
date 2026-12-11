@@ -105,8 +105,18 @@
             max-width: 100%;
         }
 
+        /* Font-metric matched fallback to prevent layout shift when Plus Jakarta Sans swaps in */
+        @font-face {
+            font-family: 'Plus Jakarta Fallback';
+            src: local('Arial'), local('Helvetica Neue'), local('Roboto'), local('Segoe UI');
+            size-adjust: 106%;
+            ascent-override: 94%;
+            descent-override: 24%;
+            line-gap-override: 0%;
+        }
+
         body {
-            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-family: 'Plus Jakarta Sans', 'Plus Jakarta Fallback', -apple-system, BlinkMacSystemFont, sans-serif;
             color: var(--secondary);
             background: var(--bg-wash);
             line-height: 1.65;
@@ -1688,8 +1698,14 @@
             header.header { top: 10px; }
             .nav-container { padding: 0.5rem 0.9rem; }
             .logo { font-size: 1rem; }
+            .page-hero { padding: 4.7rem 0 1.2rem; }
+            .breadcrumb { margin-bottom: 0.65rem; font-size: 0.76rem; }
+            .hero-badge { margin-bottom: 0.55rem; }
+            .page-hero h1 { font-size: 1.56rem; line-height: 1.14; margin-bottom: 0.45rem; }
+            .hero-desc { font-size: 0.92rem; line-height: 1.5; margin-bottom: 0.85rem; }
+            .hero-actions { gap: 0.5rem; }
             .hero-specs { gap: 0.5rem; }
-            .hero-spec-card { padding: 0.65rem 0.8rem; }
+            .hero-spec-card { padding: 0.6rem 0.75rem; }
             .hero-spec-v { font-size: 1.25rem; }
             .hero-spec-hint { font-size: 0.7rem; }
             .control-panel { padding: 0.7rem; }
