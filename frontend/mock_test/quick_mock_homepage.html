@@ -691,7 +691,7 @@
         .search__input {
             width: 100%;
             min-height: 42px;
-            padding: 0.55rem 5rem 0.55rem 2.6rem;
+            padding: 0.55rem 2.75rem 0.55rem 2.55rem;
             border: 1px solid var(--border);
             border-radius: var(--radius-pill);
             font-family: inherit;
@@ -700,6 +700,10 @@
             background: var(--bg-wash);
             color: var(--secondary);
             transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+        }
+
+        .search.has-query .search__input {
+            padding-right: 4.9rem;
         }
 
         .search__input::placeholder {
@@ -1895,8 +1899,8 @@
                             </button>
                         </div>
 
-                        <div class="search">
-                            <input type="text" class="search__input" id="searchInput" placeholder="Search chapter, subject, or mock #" oninput="app.handleSearch(this.value)" aria-label="Search chapters, subjects, topics, or mock numbers">
+                        <div class="search" id="searchBox">
+                            <input type="text" class="search__input" id="searchInput" placeholder="Search chapters or mock #" oninput="app.handleSearch(this.value)" aria-label="Search chapters, subjects, topics, or mock numbers">
                             <svg class="search__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                 <circle cx="11" cy="11" r="8"></circle>
                                 <path d="m21 21-4.35-4.35"></path>
@@ -2377,7 +2381,10 @@
                 });
 
                 const clearBtn = document.getElementById('searchClearBtn');
-                if (clearBtn) clearBtn.classList.toggle('show', this.state.searchQuery.length > 0);
+                const searchBox = document.getElementById('searchBox');
+                const hasQ = this.state.searchQuery.length > 0;
+                if (clearBtn) clearBtn.classList.toggle('show', hasQ);
+                if (searchBox) searchBox.classList.toggle('has-query', hasQ);
             }
 
             syncUrlHistory(push = true) {
