@@ -36,14 +36,16 @@ describe('IISER IAT vs JEE Main 2027 Guide Verification Suite', () => {
     assert.match(html, /240 marks/);
     assert.match(html, /60 MCQs \(15 per subject\)/);
     assert.match(html, /\+4 correct, &minus;1 incorrect, 0 unattempted/);
-    assert.match(html, /75 compulsory questions/);
+    assert.match(html, /75 questions \(25 per subject: 20 MCQs \+ 5 numerical values/);
     assert.match(html, /300 marks/);
     assert.match(html, /2,343 seats/);
     assert.match(html, /IISER Seat Matrix 2026 &mdash; Reference for 2027 Aspirants/);
     assert.match(html, /no sectional cutoffs/i);
     assert.match(html, /from 240 to 180/i);
-    assert.match(html, /reported exam date of June 7, 2027/i);
-    assert.match(html, /Archive Classification Methodology/);
+    assert.match(html, /2027 exam date awaits formal schedule announcement/i);
+    assert.match(html, /Your JEE PCM preparation already builds a strong base across three IAT sections/);
+    assert.match(html, /Methodology &amp; Limitations:/);
+    assert.match(html, /text-based heuristic/);
     assert.match(html, /not a comparative statistical study of JEE Main/i);
     assert.match(html, /JEE Advanced/);
 
@@ -64,6 +66,46 @@ describe('IISER IAT vs JEE Main 2027 Guide Verification Suite', () => {
     assert.doesNotMatch(html, /negative swings/i);
     assert.doesNotMatch(html, /60-mark disadvantage/i);
     assert.doesNotMatch(html, /Start Free IAT Full Mock 01/);
+    assert.doesNotMatch(html, /June 7/i);
+    assert.doesNotMatch(html, /75 compulsory/i);
+    assert.doesNotMatch(html, /compulsory numerical/i);
+    assert.doesNotMatch(html, /Your JEE Physics preparation/);
+    assert.doesNotMatch(html, /frontend\/src|mock-\*\.json|HTML-stripped|iat-2024-/);
+  });
+
+  test('verifies reproducible 420-question IAT PYQ archive statistics directly from archive JSONs', () => {
+    const pyqDir = path.join(FE, 'src', 'data', 'pyqs');
+    const files = fs.readdirSync(pyqDir).filter(f => /^mock-\d{4}\.json$/.test(f)).sort();
+    assert.equal(files.length, 7);
+    const bySub = {};
+    for (const f of files) {
+      const questions = JSON.parse(fs.readFileSync(path.join(pyqDir, f), 'utf8')).questions || [];
+      for (const q of questions) {
+        const s = q.subject;
+        if (!bySub[s]) bySub[s] = { total: 0, numeric: 0, statementOrMatch: 0, figureOrTable: 0 };
+        bySub[s].total++;
+        const raw = String(q.question || '');
+        const stripped = raw.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        if (/\d/.test(stripped) && !/statement\s*[12i]|column\s*i/i.test(stripped)) bySub[s].numeric++;
+        if (/(match\s+(the\s+)?(list|following|column)|statement\s*(i|ii|1|2)|which\s+of\s+the\s+following\s+statements|correct\s+statement|incorrect\s+statement|assert|column\s*i)/i.test(stripped)) {
+          bySub[s].statementOrMatch++;
+        }
+        if (/<table|<img|<svg|graph|diagram|figure|plot/i.test(raw)) {
+          bySub[s].figureOrTable++;
+        }
+      }
+    }
+    assert.equal(bySub.Physics.total, 105);
+    assert.equal(bySub.Physics.numeric, 55);
+    assert.equal(bySub.Physics.figureOrTable, 12);
+    assert.equal(bySub.Physics.statementOrMatch, 5);
+    assert.equal(bySub.Chemistry.numeric, 49);
+    assert.equal(bySub.Chemistry.figureOrTable, 11);
+    assert.equal(bySub.Chemistry.statementOrMatch, 9);
+    assert.equal(bySub.Mathematics.numeric, 87);
+    assert.equal(bySub.Mathematics.statementOrMatch, 7);
+    assert.equal(bySub.Biology.statementOrMatch, 18);
+    assert.equal(bySub.Biology.figureOrTable, 20);
   });
 
   test('aligns all Start Free Full Mock 01 buttons with selected-test login flow and library CTAs', () => {
