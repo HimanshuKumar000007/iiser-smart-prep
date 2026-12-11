@@ -819,17 +819,23 @@
             }
 
             const currentMock = localStorage.getItem("CURRENT_MOCK") || 1;
+            const mockType = (localStorage.getItem("CURRENT_MOCK_TYPE") || "FULL").toUpperCase();
             const updatedPlan = localStorage.getItem("IAT_PLAN");
+            const mockNum = Number(currentMock);
+            const FREE_QUICK_IDS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+            const FREE_SUBJECT_IDS = new Set([41, 42, 43, 44, 45, 46, 47, 48]);
 
-            // 2. Mock 1 is always accessible
-            if (currentMock == 1) {
-                return;
-            }
+            // 2. Free Full Mock 1, Quick Mocks 1-10, and Free Physics Chapter Drills 41-48
+            if (mockNum === 1) return;
+            if (mockType === "QUICK" && FREE_QUICK_IDS.has(mockNum)) return;
+            if (mockType === "SUBJECT" && FREE_SUBJECT_IDS.has(mockNum)) return;
 
             // 3. For Pro Mocks, Strict Check
             if (updatedPlan !== "PRO") {
                 alert("This mock test is for PRO users only. Please upgrade.");
-                window.location.href = '/mock_test/full_mock_test_homepage.html';
+                window.location.href = (mockType === "QUICK" || mockType === "SUBJECT")
+                    ? '/mock_test/quick_mock_homepage'
+                    : '/mock_test/full_mock_test_homepage';
             }
         }
 
