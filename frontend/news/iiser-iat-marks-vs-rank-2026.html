@@ -100,10 +100,10 @@
     }
     </script>
 
-    <!-- Google Fonts with display=optional & Metric-Matched Arial Fallback to Eliminate Mobile/Tablet CLS -->
+    <!-- Google Fonts (Matching Mock Test & Quick Mocks system) with display=optional & Arial size-adjust for 0 CLS -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=optional" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=optional" rel="stylesheet">
 
     <style>
         @font-face {
@@ -111,15 +111,6 @@
             src: local('Arial'), local('Helvetica Neue'), local('Roboto'), local('Segoe UI'), sans-serif;
             size-adjust: 106%;
             ascent-override: 94%;
-            descent-override: 24%;
-            line-gap-override: 0%;
-        }
-
-        @font-face {
-            font-family: 'Outfit Fallback';
-            src: local('Arial'), local('Helvetica Neue'), local('Roboto'), local('Segoe UI'), sans-serif;
-            size-adjust: 105%;
-            ascent-override: 95%;
             descent-override: 24%;
             line-gap-override: 0%;
         }
@@ -185,211 +176,238 @@
         }
 
         .container {
-            width: 100%;
-            max-width: 1240px;
+            width: min(calc(100% - 2rem), 1200px);
             margin: 0 auto;
-            padding: 0 1.25rem;
         }
 
-        /* Navigation Header (Preserving existing clean SmartPrep light pill chrome) */
-        header {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border-bottom: 1px solid var(--border);
-            position: sticky;
+        .skip-link {
+            position: fixed;
+            left: 1rem;
+            top: -120px;
+            z-index: 2000;
+            padding: 0.65rem 1rem;
+            background: var(--bg-white);
+            border: 2px solid var(--primary);
+            border-radius: 10px;
+            font-weight: 700;
+            color: var(--secondary);
+            text-decoration: none;
+        }
+        .skip-link:focus { top: 0.75rem; }
+
+        .reading-progress {
+            position: fixed;
             top: 0;
-            z-index: 100;
+            left: 0;
+            height: 3px;
+            width: 0%;
+            background: linear-gradient(90deg, var(--primary), var(--accent-teal));
+            z-index: 1200;
+            pointer-events: none;
+        }
+
+        /* Unified Floating Rounded-Pill Navbar (Matches Page 01 Mock Tests & Quick Mocks UI/UX) */
+        header.site-header {
+            position: fixed;
+            top: 16px;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            pointer-events: none;
+            padding: 0 0.75rem;
+        }
+
+        .nav-shell {
+            pointer-events: auto;
             width: 100%;
+            max-width: 1200px;
         }
 
         .nav-container {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.1);
+            padding: 0.65rem 1.25rem;
+            border-radius: var(--radius-pill);
             display: flex;
-            justify-content: space-between;
             align-items: center;
-            height: 72px;
-            width: 100%;
-            max-width: 1240px;
-            margin: 0 auto;
-            padding: 0 1.25rem;
-            gap: 0.75rem;
+            justify-content: space-between;
+            gap: 0.85rem;
         }
 
         .logo {
-            display: flex;
+            display: inline-flex;
             align-items: center;
-            gap: 0.65rem;
+            gap: 0.5rem;
             text-decoration: none;
             color: var(--secondary);
-            font-family: 'Outfit', 'Outfit Fallback', sans-serif;
             font-weight: 800;
-            font-size: 1.18rem;
+            font-size: 1.12rem;
             letter-spacing: -0.02em;
             white-space: nowrap;
             flex-shrink: 0;
         }
 
-        .logo-badge {
-            width: 34px;
-            height: 34px;
-            background: linear-gradient(135deg, var(--primary), var(--accent-purple));
-            border-radius: var(--radius-sm);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-weight: 800;
-            font-size: 0.9rem;
-            box-shadow: 0 4px 10px var(--primary-glow);
+        .logo svg {
+            color: var(--primary);
             flex-shrink: 0;
         }
 
         .nav-links {
             display: flex;
-            gap: 1.5rem;
+            gap: 1.05rem;
             align-items: center;
         }
 
         .nav-links a {
             text-decoration: none;
             color: var(--text-muted);
-            font-weight: 600;
-            font-size: 0.92rem;
+            font-weight: 500;
+            font-size: 0.88rem;
             white-space: nowrap;
-            transition: color 0.2s ease;
+            transition: color 0.18s ease;
         }
 
         .nav-links a:hover, .nav-links a.active {
-            color: var(--primary-dark);
+            color: var(--primary);
+            font-weight: 600;
         }
 
-        .nav-actions {
+        .nav-right {
             display: flex;
             align-items: center;
             gap: 0.55rem;
             flex-shrink: 0;
         }
 
-        .mobile-menu-btn {
+        .auth-buttons {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .mobile-toggle {
             display: none;
-            background: #fff;
-            border: 1px solid var(--border);
-            border-radius: var(--radius-sm);
             width: 40px;
             height: 40px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--bg-white);
+            color: var(--secondary);
             align-items: center;
             justify-content: center;
-            color: var(--secondary);
             cursor: pointer;
+            flex-shrink: 0;
         }
 
         .mobile-drawer {
             display: none;
-            background: #fff;
-            border-top: 1px solid var(--border);
-            padding: 0.85rem 1.25rem 1rem;
+            margin-top: 0.6rem;
+            background: rgba(255, 255, 255, 0.98);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 0.85rem 1rem 1rem;
             box-shadow: var(--shadow-md);
         }
 
         .mobile-drawer.open {
+            display: block;
+        }
+
+        .mobile-drawer-links {
             display: flex;
             flex-direction: column;
-            gap: 0.5rem;
+            gap: 0.25rem;
         }
 
-        .mobile-drawer a {
+        .mobile-drawer-links a {
             text-decoration: none;
-            color: var(--secondary);
+            padding: 0.62rem 0.65rem;
+            border-radius: 10px;
+            font-size: 0.93rem;
             font-weight: 600;
-            font-size: 0.94rem;
-            padding: 0.45rem 0.55rem;
-            border-radius: 8px;
+            color: var(--secondary);
         }
 
-        .mobile-drawer a:hover {
+        .mobile-drawer-links a:hover {
             background: var(--primary-soft);
+            color: var(--primary-dark);
         }
 
         .btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 0.45rem;
-            padding: 0.62rem 1.25rem;
+            gap: 0.4rem;
+            min-height: 44px;
+            padding: 0.68rem 1.4rem;
             border-radius: var(--radius-pill);
-            font-weight: 700;
-            font-size: 0.88rem;
+            font-weight: 600;
+            font-size: 0.92rem;
             cursor: pointer;
             text-decoration: none;
-            transition: all 0.2s ease;
+            transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease, color 0.18s ease;
             border: 1px solid transparent;
             white-space: nowrap;
+            text-align: center;
             font-family: inherit;
         }
 
+        .btn-sm {
+            min-height: 38px;
+            padding: 0.45rem 1.05rem;
+            font-size: 0.85rem;
+        }
+
         .btn-primary {
-            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-            color: white;
-            box-shadow: 0 4px 14px var(--primary-glow);
+            background: var(--primary);
+            color: #ffffff;
+            border-color: var(--primary);
         }
 
         .btn-primary:hover {
+            background: var(--primary-dark);
+            border-color: var(--primary-dark);
             transform: translateY(-1px);
-            box-shadow: 0 6px 18px rgba(59, 130, 246, 0.3);
-            color: white;
+            color: #ffffff;
         }
 
         .btn-outline {
-            background: #fff;
+            background: var(--bg-white);
             color: var(--secondary);
             border-color: var(--border);
         }
 
         .btn-outline:hover {
-            background: var(--primary-soft);
             border-color: var(--primary);
-            color: var(--primary-dark);
+            color: var(--primary);
         }
 
-        .btn-sm {
-            padding: 0.48rem 1rem;
-            font-size: 0.84rem;
-        }
-
-        .btn:focus-visible, input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible {
-            outline: 3px solid rgba(59, 130, 246, 0.38);
+        .btn:focus-visible, .mobile-toggle:focus-visible, input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible {
+            outline: 2px solid var(--primary);
             outline-offset: 2px;
         }
 
-        /* Article Layout Grid */
-        .article-layout {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) 330px;
-            gap: 2.25rem;
-            padding: 2rem 0 4.5rem;
-            align-items: start;
+        /* Light Gradient Hero (Matches Mock Tests & Quick Mocks System) */
+        .page-hero {
+            padding: 6.75rem 0 2.5rem;
+            background: linear-gradient(180deg, #eff6ff 0%, #ffffff 100%);
+            border-bottom: 1px solid var(--border);
+            position: relative;
         }
 
-        .article-main {
-            background: var(--bg-white);
-            border-radius: var(--radius-lg);
-            padding: 2.5rem;
-            border: 1px solid var(--border);
-            box-shadow: var(--shadow-sm);
-            min-width: 0;
-            max-width: 100%;
-            overflow-wrap: anywhere;
-        }
-
-        /* Typography & Content Styles */
         .breadcrumb {
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
             gap: 0.45rem;
             font-size: 0.84rem;
-            color: var(--text-light);
-            margin-bottom: 1rem;
-            flex-wrap: wrap;
+            color: var(--text-muted);
+            margin-bottom: 1.15rem;
         }
 
         .breadcrumb a {
@@ -398,80 +416,119 @@
             font-weight: 600;
         }
 
-        .article-tag {
+        .breadcrumb a:hover { text-decoration: underline; }
+
+        .hero-badge {
             display: inline-flex;
             align-items: center;
             gap: 0.4rem;
-            padding: 0.32rem 0.85rem;
-            border-radius: var(--radius-pill);
-            font-size: 0.76rem;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            margin-bottom: 0.9rem;
-            background: #eff6ff;
+            padding: 0.36rem 0.9rem;
+            background: var(--primary-soft);
+            border: 1px solid #dbeafe;
             color: var(--primary-dark);
-            border: 1px solid #bfdbfe;
+            border-radius: var(--radius-pill);
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 1rem;
         }
 
         .article-title {
-            font-family: 'Outfit', 'Outfit Fallback', sans-serif;
-            font-size: clamp(1.75rem, 3.2vw, 2.55rem);
+            font-size: clamp(1.85rem, 3.1vw, 2.58rem);
             font-weight: 800;
-            line-height: 1.2;
+            line-height: 1.18;
+            letter-spacing: -0.03em;
             color: var(--secondary);
-            margin-bottom: 1rem;
-            letter-spacing: -0.02em;
+            max-width: 24ch;
+            margin-bottom: 0.95rem;
         }
 
         .hero-lead {
-            font-size: 1.03rem;
+            font-size: clamp(0.98rem, 1.3vw, 1.08rem);
             color: var(--text-muted);
-            margin-bottom: 1.25rem;
+            max-width: 72ch;
+            margin-bottom: 1.35rem;
+            line-height: 1.65;
         }
 
         .hero-cta-row {
             display: flex;
             flex-wrap: wrap;
-            gap: 0.65rem;
-            margin-bottom: 1.25rem;
+            gap: 0.75rem;
+            margin-bottom: 1.35rem;
         }
 
         .article-meta {
             display: flex;
             align-items: center;
             gap: 1.25rem;
-            padding-bottom: 1.25rem;
-            border-bottom: 1px solid var(--border);
-            margin-bottom: 1.65rem;
             color: var(--text-light);
-            font-size: 0.86rem;
+            font-size: 0.84rem;
             flex-wrap: wrap;
         }
 
+        /* Article Layout Grid */
+        .article-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 320px;
+            gap: 2rem;
+            padding: 2.25rem 0 2.5rem;
+            align-items: start;
+        }
+
+        .article-main {
+            background: var(--bg-white);
+            border-radius: var(--radius-lg);
+            padding: 2.25rem;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
+            min-width: 0;
+            max-width: 100%;
+            overflow-wrap: anywhere;
+        }
+
         .article-main h2 {
-            font-family: 'Outfit', 'Outfit Fallback', sans-serif;
-            font-size: 1.52rem;
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            font-size: 1.48rem;
             font-weight: 800;
+            letter-spacing: -0.015em;
             color: var(--secondary);
-            margin: 2.25rem 0 0.85rem;
+            margin: 2.15rem 0 0.85rem;
             padding-top: 1.35rem;
             border-top: 1px dashed var(--border);
-            line-height: 1.3;
+            line-height: 1.28;
+        }
+
+        .article-main h2::before {
+            content: '';
+            display: inline-block;
+            width: 4px;
+            height: 22px;
+            background: var(--primary);
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+
+        .callout-card h2::before,
+        .cta-section h2::before,
+        #mockAuthTitle::before {
+            display: none;
         }
 
         .article-main h2:first-of-type {
             border-top: none;
             padding-top: 0;
-            margin-top: 0.5rem;
+            margin-top: 0.25rem;
         }
 
         .article-main h3 {
-            font-family: 'Outfit', 'Outfit Fallback', sans-serif;
-            font-size: 1.18rem;
+            font-size: 1.14rem;
             font-weight: 700;
             color: var(--secondary-light);
-            margin: 1.4rem 0 0.65rem;
+            margin: 1.35rem 0 0.6rem;
         }
 
         .article-main p {
@@ -561,7 +618,7 @@
             background: var(--secondary);
             color: white;
             padding: 0.85rem 1rem;
-            font-family: 'Outfit', 'Outfit Fallback', sans-serif;
+            font-family: 'Plus Jakarta Sans', 'Plus Jakarta Fallback', sans-serif;
             font-weight: 700;
             font-size: 0.86rem;
             letter-spacing: 0.01em;
@@ -607,11 +664,11 @@
         }
 
         .callout-info { border-color: var(--primary); background: #eff6ff; }
-        .callout-info h2, .callout-info h3, .callout-info h4 { color: var(--primary-dark); font-family: 'Outfit', 'Outfit Fallback', sans-serif; font-size: 1.05rem; margin: 0 0 0.4rem; border-top: none; padding-top: 0; }
+        .callout-info h2, .callout-info h3, .callout-info h4 { color: var(--primary-dark); font-family: 'Plus Jakarta Sans', 'Plus Jakarta Fallback', sans-serif; font-size: 1.05rem; margin: 0 0 0.4rem; border-top: none; padding-top: 0; }
         .callout-tip { border-color: var(--accent-teal); background: #f0fdf4; }
-        .callout-tip h2, .callout-tip h3, .callout-tip h4 { color: #047857; font-family: 'Outfit', 'Outfit Fallback', sans-serif; font-size: 1.05rem; margin: 0 0 0.4rem; border-top: none; padding-top: 0; }
+        .callout-tip h2, .callout-tip h3, .callout-tip h4 { color: #047857; font-family: 'Plus Jakarta Sans', 'Plus Jakarta Fallback', sans-serif; font-size: 1.05rem; margin: 0 0 0.4rem; border-top: none; padding-top: 0; }
         .callout-warning { border-color: var(--accent-amber); background: #fffbeb; }
-        .callout-warning h2, .callout-warning h3, .callout-warning h4 { color: #92400e; font-family: 'Outfit', 'Outfit Fallback', sans-serif; font-size: 1.05rem; margin: 0 0 0.4rem; border-top: none; padding-top: 0; }
+        .callout-warning h2, .callout-warning h3, .callout-warning h4 { color: #92400e; font-family: 'Plus Jakarta Sans', 'Plus Jakarta Fallback', sans-serif; font-size: 1.05rem; margin: 0 0 0.4rem; border-top: none; padding-top: 0; }
 
         /* Chart Container */
         .chart-card {
@@ -691,7 +748,7 @@
         }
 
         .planner-metric-value {
-            font-family: 'Outfit', 'Outfit Fallback', sans-serif;
+            font-family: 'Plus Jakarta Sans', 'Plus Jakarta Fallback', sans-serif;
             font-size: 1.85rem;
             font-weight: 800;
             line-height: 1.15;
@@ -818,7 +875,7 @@
 
         .promo-cta-box h3 {
             color: white;
-            font-family: 'Outfit', 'Outfit Fallback', sans-serif;
+            font-family: 'Plus Jakarta Sans', 'Plus Jakarta Fallback', sans-serif;
             font-size: 1.38rem;
             font-weight: 800;
             margin-bottom: 0.5rem;
@@ -853,7 +910,7 @@
             gap: 0.75rem;
             text-align: left;
             font-size: 0.98rem;
-            font-family: 'Outfit', 'Outfit Fallback', sans-serif;
+            font-family: 'Plus Jakarta Sans', 'Plus Jakarta Fallback', sans-serif;
         }
 
         .faq-answer {
@@ -884,7 +941,7 @@
             display: flex;
             align-items: center;
             gap: 0.5rem;
-            font-family: 'Outfit', 'Outfit Fallback', sans-serif;
+            font-family: 'Plus Jakarta Sans', 'Plus Jakarta Fallback', sans-serif;
             font-weight: 800;
             font-size: 1.05rem;
             color: var(--secondary);
@@ -976,26 +1033,56 @@
             font-size: 1.15rem;
         }
 
-        /* Footer */
-        footer {
-            background: var(--secondary);
-            color: #94a3b8;
-            padding: 3.25rem 0 2rem;
+        /* Preserved Dark Slate Bottom CTA Band + Light Footer */
+        .cta-section {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            border-radius: var(--radius-lg);
+            padding: clamp(2rem, 4vw, 3rem);
+            margin: 0 0 3.25rem;
+            text-align: center;
+            color: #ffffff;
+        }
+
+        .cta-section h2 {
+            font-size: clamp(1.5rem, 3vw, 2rem);
+            font-weight: 800;
+            margin: 0 0 0.75rem;
+            color: #ffffff;
+            justify-content: center;
+        }
+
+        .cta-section p {
+            color: #cbd5e1;
+            max-width: 58ch;
+            margin: 0 auto 1.5rem;
+            font-size: 1rem;
+        }
+
+        .cta-buttons {
+            display: flex;
+            gap: 0.9rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        footer.site-footer {
+            background: var(--bg-white);
+            border-top: 1px solid var(--border);
+            padding: 3.75rem 0 2rem;
             font-size: 0.88rem;
-            border-top: 1px solid #1e293b;
+            color: var(--text-muted);
         }
 
         .footer-grid {
             display: grid;
             grid-template-columns: 2fr repeat(3, minmax(0, 1fr));
-            gap: 2rem;
-            margin-bottom: 2rem;
+            gap: 2.25rem;
+            margin-bottom: 2.25rem;
         }
 
-        .footer-col h4 {
-            color: white;
-            font-family: 'Outfit', 'Outfit Fallback', sans-serif;
-            font-size: 0.98rem;
+        .footer-col h3 {
+            color: var(--secondary);
+            font-size: 0.92rem;
             margin-bottom: 0.85rem;
             font-weight: 700;
         }
@@ -1004,23 +1091,24 @@
             list-style: none;
             display: flex;
             flex-direction: column;
-            gap: 0.45rem;
+            gap: 0.55rem;
         }
 
         .footer-col a {
-            color: #94a3b8;
+            color: var(--text-muted);
             text-decoration: none;
         }
 
         .footer-col a:hover {
-            color: white;
+            color: var(--primary);
         }
 
         .footer-bottom {
             padding-top: 1.5rem;
-            border-top: 1px solid #1e293b;
+            border-top: 1px solid var(--border);
             text-align: center;
-            font-size: 0.82rem;
+            font-size: 0.84rem;
+            color: var(--text-light);
         }
 
         @media (max-width: 992px) {
@@ -1028,20 +1116,26 @@
                 grid-template-columns: minmax(0, 1fr);
                 gap: 1.75rem;
             }
-            .nav-links, .nav-cta-desktop {
-                display: none;
-            }
-            .mobile-menu-btn {
-                display: inline-flex;
+            .article-sidebar {
+                position: static;
             }
             .footer-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
             }
         }
 
+        @media (max-width: 960px) {
+            .nav-links, .auth-buttons {
+                display: none;
+            }
+            .mobile-toggle {
+                display: inline-flex;
+            }
+        }
+
         @media (max-width: 720px) {
             .article-main {
-                padding: 1.45rem 1.1rem;
+                padding: 1.45rem 1.15rem;
                 border-radius: var(--radius-md);
             }
             .tier-grid, .planner-top-bar, .planner-subjects-grid {
@@ -1053,15 +1147,17 @@
         }
 
         @media (max-width: 480px) {
-            .container {
-                padding: 0 0.85rem;
+            .page-hero {
+                padding: 5.75rem 0 2rem;
+            }
+            .nav-container {
+                padding: 0.55rem 0.9rem;
             }
             .logo {
-                font-size: 1.05rem;
+                font-size: 1.02rem;
             }
-            .nav-actions .btn {
-                padding: 0.48rem 0.85rem;
-                font-size: 0.8rem;
+            .hero-cta-row .btn {
+                width: 100%;
             }
         }
 
@@ -1073,76 +1169,97 @@
 </head>
 
 <body>
-    <!-- Header Navigation -->
-    <header>
-        <div class="nav-container">
-            <a href="/" class="logo">
-                <span class="logo-badge">IS</span>
-                <span>IISER SmartPrep</span>
-            </a>
-            <nav class="nav-links" aria-label="Main navigation">
-                <a href="/">Home</a>
-                <a href="/news/iiser-iat-marks-vs-rank-2026" class="active">Marks vs Rank</a>
-                <a href="/iiser-iat-college-predictor">College Predictor</a>
-                <a href="/mock_test/full_mock_test_homepage">Mock Tests</a>
-                <a href="/pyqs/pyq">PYQs</a>
-                <a href="/news/iat-syllabus-2026-checklist">Syllabus</a>
-            </nav>
-            <div class="nav-actions">
-                <button type="button" class="btn btn-primary nav-cta-desktop" onclick="handleStartFreeMock('header')">Start Free Mock 01 &rarr;</button>
-                <a href="/iiser-iat-college-predictor" class="btn btn-outline btn-sm nav-cta-desktop">Predictor</a>
-                <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle navigation menu" aria-expanded="false" onclick="toggleMobileNav()">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                        <line x1="3" y1="6" x2="21" y2="6"></line>
-                        <line x1="3" y1="12" x2="21" y2="12"></line>
-                        <line x1="3" y1="18" x2="21" y2="18"></line>
+    <a class="skip-link" href="#marks-vs-rank-main">Skip to main guide</a>
+    <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
+
+    <!-- Unified Floating Rounded-Pill Header + Accessible Mobile Drawer (Matches Mock Tests & Quick Mocks) -->
+    <header class="site-header">
+        <div class="nav-shell">
+            <div class="nav-container">
+                <a href="/" class="logo" aria-label="IISER Smart Prep Home">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
                     </svg>
-                </button>
+                    <span>IISER Smart Prep</span>
+                </a>
+
+                <nav class="nav-links" aria-label="Main navigation">
+                    <a href="/">Home</a>
+                    <a href="/news/iiser-iat-mock-test">Mock Tests</a>
+                    <a href="/mock_test/quick_mock_homepage">Quick Mocks</a>
+                    <a href="/news/iiser-iat-marks-vs-rank-2026" class="active">Marks vs Rank</a>
+                    <a href="/iiser-iat-college-predictor">Predictor</a>
+                    <a href="/smart_notes/smart_notes_home">Smart Notes</a>
+                </nav>
+
+                <div class="nav-right">
+                    <div class="auth-buttons" id="auth-buttons-container">
+                        <a href="/login" class="btn btn-outline btn-sm">Log In</a>
+                        <a href="/login?mode=signup" class="btn btn-primary btn-sm">Get Started</a>
+                    </div>
+                    <button type="button" class="mobile-toggle" id="mobileMenuBtn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobileDrawer" onclick="toggleMobileNav()">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                            <path d="M4 7h16M4 12h16M4 17h16"></path>
+                        </svg>
+                    </button>
+                </div>
             </div>
-        </div>
-        <div class="mobile-drawer" id="mobileDrawer">
-            <a href="/">Home</a>
-            <a href="/iiser-iat-college-predictor">College &amp; Rank Predictor</a>
-            <a href="/mock_test/full_mock_test_homepage">Full-Length Mock Tests</a>
-            <a href="/mock_test/quick_mock_homepage">Quick &amp; Chapter Drills</a>
-            <a href="/pyqs/pyq">Solved PYQs</a>
-            <a href="/smart_notes/smart_notes_home">Smart Notes</a>
-            <a href="/news/iat-syllabus-2026-checklist">IAT Syllabus Checklist</a>
-            <button type="button" class="btn btn-primary btn-sm" style="margin-top:0.35rem; width:100%;" onclick="toggleMobileNav();handleStartFreeMock('mobile_drawer')">Start Free Full Mock 01 &rarr;</button>
+
+            <div class="mobile-drawer" id="mobileDrawer">
+                <div class="mobile-drawer-links">
+                    <a href="/">Home</a>
+                    <a href="/news/iiser-iat-mock-test">IAT Mock Test Guide</a>
+                    <a href="/mock_test/full_mock_test_homepage">Full-Length Mock Tests</a>
+                    <a href="/mock_test/quick_mock_homepage">Quick &amp; Chapter Drills</a>
+                    <a href="/iiser-iat-college-predictor">College &amp; Rank Predictor</a>
+                    <a href="/pyqs/pyq">Previous Year Papers</a>
+                    <a href="/smart_notes/smart_notes_home">NCERT Smart Notes</a>
+                    <a href="/news/iat-syllabus-2026-checklist">IAT Syllabus Checklist</a>
+                    <a href="/login" id="mobileAuthLink">Log In / Create Free Account</a>
+                    <button type="button" class="btn btn-primary btn-sm" style="width:100%; margin-top:0.35rem;" onclick="toggleMobileNav();handleStartFreeMock('mobile_nav')">Start Free Full Mock 01 &rarr;</button>
+                </div>
+            </div>
         </div>
     </header>
 
-    <div class="container">
+    <!-- Gradient Hero Section Matching Mock Tests & Quick Mocks System -->
+    <section class="page-hero">
+        <div class="container">
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+                <a href="/">Home</a>
+                <span aria-hidden="true">&rarr;</span>
+                <a href="/news-and-announcements">News &amp; Guides</a>
+                <span aria-hidden="true">&rarr;</span>
+                <span aria-current="page"><strong>IAT Marks vs Rank 2026</strong></span>
+            </nav>
+
+            <div class="hero-badge">Completed 2026 Cutoffs &bull; IAT 2027 Guide</div>
+
+            <h1 class="article-title">IISER IAT Marks vs Rank 2026 &mdash; Complete Analysis &amp; 2027 Score Targets</h1>
+
+            <p class="hero-lead">
+                Understand how raw marks out of 240 relate to All India Ranks (AIR), inspect official completed <strong>2026 IISER closing ranks</strong> across all seven campuses, and build subject-wise <strong>IAT 2027 score targets</strong> using our interactive planner. This guide combines official institutional closing-rank archives with clearly separated non-official historical score bands.
+            </p>
+
+            <div class="hero-cta-row">
+                <a href="#marks-vs-rank-table" class="btn btn-primary">Explore Marks vs Rank &rarr;</a>
+                <a href="#campus-cutoffs" class="btn btn-outline">View Official 2026 Cutoffs</a>
+                <a href="/iiser-iat-college-predictor" class="btn btn-outline">Try College Predictor &rarr;</a>
+                <button type="button" class="btn btn-outline" onclick="handleStartFreeMock('hero')">Start Free Mock 01</button>
+            </div>
+
+            <div class="article-meta">
+                <span><strong>Published:</strong> August 25, 2026</span>
+                <span><strong>Updated &amp; Verified:</strong> December 11, 2026</span>
+                <span><strong>By:</strong> IISER SmartPrep Editorial Team</span>
+            </div>
+        </div>
+    </section>
+
+    <div class="container" id="marks-vs-rank-main">
         <div class="article-layout">
             <!-- Primary Editorial & Interactive Article -->
             <main class="article-main">
-                <nav class="breadcrumb" aria-label="Breadcrumb">
-                    <a href="/">Home</a>
-                    <span>/</span>
-                    <a href="/news-and-announcements">News &amp; Guides</a>
-                    <span>/</span>
-                    <span>IAT Marks vs Rank 2026</span>
-                </nav>
-
-                <div class="article-tag">Completed 2026 Cutoffs &bull; IAT 2027 Preparation Guide</div>
-
-                <h1 class="article-title">IISER IAT Marks vs Rank 2026 &mdash; Complete Analysis &amp; 2027 Score Targets</h1>
-
-                <p class="hero-lead">
-                    Understand how raw marks out of 240 relate to All India Ranks (AIR), inspect official completed <strong>2026 IISER closing ranks</strong> across all seven campuses, and build subject-wise <strong>IAT 2027 score targets</strong> using our interactive planner. This guide combines official institutional closing-rank archives with clearly separated non-official historical score bands.
-                </p>
-
-                <div class="hero-cta-row">
-                    <a href="#marks-vs-rank-table" class="btn btn-primary btn-sm">Explore Marks vs Rank</a>
-                    <a href="#campus-cutoffs" class="btn btn-outline btn-sm">View Official 2026 Cutoffs</a>
-                    <a href="/iiser-iat-college-predictor" class="btn btn-outline btn-sm">Try College Predictor &rarr;</a>
-                </div>
-
-                <div class="article-meta">
-                    <span><strong>Published:</strong> August 25, 2026</span>
-                    <span><strong>Updated &amp; Verified:</strong> December 11, 2026</span>
-                    <span><strong>By:</strong> IISER SmartPrep Editorial Team</span>
-                </div>
 
                 <!-- Direct Answer Box -->
                 <div class="callout-card callout-info" id="direct-answer">
@@ -1722,9 +1839,74 @@
                     <a href="/news/iiser-iat-vs-jee-the-complete-guide" class="sidebar-link-item"><span>IISER IAT vs JEE Main 2027</span><span>&rarr;</span></a>
                     <a href="/news/iiser-iat-2027-preparation-strategy" class="sidebar-link-item"><span>2027 Preparation Strategy</span><span>&rarr;</span></a>
                 </div>
-            </aside>
+        </aside>
         </div>
     </div>
+
+    <div class="container">
+        <section class="cta-section" aria-label="Benchmark your IAT score">
+            <h2>Benchmark Your Score on the Real CBT Interface</h2>
+            <p>
+                Turn your target-score plan into measurable progress. Attempt Full Mock Test 01 free on SmartPrep and compare your AIR range against verified 2026 IISER closing ranks.
+            </p>
+            <div class="cta-buttons">
+                <button type="button" class="btn btn-primary" onclick="handleStartFreeMock('bottom_cta')">Start Free Full Mock 01 &rarr;</button>
+                <a href="/iiser-iat-college-predictor" class="btn btn-outline">Open College &amp; Rank Predictor</a>
+            </div>
+        </section>
+    </div>
+
+    <!-- Unified Light Footer (Matches Mock Tests & Quick Mocks System) -->
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-col">
+                    <a href="/" class="logo" style="margin-bottom: 0.75rem;">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                        </svg>
+                        <span>IISER Smart Prep</span>
+                    </a>
+                    <p style="line-height: 1.65; font-size: 0.86rem; color: var(--text-muted); max-width: 320px;">
+                        Independent IISER Aptitude Test preparation platform built with verified admission records, CBT mock exams, PYQs, and chapter-wise drills.
+                    </p>
+                </div>
+                <div class="footer-col">
+                    <h3>Study Tools</h3>
+                    <ul>
+                        <li><a href="/iiser-iat-college-predictor">College &amp; Rank Predictor</a></li>
+                        <li><a href="/mock_test/full_mock_test_homepage">Full-Length Mocks</a></li>
+                        <li><a href="/mock_test/quick_mock_homepage">Quick &amp; Chapter Mocks</a></li>
+                        <li><a href="/pyqs/pyq">Solved PYQs</a></li>
+                        <li><a href="/smart_notes/smart_notes_home">Smart Notes</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h3>Guides &amp; Syllabi</h3>
+                    <ul>
+                        <li><a href="/news/iiser-iat-mock-test">IISER Mock Test Guide</a></li>
+                        <li><a href="/news/iiser-iat-marks-vs-rank-2026">Marks vs Rank 2026</a></li>
+                        <li><a href="/news/iiser-iat-vs-jee-the-complete-guide">IISER IAT vs JEE Main</a></li>
+                        <li><a href="/news/iat-syllabus-2026-checklist">IAT Syllabus Checklist</a></li>
+                        <li><a href="/news/iiser-iat-2027-preparation-strategy">2027 Preparation Strategy</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h3>Platform &amp; Policy</h3>
+                    <ul>
+                        <li><a href="/#pricing">Plans &amp; Pricing</a></li>
+                        <li><a href="/login">Student Login</a></li>
+                        <li><a href="/contact-us">Contact &amp; Corrections</a></li>
+                        <li><a href="/privacy">Privacy Policy</a></li>
+                        <li><a href="/terms">Terms of Use</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                &copy; 2026 IISER Smart Prep. Not affiliated with IISER Joint Admissions Committee, IISc Bengaluru, or IIT Madras. Verified December 11, 2026.
+            </div>
+        </div>
+    </footer>
 
     <!-- Free Full Mock 01 Auth Modal (Preserving production auth gating flow) -->
     <div class="modal-overlay" id="mockAuthModal" role="dialog" aria-modal="true" aria-labelledby="mockAuthTitle">
@@ -1741,56 +1923,6 @@
             </div>
         </div>
     </div>
-
-    <!-- Footer -->
-    <footer>
-        <div class="container">
-            <div class="footer-grid">
-                <div class="footer-col">
-                    <div class="logo" style="color: white; margin-bottom: 0.75rem;">
-                        <span class="logo-badge">IS</span>
-                        <span>IISER SmartPrep</span>
-                    </div>
-                    <p style="line-height: 1.6; font-size: 0.85rem; color: #94a3b8; max-width: 320px;">
-                        Independent IISER Aptitude Test preparation platform built with verified admission records, CBT mock exams, PYQs, and chapter-wise drills.
-                    </p>
-                </div>
-                <div class="footer-col">
-                    <h4>Study Tools</h4>
-                    <ul>
-                        <li><a href="/iiser-iat-college-predictor">College &amp; Rank Predictor</a></li>
-                        <li><a href="/mock_test/full_mock_test_homepage">Full-Length Mocks</a></li>
-                        <li><a href="/mock_test/quick_mock_homepage">Quick &amp; Chapter Mocks</a></li>
-                        <li><a href="/pyqs/pyq">Solved PYQs</a></li>
-                        <li><a href="/smart_notes/smart_notes_home">Smart Notes</a></li>
-                    </ul>
-                </div>
-                <div class="footer-col">
-                    <h4>Guides &amp; Syllabi</h4>
-                    <ul>
-                        <li><a href="/news/iiser-iat-mock-test">IISER Mock Test Guide</a></li>
-                        <li><a href="/news/iiser-iat-marks-vs-rank-2026">Marks vs Rank 2026</a></li>
-                        <li><a href="/news/iiser-iat-vs-jee-the-complete-guide">IISER IAT vs JEE Main</a></li>
-                        <li><a href="/news/iat-syllabus-2026-checklist">IAT Syllabus Checklist</a></li>
-                        <li><a href="/news/iiser-iat-2027-preparation-strategy">2027 Preparation Strategy</a></li>
-                    </ul>
-                </div>
-                <div class="footer-col">
-                    <h4>Platform &amp; Policy</h4>
-                    <ul>
-                        <li><a href="/#pricing">Plans &amp; Pricing</a></li>
-                        <li><a href="/login">Student Login</a></li>
-                        <li><a href="/contact-us">Contact &amp; Corrections</a></li>
-                        <li><a href="/privacy">Privacy Policy</a></li>
-                        <li><a href="/terms">Terms of Use</a></li>
-                    </ul>
-                </div>
-            </div>
-            <div class="footer-bottom">
-                &copy; 2026 IISER SmartPrep. Not affiliated with IISER Joint Admissions Committee, IISc Bengaluru, or IIT Madras. Verified December 11, 2026.
-            </div>
-        </div>
-    </footer>
 
     <!-- Shared Audited Dataset + Modular Target Score Planner -->
     <script src="/assets/js/iat-predictor-data.js"></script>
@@ -2047,6 +2179,14 @@
             const mModal = document.getElementById('mockAuthModal');
             if (mModal) mModal.addEventListener('click', e => { if (e.target === mModal) closeAuthModal(); });
             document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAuthModal(); });
+
+            const rpBar = document.getElementById('reading-progress');
+            if (rpBar) {
+                window.addEventListener('scroll', () => {
+                    const max = document.documentElement.scrollHeight - window.innerHeight;
+                    if (max > 0) rpBar.style.width = `${Math.min(100, Math.round((window.scrollY / max) * 100))}%`;
+                }, { passive: true });
+            }
 
             hydrateSharedTables();
             renderHistoryChart();
