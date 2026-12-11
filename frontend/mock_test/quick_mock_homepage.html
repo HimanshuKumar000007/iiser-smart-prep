@@ -16,7 +16,8 @@
     <meta property="og:image" content="https://iisersmartprep.space/assets/iiser_iat_2027_prep.jpg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=optional" rel="stylesheet">
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -121,8 +122,18 @@
             transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
         }
 
-        button {
+        button,
+        input,
+        select,
+        textarea {
             font-family: inherit;
+        }
+
+        .text-gradient {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--teal) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
         }
 
         button:focus-visible,
@@ -193,7 +204,7 @@
         }
 
         .logo {
-            font-size: 1.1rem;
+            font-size: 1.15rem;
             font-weight: 800;
             color: var(--secondary);
             display: inline-flex;
@@ -384,20 +395,20 @@
         }
 
         .page-hero h1 {
-            font-size: clamp(1.6rem, 2.9vw, 2.3rem);
+            font-size: clamp(1.75rem, 3.05vw, 2.45rem);
             font-weight: 800;
-            line-height: 1.14;
+            line-height: 1.1;
             letter-spacing: -0.025em;
             color: var(--secondary);
-            margin-bottom: 0.55rem;
+            margin-bottom: 0.65rem;
         }
 
         .hero-desc {
-            font-size: 0.96rem;
+            font-size: 1.01rem;
             color: var(--text-muted);
-            line-height: 1.62;
-            max-width: 600px;
-            margin-bottom: 1.05rem;
+            line-height: 1.68;
+            max-width: 580px;
+            margin-bottom: 1.15rem;
         }
 
         .hero-actions {
@@ -1796,7 +1807,7 @@
                 <div class="hero-grid">
                     <div>
                         <div class="hero-badge"><span class="hero-badge-dot" aria-hidden="true"></span>IAT 2027 · PCMB PRACTICE LIBRARY</div>
-                        <h1>IISER IAT Quick &amp; Chapter-Wise Mock Tests</h1>
+                        <h1>IISER IAT <span class="text-gradient">Quick &amp; Chapter-Wise</span> Mock Tests</h1>
                         <p class="hero-desc">Practice individual chapters, attempt timed quick mock tests and strengthen your Physics, Chemistry, Mathematics and Biology preparation.</p>
                         <div class="hero-actions">
                             <button type="button" class="btn btn-primary btn-sm" onclick="app.setAccessFilter('free')">Start Free Tests (18) →</button>
