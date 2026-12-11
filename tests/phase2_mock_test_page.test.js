@@ -260,12 +260,16 @@ describe('Phase 2.1 — /news/iiser-iat-mock-test SEO, Content & Video Showcase 
 
     for (const vidAsset of [
       '/assets/seo/iat-cbt-motion-demo.webm',
-      '/assets/seo/iat-cbt-motion-demo.mp4'
+      '/assets/seo/iat-cbt-motion-demo.mp4',
+      '/assets/seo/iat-result-motion-demo.webm',
+      '/assets/seo/iat-result-motion-demo.mp4'
     ]) {
       const fullPath = path.join(FE, vidAsset.replace(/^\//, ''));
       assert.ok(fs.existsSync(fullPath), `Missing rendered video ${vidAsset}`);
       assert.ok(fs.statSync(fullPath).size < 2 * 1024 * 1024, `Video ${vidAsset} exceeds 2 MB budget`);
     }
+
+    assert.match(html, /id="spvResultShowcase"[^>]*data-spv-config="RESULT_ANALYSIS_SHOWCASE"/);
 
     const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map(m => m[1]);
     for (const href of hrefs) {
@@ -301,6 +305,24 @@ describe('Phase 2.1 — /news/iiser-iat-mock-test SEO, Content & Video Showcase 
     const vid = h.stage.querySelector('video.spv-video');
     assert.ok(vid, 'Video element must be attached for ambient showcase');
     assert.equal(vid.paused, false);
+
+    // Result Analysis showcase config resolves cleanly by data-spv-config
+    const rh = buildShowcaseHarness();
+    rh.container.setAttribute('data-spv-config', 'RESULT_ANALYSIS_SHOWCASE');
+    const rcfg = rh.sandbox.window.RESULT_ANALYSIS_SHOWCASE;
+    assert.equal(rcfg.enabled, true);
+    assert.equal(rcfg.video.webmUrl, '/assets/seo/iat-result-motion-demo.webm');
+    assert.equal(rcfg.video.mp4Url, '/assets/seo/iat-result-motion-demo.mp4');
+    assert.equal(rcfg.playback.ambientLoop, true);
+    assert.equal(rcfg.playback.hideControls, true);
+    assert.equal(rcfg.playback.lazyPlayWhenNearViewport, true);
+
+    const rres = rh.sandbox.window.SmartPrepMotionVideo.init(rh.container);
+    assert.equal(rres.state, 'playing');
+    assert.equal(rh.container.classList.contains('spv-ambient'), true);
+    assert.equal(rh.controlsWrap.hidden, true);
+    assert.equal(rh.centerBtn.hidden, true);
+    assert.ok(rh.stage.querySelector('video.spv-video'));
   });
 
   test('Showcase State A (disabled) emits zero video elements or playback events', () => {

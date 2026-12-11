@@ -38,6 +38,46 @@
     }
   };
 
+  window.RESULT_ANALYSIS_SHOWCASE = {
+    enabled: true,
+    provider: 'cloudflare-cdn',
+
+    video: {
+      webmUrl: '/assets/seo/iat-result-motion-demo.webm',
+      mp4Url: '/assets/seo/iat-result-motion-demo.mp4'
+    },
+
+    poster: {
+      desktop: '/assets/seo/mock-test-analysis-preview.webp',
+      mobile: '/assets/seo/mock-test-analysis-preview.webp'
+    },
+
+    title: 'IISER SmartPrep Result Analysis & Dashboard Experience',
+
+    description:
+      'Illustrative post-mock score report walkthrough: Total Score breakdown, Performance Mentor diagnostics, Subject & Chapter priorities, IISER Predictor, and written solutions.',
+
+    caption:
+      'Illustrative Sample View: Post-test score breakdown, Performance Mentor diagnostics, IISER Predictor, and written solutions.',
+
+    badge: 'Result & Dashboard Demo',
+    fallbackCaption: 'Illustrative Sample View: Post-test score breakdown, Performance Mentor insights, and subject priorities',
+    fallbackBadge: 'Analytics Interface Preview',
+
+    playback: {
+      autoplayDesktop: true,
+      autoplayMobile: true,
+      ambientLoop: true,
+      hideControls: true,
+      pauseWhenOffscreen: false,
+      lazyPlayWhenNearViewport: true,
+      muted: true,
+      loop: true,
+      playsInline: true,
+      preload: 'metadata'
+    }
+  };
+
   function isSafeVideoUrl(url) {
     if (typeof url !== 'string') return false;
     const trimmed = url.trim();
@@ -59,7 +99,8 @@
 
   function initPlayer(container, customConfig) {
     if (!container) return null;
-    const cfg = customConfig || window.MOCK_TEST_SHOWCASE;
+    const cfgKey = container.getAttribute ? container.getAttribute('data-spv-config') : '';
+    const cfg = customConfig || (cfgKey && window[cfgKey]) || window.MOCK_TEST_SHOWCASE;
     const pb = cfg.playback || {};
     const posterImg = container.querySelector('.spv-poster');
     const mobileSource = container.querySelector('.spv-poster-mobile');
@@ -96,8 +137,8 @@
           existingVideo.innerHTML = '';
         } catch (_) {}
       }
-      if (captionEl) captionEl.textContent = 'SmartPrep computer-based mock test interface';
-      if (badgeEl) badgeEl.textContent = 'CBT Interface Preview';
+      if (captionEl) captionEl.textContent = cfg.fallbackCaption || 'SmartPrep computer-based mock test interface';
+      if (badgeEl) badgeEl.textContent = cfg.fallbackBadge || 'CBT Interface Preview';
     }
 
     if (!hasValidVideo) {
@@ -134,8 +175,8 @@
       if (controlsWrap) controlsWrap.hidden = true;
       if (centerBtn) centerBtn.hidden = true;
       container.setAttribute('data-spv-state', 'ready');
-      if (captionEl) captionEl.textContent = 'SmartPrep computer-based mock test interface';
-      if (badgeEl) badgeEl.textContent = 'CBT Interface Demo';
+      if (captionEl) captionEl.textContent = cfg.caption || 'SmartPrep computer-based mock test interface';
+      if (badgeEl) badgeEl.textContent = cfg.badge || 'CBT Interface Demo';
     } else {
       if (controlsWrap) controlsWrap.hidden = false;
       if (centerBtn) centerBtn.hidden = false;
@@ -276,6 +317,19 @@
     const desktopAuto = (isAmbient || pb.autoplayDesktop) && window.innerWidth >= 768;
     const mobileAuto = (isAmbient || pb.autoplayMobile) && window.innerWidth < 768;
     if ((desktopAuto || mobileAuto) && !prefersReducedMotion()) {
+      if (pb.lazyPlayWhenNearViewport && 'IntersectionObserver' in window && typeof Element !== 'undefined' && container instanceof Element) {
+        const nearObserver = new IntersectionObserver(function (entries) {
+          for (var i = 0; i < entries.length; i++) {
+            if (entries[i].isIntersecting) {
+              nearObserver.disconnect();
+              startPlayback(true);
+              break;
+            }
+          }
+        }, { rootMargin: '450px 0px', threshold: 0.01 });
+        nearObserver.observe(container);
+        return { state: 'ready', triggerFallback: triggerFallback };
+      }
       startPlayback(true);
       return { state: videoEl.paused ? 'ready' : 'playing', triggerFallback: triggerFallback };
     }
