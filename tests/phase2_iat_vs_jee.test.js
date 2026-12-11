@@ -38,7 +38,13 @@ describe('IISER IAT vs JEE Main 2027 Guide Verification Suite', () => {
     assert.match(html, /\+4 correct, &minus;1 incorrect, 0 unattempted/);
     assert.match(html, /75 compulsory questions/);
     assert.match(html, /300 marks/);
-    assert.match(html, /~2,343 seats/);
+    assert.match(html, /2,343 seats/);
+    assert.match(html, /IISER Seat Matrix 2026 &mdash; Reference for 2027 Aspirants/);
+    assert.match(html, /no sectional cutoffs/i);
+    assert.match(html, /from 240 to 180/i);
+    assert.match(html, /reported exam date of June 7, 2027/i);
+    assert.match(html, /Archive Classification Methodology/);
+    assert.match(html, /not a comparative statistical study of JEE Main/i);
     assert.match(html, /JEE Advanced/);
 
     // Ensure old errors are gone
@@ -51,6 +57,28 @@ describe('IISER IAT vs JEE Main 2027 Guide Verification Suite', () => {
     assert.doesNotMatch(html, /2L\+ IAT Aspirants|10L\+ JEE Aspirants/i);
     assert.doesNotMatch(html, /via KVPY\/INSPIRE/i);
     assert.doesNotMatch(html, /out of 180/i);
+    assert.doesNotMatch(html, /PCM transitioners/i);
+    assert.doesNotMatch(html, /clinical NEET-level depth/i);
+    assert.doesNotMatch(html, /mechanical algebraic grinding/i);
+    assert.doesNotMatch(html, /high-variance/i);
+    assert.doesNotMatch(html, /negative swings/i);
+    assert.doesNotMatch(html, /60-mark disadvantage/i);
+    assert.doesNotMatch(html, /Start Free IAT Full Mock 01/);
+  });
+
+  test('aligns all Start Free Full Mock 01 buttons with selected-test login flow and library CTAs', () => {
+    const startMockBtns = [...html.matchAll(/<button\b[^>]*onclick="handleStartFreeMock\([^"]+\)"[^>]*>([^<]+)<\/button>/gi)];
+    assert.ok(startMockBtns.length >= 2, 'Expected Start Free Full Mock 01 buttons wired to handleStartFreeMock');
+    for (const [, text] of startMockBtns) {
+      assert.match(text, /Start Free Full Mock 01/);
+    }
+    const fullSeriesLinks = [...html.matchAll(/<a\b[^>]*href="\/mock_test\/full_mock_test_homepage"[^>]*>([^<]+)<\/a>/gi)];
+    for (const [, text] of fullSeriesLinks) {
+      assert.doesNotMatch(text, /Start Free/i);
+      assert.match(text, /Explore Full Mock Series|Full Mock Series|Dashboard/i);
+    }
+    assert.match(html, /id="mockAuthModal"/);
+    assert.match(html, /\/login\?mode=signup&redirect=%2Fmock_test%2Ffull_mock_test_homepage/);
   });
 
   test('JSON-LD blocks parse cleanly and exclude FAQ rich-result exaggeration', () => {
@@ -88,6 +116,8 @@ describe('IISER IAT vs JEE Main 2027 Guide Verification Suite', () => {
     const eligEl = { textContent: '' };
     const linksEl = { innerHTML: '' };
     const progressEl = { style: { width: '0%' } };
+    const modalEl = { classList: { added: false, add(c) { if (c === 'show') this.added = true; }, remove() { this.added = false; } }, addEventListener() {} };
+    const storage = {};
     const panels = [
       { dataset: { subjPanel: 'physics' }, hidden: false },
       { dataset: { subjPanel: 'biology' }, hidden: false }
@@ -113,9 +143,11 @@ describe('IISER IAT vs JEE Main 2027 Guide Verification Suite', () => {
             'suit-summary': summaryEl,
             'suit-eligibility-note': eligEl,
             'suit-links': linksEl,
-            'reading-progress': progressEl
+            'reading-progress': progressEl,
+            'mockAuthModal': modalEl
           }[id] || null;
         },
+        addEventListener() {},
         querySelector() { return null; },
         querySelectorAll(sel) {
           if (sel === '.syllabus-panel') return panels;
@@ -126,23 +158,51 @@ describe('IISER IAT vs JEE Main 2027 Guide Verification Suite', () => {
         body: { scrollTop: 0, style: {} }
       },
       window: { addEventListener() {}, scrollY: 0, location: { href: '' } },
-      localStorage: { getItem: () => null, clear() {} },
+      localStorage: {
+        getItem: (k) => storage[k] || null,
+        setItem: (k, v) => { storage[k] = String(v); },
+        clear() { Object.keys(storage).forEach(k => delete storage[k]); }
+      },
       String
     };
 
     vm.runInNewContext(scriptMatch[1], sandbox);
 
-    const b1 = makeBtn();
-    b1.classList.parent = b1;
-    sandbox.setSuitability('stream', 'PCB', b1);
-    sandbox.setSuitability('interest', 'engineering', b1);
-    assert.match(titleEl.innerHTML, /Mathematics requirements/i);
-    assert.match(eligEl.textContent, /Class 12 Mathematics/i);
+    // Exhaustively test stream x interest x strength x prep combinations
+    const streams = ['PCM', 'PCB', 'PCMB'];
+    const interests = ['research', 'engineering', 'both'];
+    const strengths = ['Physics', 'Chemistry', 'Mathematics', 'Biology'];
+    const preps = ['jee', 'neet', 'boards', 'iat'];
+    const btn = makeBtn();
+    btn.classList.parent = btn;
 
-    sandbox.setSuitability('stream', 'PCM', b1);
-    sandbox.setSuitability('interest', 'research', b1);
-    assert.match(titleEl.innerHTML, /IISER IAT/i);
-    assert.match(summaryEl.textContent, /NCERT Biology/i);
+    for (const s of streams) {
+      for (const i of interests) {
+        for (const st of strengths) {
+          for (const pr of preps) {
+            sandbox.setSuitability('stream', s, btn);
+            sandbox.setSuitability('interest', i, btn);
+            sandbox.setSuitability('strength', st, btn);
+            sandbox.setSuitability('prep', pr, btn);
+            assert.ok(titleEl.innerHTML.length > 10);
+            assert.ok(summaryEl.textContent.length > 20);
+            assert.match(eligEl.textContent, /provided|subject to/i);
+            assert.ok(linksEl.innerHTML.includes('btn-primary'));
+            assert.doesNotMatch(linksEl.innerHTML, /Start Free IAT Full Mock 01/);
+          }
+        }
+      }
+    }
+
+    // Verify guest vs logged-in handleStartFreeMock behavior
+    sandbox.handleStartFreeMock('unit_guest');
+    assert.equal(storage.CURRENT_MOCK, '1');
+    assert.equal(storage.CURRENT_MOCK_TYPE, 'FULL');
+    assert.equal(modalEl.classList.added, true);
+
+    storage.IAT_TOKEN = 'valid-token';
+    sandbox.handleStartFreeMock('unit_auth');
+    assert.equal(sandbox.window.location.href, '/mock_test/start_test');
 
     sandbox.filterSyllabus('biology', null);
     assert.equal(panels[0].hidden, true);

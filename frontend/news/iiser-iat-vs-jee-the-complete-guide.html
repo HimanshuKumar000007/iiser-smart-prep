@@ -1135,6 +1135,77 @@
             flex-wrap: wrap;
         }
 
+        /* Official Rule Info Callout */
+        .info-callout {
+            background: var(--iat-soft);
+            border: 1px solid var(--iat-light);
+            border-left: 4px solid var(--iat-primary);
+            border-radius: var(--radius-md);
+            padding: 1.35rem 1.45rem;
+            margin: 1.5rem 0;
+        }
+
+        .info-callout-title {
+            font-size: 1.02rem;
+            font-weight: 800;
+            color: var(--secondary);
+            margin-bottom: 0.55rem;
+        }
+
+        .info-callout p {
+            margin-bottom: 0.65rem;
+            font-size: 0.94rem;
+            color: var(--text-main);
+        }
+
+        .info-callout p:last-child {
+            margin-bottom: 0;
+        }
+
+        /* Free Account Launch Modal (Matches SmartPrep iiser-iat-mock-test auth flow) */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 440px;
+            background: var(--bg-white);
+            color: var(--secondary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 1.75rem;
+            position: relative;
+            box-shadow: 0 24px 48px rgba(15, 23, 42, 0.25);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 0.85rem;
+            right: 0.85rem;
+            width: 34px;
+            height: 34px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--bg-wash);
+            color: var(--secondary);
+            cursor: pointer;
+            font-size: 1.1rem;
+            line-height: 1;
+        }
+
         /* Sidebar */
         .article-sidebar {
             position: sticky;
@@ -1483,7 +1554,7 @@
 
                     <div class="hero-cta-row">
                         <a href="#exam-pattern" class="btn btn-primary">Compare Exam Patterns</a>
-                        <a href="/news/iiser-iat-mock-test" class="btn btn-outline">Try Free IAT Mock Test &rarr;</a>
+                        <button type="button" class="btn btn-outline" onclick="handleStartFreeMock('hero')">Start Free Full Mock 01 &rarr;</button>
                     </div>
 
                     <div class="hero-stats">
@@ -1544,8 +1615,8 @@
                     <!-- DIRECT ANSWER -->
                     <section id="direct-answer" class="direct-answer-card">
                         <h2>Is IISER IAT Easier Than JEE Main? (Direct Answer)</h2>
-                        <p><strong>Neither examination is universally easier</strong> &mdash; they reward different academic strengths. <strong>JEE Main Paper 1</strong> tests speed and multi-step numerical precision across <strong>three subjects (75 questions in 180 minutes)</strong>, where Mathematics is often long and calculation-intensive.</p>
-                        <p><strong>IISER IAT</strong> gives more time per question (<strong>60 questions in 180 minutes</strong>), and Mathematics is usually less algebraically heavy than tough JEE Main shifts, <strong>but</strong> IAT tests <strong>all four subjects including Biology (15 questions, 60 marks)</strong> and frequently asks deep conceptual or data-interpretation items. A JEE student ignoring Biology loses 25% of the maximum score, while a PCB student finds IAT Mathematics challenging without structured preparation.</p>
+                        <p><strong>Neither examination is universally easier</strong> &mdash; difficulty depends on the paper shift and each candidate's academic strengths. <strong>JEE Main Paper 1</strong> tests high-speed execution and multi-step numerical precision across <strong>three subjects (75 questions in 180 minutes)</strong>.</p>
+                        <p><strong>IISER IAT</strong> allocates <strong>60 questions across 180 minutes</strong> across <strong>all four subjects including Biology (15 questions, 60 marks)</strong> and emphasizes conceptual and data-interpretation reasoning. According to the official IISER FAQ, IAT imposes <strong>no sectional cutoffs</strong> and candidates may attempt any combination of subjects &mdash; however, Biology represents 60 out of 240 available marks, so skipping an entire subject lowers your maximum achievable score from 240 to 180.</p>
                     </section>
 
                     <!-- QUICK COMPARISON & EXAM PATTERN -->
@@ -1610,7 +1681,7 @@
                                     </tr>
                                     <tr>
                                         <td>Exam Frequency</td>
-                                        <td>Once per year (IAT 2027 scheduled June 7, 2027 on iiseradmission.in)</td>
+                                        <td>Once per year (Reported June 7, 2027 date; official schedule pending formal announcement on iiseradmission.in)</td>
                                         <td>Twice per year (Session 1 in January 2027; Session 2 in April window)</td>
                                     </tr>
                                     <tr>
@@ -1667,29 +1738,35 @@
                                 </div>
                             </div>
                         </div>
+
+                        <div class="info-callout" id="sectional-cutoff-rule">
+                            <div class="info-callout-title">No Sectional Cutoffs: Attempting Any Subject Combination in IAT</div>
+                            <p>Per the current <a href="https://iiseradmission.in/faqs" target="_blank" rel="noopener noreferrer" class="inline-link">official IISER Admissions FAQ</a>, IAT contains 15 questions in each of Physics, Chemistry, Mathematics, and Biology, <strong>candidates may attempt questions from any combination of subjects, and there are no sectional cutoffs</strong>.</p>
+                            <p>Unattempted questions carry 0 marks without penalty. Skipping one complete subject (such as Biology for PCM applicants or Mathematics for PCB applicants) does not disqualify your test paper, <strong>but reduces your maximum achievable score from 240 to 180</strong>. Keep CBT answering freedom separate from <strong>Class 12 programme eligibility</strong> &mdash; specialized B.Tech, Economic Sciences, Computational/Data Sciences, IISc BS (Research), and IIT Madras BS in Medical Sciences still require Class 12 Mathematics.</p>
+                        </div>
                     </section>
 
                     <!-- SUBJECT-WISE DIFFICULTY ANALYSIS -->
                     <section id="subject-difficulty">
                         <h2>Subject-Wise Skill &amp; Difficulty Comparison</h2>
-                        <p>While both exams test senior secondary science and mathematics fundamentals, each subject shifts emphasis between rapid numerical execution (JEE Main) and multi-step conceptual reasoning (IAT).</p>
+                        <p>Both examinations assess Class 11 &amp; 12 conceptual understanding, so relative difficulty depends on individual paper shifts and your subject strengths rather than one test being strictly harder in every subject.</p>
 
                         <div class="feature-grid">
                             <div class="feature-card">
-                                <div class="card-title"><span class="badge badge-blue">Physics</span> Reasoning vs Speed</div>
-                                <p><strong>JEE Main</strong> features 20 MCQs plus 5 integer/numerical-value questions requiring fast formula recall, approximations, and experimental measurement units. <strong>IAT</strong> often asks fewer purely formula-plug numericals and probes conceptual "why" scenarios, limiting cases, and graphical mechanics.</p>
+                                <div class="card-title"><span class="badge badge-blue">Physics</span> Reasoning &amp; Problem Framing</div>
+                                <p><strong>JEE Main</strong> features 20 MCQs plus 5 integer/numerical-value items combining conceptual mechanics and rapid multi-step calculations. <strong>IAT</strong> uses single-choice MCQs across core Class 11 &amp; 12 topics, regularly testing conceptual scenarios, limiting cases, and circuit or graph interpretation.</p>
                             </div>
                             <div class="feature-card">
                                 <div class="card-title"><span class="badge badge-green">Chemistry</span> NCERT Depth &amp; Synthesis</div>
-                                <p>Both exams anchor Inorganic and Organic reactions closely in NCERT principles. <strong>JEE Main</strong> frequently uses numerical calculation items in Physical Chemistry and follows NTA's pruned syllabus strictly, whereas <strong>IAT</strong> blends periodic trends, bonding/MO concepts, coordination isomerism, and reaction reasoning.</p>
+                                <p>Both exams anchor Inorganic and Organic chemistry closely in NCERT principles. <strong>JEE Main</strong> enforces compulsory numerical items in Physical Chemistry and strictly follows NTA's pruned syllabus, whereas <strong>IAT</strong> tests periodic trends, coordination bonding, stereochemistry, and reaction logic conceptually.</p>
                             </div>
                             <div class="feature-card">
-                                <div class="card-title"><span class="badge badge-amber">Mathematics</span> Density vs Intuition</div>
-                                <p><strong>JEE Main Mathematics</strong> is widely regarded by candidates as lengthier and more computation-heavy per question under time pressure. <strong>IAT Mathematics</strong> generally relies more on clean geometric visualization, set/locus conditions, and core calculus concepts rather than extreme algebraic manipulation &mdash; though PCB students find it steep without guided practice.</p>
+                                <div class="card-title"><span class="badge badge-amber">Mathematics</span> Calculation Load vs Breadth</div>
+                                <p><strong>JEE Main Mathematics</strong> includes longer multi-step computations in recent shifts under tight per-question pacing. <strong>IAT Mathematics</strong> difficulty varies by paper and background: PCM aspirants accustomed to JEE shifts often handle its core calculus and coordinate questions well, whereas PCB students without Class 12 Math need structured practice on selected chapters.</p>
                             </div>
                             <div class="feature-card">
-                                <div class="card-title"><span class="badge badge-slate">Biology</span> IAT's 60-Mark Decider</div>
-                                <p><strong>JEE Main Paper 1</strong> contains zero Biology. <strong>IAT</strong> devotes 15 of 60 questions (25% of total marks) to Biology. As verified in recent IAT papers, questions go beyond simple definitions to test DNA-strand reading, pedigree diagrams, experimental controls, and column-matching physiology.</p>
+                                <div class="card-title"><span class="badge badge-slate">Biology</span> 60 Available Marks in IAT</div>
+                                <p><strong>JEE Main Paper 1</strong> contains zero Biology. <strong>IAT</strong> allocates 15 of 60 questions (60 out of 240 available marks) to Biology, routinely testing molecular transcription logic, pedigree diagrams, experimental controls, and column-matching physiology.</p>
                             </div>
                         </div>
                     </section>
@@ -1697,47 +1774,47 @@
                     <!-- ORIGINAL PYQ ARCHIVE ANALYSIS -->
                     <section id="pyq-analysis">
                         <h2>What SmartPrep's 2017&ndash;2024 PYQ Archive Reveals About IAT</h2>
-                        <p>Rather than guessing difficulty impressions, we inspected SmartPrep's documented archive of <strong>7 full IAT papers (2017, 2018, 2019, 2021, 2022, 2023, and 2024; 420 questions total, 105 per subject)</strong> to observe recurring question styles:</p>
+                        <p>To observe recurring question formats directly, we ran a programmatic inspection across SmartPrep's archived <strong>7 IAT papers (2017, 2018, 2019, 2021, 2022, 2023, and 2024; 420 questions total, 105 per subject)</strong>. <em>Note: This inspection covers SmartPrep's IAT archive only &mdash; it is not a comparative statistical study of JEE Main past papers.</em></p>
 
                         <div class="table-responsive">
                             <table class="comparison-table">
                                 <thead>
                                     <tr>
                                         <th>Subject (105 Archive Qs Each)</th>
-                                        <th>Observed Archive Characteristics</th>
-                                        <th>Verified 2024 Paper Style Examples</th>
+                                        <th>Reproducible Archive Observations</th>
+                                        <th>Verified 2024 Paper Examples (Archive IDs)</th>
                                         <th>Key Takeaway for JEE Aspirants</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <tr>
                                         <td>Physics</td>
-                                        <td>High conceptual reasoning share alongside multi-concept mechanics &amp; electrostatics; 28 quantitative unit-based prompts across archive.</td>
-                                        <td>Rotational dynamics (solid disc with cord), finite-amplitude pendulum behavior, opposite-direction circular motion.</td>
-                                        <td>Revise derivations, symmetry/limiting-case checks, and graphical interpretation &mdash; not just standard JEE shortcuts.</td>
+                                        <td>55 quantitative/numerical-parameter stems, 12 diagram/graph/table items, and 5 statement-based prompts across the 105-question archive.</td>
+                                        <td>Solid disc with inextensible cord (<code>iat-2024-048</code>), adiabatic gas expansion (<code>051</code>), fixed point charges in XY-plane (<code>054</code>).</td>
+                                        <td>Revise derivations, limiting-case checks, and graphical reasoning alongside numerical problem solving.</td>
                                     </tr>
                                     <tr>
                                         <td>Chemistry</td>
-                                        <td>Balanced Physical, Organic &amp; Inorganic mix; 13 statement/matching prompts across archive alongside calculation items.</td>
-                                        <td>Element Z = 120 group prediction, MO statement comparison (N<sub>2</sub>, CO, NO<sup>+</sup>), complex magnetic moment (~2 BM).</td>
-                                        <td>NCERT Inorganic reasoning, coordination chemistry, and reaction logic transfer very directly from JEE Main prep.</td>
+                                        <td>49 quantitative/numerical-parameter stems, 11 table/visual items, and 9 explicit statement/matching prompts across 105 archive questions.</td>
+                                        <td>Group prediction for element Z = 120 (<code>iat-2024-016</code>), N<sub>2</sub>/CO/NO<sup>+</sup> statements (<code>017</code>), ~2 BM magnetic-moment complexes (<code>018</code>).</td>
+                                        <td>NCERT Inorganic reasoning, coordination chemistry, and reaction logic transfer directly from JEE Main prep.</td>
                                     </tr>
                                     <tr>
                                         <td>Mathematics</td>
-                                        <td>15 statement/condition-analysis questions; emphasis on geometry loci, vectors/3D lines, trigonometry, and probability.</td>
-                                        <td>Line pairs &amp; locus sets A and B in XY-plane, 3D skew/coplanar lines, conceptual integration limits.</td>
-                                        <td>Less mechanical algebraic grinding than recent JEE Main shifts; clean JEE Main prep usually transitions smoothly.</td>
+                                        <td>87 quantitative/parameterized stems and 7 explicit statement/condition prompts across 105 archive questions; strong coordinate, vector, and calculus share.</td>
+                                        <td>XY-plane line pairs (<code>iat-2024-031</code>), equidistant point sets A &amp; B (<code>032</code>), 3D parameterized lines (<code>033</code>).</td>
+                                        <td>Avoid excessive multi-page algebra bottlenecks while sharpening geometry loci, vectors, and calculus accuracy.</td>
                                     </tr>
                                     <tr>
                                         <td>Biology</td>
-                                        <td>27 statement/column-matching questions (~26% of Biology archive) plus diagram and molecular-sequence reasoning items.</td>
-                                        <td>5'&rarr;3' DNA template-to-RNA transcription, pedigree inheritance diagram, match conditions vs physiological processes.</td>
-                                        <td>Passive memorization fails on diagram and data items; treat Genetics, Molecular Biology &amp; Physiology conceptually.</td>
+                                        <td>18 explicit statement/matching prompts (~17%) and 20 table, graph, or diagram items (including 8 HTML matching grids) across 105 archive questions.</td>
+                                        <td>Physiological Column I/II matching table (<code>iat-2024-003</code>), meiosis statement evaluation (<code>006</code>), photosynthesis rate graphs (<code>007</code>).</td>
+                                        <td>Passive memorization struggles on diagrams and matching grids; focus on pathways, genetics logic, and experimental controls.</td>
                                     </tr>
                                 </tbody>
                             </table>
                         </div>
-                        <p class="table-note">Scope note: Observed directly across SmartPrep's 420-question 2017&ndash;2024 IAT archive (2020, 2025, and 2026 papers are excluded from this count). No synthetic difficulty scores or fabricated JEE archive percentages are used. Practice original papers in the <a href="/pyqs/pyq" class="inline-link">IAT PYQ Vault</a>.</p>
+                        <p class="table-note"><strong>Archive Classification Methodology:</strong> Counts were derived programmatically on <code>frontend/src/data/pyqs/mock-*.json</code> (2017&ndash;2019, 2021&ndash;2024; 60 Qs/paper, 15/subject; 2020, 2025, and 2026 excluded) across HTML-stripped text: statement/matching matched explicit prompt terms (<em>Statement I/II, Match the, Column I, correct/incorrect statement</em>), numerical-parameter matched numeric stems outside statement headers, and visual/table counted HTML tables or explicit graph/diagram cues. Explore full papers in the <a href="/pyqs/pyq" class="inline-link">IAT PYQ Vault</a>.</p>
                     </section>
 
                     <!-- DETAILED SYLLABUS COMPARISON -->
@@ -1899,7 +1976,7 @@
                                         <tr>
                                             <td>Genetics, Molecular Basis of Inheritance &amp; Evolution</td>
                                             <td>IAT Exclusive</td>
-                                            <td>Essential for PCM transitioners: tests logical codons, Mendelian ratios, and pedigree reasoning where math intuition helps.</td>
+                                            <td>Essential for PCM students preparing for IAT: tests logical codons, Mendelian ratios, and pedigree reasoning where math intuition helps.</td>
                                         </tr>
                                         <tr>
                                             <td>Cell Structure, Biomolecules &amp; Cell Division</td>
@@ -1975,11 +2052,11 @@
 
                             <div class="suitability-result" id="suitability-output" aria-live="polite">
                                 <div class="suitability-result-title" id="suit-title">Consider preparing for both examinations (PCM &rarr; JEE Main + IAT)</div>
-                                <p id="suit-summary" style="margin-bottom: 0.65rem;">Your JEE Physics preparation already builds a strong base across three IAT sections. Allocate structured study blocks to NCERT Biology (starting with Genetics, Cell Biology, and Biotechnology), while calibrating your PCM speed to IAT's conceptual 3.0 min/question pacing through diagnostic PYQs.</p>
-                                <p id="suit-eligibility-note" style="margin-bottom: 0; font-size: 0.9rem; color: var(--iat-dark); font-weight: 600;">Eligibility note: With PCM, you qualify for IAT BS-MS programmes plus IISER B.Tech/Economic/Data Science tracks &amp; JEE Main Paper 1 B.Tech routes (verify exact 2027 board cutoffs officially).</p>
+                                <p id="suit-summary" style="margin-bottom: 0.65rem;">Your JEE Physics preparation already builds a strong base across three IAT sections. Allocate structured study blocks to NCERT Biology (starting with Genetics, Cell Biology, and Biotechnology), while adapting to the IAT exam pattern through diagnostic PYQs. Although IAT has no sectional cutoffs, leaving Biology unattempted caps your maximum score at 180 of 240.</p>
+                                <p id="suit-eligibility-note" style="margin-bottom: 0; font-size: 0.9rem; color: var(--iat-dark); font-weight: 600;">Eligibility note: Your PCM subject combination may satisfy the general subject requirements for IAT BS-MS, IISER B.Tech/Economic/Data Science, and JEE Main Paper 1 routes, provided you also meet the remaining official age, year-of-passing, and category board percentage criteria.</p>
                                 <div class="suitability-actions" id="suit-links">
-                                    <a href="/mock_test/full_mock_test_homepage" class="btn btn-primary" style="padding: 0.55rem 1.2rem; font-size: 0.88rem;">Start Free IAT Full Mock 01</a>
-                                    <a href="/mock_test/quick_mock_homepage?filter=biology" class="btn btn-outline" style="padding: 0.55rem 1.2rem; font-size: 0.88rem;">Explore Biology Practice Drills</a>
+                                    <button type="button" class="btn btn-primary" style="padding: 0.55rem 1.2rem; font-size: 0.88rem;" onclick="handleStartFreeMock('suitability_init')">Start Free Full Mock 01</button>
+                                    <a href="/mock_test/quick_mock_homepage?filter=biology" class="btn btn-outline" style="padding: 0.55rem 1.2rem; font-size: 0.88rem;">Explore Biology Practice</a>
                                 </div>
                             </div>
 
@@ -1990,30 +2067,30 @@
                     <!-- PREPARING FOR IAT WITH JEE PREP + BIO & MATH ROADMAPS -->
                     <section id="jee-to-iat">
                         <h2>Can I Crack IAT With JEE Preparation?</h2>
-                        <p><strong>Yes, strong JEE preparation transfers very well to the Physics, Chemistry, and Mathematics sections of IAT &mdash; but PCM preparation alone puts you at a 60-mark disadvantage unless you build Biology fundamentals and practice IAT-style reasoning.</strong></p>
+                        <p><strong>Yes &mdash; solid JEE preparation transfers well to IAT Physics, Chemistry, and Mathematics.</strong> Under the official FAQ rule, IAT imposes <strong>no sectional cutoffs</strong> and leaves unattempted questions at 0 marks, so PCM candidates can submit answers only in PCM. However, <strong>Biology represents 60 out of 240 available marks</strong>: skipping Biology completely lowers your maximum achievable score from 240 to 180.</p>
                         <ul class="checklist">
                             <li><strong>What transfers directly:</strong> NCERT Inorganic &amp; Organic fundamentals, Physical Chemistry stoichiometry, Calculus/Vector foundations, and 3-hour CBT concentration stamina.</li>
-                            <li><strong>What must adapt:</strong> Slow down carefully on conceptual traps, assertion-reasoning items, and graph interpretation rather than assuming every question is a plug-and-chug numerical.</li>
-                            <li><strong>Why IAT PYQs matter:</strong> Solving real past IAT papers shows how IAT tests simpler algebraic steps but expects sharper physical or chemical interpretation.</li>
-                            <li><strong>Watch the syllabus divergence:</strong> Don't waste time memorizing deleted Chemistry/Math units blindly; verify whether each topic sits in the active 2027 IAT Information Brochure first.</li>
+                            <li><strong>What must adapt:</strong> Slow down carefully on conceptual traps, assertion-reasoning items, and graph interpretation rather than assuming every question is a quick numerical substitution.</li>
+                            <li><strong>Why IAT PYQs matter:</strong> Solving past IAT papers highlights conceptual, diagram, and multi-statement framing across PCMB alongside standard JEE numerical training.</li>
+                            <li><strong>Watch the syllabus divergence:</strong> Verify active 2027 Information Brochure inclusions cleanly before spending study hours on topics dropped from NTA's JEE Main syllabus.</li>
                         </ul>
 
                         <h3>Biology Preparation Roadmap for PCM (JEE) Students</h3>
-                        <p>Non-Biology JEE students do not need clinical NEET-level depth to pick up high-percentage scores in IAT Biology. Focus systematically across four repeatable stages:</p>
+                        <p>PCM students preparing for IAT do not need detailed NEET preparation across every subtopic to score meaningfully in IAT Biology. Focus systematically across four repeatable stages:</p>
                         <ul class="checklist">
                             <li><strong>1. Diagnostic check:</strong> Take an untimed IAT PYQ Biology section first to see how Molecular Biology, Pedigrees, and Ecology read logically.</li>
                             <li><strong>2. High-yield NCERT sequence:</strong> Prioritize Molecular Basis of Inheritance, Principles of Inheritance, Biotechnology, Cell Structure &amp; Division, and Ecology before dense taxonomic memorization.</li>
-                            <li><strong>3. Diagram &amp; column-match focus:</strong> Study NCERT figures, cycles, and tables actively &mdash; IAT frequently tests pathway logic and Column I/II matching rather than obscure Latin names.</li>
-                            <li><strong>4. Reinforce with drills &amp; notes:</strong> Pair NCERT reading with <a href="/smart_notes/smart_notes_home" class="inline-link">SmartPrep Biology Notes</a>, <a href="/news/best-book-for-biology--for-iat" class="inline-link">IAT Biology book guidance</a>, and timed <a href="/mock_test/quick_mock_homepage?filter=biology" class="inline-link">Biology chapter quizzes</a>.</li>
+                            <li><strong>3. Diagram &amp; column-match focus:</strong> Study NCERT figures, cycles, and tables actively &mdash; IAT frequently tests pathway logic and Column I/II matching rather than obscure taxonomic trivia.</li>
+                            <li><strong>4. Reinforce with drills &amp; notes:</strong> Pair NCERT reading with <a href="/smart_notes/smart_notes_home" class="inline-link">SmartPrep Biology Notes</a>, <a href="/news/best-book-for-biology--for-iat" class="inline-link">IAT Biology book guidance</a>, and <a href="/mock_test/quick_mock_homepage?filter=biology" class="inline-link">Explore Biology Practice</a>.</li>
                         </ul>
 
                         <h3>Mathematics Preparation Strategy for PCB Students</h3>
-                        <p>If your background is PCB (or NEET), ignoring IAT Mathematics completely surrenders 60 marks unnecessarily. Equally, attempting high-variance JEE Advanced-level problems is counterproductive.</p>
+                        <p>Although IAT imposes no sectional cutoffs and accepts Class 12 PCB candidates for BS-MS Natural Sciences tracks, Mathematics still represents 60 out of 240 available marks (skipping it lowers your maximum score from 240 to 180). At the same time, spending limited study time on difficult and time-consuming JEE Advanced problems is rarely productive.</p>
                         <ul class="checklist">
                             <li><strong>Start with accessible foundations:</strong> Build reliability in Sets &amp; Relations, Matrices &amp; Determinants, Basic Statistics &amp; Probability, Quadratic Equations, and standard Limits/Derivatives.</li>
-                            <li><strong>Protect accuracy against &minus;1 negative marking:</strong> Even 5&ndash;7 clean, confident solutions in Mathematics boost your total markedly without risking negative swings.</li>
-                            <li><strong>Check programme-specific Mathematics eligibility:</strong> Be aware that while most BS-MS tracks permit PCB students (check yearly rules), <strong>4-year B.Tech, BS Engineering Sciences, BS Computational/Data Sciences, IISc BS (Research), and IIT Madras BS in Medical Sciences require Mathematics in Class 12</strong>.</li>
-                            <li><strong>Practice incrementally:</strong> Use <a href="/mock_test/quick_mock_homepage?filter=math" class="inline-link">IAT Mathematics Quick Practice</a> and <a href="/news/best-books-for-math-for-iat" class="inline-link">IAT Mathematics book guidance</a> to build steady speed.</li>
+                            <li><strong>Reduce avoidable negative marking:</strong> Even 5&ndash;7 clean, confident solutions in Mathematics boost your total markedly while avoiding unnecessary &minus;1 penalties.</li>
+                            <li><strong>Check programme-specific Mathematics eligibility separately:</strong> While most BS-MS Natural Sciences tracks permit PCB students (check yearly rules), <strong>4-year B.Tech, BS Engineering Sciences, BS Economic Sciences, Computational/Data Sciences, IISc BS (Research), and IIT Madras BS in Medical Sciences require Mathematics in Class 12</strong>.</li>
+                            <li><strong>Practice incrementally:</strong> Use <a href="/mock_test/quick_mock_homepage?filter=math" class="inline-link">Explore Mathematics Practice</a> and <a href="/news/best-books-for-math-for-iat" class="inline-link">IAT Mathematics book guidance</a> to build steady speed.</li>
                         </ul>
                     </section>
 
@@ -2033,58 +2110,58 @@
                             </div>
                         </div>
 
-                        <h3>IISER Campuses &amp; Reference Intake (Provisional Pending 2027 Brochure)</h3>
-                        <p>Based on latest published IISER admissions data, total intake across the 7 IISERs spans roughly <strong>~2,343 seats</strong> (inclusive of supernumerary slots and specialized BS/B.Tech programmes) rather than outdated 960-seat estimates. Verify exact 2027 category-wise numbers in our <a href="/news/iiser-seat-matrix-and-reservation-2027" class="inline-link">IISER Seat Matrix Guide</a> and the official 2027 brochure once posted on <a href="https://iiseradmission.in/" target="_blank" rel="noopener noreferrer" class="inline-link">iiseradmission.in</a>.</p>
+                        <h3>IISER Seat Matrix 2026 &mdash; Reference for 2027 Aspirants</h3>
+                        <p>Published 2026 IISER admissions documentation cites a total of <strong>2,343 seats</strong> across the 7 IISERs (inclusive of supernumerary slots and specialized BS/B.Tech programmes), updating older 960-seat figures. Because official 2027 campus- and category-wise allotments await the 2027 Information Brochure on <a href="https://iiseradmission.in/" target="_blank" rel="noopener noreferrer" class="inline-link">iiseradmission.in</a>, the table below records verified campus programmes and subject rules without mixing unverified per-campus approximations &mdash; review full quota rules in our <a href="/news/iiser-seat-matrix-and-reservation-2027" class="inline-link">IISER Seat Matrix Guide</a>.</p>
 
                         <div class="table-responsive">
                             <table class="comparison-table">
                                 <thead>
                                     <tr>
                                         <th>Campus</th>
-                                        <th>Undergraduate Programmes Offered via IAT</th>
-                                        <th>Reference Approximate Intake</th>
+                                        <th>Undergraduate Programmes Offered (2026 Reference)</th>
+                                        <th>Class 12 Subject Requirement</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <tr>
                                         <td>IISER Thiruvananthapuram</td>
-                                        <td>5-Year BS-MS Dual Degree (2027 coordinating institute)</td>
-                                        <td>~320 seats</td>
+                                        <td>5-Year BS-MS Dual Degree (2027 IAT coordinating institute)</td>
+                                        <td>Any 3 subjects from Physics, Chemistry, Mathematics, Biology</td>
                                     </tr>
                                     <tr>
                                         <td>IISER Bhopal</td>
-                                        <td>BS-MS Dual Degree + B.Tech (Engineering Sciences, Data Science) + BS Economic Sciences</td>
-                                        <td>~300 BS-MS + specialized BS/B.Tech tracks (~550 total ref)</td>
+                                        <td>5-Year BS-MS + 4-Year B.Tech (Chemical Engg, EECS, Data Science &amp; Engg) + 4-Year BS Economic Sciences</td>
+                                        <td>Mathematics in Class 12 mandatory for B.Tech &amp; Economic Sciences tracks</td>
                                     </tr>
                                     <tr>
                                         <td>IISER Kolkata</td>
-                                        <td>BS-MS Dual Degree + BS-MS in Computational &amp; Data Sciences</td>
-                                        <td>~280 BS-MS + ~30 Comp/Data Sci</td>
+                                        <td>5-Year BS-MS + 5-Year BS-MS in Computational &amp; Data Sciences</td>
+                                        <td>Mathematics in Class 12 mandatory for Computational &amp; Data Sciences</td>
                                     </tr>
                                     <tr>
                                         <td>IISER Pune</td>
                                         <td>5-Year BS-MS Dual Degree</td>
-                                        <td>~288 seats</td>
+                                        <td>Any 3 subjects from Physics, Chemistry, Mathematics, Biology</td>
                                     </tr>
                                     <tr>
                                         <td>IISER Berhampur</td>
                                         <td>5-Year BS-MS Dual Degree</td>
-                                        <td>~300 seats</td>
+                                        <td>Any 3 subjects from Physics, Chemistry, Mathematics, Biology</td>
                                     </tr>
                                     <tr>
                                         <td>IISER Tirupati</td>
-                                        <td>BS-MS Dual Degree + BS Economic &amp; Statistical Sciences</td>
-                                        <td>~250 BS-MS + ~50 BS</td>
+                                        <td>5-Year BS-MS + 4-Year BS Economic &amp; Statistical Sciences</td>
+                                        <td>Mathematics in Class 12 mandatory for Economic &amp; Statistical Sciences</td>
                                     </tr>
                                     <tr>
                                         <td>IISER Mohali</td>
                                         <td>5-Year BS-MS Dual Degree</td>
-                                        <td>~270&ndash;275 seats</td>
+                                        <td>Any 3 subjects from Physics, Chemistry, Mathematics, Biology</td>
                                     </tr>
                                 </tbody>
                             </table>
                         </div>
-                        <p class="table-note">Reference figures reflect published prior-cycle totals and remain provisional for IAT 2027 until updated on <a href="https://iiseradmission.in/" target="_blank" rel="noopener noreferrer" class="inline-link">iiseradmission.in</a>. Check reservation &amp; minimum percentage criteria in <a href="/news/iiser-eligibility-criteria-2027" class="inline-link">IAT 2027 Eligibility Criteria</a> and rank benchmarks in <a href="/news/iiser-iat-marks-vs-rank-2026" class="inline-link">Marks vs Rank Analysis</a>.</p>
+                        <p class="table-note">Historical 2026 reference only; exact 2027 seat numbers and category reservations remain provisional until published in the 2027 Information Brochure on <a href="https://iiseradmission.in/" target="_blank" rel="noopener noreferrer" class="inline-link">iiseradmission.in</a>. Review eligibility rules in <a href="/news/iiser-eligibility-criteria-2027" class="inline-link">IAT 2027 Eligibility Criteria</a> and rank trends in <a href="/news/iiser-iat-marks-vs-rank-2026" class="inline-link">Marks vs Rank Analysis</a>.</p>
 
                         <h3>IISER vs IIT Academic Programmes &amp; Career Opportunities</h3>
                         <div class="table-responsive">
@@ -2128,15 +2205,15 @@
                         <h2>Benchmark Your IAT Score Against JEE Speed</h2>
                         <p>Test how your Physics, Chemistry, Math, and Biology accuracy holds up over 60 CBT questions (+4 / &minus;1) using SmartPrep's free diagnostic tests.</p>
                         <div class="cta-buttons">
-                            <a href="/mock_test/full_mock_test_homepage" class="btn btn-primary">Start Free IAT Full Mock 01</a>
-                            <a href="/mock_test/quick_mock_homepage" class="btn btn-outline">Open Free Quick Mocks &amp; Drills</a>
+                            <button type="button" class="btn btn-primary" onclick="handleStartFreeMock('cta_band')">Start Free Full Mock 01 &rarr;</button>
+                            <a href="/mock_test/full_mock_test_homepage" class="btn btn-outline">Explore Full Mock Series</a>
                         </div>
                     </section>
 
                     <!-- ADAPTABLE 2027 ROADMAP -->
                     <section id="roadmap-2027">
                         <h2>Adaptable 2027 Preparation Roadmap</h2>
-                        <p>Key confirmed 2027 milestones to anchor your calendar: <strong>JEE Main 2027</strong> Session 1 runs in January 2027 (Information Bulletin published Oct 24, 2026 on <a href="https://jeemain.nta.nic.in/" target="_blank" rel="noopener noreferrer" class="inline-link">jeemain.nta.nic.in</a>), and <strong>IAT 2027</strong> is listed for <strong>June 7, 2027 (9:00 AM &ndash; 12:00 Noon IST)</strong> on <a href="https://iiseradmission.in/" target="_blank" rel="noopener noreferrer" class="inline-link">iiseradmission.in</a> (application start dates &amp; brochure details remain provisional until released).</p>
+                        <p>Key 2027 calendar milestones to monitor: <strong>JEE Main 2027</strong> Session 1 runs in January 2027 (Information Bulletin published Oct 24, 2026 on <a href="https://jeemain.nta.nic.in/" target="_blank" rel="noopener noreferrer" class="inline-link">jeemain.nta.nic.in</a>), while <strong>IAT 2027</strong> has a <strong>reported exam date of June 7, 2027 (9:00 AM &ndash; 12:00 Noon IST)</strong> &mdash; check the official Important Dates section on <a href="https://iiseradmission.in/" target="_blank" rel="noopener noreferrer" class="inline-link">iiseradmission.in</a> because formal schedule confirmation and application windows remain provisional until published.</p>
 
                         <div class="timeline">
                             <div class="timeline-item">
@@ -2174,7 +2251,7 @@
                             <span class="myth-badge">Myth 1</span>
                             <div class="myth-body">
                                 <h3>"IAT is always easier than JEE Main."</h3>
-                                <p><strong>Fact:</strong> While IAT usually has less calculation-heavy Mathematics and more time per question (3.0 min vs 2.4 min), its inclusion of Biology (25% weightage) and deeper conceptual questions makes it equally demanding across four subjects.</p>
+                                <p><strong>Fact:</strong> Difficulty depends on the individual paper shift and a student's subject background. While JEE Main has tighter pacing per question (2.4 min vs 3.0 min arithmetic average), IAT tests four subjects including Biology (25% of marks) alongside conceptual and data-interpretation items.</p>
                             </div>
                         </div>
 
@@ -2182,7 +2259,7 @@
                             <span class="myth-badge">Myth 2</span>
                             <div class="myth-body">
                                 <h3>"JEE Main preparation covers the entire IAT syllabus automatically."</h3>
-                                <p><strong>Fact:</strong> JEE Main Paper 1 omits Biology entirely and excludes several older NCERT Chemistry/Math chapters. A pure PCM student faces a steep 60-mark blind spot without dedicated Biology prep.</p>
+                                <p><strong>Fact:</strong> JEE Main Paper 1 omits Biology completely and excludes several NCERT Chemistry/Math chapters pruned by NTA. Although IAT imposes no sectional cutoffs, Biology represents 60 out of 240 available marks &mdash; skipping Biology reduces your maximum achievable score from 240 to 180.</p>
                             </div>
                         </div>
 
@@ -2249,17 +2326,17 @@
                                 <span aria-hidden="true">&minus;</span>
                             </button>
                             <div class="faq-answer">
-                                For most PCM/JEE aspirants, yes &mdash; IAT Mathematics usually involves shorter algebraic calculations than tough JEE Main shifts, emphasizing clear concepts in geometry, calculus, vectors, and probability. For PCB students without Class 12 Math, however, it requires focused practice.
+                                Difficulty depends on the specific exam paper and student background. IAT Mathematics typically features fewer lengthy algebraic computations than tough JEE Main shifts, emphasizing core geometry, calculus, vectors, and probability &mdash; though PCB students without Class 12 Math still find it demanding without targeted practice.
                             </div>
                         </div>
 
                         <div class="faq-item">
                             <button type="button" class="faq-question" aria-expanded="true" onclick="toggleFaq(this)">
-                                <span>Is Biology compulsory to answer in IAT?</span>
+                                <span>Is Biology compulsory to answer in IAT? Are there sectional cutoffs?</span>
                                 <span aria-hidden="true">&minus;</span>
                             </button>
                             <div class="faq-answer">
-                                Biology is part of the IAT question paper (15 questions, 60 out of 240 marks). While you are not technically forced to mark an answer to every question, skipping an entire 60-mark section sharply caps your maximum achievable score.
+                                <strong>No.</strong> Per the <a href="https://iiseradmission.in/faqs" target="_blank" rel="noopener noreferrer" class="inline-link">official IISER Admissions FAQ</a>, IAT contains 15 questions per subject, candidates may attempt questions from any combination of the four subjects, and <strong>there are no sectional cutoffs</strong>. Unattempted items carry 0 marks. However, Biology represents 60 marks, so skipping all Biology questions lowers your maximum achievable score from 240 to 180 &mdash; and programme-specific Class 12 subject eligibility rules still apply separately.
                             </div>
                         </div>
 
@@ -2329,7 +2406,7 @@
                                 <span aria-hidden="true">&minus;</span>
                             </button>
                             <div class="faq-answer">
-                                Yes, provided you have Class 12 Mathematics and allocate disciplined weekly time to Biology NCERT &amp; IAT PYQs rather than leaving Biology until the final week. With JEE Session 1 in January and IAT in June 2027, the schedule leaves a practical transition window between JEE and IAT.
+                                Yes, provided you meet the Class 12 Mathematics and general eligibility rules for your target programmes and allocate steady weekly time to NCERT Biology &amp; IAT PYQs. With JEE Session 1 in January and IAT provisionally reported for June 7, 2027 (confirm on iiseradmission.in), the calendar leaves a practical transition window between JEE and IAT.
                             </div>
                         </div>
                     </section>
@@ -2366,10 +2443,10 @@
 
                     <div class="sidebar-card sidebar-highlight">
                         <div class="sidebar-title">Free Predictor &amp; Mock Tools</div>
-                        <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 1rem;">Estimate campus options out of 240 marks using historical counseling trends, or start Free Full Mock 01.</p>
+                        <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 1rem;">Estimate campus options out of 240 marks using historical counseling trends, or explore our mock library.</p>
                         <div style="display: flex; flex-direction: column; gap: 0.65rem;">
                             <a href="/iiser-iat-college-predictor" class="btn btn-primary" style="width: 100%; padding: 0.6rem 1rem; font-size: 0.88rem;">Open College Predictor</a>
-                            <a href="/mock_test/full_mock_test_homepage" class="btn btn-outline" style="width: 100%; padding: 0.6rem 1rem; font-size: 0.88rem;">Full Mock Series Hub</a>
+                            <a href="/mock_test/full_mock_test_homepage" class="btn btn-outline" style="width: 100%; padding: 0.6rem 1rem; font-size: 0.88rem;">Explore Full Mock Series</a>
                         </div>
                     </div>
 
@@ -2400,8 +2477,8 @@
                     <div class="hub-card-top">
                         <span class="badge badge-green">Free Starter</span>
                     </div>
-                    <h3>IISER IAT Mock Test Guide &amp; Free Full Mock 01</h3>
-                    <p>Understand the 60-question, 240-mark exam format and launch Free Full Mock 01 with PCMB review.</p>
+                    <h3>IISER IAT Mock Test 2027 Guide &amp; Pattern</h3>
+                    <p>Review the 60-question, 240-mark CBT interface, sample PCMB questions, and how Free Full Mock 01 works.</p>
                     <span class="hub-card-link">Explore Mock Guide &rarr;</span>
                 </a>
 
@@ -2411,7 +2488,7 @@
                     </div>
                     <h3>Biology Quick Mocks &amp; Chapter Practice</h3>
                     <p>Timed Biology practice drills covering Genetics, Cell Biology, Human Physiology, and Biotechnology.</p>
-                    <span class="hub-card-link">Practice Biology Drills &rarr;</span>
+                    <span class="hub-card-link">Explore Biology Practice &rarr;</span>
                 </a>
 
                 <a href="/smart_notes/smart_notes_home" class="hub-card">
@@ -2477,6 +2554,23 @@
             </div>
         </div>
     </footer>
+
+    <!-- Free Account Launch Modal (Matches /news/iiser-iat-mock-test login/signup flow) -->
+    <div class="modal-overlay" id="mockAuthModal" role="dialog" aria-modal="true" aria-labelledby="mockAuthTitle">
+        <div class="modal-card">
+            <button type="button" class="modal-close" aria-label="Close sign in prompt" onclick="closeAuthModal()">&times;</button>
+            <span class="badge badge-green" style="margin-bottom:0.75rem;">Free Account &middot; &#8377;0 Payment</span>
+            <h3 id="mockAuthTitle" style="font-size:1.22rem;font-weight:800;margin:0 0 0.5rem;">Sign in to launch IAT Full Mock 01</h3>
+            <p style="font-size:0.9rem;color:var(--text-muted);margin:0 0 1.25rem;">
+                Your 180-minute CBT timer, question palette progress, and 60-question analysis report save automatically inside your free student account.
+            </p>
+            <div style="display:flex;flex-direction:column;gap:0.65rem;">
+                <a href="/login?mode=signup&redirect=%2Fmock_test%2Ffull_mock_test_homepage" class="btn btn-primary" onclick="prepareSelectedMockState()">Create Free Account &rarr;</a>
+                <a href="/login?mode=login&redirect=%2Fmock_test%2Ffull_mock_test_homepage" class="btn btn-outline" onclick="prepareSelectedMockState()">Log In to Existing Account</a>
+                <a href="/mock_test/full_mock_test_homepage" style="text-align:center;font-size:0.84rem;color:var(--text-muted);text-decoration:underline;margin-top:0.25rem;">Or explore full mock series first</a>
+            </div>
+        </div>
+    </div>
 
     <script src="/config.js"></script>
     <script>
@@ -2562,41 +2656,41 @@
 
             if (!hasMath && interest === 'engineering') {
                 title = 'Check Class 12 Mathematics requirements carefully before choosing engineering';
-                summary = 'JEE Main Paper 1 (B.E./B.Tech.) and IISER specialized B.Tech / BS Engineering Sciences programmes normally require Physics, Chemistry, and Mathematics in Class 12. With PCB, your strongest fit for interdisciplinary science and research is IISER IAT BS-MS programmes alongside Biology-eligible entrances.';
-                elig = 'Eligibility note: PCB students can sit IAT for 5-Year BS-MS science tracks (verify active 2027 criteria on iiseradmission.in), while B.Tech / IISc BS Research require Class 12 Mathematics.';
-                linksHtml = '<a href="/mock_test/quick_mock_homepage?filter=math" class="btn btn-primary" style="padding:0.55rem 1.2rem;font-size:0.88rem;">Build Core Math Confidence</a>' +
+                summary = 'JEE Main Paper 1 (B.E./B.Tech.) and IISER specialized B.Tech / BS Engineering Sciences programmes normally require Physics, Chemistry, and Mathematics in Class 12. With PCB, your strongest fit for interdisciplinary science and research is IISER IAT BS-MS programmes, and although IAT has no sectional cutoffs, leaving Math unattempted reduces your ceiling from 240 to 180.';
+                elig = 'Eligibility note: Your PCB subject combination may satisfy the general subject rule for 5-Year BS-MS Natural Sciences tracks, provided you meet remaining official Class 12 board percentage, passing-year, and age criteria (Class 12 Mathematics is mandatory for B.Tech / IISc BS Research).';
+                linksHtml = '<a href="/mock_test/quick_mock_homepage?filter=math" class="btn btn-primary" style="padding:0.55rem 1.2rem;font-size:0.88rem;">Explore Mathematics Practice</a>' +
                             '<a href="/news/iiser-eligibility-criteria-2027" class="btn btn-outline" style="padding:0.55rem 1.2rem;font-size:0.88rem;">Check Full Eligibility Rules</a>';
             } else if (interest === 'research') {
                 title = hasMath ? 'Prioritize IISER IAT (and optionally keep JEE as backup)' : 'Focus primarily on IISER IAT BS-MS tracks';
                 summary = hasBio
-                    ? `With ${stream} and strength in ${strength}, you already cover all four IAT sections conceptually. Emphasize past IAT papers, data-interpretation Physics/Chemistry practice, and timed 180-minute pacing.`
-                    : `With PCM and ${strength} strength, ${prep === 'jee' ? 'your JEE preparation covers Physics, Chemistry, and Math foundations' : 'prioritize NCERT Physics/Chemistry depth alongside IAT Math'}. Allocate dedicated weekly study blocks to high-yield NCERT Biology (Genetics, Cell Biology, Biotechnology, Ecology) rather than skipping those 60 marks.`;
+                    ? `With ${stream} and strength in ${strength}, you cover all four IAT sections conceptually (${prep.toUpperCase()} prep). Emphasize past IAT papers, data-interpretation Physics/Chemistry practice, and timed 180-minute pacing.`
+                    : `With PCM and ${strength} strength, ${prep === 'jee' ? 'your JEE preparation covers Physics, Chemistry, and Math foundations' : 'prioritize NCERT Physics/Chemistry depth alongside IAT Math'}. While IAT has no sectional cutoffs, Biology represents 60 out of 240 available marks, so add weekly NCERT Biology blocks (Genetics, Cell Biology, Biotechnology, Ecology).`;
                 elig = hasMath
-                    ? 'Eligibility note: PCM/PCMB students qualify for all 7 IISER BS-MS tracks plus IISER B.Tech/BS Economic Sciences, IISc BS Research, and IIT Madras BS in Medical Sciences (separate applications required for IISc/IITM).'
-                    : 'Eligibility note: PCB candidates qualify for IISER BS-MS tracks (check exact Class 12 percentages on iiseradmission.in), excluding Math-mandatory B.Tech/BS tracks.';
+                    ? 'Eligibility note: Your PCM/PCMB subject combination may satisfy general subject rules for all 7 IISER BS-MS tracks plus IISER B.Tech/BS Economic Sciences, IISc BS Research, and IIT Madras BS in Medical Sciences, provided you meet remaining official board aggregate and age rules (separate apps required for IISc/IITM).'
+                    : 'Eligibility note: Your PCB subject combination may satisfy general subject rules for IISER BS-MS Natural Sciences tracks, provided you meet remaining official board percentage and passing-year criteria (excludes Math-mandatory B.Tech/BS tracks).';
                 linksHtml = hasBio
-                    ? '<a href="/mock_test/full_mock_test_homepage" class="btn btn-primary" style="padding:0.55rem 1.2rem;font-size:0.88rem;">Attempt Free IAT Full Mock 01</a>' +
+                    ? '<button type="button" class="btn btn-primary" style="padding:0.55rem 1.2rem;font-size:0.88rem;" onclick="handleStartFreeMock(\'suitability\')">Start Free Full Mock 01</button>' +
                       '<a href="/pyqs/pyq" class="btn btn-outline" style="padding:0.55rem 1.2rem;font-size:0.88rem;">Practice IAT 2017–2024 PYQs</a>'
-                    : '<a href="/mock_test/quick_mock_homepage?filter=biology" class="btn btn-primary" style="padding:0.55rem 1.2rem;font-size:0.88rem;">Start Biology Transition Drills</a>' +
+                    : '<a href="/mock_test/quick_mock_homepage?filter=biology" class="btn btn-primary" style="padding:0.55rem 1.2rem;font-size:0.88rem;">Explore Biology Practice</a>' +
                       '<a href="/smart_notes/smart_notes_home" class="btn btn-outline" style="padding:0.55rem 1.2rem;font-size:0.88rem;">Read NCERT Bio Smart Notes</a>';
             } else if (interest === 'engineering') {
                 title = 'Focus primarily on JEE Main (keep IAT as an option if interested in Bhopal B.Tech / BS-MS)';
-                summary = `With ${stream} and ${strength} strength targeting engineering, make NTA JEE Main Paper 1 speed (2.4 min/Q, numerical value Section B precision, Experimental Skills) your primary milestone. If you also want IISER Bhopal B.Tech / BS Data & Engineering Sciences as a research-backed alternative, add NCERT Biology revision after JEE Session 1.`;
-                elig = 'Eligibility note: JEE Main unlocks NITs/IIITs/GFTIs and qualifies top candidates for JEE Advanced (required for IIT B.Tech). Applying for IISER Bhopal B.Tech still requires writing IAT separately.';
-                linksHtml = '<a href="/mock_test/full_mock_test_homepage" class="btn btn-primary" style="padding:0.55rem 1.2rem;font-size:0.88rem;">Test Your Baseline on Full Mock 01</a>' +
-                            '<a href="/news/iiser-seat-matrix-and-reservation-2027" class="btn btn-outline" style="padding:0.55rem 1.2rem;font-size:0.88rem;">See IISER B.Tech &amp; BS Seats</a>';
+                summary = `With ${stream} and ${strength} strength targeting engineering, make NTA JEE Main Paper 1 speed (numerical value precision and Experimental Skills) your primary milestone. If you also consider IISER Bhopal B.Tech or BS Data & Engineering Sciences via IAT, note that IAT includes no sectional cutoffs though Biology holds 60 of 240 total marks.`;
+                elig = 'Eligibility note: Meeting JEE Main Class 12 subject rules allows NTA registration and JoSAA participation subject to 75%/top-20 percentile norms (IIT B.Tech requires JEE Advanced rank). IISER Bhopal B.Tech requires applying through IAT separately.';
+                linksHtml = '<a href="/mock_test/full_mock_test_homepage" class="btn btn-primary" style="padding:0.55rem 1.2rem;font-size:0.88rem;">Explore Full Mock Series</a>' +
+                            '<a href="/news/iiser-seat-matrix-and-reservation-2027" class="btn btn-outline" style="padding:0.55rem 1.2rem;font-size:0.88rem;">See IISER B.Tech &amp; BS Info</a>';
             } else {
                 title = hasMath ? 'Prepare for both JEE Main 2027 &amp; IISER IAT 2027 in stages' : 'Target IAT 2027 BS-MS with structured Math foundation building';
                 summary = hasMath
-                    ? `Your ${stream} background with strength in ${strength} fits a staged dual strategy cleanly. Lock in core Physics, Chemistry, and Mathematics for JEE Session 1, then allocate steady NCERT Biology study (starting with Genetics and Biotechnology) and IAT PYQs before the June 2027 window.`
-                    : `With PCB and ${prep.toUpperCase()} focus, your Physics, Chemistry, and Biology readiness translates strongly into 75% of the IAT paper. Pick targeted foundational Mathematics chapters (Matrices, Probability, basic Calculus) so you recover steady marks safely alongside your strong Biology section.`;
+                    ? `Your ${stream} background with strength in ${strength} fits a staged dual strategy cleanly. Lock in core Physics, Chemistry, and Mathematics for JEE Session 1, then allocate steady NCERT Biology study (starting with Genetics and Biotechnology) and adapt to the IAT exam pattern before the June window.`
+                    : `With PCB and ${prep.toUpperCase()} focus, your Physics, Chemistry, and Biology readiness translates directly into 180 of 240 marks. While IAT has no sectional cutoffs, foundational Mathematics practice (Matrices, Probability, basic Calculus) raises your ceiling toward all 240 marks.`;
                 elig = hasMath
-                    ? 'Eligibility note: Class 12 PCM/PCMB keeps both JoSAA engineering seats (NIT/IIIT + IIT via JEE Advanced) and all IAT programmes (7 IISERs, plus separate-app IISc/IITM BS tracks) open.'
-                    : 'Eligibility note: PCB keeps IISER BS-MS science tracks open via IAT (subject to Class 12 aggregate marks); engineering degrees via JEE Main Paper 1 normally mandate Mathematics.';
-                linksHtml = '<a href="/mock_test/full_mock_test_homepage" class="btn btn-primary" style="padding:0.55rem 1.2rem;font-size:0.88rem;">Take Free IAT Full Mock 01</a>' +
+                    ? 'Eligibility note: Class 12 PCM/PCMB may satisfy subject requirements across JoSAA engineering (NIT/IIIT + IIT via JEE Advanced) and IAT programmes (7 IISERs + separate-app IISc/IITM BS tracks), provided all official board percentage and passing-year criteria are met.'
+                    : 'Eligibility note: Class 12 PCB may satisfy general subject rules for IISER BS-MS tracks, provided remaining official board percentage and passing-year criteria are met; engineering degrees via JEE Main Paper 1 normally mandate Mathematics.';
+                linksHtml = '<button type="button" class="btn btn-primary" style="padding:0.55rem 1.2rem;font-size:0.88rem;" onclick="handleStartFreeMock(\'suitability\')">Start Free Full Mock 01</button>' +
                             (hasMath
-                                ? '<a href="/mock_test/quick_mock_homepage?filter=biology" class="btn btn-outline" style="padding:0.55rem 1.2rem;font-size:0.88rem;">Explore Free Biology Drills</a>'
-                                : '<a href="/mock_test/quick_mock_homepage?filter=math" class="btn btn-outline" style="padding:0.55rem 1.2rem;font-size:0.88rem;">Practice Core Math Drills</a>');
+                                ? '<a href="/mock_test/quick_mock_homepage?filter=biology" class="btn btn-outline" style="padding:0.55rem 1.2rem;font-size:0.88rem;">Explore Biology Practice</a>'
+                                : '<a href="/mock_test/quick_mock_homepage?filter=math" class="btn btn-outline" style="padding:0.55rem 1.2rem;font-size:0.88rem;">Explore Mathematics Practice</a>');
             }
 
             titleEl.innerHTML = title;
@@ -2604,6 +2698,50 @@
             eligEl.textContent = elig;
             linksEl.innerHTML = linksHtml;
         }
+
+        // Preserve Free Full Mock 01 selected-test & login/signup flow matching /news/iiser-iat-mock-test
+        function prepareSelectedMockState() {
+            try {
+                localStorage.setItem('CURRENT_MOCK', '1');
+                localStorage.setItem('CURRENT_MOCK_TYPE', 'FULL');
+            } catch (_) {}
+        }
+
+        function handleStartFreeMock(source) {
+            try {
+                if (typeof window.smartPrepTrack === 'function') {
+                    window.smartPrepTrack('free_mock_click', { source: source || 'iat_vs_jee_guide' });
+                }
+                if (typeof window.gtag === 'function') {
+                    window.gtag('event', 'free_mock_click', { source: source || 'iat_vs_jee_guide' });
+                }
+            } catch (_) {}
+            prepareSelectedMockState();
+            try {
+                const tok = localStorage.getItem('IAT_TOKEN');
+                if (tok && tok !== 'undefined' && tok !== 'null' && tok.trim() !== '') {
+                    window.location.href = '/mock_test/start_test';
+                    return;
+                }
+            } catch (_) {}
+            const modal = document.getElementById('mockAuthModal');
+            if (modal) modal.classList.add('show');
+        }
+
+        function closeAuthModal() {
+            const modal = document.getElementById('mockAuthModal');
+            if (modal) modal.classList.remove('show');
+        }
+
+        const mockModalEl = document.getElementById('mockAuthModal');
+        if (mockModalEl) {
+            mockModalEl.addEventListener('click', function (e) {
+                if (e.target.id === 'mockAuthModal') closeAuthModal();
+            });
+        }
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') closeAuthModal();
+        });
 
         // Accessible FAQ Toggle (answers remain visible in initial HTML for crawlability & zero-JS users)
         function toggleFaq(btn) {
