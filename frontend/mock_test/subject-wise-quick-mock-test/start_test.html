@@ -763,11 +763,12 @@
 
             const currentMock = localStorage.getItem("CURRENT_MOCK") || 1;
             const updatedPlan = localStorage.getItem("IAT_PLAN");
+            const FREE_CHAPTER_IDS = new Set([41, 42, 43, 44, 45, 46, 47, 48]);
 
-            if (currentMock == 1) return;
+            if (FREE_CHAPTER_IDS.has(Number(currentMock))) return;
             if (updatedPlan !== "PRO") {
                 alert("This mock test is for PRO users only. Please upgrade.");
-                window.location.href = '/mock_test/quick_mock_homepage.html';
+                window.location.href = '/mock_test/quick_mock_homepage';
             }
         }
 
