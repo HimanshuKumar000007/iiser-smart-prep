@@ -29,27 +29,39 @@
     if (status === 'done' && !item.done) return false;
     if (status === 'todo' && item.done) return false;
     if (query) {
-      const haystack = `${item.title || ''} ${item.topics || ''} ${item.subject || ''}`.toLowerCase();
+      const haystack = `${item.title || ''} ${item.topics || ''} ${item.officialTopics || ''} ${item.subject || ''}`.toLowerCase();
       if (!haystack.includes(query)) return false;
     }
     return true;
   }
 
+  function sanitizeCompletedMap(rawObj) {
+    if (!rawObj || typeof rawObj !== 'object' || Array.isArray(rawObj)) return {};
+    const clean = {};
+    for (const [key, val] of Object.entries(rawObj)) {
+      if (typeof key === 'string' && /^[a-z]+-\d+$/i.test(key) && val === true) {
+        clean[key] = true;
+      }
+    }
+    return clean;
+  }
+
   function computeProgressSummary(items, completedMap) {
-    const map = completedMap || {};
+    const map = sanitizeCompletedMap(completedMap);
     const summary = {
       total: 0,
       done: 0,
+      remaining: 0,
       pct: 0,
       bySubject: {
-        physics: { total: 0, done: 0, pct: 0 },
-        chemistry: { total: 0, done: 0, pct: 0 },
-        mathematics: { total: 0, done: 0, pct: 0 },
-        biology: { total: 0, done: 0, pct: 0 }
+        physics: { total: 0, done: 0, remaining: 0, pct: 0 },
+        chemistry: { total: 0, done: 0, remaining: 0, pct: 0 },
+        mathematics: { total: 0, done: 0, remaining: 0, pct: 0 },
+        biology: { total: 0, done: 0, remaining: 0, pct: 0 }
       },
       byClass: {
-        '11': { total: 0, done: 0 },
-        '12': { total: 0, done: 0 }
+        '11': { total: 0, done: 0, remaining: 0, pct: 0 },
+        '12': { total: 0, done: 0, remaining: 0, pct: 0 }
       }
     };
 
@@ -68,10 +80,17 @@
       }
     }
 
+    summary.remaining = Math.max(0, summary.total - summary.done);
     summary.pct = summary.total > 0 ? Math.round((summary.done / summary.total) * 100) : 0;
     for (const s of SUBJECTS) {
       const b = summary.bySubject[s];
+      b.remaining = Math.max(0, b.total - b.done);
       b.pct = b.total > 0 ? Math.round((b.done / b.total) * 100) : 0;
+    }
+    for (const ck of ['11', '12']) {
+      const c = summary.byClass[ck];
+      c.remaining = Math.max(0, c.total - c.done);
+      c.pct = c.total > 0 ? Math.round((c.done / c.total) * 100) : 0;
     }
     return summary;
   }
@@ -80,8 +99,8 @@
     const s = computeProgressSummary(items, completedMap);
     const lines = [
       'IISER IAT Syllabus Progress Summary (SmartPrep Checklist)',
-      'Note: Official 2027 IAT syllabus awaits release on iiseradmission.in; mapped against prior cycle + rationalized NCERT.',
-      `Overall Progress: ${s.done} / ${s.total} chapters (${s.pct}%)`,
+      'Reference: Official IAT 2026 Brochure Syllabus (formal 2027 syllabus awaits release on iiseradmission.in).',
+      `Overall Progress: ${s.done} / ${s.total} chapters completed (${s.pct}%) — ${s.remaining} remaining`,
       `- Physics: ${s.bySubject.physics.done} / ${s.bySubject.physics.total} (${s.bySubject.physics.pct}%)`,
       `- Chemistry: ${s.bySubject.chemistry.done} / ${s.bySubject.chemistry.total} (${s.bySubject.chemistry.pct}%)`,
       `- Mathematics: ${s.bySubject.mathematics.done} / ${s.bySubject.mathematics.total} (${s.bySubject.mathematics.pct}%)`,
@@ -93,21 +112,37 @@
 
   function createStorageAdapter(storageObj) {
     let available = true;
+    let recoveredCorruptData = false;
     function readMap() {
+      recoveredCorruptData = false;
       try {
         if (!storageObj) throw new Error('Unavailable');
         const raw = storageObj.getItem(STORAGE_KEY);
         available = true;
-        return raw ? (JSON.parse(raw) || {}) : {};
+        if (!raw) return {};
+        try {
+          const parsed = JSON.parse(raw);
+          const sanitized = sanitizeCompletedMap(parsed);
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            recoveredCorruptData = true;
+            storageObj.setItem(STORAGE_KEY, JSON.stringify(sanitized));
+          }
+          return sanitized;
+        } catch (_) {
+          recoveredCorruptData = true;
+          try { storageObj.setItem(STORAGE_KEY, '{}'); } catch (__) {}
+          return {};
+        }
       } catch (_) {
         available = false;
         return {};
       }
     }
     function writeMap(map) {
+      const sanitized = sanitizeCompletedMap(map);
       try {
         if (!storageObj) throw new Error('Unavailable');
-        storageObj.setItem(STORAGE_KEY, JSON.stringify(map));
+        storageObj.setItem(STORAGE_KEY, JSON.stringify(sanitized));
         available = true;
         return true;
       } catch (_) {
@@ -130,7 +165,8 @@
       readMap,
       writeMap,
       clearMap,
-      isAvailable: () => available
+      isAvailable: () => available,
+      wasCorruptedRecovered: () => recoveredCorruptData
     };
   }
 
@@ -140,6 +176,7 @@
     VALID_CLASSES,
     VALID_STATUS,
     SUBJECT_TOTALS,
+    sanitizeCompletedMap,
     filterChapterRecord,
     computeProgressSummary,
     formatSummaryText,
