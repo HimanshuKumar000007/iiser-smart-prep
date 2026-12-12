@@ -2478,32 +2478,41 @@
                 }
             }
 
-            function renderChecklist() {
+            function syncChecklistMeta() {
                 if (!ENGINE) return;
-                const host = document.getElementById('weeklyChecklistItems');
-                if (!host) return;
                 const tasks = ENGINE.DEFAULT_WEEKLY_TASKS;
-                let done = 0;
-                host.innerHTML = tasks.map(t => {
-                    const checked = Boolean(memoryChecklist[t.id]);
-                    if (checked) done++;
-                    return `
-                        <label class="checklist-item${checked ? ' done' : ''}">
-                            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleWeeklyTask('${t.id}', this.checked)">
-                            <span>${t.text}</span>
-                        </label>
-                    `;
-                }).join('');
+                const done = tasks.filter(t => Boolean(memoryChecklist[t.id])).length;
                 const countEl = document.getElementById('weeklyDoneCount');
                 if (countEl) countEl.textContent = String(done);
                 const noteEl = document.getElementById('checklistStorageNote');
                 if (noteEl) noteEl.textContent = storageAvailable ? '' : '(Session only \u2014 browser storage blocked)';
             }
 
-            window.toggleWeeklyTask = function (id, checked) {
+            function renderChecklist() {
+                if (!ENGINE) return;
+                const host = document.getElementById('weeklyChecklistItems');
+                if (!host) return;
+                const tasks = ENGINE.DEFAULT_WEEKLY_TASKS;
+                host.innerHTML = tasks.map(t => {
+                    const checked = Boolean(memoryChecklist[t.id]);
+                    return `
+                        <label class="checklist-item${checked ? ' done' : ''}">
+                            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleWeeklyTask('${t.id}', this.checked, this)">
+                            <span>${t.text}</span>
+                        </label>
+                    `;
+                }).join('');
+                syncChecklistMeta();
+            }
+
+            window.toggleWeeklyTask = function (id, checked, el) {
                 memoryChecklist[id] = Boolean(checked);
+                if (el && el.closest) {
+                    const row = el.closest('.checklist-item');
+                    if (row) row.classList.toggle('done', Boolean(checked));
+                }
                 persistChecklist(memoryChecklist);
-                renderChecklist();
+                syncChecklistMeta();
             };
 
             window.resetWeeklyChecklist = function () {
