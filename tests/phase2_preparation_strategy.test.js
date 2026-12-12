@@ -116,7 +116,11 @@ describe('IISER IAT 2027 Preparation Strategy — SEO, Duplicate Check, Content 
     assert.doesNotMatch(html, /href="#"/);
     assert.doesNotMatch(html, /href="\/[^"]+\.html"/i);
 
-    // Verified official pattern, no-sectional-cutoff tradeoff & 4h / mock arithmetic
+    // Verified official pattern, no-sectional-cutoff tradeoff, mentor prose & auth preservation
+    assert.match(html, /No Sectional Cutoffs/);
+    assert.doesNotMatch(html, />No Cutoff</);
+    assert.doesNotMatch(html, /\b(cleanly|calibration|stabilization|high-leverage|deterministic|negative swings|negative-mark spiral|multi-concept chain|Week 50|Triage)\b/i);
+    assert.match(html, /closing ranks/i);
     assert.match(html, /60\s+MCQs/);
     assert.match(html, /240\s+max/i);
     assert.match(html, /180\s+minutes/i);
@@ -125,16 +129,26 @@ describe('IISER IAT 2027 Preparation Strategy — SEO, Duplicate Check, Content 
     assert.match(html, /Concept learning \(75m\) \+ Problem solving \(75m\) \+ 4th-subject study \(45m\) \+ Topic PYQs \(25m\) \+ Revision &amp; error review \(20m\) = <strong>240 min<\/strong>/i);
     assert.match(html, /30\s+Correct[\s\S]{0,120}10\s+Incorrect[\s\S]{0,120}20\s+Unattempted[\s\S]{0,140}110\s*\/\s*240[\s\S]{0,140}75\.0%/i);
 
-    // Reproducible 420-Q PYQ insights + methodology disclosure
-    assert.match(html, /420\s+official\s+IAT\s+questions/);
+    // Reproducible 420-Q PYQ insights + transparent inventory distinction
+    assert.match(html, /420\s+total\s+questions|420-question/i);
+    assert.match(html, /2017&ndash;2025/);
+    assert.match(html, /2017&ndash;2019 and 2021&ndash;2024/);
+    assert.match(html, /71 chapters/i);
+    assert.match(html, /279 chapter drills/i);
     assert.match(html, /Methodology\s*&amp;\s*Limitation:/i);
 
-    // Ecosystem integration & auth modal + floating pill header
+    // Ecosystem integration, Mock 01 auth preservation & floating pill header
     assert.match(html, /class="site-header"/);
     assert.match(html, /src="\/assets\/js\/iat-study-planner\.js"/);
     assert.match(html, /id="mockAuthModal"/);
+    assert.match(html, /\/login\?mode=signup&amp;redirect=%2Fmock_test%2Fstart_test/);
+    assert.match(html, /\/login\?mode=login&amp;redirect=%2Fmock_test%2Fstart_test/);
+    const loginHtml = fs.readFileSync(path.join(FE, 'login.html'), 'utf8');
+    assert.match(loginHtml, /'CURRENT_MOCK'/);
+    assert.match(loginHtml, /'CURRENT_MOCK_TYPE'/);
     assert.match(html, /handleStartFreeMock/);
     assert.match(html, /id="weeklyChecklistBox"/);
+    assert.match(html, /id="resWeeklyDayGrid"/);
   });
 
   test('verifies every local anchor link resolves cleanly on disk or via _redirects', () => {
@@ -150,7 +164,19 @@ describe('IISER IAT 2027 Preparation Strategy — SEO, Duplicate Check, Content 
     const def = engine.getDefaultPlan();
     assert.equal(def.valid, true);
     assert.equal(def.totalDailyMinutes, 240);
-    assert.equal(def.weeklyMinutes, 1680);
+    assert.equal(def.weeklyMinutes, 1440);
+    assert.equal(def.weeklyHours, 24);
+    assert.equal(def.restDays, 1);
+    assert.equal(def.weeklyDayStrip.length, 7);
+
+    // Verify exact weekly scheduling for 5, 6, and 7 study days/week
+    for (const d of [5, 6, 7]) {
+      const pDays = engine.generateStudyPlan({ dailyHours: 4, studyDaysPerWeek: d });
+      assert.equal(pDays.valid, true);
+      assert.equal(pDays.weeklyHours, 4 * d);
+      assert.equal(pDays.restDays, 7 - d);
+      assert.equal(pDays.weeklyDayStrip.filter(x => x.active).length, d);
+    }
 
     // Verify exact integer minute conservation across every stream x duration x hours x level matrix
     for (const stream of engine.VALID_STREAMS) {
@@ -162,6 +188,7 @@ describe('IISER IAT 2027 Preparation Strategy — SEO, Duplicate Check, Content 
               background: stream === 'PCB' ? 'NEET' : 'JEE',
               durationDays,
               dailyHours,
+              studyDaysPerWeek: dailyHours === 1 ? 5 : 6,
               level: durationDays === 30 ? 'Not Started' : 'Partially Completed',
               weakestSubject,
               ratings: {
@@ -190,12 +217,14 @@ describe('IISER IAT 2027 Preparation Strategy — SEO, Duplicate Check, Content 
       background: 'Boards',
       durationDays: 90,
       dailyHours: 1,
+      studyDaysPerWeek: 5,
       level: 'Basic Foundation',
       weakestSubject: 'biology'
     });
     assert.equal(oneHourPlan.totalDailyMinutes, 60);
-    assert.match(oneHourPlan.weeklySchedules.fullMockCadence, /3\+\s*hour|weekend|180-min\s+dedicated/i);
-    assert.ok(oneHourPlan.recommendations.some(r => /Do not force a 180-minute full mock into a 60–120 minute weekday/i.test(r)));
+    assert.equal(oneHourPlan.weeklyHours, 5);
+    assert.match(oneHourPlan.weeklySchedules.fullMockCadence, /extended\s*3-hour|weekend/i);
+    assert.ok(oneHourPlan.recommendations.some(r => /Never try to fit a 180-minute full mock into a 1-hour/i.test(r)));
 
     // 30-day short timeline warning when coverage is low
     const thirtyDayZero = engine.generateStudyPlan({
@@ -206,19 +235,32 @@ describe('IISER IAT 2027 Preparation Strategy — SEO, Duplicate Check, Content 
       level: 'Not Started',
       weakestSubject: 'physics'
     });
-    assert.ok(thirtyDayZero.warnings.some(w => /30 days is unrealistic/i.test(w)));
+    assert.ok(thirtyDayZero.warnings.some(w => /not realistic/i.test(w)));
+
+    // Contradictory rating handling resolves cleanly toward explicit weak subject
+    const resolved = engine.generateStudyPlan({
+      weakestSubject: 'physics',
+      ratings: { physics: 'strong', chemistry: 'weak', mathematics: 'average', biology: 'average' }
+    });
+    assert.equal(resolved.valid, true);
+    assert.equal(resolved.config.weakestSubject, 'chemistry');
+    assert.ok(resolved.warnings.some(w => /Subject Focus Adjustment/i.test(w)));
 
     // Invalid bounds rejected
     assert.equal(engine.validatePlannerInput({ dailyHours: 0 }).valid, false);
     assert.equal(engine.validatePlannerInput({ dailyHours: 9 }).valid, false);
     assert.equal(engine.validatePlannerInput({ dailyHours: 4.5 }).valid, false);
+    assert.equal(engine.validatePlannerInput({ studyDaysPerWeek: 4 }).valid, false);
+    assert.equal(engine.validatePlannerInput({ studyDaysPerWeek: 8 }).valid, false);
     assert.equal(engine.validatePlannerInput({ durationDays: 10 }).valid, false);
     assert.equal(engine.validatePlannerInput({ durationDays: 400 }).valid, false);
+    assert.equal(engine.validatePlannerInput({ durationDays: 90.5 }).valid, false);
     assert.equal(engine.validatePlannerInput({ stream: 'INVALID' }).valid, false);
 
-    // Format copy text contains exact daily minutes and key sections
+    // Format copy text contains exact daily minutes, weekly schedule and key sections
     const copied = engine.formatPlanAsText(def);
     assert.match(copied, /Total = 240 min/);
+    assert.match(copied, /24 hrs\/week/);
     assert.match(copied, /Months 1–2/);
   });
 });
