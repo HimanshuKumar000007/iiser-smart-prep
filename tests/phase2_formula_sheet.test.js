@@ -92,7 +92,7 @@ describe('IISER IAT 2027 Master Formula Sheet — SEO, Scientific Accuracy, Sear
     const cardCount = (html.match(/<article\s+id="[^"]+"\s+class="formula-card/g) || []).length;
     assert.equal(cardCount, 36);
     assert.equal(itemCount, 344);
-    assert.match(html, /344\s+verified\s+(?:equations|core\s+formulas)/i);
+    assert.match(html, /344\s+verified\s+(?:equations|core\s+formulas|PCMB\s+formulas)/i);
 
     // Physics fixes
     assert.doesNotMatch(html, /KE_avg\s*=\s*PE_avg\s*=\s*E\/4/);
