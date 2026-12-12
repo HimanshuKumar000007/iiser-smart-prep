@@ -98,6 +98,7 @@ describe('IISER IAT Syllabus & Interactive NCERT Checklist Verification', () => 
     assert.doesNotMatch(html, /TCS iON/i);
     assert.doesNotMatch(html, /Reveal All Content/i);
     assert.doesNotMatch(html, /class="fade-in-up"/);
+    assert.doesNotMatch(html, /\bcleanly\b/i);
     assert.doesNotMatch(html, /Implied from previous syllabus/i);
     assert.doesNotMatch(html, /href="#"/);
     assert.doesNotMatch(html, /href="\/[^"]+\.html"/i);
