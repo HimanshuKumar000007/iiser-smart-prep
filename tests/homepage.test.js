@@ -106,7 +106,13 @@ test('The public lab, four original questions, lesson and report are in the init
     assert.ok(html.includes('<summary class="faq-question">' + faq.name + '</summary>'));
     assert.ok(html.includes('<p>' + faq.acceptedAnswer.text), faq.name);
   }
-  assert.ok(fs.existsSync(path.join(root, 'assets/fonts/instrument-serif-italic.woff2')));
+  for (const w of [560, 1040]) {
+    const file = 'assets/images/iat-aspirant-' + w + '.webp';
+    assert.ok(html.includes(file));
+    assert.ok(fs.statSync(path.join(root, file)).size < 200000);
+  }
+  assert.match(html, /<img [^>]*fetchpriority="high"[^>]*width="1040" height="1040"/);
+  assert.equal((html.match(/class="prompt \w+" href="#q[0-3]"/g) || []).length, 4);
 });
 
 test('Sampler rows match the library metadata and actual paper lengths', () => {

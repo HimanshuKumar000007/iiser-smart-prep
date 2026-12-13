@@ -63,7 +63,8 @@ async function desktop(browser) {
   }
   await page.locator('.sp-nav summary').first().focus();
   for (const id of ['Mock Tests', 'PYQs', 'Resources', 'Pricing', 'themeToggleBtn', 'Log in',
-    'roadmap-btn', 'Start preparing free', 'Explore the platform', 'angle']) {
+    'roadmap-btn', 'Start preparing free', 'Explore the platform', 'try-physics',
+    'try-chemistry', 'try-maths', 'try-biology']) {
     await key('Tab');
     assert.equal(await focus(), id);
     assert.ok(await page.evaluate(() => parseFloat(getComputedStyle(document.activeElement).outlineWidth) >= 2));
@@ -157,6 +158,13 @@ async function demos(browser) {
     localStorage.IAT_SESSION_QUICK_7 = 'in-progress';
   });
   const before = await state();
+  for (const [i, id] of ['physics', 'chemistry', 'maths', 'biology'].entries()) {
+    await page.click('#try-' + id);
+    assert.ok(await page.locator('#q' + i).isVisible());
+    assert.equal(await page.locator('.choice-bar button:focus').getAttribute('aria-controls'), 'q' + i);
+    assert.equal(await page.locator('#quiz input:checked').count(), 0);
+  }
+  await page.click('#try-physics');
   const flight = async degrees => {
     await page.locator('#angle').evaluate((el, value) => {
       el.value = value;

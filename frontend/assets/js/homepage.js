@@ -192,6 +192,18 @@
       status.textContent = 'Question ' + (index + 1) + ' of 4. ' + questions[index].querySelector('legend').textContent;
     }
     subjects.forEach((button, i) => button.addEventListener('click', () => show(i)));
+    // The portrait links also target the original HTML questions without scripting.
+    for (const link of document.querySelectorAll('.portrait .prompt')) {
+      link.addEventListener('click', event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        const index = questions.indexOf(byId(link.hash.slice(1)));
+        if (index < 0) return;
+        event.preventDefault();
+        show(index);
+        subjects[index].focus({ preventScroll: true });
+        quiz.scrollIntoView({ block: 'center' });
+      });
+    }
     questions.forEach((q, i) => {
       const mark = q.querySelector('.mark');
       mark.hidden = false;
@@ -240,7 +252,8 @@
       status.textContent = 'Practice reset. Question 1 of 4.';
       subjects[0].focus();
     });
-    show(0);
+    const initial = questions.findIndex(q => '#' + q.id === location.hash);
+    show(Math.max(0, initial));
     quiz.querySelector('.choice-bar').hidden = false;
     quiz.querySelector('.quiz-actions').hidden = false;
   }
