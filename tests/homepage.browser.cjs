@@ -74,6 +74,10 @@ async function catalogue(browser) {
   const section = page.locator('#catalogue');
   const cards = section.locator('.product');
   const names = ['Smart Notes', 'Mock Test Series', 'Previous Year Papers', 'Preparation Tools'];
+  assert.deepEqual(await cards.evaluateAll(items => items.map(card => {
+    const icon = getComputedStyle(card.querySelector('.product-icon'));
+    return icon.fill === 'none' && icon.stroke === icon.color;
+  })), [true, true, true, true]);
   for (const name of names) {
     assert.equal(await section.getByRole('link', { name, exact: true }).count(), 1);
   }
