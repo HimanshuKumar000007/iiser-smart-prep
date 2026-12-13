@@ -41,6 +41,27 @@ async function open(browser, width = 1440, options = {}) {
   return page;
 }
 
+async function headline(browser) {
+  const page = await open(browser, 390, { reducedMotion: 'no-preference', hasTouch: true });
+  const toggle = page.locator('.motion-toggle');
+  const loops = () => page.locator('.sp-hero').evaluate(hero =>
+    hero.getAnimations({ subtree: true }).filter(a => a.effect.getTiming().iterations === Infinity)
+      .map(a => a.animationName).sort());
+  const running = await loops();
+  assert.ok(running.includes('draw-line') && running.includes('ink') && running.includes('revolve'));
+  await toggle.tap();
+  assert.deepEqual(await loops(), []);
+  assert.equal(await toggle.getAttribute('aria-label'), 'Play animation');
+  assert.equal(await page.locator('.swash').evaluate(el => getComputedStyle(el).clipPath), 'none');
+  await toggle.press('Enter');
+  assert.deepEqual(await loops(), running);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  assert.ok(await toggle.isHidden());
+  assert.deepEqual(await loops(), []);
+  await page.close();
+  console.log('Headline motion, pause, keyboard replay and reduced motion passed');
+}
+
 async function desktop(browser) {
   const page = await open(browser);
   const key = k => page.keyboard.press(k);
@@ -330,6 +351,7 @@ async function selection(browser) {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
   try {
     await desktop(browser);
+    await headline(browser);
     await demos(browser);
     const premium = await open(browser);
     await premium.evaluate(() => {

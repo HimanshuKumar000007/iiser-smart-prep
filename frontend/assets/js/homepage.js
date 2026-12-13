@@ -141,6 +141,16 @@
   angle.addEventListener('input', drawFlight);
   drawFlight();
 
+  // Show the control only when the repeating animation can be stopped.
+  const hero = document.querySelector('.sp-hero');
+  const motion = hero.querySelector('.motion-toggle');
+  motion.hidden = false;
+  hero.classList.add('motion-on');
+  motion.addEventListener('click', () => {
+    const playing = hero.classList.toggle('motion-on');
+    motion.setAttribute('aria-label', playing ? 'Pause animation' : 'Play animation');
+  });
+
   // Keep all lesson and report content in the document for readers without JS.
   for (const set of document.querySelectorAll('.tab-set')) {
     const tablist = set.querySelector('.sp-tabs');

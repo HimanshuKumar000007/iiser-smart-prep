@@ -4,6 +4,13 @@
   font-weight: 200 800;
   font-display: swap;
 }
+@font-face {
+  font-family: "Instrument Serif";
+  src: url(../fonts/instrument-serif-italic.woff2) format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
 .sp-home {
   --paper: #f8fbff;
   --surface: #fff;
@@ -135,19 +142,60 @@ html:has(dialog[open]) { overflow-y: hidden }
 .edition span { border-left: 1px solid; padding-left: 10px; line-height: 1.15 }
 h1, h2, h3 { text-wrap: balance; font-weight: 780; letter-spacing: -.042em; line-height: 1.13 }
 h1 {
-  font-size: clamp(3rem, 5.34vw, 4.98rem); line-height: 1.1;
-  font-weight: 800; letter-spacing: -.049em; word-spacing: .057em; margin: .29em 0 .55em;
+  font-size: clamp(2.88rem, 5.38vw, 5rem); line-height: 1.21;
+  font-weight: 780; letter-spacing: -.041em; word-spacing: .054em; margin: .23em 0 .56em;
 }
-h1 span { display: block }
-h1 em, h2 em { font-style: normal; color: var(--blue) }
-h1 em { position: relative; display: inline-block; color: #0077df }
-.dark h1 em { color: #6fc5ff }
-h1 em::after {
-  content: ""; position: absolute; width: 99%; height: .23em; left: 1%; top: 102%; pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 350 22' preserveAspectRatio='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M2 15Q120 -5 289 4Q345 7 348 14Q199 2 15 21Z' fill='%23ffb32a'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+h1 > span { display: block }
+h2 em { font-style: normal; color: var(--blue) }
+h1 em {
+  display: inline-block; position: relative; white-space: nowrap; margin-left: .025em;
+  font: italic 400 1.17em/.86 "Instrument Serif", "Times New Roman", serif;
+  letter-spacing: -.006em; word-spacing: .015em; -webkit-text-stroke: .02em; color: #006fda;
 }
+h1 em span { display: inline-block }
+.dark h1 em { --bright-ink: #aff2ff; color: #74c9ff }
+.swash {
+  position: absolute; top: 114%; left: -.02em; width: 102%; height: .26em;
+  fill: #ffac17; pointer-events: none;
+}
+.motion-toggle {
+  position: absolute; right: 0; bottom: 1.5%; width: 44px; height: 44px;
+  display: grid; place-items: center; color: var(--muted); border-radius: 50%;
+}
+.motion-toggle svg {
+  width: 30px; height: 30px; padding: 5px; border-radius: 50%;
+  border: 1px solid var(--line); background: var(--surface); stroke-width: 2.6;
+}
+.motion-toggle:hover svg, .motion-toggle:focus-visible svg { color: var(--blue); border-color: currentColor }
+.motion-toggle path + path, .sp-hero:not(.motion-on) .motion-toggle path:first-child { display: none }
+.sp-hero:not(.motion-on) .motion-toggle path + path { display: block; fill: currentColor }
+@media (prefers-reduced-motion: reduce) {
+  .motion-toggle { display: none }
+}
+
+/* The text stays readable as the two words follow the pen stroke. */
+@media (prefers-reduced-motion: no-preference) {
+  h1 em { animation: write-plan .75s cubic-bezier(.16,.9,.26,1) }
+  .motion-on h1 em span { animation: ink 6s ease-in-out infinite }
+  .motion-on h1 em span + span { animation-delay: .32s }
+  .motion-on .swash { animation: draw-line 6s ease-in-out infinite }
+  .motion-on .electron { transform-origin: 341px 310px; animation: revolve 18s linear infinite }
+}
+@keyframes write-plan {
+  from { transform: translateY(.13em); opacity: .4 }
+}
+@keyframes ink {
+  0%, 19%, 100% { transform: none; color: inherit }
+  10% { transform: translateY(-.035em); color: var(--bright-ink, #0088de) }
+}
+@keyframes draw-line {
+  0%, 6% { clip-path: inset(0 100% 0 0) }
+  21%, 89% { clip-path: inset(0) }
+  98%, 100% { clip-path: inset(0 0 0 100%) }
+}
+@keyframes revolve { to { transform: rotate(1turn) } }
 .lead { font-size: clamp(1rem,1.345vw,1.25rem); line-height: 1.7; color: var(--muted); max-width: 49ch; text-wrap: pretty }
-.intro .lead { max-width: 46ch }
+.intro .lead { max-width: 46ch; letter-spacing: -.006em; text-wrap: balance }
 .sp-ctas { display: flex; align-items: stretch; gap: 14px; margin-top: clamp(24px,2.25vw,34px) }
 .sp-ctas a { padding: 1.02em 1.4em; min-height: 54px; gap: .7em; border-radius: 14px; font-size: clamp(.9rem,1.12vw,1.04rem); font-weight: 750 }
 .sp-ctas .sp-button, .sp-head .sp-button { box-shadow: 0 10px 24px -7px #007aec59 }
@@ -158,29 +206,74 @@ h1 em::after {
 .hint { font-size: .81rem; color: var(--muted); margin-top: 1em }
 
 /* The portrait and the two paths share one proportional coordinate space. */
-.portrait { position: relative; width: 100%; aspect-ratio: 660 / 560; align-self: end; color: #1289ec; isolation: isolate }
+.portrait { position: relative; width: 100%; aspect-ratio: 660 / 560; align-self: end; color: #1289ec; isolation: isolate; container-type: inline-size }
 .portrait img { position: absolute; left: 12%; width: 79%; height: auto; bottom: 0; mask-image: linear-gradient(to right, transparent, black 10%, black 92%, transparent) }
 .orbit, .arc { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
 .halo { fill: #fff; fill-opacity: .43; stroke: white; stroke-width: 2 }
 .dark .halo { fill: #9ed7ff; fill-opacity: .14; stroke: #ddecff44 }
 .arc { color: #ffffffcf }
+/* The width of the portrait determines when there is room for the topic. */
 .prompt {
-  display: flex; position: absolute; align-items: center; gap: .72em;
-  padding: .72em 1em .72em .72em; border: 1px solid #ffffffde; border-radius: 1.02em;
-  color: #13243c; background: #fffffff5; font-size: clamp(.8rem,1.12vw,1.07rem); font-weight: 800;
-  letter-spacing: -.025em; line-height: 1.35; transform: rotate(var(--tilt));
-  box-shadow: 0 14px 33px -9px #19467c38, 0 3px 8px #284e7310;
-  transition: transform .2s ease-out, box-shadow .2s;
+  --tint: #dff2ff; --icon: #006add;
+  display: flex; position: absolute; align-items: center; gap: .64em;
+  padding: .6em .72em .6em .6em; width: 34%; min-height: 44px;
+  font-size: clamp(.8rem,2.58cqi,1.1rem); font-weight: 780; line-height: 1.3;
+  letter-spacing: -.022em; white-space: nowrap; color: var(--ink);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--tint) 32%, white), white 62%);
+  border: 1px solid white; border-radius: 1.09em;
+  box-shadow: 0 14px 30px -10px #14365a38, 0 3px 6px #142b490b, 0 0 0 1px #234a7410;
+  transition: translate .22s, border-color .22s, box-shadow .22s;
 }
-.dark .prompt { background: #172944f7; color: white; border-color: #587495 }
-.prompt:hover, .prompt:focus-visible { z-index: 1; transform: translateY(-5px); box-shadow: 0 12px 26px #03376330 }
-.prompt svg { border-radius: .67em; width: 2.85em; height: 2.85em; padding: .48em; color: var(--icon); background: var(--tile); stroke-width: 2 }
-.prompt small { display: block; margin-top: .19em; font-size: .81em; font-weight: 600; letter-spacing: -.008em; color: #50617a }
-.dark .prompt small { color: #d1dfef }
-.physics { left: 0; top: 26%; --tilt: -6deg; --tile: #d8edff; --icon: #006ac6 }
-.chemistry { left: 5%; top: 69%; --tilt: 6deg; --tile: #dcf7cd; --icon: #167440 }
-.maths { right: 1%; top: 73%; --tilt: -5deg; --tile: #e8deff; --icon: #683db9 }
-.biology { right: 1%; top: 33%; --tilt: 6deg; --tile: #ffe4c2; --icon: #ae5000 }
+.dark .prompt { background: linear-gradient(105deg, #233954, #172944); border-color: #49627d }
+.prompt .subject-icon {
+  border-radius: .8em; width: 2.8em; height: 2.8em; padding: .38em;
+  color: var(--icon); background: var(--tint); stroke-width: 2.2;
+  box-shadow: inset 0 1px 1px #fff8, inset 0 -2px 4px color-mix(in srgb, currentColor 9%, transparent);
+}
+.prompt small { display: block; margin-top: .22em; font-size: max(.74rem,.78em); font-weight: 550; letter-spacing: -.004em; color: var(--muted) }
+.prompt .prompt-arrow { margin-left: auto; width: 1em; height: 1em; color: var(--icon); stroke-width: 2.3; transition: transform .22s }
+.dark .prompt .prompt-arrow { color: var(--tint) }
+.physics { left: -2%; top: 24%; --enter: .14s }
+.chemistry { left: 3%; top: 69%; --enter: .34s; --tint: #cdf6e4; --icon: #007553 }
+.maths { right: 0; top: 72%; --enter: .44s; --tint: #eae3ff; --icon: #663bc8 }
+.biology { right: -1%; top: 34%; --enter: .24s; --tint: #ffe6cd; --icon: #c14c07 }
+.prompt:is(:hover,:focus-visible) {
+  translate: 0 -3px; border-color: var(--icon);
+  box-shadow: 0 18px 38px -12px #14365a4d, 0 2px 6px #142b4914;
+}
+.dark .prompt:is(:hover,:focus-visible) { border-color: var(--tint) }
+.prompt:is(:hover,:focus-visible) .prompt-arrow { transform: translateX(2px) }
+.prompt:active { translate: 0 1px }
+@media (prefers-reduced-motion: no-preference) {
+  .prompt { animation: place-card .68s cubic-bezier(.2,.8,.25,1) var(--enter) backwards }
+  .prompt:is(:hover,:focus-visible) .subject-icon > * { transform-origin: center; animation: trace-symbol .54s ease-out }
+  .physics:is(:hover,:focus-visible) .shells { animation: spin-shells .84s ease-in-out }
+}
+@keyframes place-card {
+  from { opacity: .4; transform: translateY(13px) }
+}
+@keyframes spin-shells { to { transform: rotate(120deg) } }
+@keyframes trace-symbol { 40% { scale: 1.13 } }
+@container (width < 536px) {
+  .prompt { font-size: clamp(.8rem, 3.55cqi, .96rem); padding: .5em .65em .5em .5em; gap: .52em; width: auto }
+  .prompt .subject-icon { width: 2.34em; height: 2.34em; padding: .27em; border-radius: .7em }
+  .prompt small { display: none }
+  .physics { top: 23% }
+  .chemistry { left: 0 }
+  .maths { right: -1% }
+}
+@container (width < 390px) {
+  .prompt { padding: .45em .65em .45em .48em; font-size: clamp(.75rem, 3.62cqi, .87rem); gap: .42em }
+  .prompt .prompt-arrow { width: .88em; height: .88em }
+  .physics { left: -2.5% }
+  .biology { right: -2.5% }
+}
+@container (width < 330px) {
+  .prompt .prompt-arrow { display: none }
+}
+@container (width < 480px) {
+  .motion-toggle { top: -3%; right: -3%; bottom: auto }
+}
 .inventory { background: var(--surface); border-bottom: 1px solid var(--line) }
 .inventory > div, .sp-coverage, .sp-coverage div, .inventory a { display: flex; align-items: center }
 .inventory > div { min-height: 100px; gap: clamp(24px,4vw,70px) }
@@ -223,6 +316,9 @@ h1 em::after {
   .sp-ctas a { font-size: .88rem; padding-inline: 1em }
   .sp-coverage div { gap: 7px }
 }
+@media (min-width: 800px) {
+  .intro .lead { padding-right: 5% }
+}
 @media (min-width: 800px) and (max-width: 980px) {
   .sp-home { --gutter: 4vw }
   .opening { grid-template-columns: 50% 50% }
@@ -230,8 +326,6 @@ h1 em::after {
   .sp-ctas a { font-size: .8rem; padding-inline: .8em; min-height: 46px }
   .intro { padding-block: 40px }
   .intro .lead { font-size: .94rem }
-  .prompt { font-size: .75rem }
-  .prompt small { display: none }
   .start-note { font-size: .76rem }
   .inventory a { font-size: .73rem }
   .inventory > div { gap: 16px }
@@ -242,7 +336,7 @@ h1 em::after {
   .intro { padding: 44px 0 0; text-align: center }
   .edition, .sp-ctas, .start-note { justify-content: center }
   .edition::after { content: ""; width: 27px; height: 3px; background: currentColor; border-radius: 4px }
-  h1 { font-size: clamp(2.1rem,10.29vw,4.1rem); margin: .35em 0 .55em }
+  h1 { font-size: clamp(2.05rem,10.36vw,4.1rem); margin: .32em 0 .65em }
   .intro .lead { margin-inline: auto; max-width: 50ch }
   .portrait { width: min(100%, 540px); margin-top: 20px }
   .sp-hero { background: radial-gradient(ellipse 60% 42% at 74% 80%,#fff0c7,transparent 98%), linear-gradient(170deg,#e1f2ff,#f9fcff 65%) }
@@ -280,12 +374,7 @@ h1 em::after {
   .assumptions b { font-size: .93rem }
 }
 @media (max-width: 559px) {
-  .prompt { font-size: clamp(.74rem,3.1vw,.86rem); padding: .55em .8em .55em .55em; gap: .5em; min-height: 44px }
-  .prompt svg { width: 2.35em; height: 2.35em; padding: .35em }
-  .prompt small { display: none }
   .portrait { margin-top: 18px; width: 100% }
-  .physics { left: 0 }
-  .chemistry { left: 1% }
 }
 @media (min-width: 375px) and (max-width: 455px) {
   .sp-ctas svg { display: none }
