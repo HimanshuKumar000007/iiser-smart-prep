@@ -36,9 +36,13 @@
     current.open = false;
     current.querySelector('summary').focus();
   });
-  for (const type of ['click', 'focusin']) {
-    document.addEventListener(type, event => closeGroups(event.target.closest('.sp-nav details')));
-  }
+  document.addEventListener('click', event => closeGroups(event.target.closest('.sp-nav details')));
+  document.addEventListener('focusin', event => {
+    // Collapsing a drawer group on pointer focus would move the next control
+    // out from under the finger before the click reaches it.
+    if (menu.open && nav.contains(event.target)) return;
+    closeGroups(event.target.closest('.sp-nav details'));
+  });
 
   // The native dialog owns focus trapping, Escape and focus restoration.
   function placeNav() {
@@ -48,6 +52,7 @@
     else if (nav.parentNode !== head) head.append(nav);
   }
   placeNav();
+  opener.hidden = false;
   compact.addEventListener('change', placeNav);
   opener.addEventListener('click', () => {
     menu.showModal();
@@ -98,32 +103,175 @@
     }
   });
 
-  const tablist = document.querySelector('.sp-tabs');
-  const tabs = [...tablist.querySelectorAll('[role=tab]')];
-  function selectTab(selected) {
-    for (const tab of tabs) {
-      const active = tab === selected;
-      tab.tabIndex = active ? 0 : -1;
-      tab.setAttribute('aria-selected', String(active));
-      document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
-    }
-  }
-  tabs.forEach((tab, index) => {
-    tab.addEventListener('click', () => selectTab(tab));
-    tab.addEventListener('keydown', event => {
-      const target = {
-        ArrowLeft: (index + tabs.length - 1) % tabs.length,
-        ArrowRight: (index + 1) % tabs.length,
-        Home: 0,
-        End: tabs.length - 1
-      }[event.key];
-      if (target === undefined) return;
-      event.preventDefault();
-      selectTab(tabs[target]);
-      tabs[target].focus();
+  const byId = id => document.getElementById(id);
+  const angle = byId('angle');
+  const samples = document.querySelectorAll('#samples circle');
+  angle.disabled = false;
+  function drawFlight() {
+    const theta = angle.valueAsNumber * Math.PI / 180;
+    const speed = 20;
+    const g = 9.8;
+    const range = speed ** 2 * Math.sin(2 * theta) / g;
+    const height = speed ** 2 * Math.sin(theta) ** 2 / (2 * g);
+    const time = 2 * speed * Math.sin(theta) / g;
+
+    // Both axes use 10 SVG units per metre. The quadratic control point
+    // is twice as high as the apex. Dots represent equal time intervals.
+    const x = fraction => 40 + 10 * range * fraction;
+    const y = fraction => 220 - 40 * height * fraction * (1 - fraction);
+    byId('flight').setAttribute('d', 'M40 220 Q' + x(.5) + ' ' + (220 - 20 * height) + ' ' + x(1) + ' 220');
+    byId('height-line').setAttribute('d', 'M' + x(.5) + ' ' + y(.5) + 'V220');
+    byId('vector').setAttribute('transform', 'rotate(-' + angle.value + ' 40 220)');
+    byId('landing').setAttribute('cx', x(1));
+    byId('apex').setAttribute('cx', x(.5));
+    byId('apex').setAttribute('cy', y(.5));
+    samples.forEach((circle, i) => {
+      const fraction = (i < 3 ? i + 1 : i + 2) / 8;
+      circle.setAttribute('cx', x(fraction));
+      circle.setAttribute('cy', y(fraction));
     });
-  });
-  tablist.hidden = false;
+    angle.setAttribute('aria-valuetext', angle.value + ' degrees');
+    byId('degrees').value = angle.value + '°';
+    byId('range').textContent = range.toFixed(2) + ' m';
+    byId('height').textContent = height.toFixed(2) + ' m';
+    byId('time').textContent = time.toFixed(2) + ' s';
+    byId('graph-summary').textContent = 'At ' + angle.value + '°, the ball reaches ' +
+      height.toFixed(2) + ' m and lands ' + range.toFixed(2) + ' m away after ' + time.toFixed(2) + ' s.';
+  }
+  angle.addEventListener('input', drawFlight);
+  drawFlight();
+
+  // Keep all lesson and report content in the document for readers without JS.
+  for (const set of document.querySelectorAll('.tab-set')) {
+    const tablist = set.querySelector('.sp-tabs');
+    const tabs = [...tablist.querySelectorAll('[role=tab]')];
+    function selectTab(selected) {
+      for (const tab of tabs) {
+        const active = tab === selected;
+        tab.tabIndex = active ? 0 : -1;
+        tab.setAttribute('aria-selected', String(active));
+        const panel = byId(tab.getAttribute('aria-controls'));
+        panel.setAttribute('aria-labelledby', tab.id);
+        panel.removeAttribute('aria-label');
+        panel.classList.toggle('inactive', !active);
+        panel.inert = !active;
+      }
+    }
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => selectTab(tab));
+      tab.addEventListener('keydown', event => {
+        const target = {
+          ArrowLeft: (index + tabs.length - 1) % tabs.length,
+          ArrowRight: (index + 1) % tabs.length,
+          Home: 0,
+          End: tabs.length - 1
+        }[event.key];
+        if (target === undefined) return;
+        event.preventDefault();
+        selectTab(tabs[target]);
+        tabs[target].focus();
+      });
+    });
+    selectTab(tabs[0]);
+    tablist.hidden = false;
+  }
+
+  // This sampler owns only its DOM. It has no runner, persistence or network calls.
+  function setupPractice() {
+    const quiz = byId('quiz');
+    const questions = [...quiz.querySelectorAll('.question')];
+    const subjects = [...quiz.querySelectorAll('.choice-bar button')];
+    const status = byId('quiz-status');
+    let current = 0;
+    function show(index) {
+      current = index;
+      questions.forEach((q, i) => {
+        q.hidden = i !== index;
+        subjects[i].setAttribute('aria-pressed', String(i === index));
+      });
+      status.textContent = 'Question ' + (index + 1) + ' of 4. ' + questions[index].querySelector('legend').textContent;
+    }
+    subjects.forEach((button, i) => button.addEventListener('click', () => show(i)));
+    questions.forEach((q, i) => {
+      const mark = q.querySelector('.mark');
+      mark.hidden = false;
+      mark.addEventListener('click', () => {
+        const marked = mark.getAttribute('aria-pressed') !== 'true';
+        mark.setAttribute('aria-pressed', String(marked));
+        mark.textContent = marked ? 'Marked for review' : 'Mark for review';
+        subjects[i].querySelector('span').textContent = marked ? 'Review' : '';
+      });
+      q.querySelector('.solution').hidden = true;
+      q.addEventListener('change', () => {
+        q.querySelector('.feedback').textContent = '';
+        q.querySelector('.solution').hidden = true;
+      });
+    });
+    byId('check').addEventListener('click', () => {
+      const q = questions[current];
+      const answer = q.querySelector('input:checked');
+      const feedback = q.querySelector('.feedback');
+      if (!answer) {
+        feedback.textContent = 'Choose an answer first.';
+        q.querySelector('input').focus();
+        return;
+      }
+      const correct = answer.value === q.dataset.answer;
+      const expected = q.querySelectorAll('label')[Number(q.dataset.answer)].textContent.trim();
+      feedback.textContent = (correct ? 'Correct. ' : 'Incorrect. The correct answer is ') + expected + '.';
+      const solution = q.querySelector('.solution');
+      solution.hidden = false;
+      solution.open = true;
+      solution.querySelector('summary').textContent = 'Explanation';
+    });
+    byId('next').addEventListener('click', () => {
+      show((current + 1) % questions.length);
+      subjects[current].focus();
+    });
+    byId('reset').addEventListener('click', () => {
+      for (const q of questions) {
+        q.querySelectorAll('input').forEach(input => { input.checked = false; });
+        q.querySelector('.feedback').textContent = '';
+        q.querySelector('.solution').hidden = true;
+        q.querySelector('.solution').open = false;
+        q.querySelector('.mark[aria-pressed=true]')?.click();
+      }
+      show(0);
+      status.textContent = 'Practice reset. Question 1 of 4.';
+      subjects[0].focus();
+    });
+    show(0);
+    quiz.querySelector('.choice-bar').hidden = false;
+    quiz.querySelector('.quiz-actions').hidden = false;
+  }
+  setupPractice();
+
+  const subject = byId('subject');
+  const chapter = byId('chapter');
+  const drills = [...document.querySelectorAll('#drill-list li')];
+  function filterDrills() {
+    let count = 0;
+    for (const item of drills) {
+      item.hidden = (subject.value !== 'all' && item.dataset.subject !== subject.value) ||
+        (chapter.value !== 'all' && item.dataset.test !== chapter.value);
+      if (!item.hidden) count++;
+    }
+    byId('drill-status').textContent = count + (count === 1 ? ' sample.' : ' samples.') +
+      ' Each link opens its section of the library.';
+  }
+  function updateTopics() {
+    chapter.length = 1;
+    for (const item of drills) {
+      if (subject.value === 'all' || item.dataset.subject === subject.value) {
+        chapter.add(new Option(item.querySelector('b').textContent, item.dataset.test));
+      }
+    }
+    filterDrills();
+  }
+  subject.addEventListener('change', updateTopics);
+  chapter.addEventListener('change', filterDrills);
+  updateTopics();
+  byId('filters').hidden = false;
 
   // The library owns confirmation and authorization. Never write an attempt here.
   const selected = '/mock_test/full_mock_test_homepage?pendingMock=1';

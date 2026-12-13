@@ -49,30 +49,31 @@ async function desktop(browser) {
   assert.equal(await focus(), 'Skip to content');
   await key('Tab');
   await key('Tab');
-  assert.equal(await focus(), 'Study Material');
+  assert.equal(await focus(), 'Learn');
   await key('ArrowDown');
   assert.equal(await focus(), 'Smart Notes');
   await key('Escape');
-  assert.equal(await focus(), 'Study Material');
+  assert.equal(await focus(), 'Learn');
   for (const trigger of await page.locator('.sp-nav summary').all()) {
     await trigger.click();
     await page.waitForSelector('summary[aria-expanded=true]');
     assert.equal(await page.locator('details[open] .sp-list').count(), 1);
-    await page.locator('h1').click();
+    await page.locator('h1').click({ position: { x: 12, y: 12 } });
     assert.equal(await page.locator('.sp-nav [open]').count(), 0);
   }
   await page.locator('.sp-nav summary').first().focus();
-  for (const id of ['Mock Tests', 'PYQs', 'Tools', 'Pricing', 'themeToggleBtn', 'Log in',
-    'roadmap-btn', 'Start Free Mock Test', 'Explore Study Material', 'tab-performance']) {
+  for (const id of ['Mock Tests', 'PYQs', 'Resources', 'Pricing', 'themeToggleBtn', 'Log in',
+    'roadmap-btn', 'Start preparing free', 'Explore the platform', 'angle']) {
     await key('Tab');
     assert.equal(await focus(), id);
     assert.ok(await page.evaluate(() => parseFloat(getComputedStyle(document.activeElement).outlineWidth) >= 2));
   }
-  for (const [button, panel] of [['ArrowRight', 'notes'], ['End', 'formulas'], ['ArrowRight', 'performance'],
-    ['ArrowLeft', 'formulas'], ['Home', 'performance']]) {
+  await page.focus('#tab-performance');
+  for (const [button, panel] of [['ArrowRight', 'breakdown'], ['End', 'accuracy'], ['ArrowRight', 'performance'],
+    ['ArrowLeft', 'accuracy'], ['Home', 'performance']]) {
     await key(button);
     assert.equal(await focus(), 'tab-' + panel);
-    assert.equal(await page.getByRole('tabpanel').count(), 1);
+    assert.equal(await page.locator('#results').getByRole('tabpanel').count(), 1);
     assert.ok(await page.locator('#' + panel).isVisible());
   }
   assert.equal(calls.length, 0);
@@ -108,7 +109,10 @@ async function mobile(browser) {
     await page.waitForSelector('#open-menu[aria-expanded=false]');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'open-menu');
     await page.tap('#open-menu');
+    await page.locator('.sp-nav summary').first().tap();
+    const oldTheme = await page.getAttribute('html', 'data-theme');
     await page.tap('#themeToggleBtn');
+    assert.notEqual(await page.getAttribute('html', 'data-theme'), oldTheme);
     await page.tap('[aria-label="Close menu"]');
     assert.ok(await page.locator('#mobile-menu').isHidden());
     await page.tap('#open-menu');
@@ -118,13 +122,13 @@ async function mobile(browser) {
   for (const width of [320, 336, 360, 375, 390, 430, 480, 560, 568, 640, 768, 820, 960, 1023, 1024,
     1080, 1121, 1181, 1280, 1366, 1440, 1920, 2560]) {
     await page.setViewportSize({ width, height: 900 });
-    const heights = [];
-    for (const tab of ['performance', 'notes', 'formulas']) {
+    const heights = [[], []];
+    for (const tab of ['read', 'notes', 'formulas', 'map', 'important', 'performance', 'breakdown', 'accuracy']) {
       await page.click('#tab-' + tab);
       const size = await page.evaluate(() => ({
         width: document.documentElement.scrollWidth,
         headline: document.querySelector('h1').offsetHeight / parseFloat(getComputedStyle(document.querySelector('h1')).lineHeight),
-        height: document.querySelector('.sp-workspace').offsetHeight,
+        height: [...document.querySelectorAll('.sp-workspace')].map(el => el.offsetHeight),
         iconErrors: [...document.querySelectorAll('.sp-head use,.sp-hero use')].filter(e =>
           e.getClientRects().length && !e.getBBox().width).length,
       }));
@@ -135,12 +139,82 @@ async function mobile(browser) {
       }
       assert.ok(size.headline < 2.1, 'Heading wrapped at ' + width);
       assert.equal(size.iconErrors, 0);
-      heights.push(size.height);
+      size.height.forEach((height, i) => heights[i].push(height));
     }
-    assert.ok(Math.max(...heights) - Math.min(...heights) <= 1, width + 'px panel heights ' + heights);
+    for (const group of heights) assert.ok(Math.max(...group) - Math.min(...group) <= 1, width + 'px panel heights ' + group);
   }
   await page.close();
   console.log('Touch menu and responsive preview passed');
+}
+
+async function demos(browser) {
+  const page = await open(browser, 390);
+  const requests = calls.length;
+  const state = () => page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
+  await page.evaluate(() => {
+    localStorage.CURRENT_MOCK = '7';
+    localStorage.CURRENT_MOCK_TYPE = 'QUICK';
+    localStorage.IAT_SESSION_QUICK_7 = 'in-progress';
+  });
+  const before = await state();
+  const flight = async degrees => {
+    await page.locator('#angle').evaluate((el, value) => {
+      el.value = value;
+      el.dispatchEvent(new Event('input'));
+    }, degrees);
+    const radians = degrees * Math.PI / 180;
+    const time = 40 * Math.sin(radians) / 9.8;
+    const range = time * 20 * Math.cos(radians);
+    const height = 9.8 * time ** 2 / 8;
+    assert.deepEqual(await page.locator('.readouts dd').allTextContents(),
+      [range.toFixed(2) + ' m', height.toFixed(2) + ' m', time.toFixed(2) + ' s']);
+    const top = await page.locator('#flight').evaluate(el => {
+      const { x, y } = el.getPointAtLength(el.getTotalLength() / 2);
+      return [x, y];
+    });
+    assert.ok(Math.abs(top[0] - 40 - 5 * range) < .02 && Math.abs(top[1] - 220 + 10 * height) < .02);
+  };
+  for (const angle of [55, 15, 30, 45, 60, 75]) await flight(angle);
+  await page.press('#angle', 'ArrowLeft');
+  assert.equal(await page.textContent('#degrees'), '74°');
+  await page.click('#check');
+  assert.match(await page.textContent('#q0 .feedback'), /Choose/);
+  await page.click('#q0 .mark');
+  for (const [i, answer] of [2, 1, 0, 3].entries()) {
+    const q = page.locator('#q' + i);
+    assert.ok(await q.isVisible());
+    await q.locator('input').nth((answer + 1) % 4).check();
+    await page.click('#check');
+    assert.match(await q.locator('.feedback').textContent(), /Incorrect/);
+    await q.locator('input').nth(answer).check();
+    await page.click('#check');
+    assert.match(await q.locator('.feedback').textContent(), /Correct/);
+    assert.ok(await q.locator('details p').isVisible());
+    await page.click('#next');
+  }
+  assert.equal(await page.getAttribute('#q0 .mark', 'aria-pressed'), 'true');
+  assert.equal(await page.locator('#quiz input:checked').count(), 4);
+  await page.click('#reset');
+  assert.equal(await page.locator('#quiz input:checked,.mark[aria-pressed=true],#quiz details[open]').count(), 0);
+  await page.locator('.choice-bar button').last().click();
+  assert.ok(await page.locator('#q3').isVisible());
+  await page.focus('#tab-read');
+  for (const id of ['notes', 'formulas', 'map', 'important', 'read']) {
+    await page.keyboard.press('ArrowRight');
+    assert.ok(await page.locator('#' + id).isVisible());
+    assert.equal(await page.locator('#lessons').getByRole('tabpanel').count(), 1);
+    assert.equal(await page.locator(':focus').getAttribute('id'), 'tab-' + id);
+  }
+  await page.selectOption('#subject', 'physics');
+  assert.equal(await page.locator('#drill-list li:visible').count(), 2);
+  await page.selectOption('#chapter', '49');
+  assert.equal(await page.locator('#drill-list li:visible strong').textContent(), 'Pro');
+  await page.selectOption('#subject', 'misc');
+  assert.equal(await page.locator('#drill-list li:visible').count(), 2);
+  assert.equal(await state(), before);
+  assert.equal(calls.length, requests);
+  await page.close();
+  console.log('Physics, quiz feedback, reset, lesson keyboard, filters and storage isolation passed');
 }
 
 async function confirmSelection(page, saved) {
@@ -149,6 +223,17 @@ async function confirmSelection(page, saved) {
   assert.deepEqual(await page.evaluate(() => [localStorage.CURRENT_MOCK, localStorage.CURRENT_MOCK_TYPE]), ['1', 'FULL']);
   assert.equal(await page.evaluate(() => localStorage.getItem('IAT_SESSION_FULL_1')), saved);
   assert.match(await page.textContent('#pendingLaunchBtn'), saved ? /Resume/ : /Start Free/);
+  // Until this point open() rejects all attempts to navigate to a runner.
+  // After the explicit click, capture only the request, never the exam code.
+  let launches = 0;
+  await page.route(base.origin + '/mock_test/start_test', route => {
+    launches++;
+    return route.fulfill({ contentType: 'text/html', body: '<p>Runner intercepted</p>' });
+  });
+  await page.click('#pendingLaunchBtn');
+  await page.waitForURL(base.origin + '/mock_test/start_test');
+  assert.equal(launches, 1);
+  assert.equal(await page.evaluate(() => localStorage.getItem('IAT_SESSION_FULL_1')), saved);
   await page.close();
 }
 
@@ -209,6 +294,17 @@ async function selection(browser) {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
   try {
     await desktop(browser);
+    await demos(browser);
+    const premium = await open(browser);
+    await premium.evaluate(() => {
+      localStorage.IAT_PLAN = 'PRO';
+      localStorage.IAT_TOKEN = 'test-session';
+    });
+    await premium.goto(new URL(pending.replace('=1', '=2'), base).href);
+    await premium.waitForSelector('#pendingLaunchBanner.show');
+    assert.match(await premium.textContent('#pendingLaunchBtn'), /Unlock Pro/);
+    assert.equal(await premium.evaluate(() => localStorage.getItem('IAT_SESSION_FULL_2')), null);
+    await premium.close();
     await selection(browser);
     await mobile(browser);
     const fallback = await open(browser, 390, { javaScriptEnabled: false });

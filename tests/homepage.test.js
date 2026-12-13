@@ -70,7 +70,9 @@ test('Sample scores agree, and every preview tab and SVG use has a target', () =
   const total = marks.reduce((sum, m) => sum + Number(m[1]), 0);
   assert.ok(html.includes('<strong>' + total + '</strong> / 240'));
   const tabs = [...html.matchAll(/role="tab" [^>]*aria-controls="([^"]+)"/g)];
-  assert.equal(tabs.length, 3);
+  assert.deepEqual(tabs.map(m => m[1]), [
+    'read', 'notes', 'formulas', 'map', 'important', 'performance', 'breakdown', 'accuracy'
+  ]);
   for (const [, id] of tabs) assert.ok(html.includes('id="' + id + '" role="tabpanel"'));
   for (const [, id] of html.matchAll(/<use href="#([^"]+)"/g)) assert.ok(html.includes('id="' + id + '"'), id);
 });
@@ -78,7 +80,7 @@ test('Sample scores agree, and every preview tab and SVG use has a target', () =
 test('Free mock anchors preserve the approved selection and never launch a runner from home', () => {
   const selected = '/mock_test/full_mock_test_homepage?pendingMock=1';
   const links = [...html.matchAll(/data-free-mock href="([^"]+)"/g)];
-  assert.equal(links.length, 2);
+  assert.equal(links.length, 5);
   for (const [, href] of links) {
     const url = new URL(href.replaceAll('&amp;', '&'), 'https://iisersmartprep.space');
     assert.equal(url.pathname, '/login');
@@ -88,4 +90,50 @@ test('Free mock anchors preserve the approved selection and never launch a runne
   assert.ok(js.includes("localStorage.setItem('CURRENT_MOCK', '1')"));
   assert.ok(js.includes("localStorage.setItem('CURRENT_MOCK_TYPE', 'FULL')"));
   assert.doesNotMatch(js, /start_test|IAT_PLAN|localStorage\.clear|fetch\(|Razorpay|setInterval|(?:removeItem|setItem)\(['"]IAT_SESSION/);
+});
+
+test('The public lab, four original questions, lesson and report are in the initial HTML', () => {
+  for (const id of ['flight', 'angle', 'graph-summary', 'quiz', 'read', 'results', 'subjects', 'quick']) {
+    assert.equal(html.split('id="' + id + '"').length, 2, id);
+  }
+  assert.equal((html.match(/class="question" data-answer=/g) || []).length, 4);
+  assert.equal((html.match(/type="radio" name="answer-/g) || []).length, 16);
+  assert.ok(html.includes('44 correct') && html.includes('8 incorrect') && html.includes('8 unattempted'));
+  assert.ok(html.includes((44 / 52 * 100).toFixed(1) + '%'));
+  assert.ok(html.includes('<strong>' + (44 * 4 - 8) + '</strong> / 240'));
+  const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
+  for (const faq of graph.find(x => x['@type'] === 'FAQPage').mainEntity) {
+    assert.ok(html.includes('<summary class="faq-question">' + faq.name + '</summary>'));
+    assert.ok(html.includes('<p>' + faq.acceptedAnswer.text), faq.name);
+  }
+  assert.ok(fs.existsSync(path.join(root, 'assets/fonts/instrument-serif-italic.woff2')));
+});
+
+test('Sampler rows match the library metadata and actual paper lengths', () => {
+  const context = { window: {} };
+  vm.runInNewContext(read('mock_test/quick_mocks_config.js'), context);
+  const tests = context.window.QUICK_MOCKS_CONFIG;
+  assert.equal(tests.filter(t => t.category === 'misc').length, 40);
+  assert.equal(tests.filter(t => t.category === 'physics' && t.isFree).length, 8);
+  const rows = [...html.matchAll(/<li data-subject="(\w+)" data-test="(\d+)">([\s\S]+?)<\/li>/g)];
+  assert.equal(rows.length, 7);
+  for (const [, subject, id, row] of rows) {
+    const test = tests.find(t => t.id === Number(id));
+    assert.equal(subject, test.category === 'mathematics' ? 'math' : test.category);
+    const paper = JSON.parse(read('mock_test/' + test.path));
+    assert.ok(row.includes('<b>' + test.label.replace(' - Mock 01', '') + '</b>'));
+    assert.ok(row.includes('filter=' + subject + '#'));
+    assert.ok(row.includes(paper.questions.length + ' questions · ' + paper.duration + ' min'));
+    assert.ok(row.includes('<strong>' + (test.isFree ? 'Free' : 'Pro') + '</strong>'));
+  }
+});
+
+test('Price, access floor and subscription entry match the annual plan', () => {
+  const source = read('../backend/server.js');
+  const [, amount, days] = source.match(/annual:\s*\{\s*amount: (\d+), durationDays: (\d+)/);
+  assert.ok(html.includes('<strong>₹' + amount + '</strong> One payment'));
+  assert.ok(html.includes(days + ' days of access, at least through 15 July 2027'));
+  assert.ok(source.includes('2027-07-15T23:59:59+05:30'));
+  assert.ok(html.includes('href="/login?mode=signup&redirect=dashboard-react%2Findex.html%3FreturnTo%3Dsubscription"'));
+  assert.doesNotMatch(js, /annualCtaBtn|\/pay\b/);
 });
