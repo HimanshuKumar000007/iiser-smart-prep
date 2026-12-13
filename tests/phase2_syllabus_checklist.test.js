@@ -168,8 +168,8 @@ describe('IISER IAT Syllabus & Interactive NCERT Checklist Verification', () => 
       assert.ok(topicBySubj[f] && topicBySubj[f].has(q), `Unmatched Quick Mock chapter deep link filter=${f} q=${q}`);
     }
 
-    assert.match(html, /\/login\?mode=signup&amp;redirect=%2Fmock_test%2Fstart_test/);
-    assert.match(html, /\/login\?mode=login&amp;redirect=%2Fmock_test%2Fstart_test/);
+    assert.match(html, /\/login\?mode=signup&amp;redirect=%2Fmock_test%2Ffull_mock_test_homepage%3FpendingMock%3D1/);
+    assert.match(html, /\/login\?mode=login&amp;redirect=%2Fmock_test%2Ffull_mock_test_homepage%3FpendingMock%3D1/);
   });
 
   test('verifies IAT_SYLLABUS_CHECKLIST helper math, filtering, sanitization, corrupted storage & fallback', () => {

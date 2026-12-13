@@ -2265,13 +2265,19 @@
 
             const padId = String(pendingId).padStart(2, '0');
             if (pendingId === 1) {
+                let hasSavedAttempt = false;
                 try {
                     localStorage.setItem("CURRENT_MOCK", "1");
                     localStorage.setItem("CURRENT_MOCK_TYPE", "FULL");
+                    hasSavedAttempt = !!localStorage.getItem("IAT_SESSION_FULL_1");
                 } catch (_) {}
-                titleEl.textContent = 'Welcome back — IAT Full Mock 01 is selected';
-                metaEl.textContent = 'Free full-length diagnostic paper unlocked (60 Questions · 180 Minutes)';
-                btn.textContent = 'Start Free Test 01 →';
+                titleEl.textContent = hasSavedAttempt
+                    ? 'Selected Mock Ready — IAT Full Mock 01 (Saved Attempt Preserved)'
+                    : 'Selected Mock Ready — IAT Full Mock 01';
+                metaEl.textContent = hasSavedAttempt
+                    ? 'Your existing progress is safe • Click below whenever ready to resume (180 Minutes · 60 MCQs)'
+                    : 'Free full-length diagnostic paper ready • Timer starts only after you click Start (60 Questions · 180 Minutes)';
+                btn.textContent = hasSavedAttempt ? 'Resume Free Test 01 →' : 'Start Free Test 01 →';
                 btn.onclick = () => startMock(1);
             } else {
                 const proVerified = !!(verifiedUser && verifiedUser.plan === 'PRO');

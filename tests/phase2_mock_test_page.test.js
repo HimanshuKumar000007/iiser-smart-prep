@@ -424,11 +424,11 @@ describe('Phase 2.1 — /news/iiser-iat-mock-test SEO, Content & Video Showcase 
     fn('test_user');
     assert.equal(stored.CURRENT_MOCK, '1');
     assert.equal(stored.CURRENT_MOCK_TYPE, 'FULL');
-    assert.equal(navigated, '/mock_test/start_test');
+    assert.equal(navigated, '/mock_test/full_mock_test_homepage?pendingMock=1');
 
-    // Modal links preserve Mock Test 01 redirect to /mock_test/start_test while keeping library links intact
-    assert.match(html, /href="\/login\?mode=signup&amp;redirect=%2Fmock_test%2Fstart_test"/);
-    assert.match(html, /href="\/login\?mode=login&amp;redirect=%2Fmock_test%2Fstart_test"/);
+    // Modal links preserve Mock Test 01 redirect to confirmation banner without auto-starting timer while keeping library links intact
+    assert.match(html, /href="\/login\?mode=signup&amp;redirect=%2Fmock_test%2Ffull_mock_test_homepage%3FpendingMock%3D1"/);
+    assert.match(html, /href="\/login\?mode=login&amp;redirect=%2Fmock_test%2Ffull_mock_test_homepage%3FpendingMock%3D1"/);
     assert.match(html, /href="\/mock_test\/full_mock_test_homepage"/);
     assert.match(html, /href="\/mock_test\/quick_mock_homepage"/);
 

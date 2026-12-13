@@ -222,9 +222,9 @@ describe('IISER IAT 2027 Master Formula Sheet — SEO, Scientific Accuracy, Sear
     assert.match(dashBundle, /window\.location\.search\.includes\("math_diff"\)&&!window\.location\.search\.includes\("math_diff_eq"\)/);
   });
 
-  test('Start Free Full Mock CTA preserves CURRENT_MOCK=1 and CURRENT_MOCK_TYPE=FULL across login without touching active attempts', () => {
-    const startMockHref = html.match(/<a\b[^>]*href="([^"]*redirect=%2Fmock_test%2Fstart_test)"[^>]*>Start Free Full Mock Test 01/i);
-    assert.ok(startMockHref, 'Formula sheet primary Start Free Full Mock CTA must target login redirect to /mock_test/start_test');
+  test('Start Free Full Mock CTA preserves CURRENT_MOCK=1 and CURRENT_MOCK_TYPE=FULL across login via pendingMock=1 without auto-starting timer', () => {
+    const startMockHref = html.match(/<a\b[^>]*href="([^"]*redirect=%2Fmock_test%2Ffull_mock_test_homepage%3FpendingMock%3D1)"[^>]*>Start Free Full Mock Test 01/i);
+    assert.ok(startMockHref, 'Formula sheet primary Start Free Full Mock CTA must target login redirect to /mock_test/full_mock_test_homepage?pendingMock=1');
     assert.match(html, /function prepareSelectedMockState\(\)/);
     assert.match(html, /localStorage\.setItem\('CURRENT_MOCK',\s*'1'\)/);
     assert.match(html, /localStorage\.setItem\('CURRENT_MOCK_TYPE',\s*'FULL'\)/);
@@ -262,7 +262,7 @@ describe('IISER IAT 2027 Master Formula Sheet — SEO, Scientific Accuracy, Sear
     const retAuth = sandbox.window.handleStartFreeMock({ preventDefault() { prevented = true; } });
     assert.equal(retAuth, false);
     assert.equal(prevented, true);
-    assert.equal(navigated, '/mock_test/start_test');
+    assert.equal(navigated, '/mock_test/full_mock_test_homepage?pendingMock=1');
 
     // Storage failure must not throw
     sandbox.localStorage.setItem = () => { throw new Error('QuotaExceeded'); };

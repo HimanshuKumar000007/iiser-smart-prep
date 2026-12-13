@@ -2567,8 +2567,8 @@
                 Your 180-minute CBT timer, question palette progress, and 60-question analysis report save automatically inside your free student account.
             </p>
             <div style="display:flex;flex-direction:column;gap:0.65rem;">
-                <a href="/login?mode=signup&redirect=%2Fmock_test%2Ffull_mock_test_homepage" class="btn btn-primary" onclick="prepareSelectedMockState()">Create Free Account &rarr;</a>
-                <a href="/login?mode=login&redirect=%2Fmock_test%2Ffull_mock_test_homepage" class="btn btn-outline" onclick="prepareSelectedMockState()">Log In to Existing Account</a>
+                <a href="/login?mode=signup&amp;redirect=%2Fmock_test%2Ffull_mock_test_homepage%3FpendingMock%3D1" class="btn btn-primary" onclick="prepareSelectedMockState()">Create Free Account &rarr;</a>
+                <a href="/login?mode=login&amp;redirect=%2Fmock_test%2Ffull_mock_test_homepage%3FpendingMock%3D1" class="btn btn-outline" onclick="prepareSelectedMockState()">Log In to Existing Account</a>
                 <a href="/mock_test/full_mock_test_homepage" style="text-align:center;font-size:0.84rem;color:var(--text-muted);text-decoration:underline;margin-top:0.25rem;">Or explore full mock series first</a>
             </div>
         </div>
@@ -2722,7 +2722,7 @@
             try {
                 const tok = localStorage.getItem('IAT_TOKEN');
                 if (tok && tok !== 'undefined' && tok !== 'null' && tok.trim() !== '') {
-                    window.location.href = '/mock_test/start_test';
+                    window.location.href = '/mock_test/full_mock_test_homepage?pendingMock=1';
                     return;
                 }
             } catch (_) {}
