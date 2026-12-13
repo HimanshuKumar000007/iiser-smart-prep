@@ -1870,6 +1870,7 @@
               <a href="/news/iiser-iat-vs-jee-the-complete-guide" class="sidebar-link">⚡ IAT vs JEE Main</a>
               <a href="/news/iat-syllabus-2026-checklist" class="sidebar-link">📋 IAT Syllabus Checklist</a>
               <a href="/news/iiser-iat-2027-preparation-strategy" class="sidebar-link">🎯 IAT 2027 Strategy</a>
+              <a href="/news/iiser-iat-formula-sheet" class="sidebar-link">📐 PCMB Formula Sheet</a>
               <a href="/news/iiser-subject-wise-mock-test" class="sidebar-link">🔬 Subject-Wise Mock Guide</a>
               <a href="/news/iiser-iat-marks-vs-rank-2026" class="sidebar-link">📈 Marks vs Rank Cutoffs</a>
               <a href="/news/iiser-iat-pyq" class="sidebar-link">📚 Previous Year Papers</a>
@@ -1952,8 +1953,8 @@
         Your 180-minute CBT timer, question palette progress, and full 60-question review report are saved inside your free student account.
       </p>
       <div style="display:flex;flex-direction:column;gap:0.65rem;">
-        <a href="/login?mode=signup&redirect=%2Fmock_test%2Ffull_mock_test_homepage" class="btn btn-primary" onclick="smartPrepTrack('signup_click', {source:'auth_modal'})">Create Free Account →</a>
-        <a href="/login?mode=login&redirect=%2Fmock_test%2Ffull_mock_test_homepage" class="btn btn-outline">Log In to Existing Account</a>
+        <a href="/login?mode=signup&amp;redirect=%2Fmock_test%2Ffull_mock_test_homepage%3FpendingMock%3D1" class="btn btn-primary" onclick="if(typeof prepareSelectedMockState==='function')prepareSelectedMockState();smartPrepTrack('signup_click', {source:'auth_modal'})">Create Free Account →</a>
+        <a href="/login?mode=login&amp;redirect=%2Fmock_test%2Ffull_mock_test_homepage%3FpendingMock%3D1" class="btn btn-outline" onclick="if(typeof prepareSelectedMockState==='function')prepareSelectedMockState()">Log In to Existing Account</a>
         <a href="/mock_test/full_mock_test_homepage" style="text-align:center;font-size:0.84rem;color:var(--text-muted);text-decoration:underline;margin-top:0.25rem;">Or browse full mock test library details first</a>
       </div>
     </div>
@@ -2006,14 +2007,23 @@
       btn.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
     }
 
+    function prepareSelectedMockState() {
+      try {
+        localStorage.setItem('CURRENT_MOCK', '1');
+        localStorage.setItem('CURRENT_MOCK_TYPE', 'FULL');
+      } catch (_) {}
+    }
+
     function handleStartFreeMock(source) {
       window.smartPrepTrack('free_mock_click', { source: source || 'page' });
       try {
+        localStorage.setItem('CURRENT_MOCK', '1');
+        localStorage.setItem('CURRENT_MOCK_TYPE', 'FULL');
+      } catch (_) {}
+      try {
         const tok = localStorage.getItem('IAT_TOKEN');
         if (tok && tok !== 'undefined' && tok !== 'null' && tok.trim() !== '') {
-          localStorage.setItem('CURRENT_MOCK', '1');
-          localStorage.setItem('CURRENT_MOCK_TYPE', 'FULL');
-          window.location.href = '/mock_test/start_test';
+          window.location.href = '/mock_test/full_mock_test_homepage?pendingMock=1';
           return;
         }
       } catch (_) {}

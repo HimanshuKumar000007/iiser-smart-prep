@@ -970,6 +970,7 @@
             letter-spacing: 0.04em;
         }
 
+        .phase-card h3,
         .phase-card h4 {
             font-size: 0.94rem;
             color: var(--secondary);
@@ -1341,6 +1342,11 @@
             .nav-container { padding: 0.55rem 0.9rem; }
             .logo { font-size: 1.02rem; }
             .hero-cta-row .btn { width: 100%; }
+            .btn {
+                white-space: normal;
+                max-width: 100%;
+                line-height: 1.35;
+            }
         }
 
         @media print {
@@ -1526,7 +1532,7 @@
                             </tr>
                             <tr>
                                 <td><strong>Class 12 Eligibility &amp; Streams</strong></td>
-                                <td>Class 12 science stream with at least 3 of P/C/M/B (2027 FAQ). Prior cycles set <strong>60%</strong> aggregate (GEN/OBC-NCL/EWS) &amp; <strong>55%</strong> (SC/ST/PwD); full 2027 eligibility brochure awaits release.</td>
+                                <td>Class 12 science stream with at least 3 of P/C/M/B (2027 FAQ). Prior cycles set <strong>60%</strong> aggregate (GEN/OBC-NCL/EWS) &amp; <strong>55%</strong> (SC/ST/PwD); full 2027 eligibility brochure awaits release. See our <a href="/news/iiser-eligibility-criteria-2027" class="inline-link">IISER Eligibility Guide</a>.</td>
                                 <td>Class 12 Mathematics has historically been required for B.Tech, BS Economics (Bhopal), BS Econ &amp; Stat (Tirupati), and BS-MS CDS (Kolkata). <strong>Partner institutes</strong> (IISc Bengaluru BS Research, IITM Med Sci &amp; B.S. Chemistry) run separate portals &amp; rules &mdash; verify 2027 rules on each portal directly.</td>
                             </tr>
                         </tbody>
@@ -2131,6 +2137,8 @@
                     <a href="/pyqs/pyq" class="sidebar-link-item"><span>Solved PYQ Hub (2017&ndash;24 DB)</span><span>&rarr;</span></a>
                     <a href="/mock_test/full_mock_test_homepage" class="sidebar-link-item"><span>Full-Length Mocks (45)</span><span>&rarr;</span></a>
                     <a href="/news/iiser-iat-vs-jee-the-complete-guide" class="sidebar-link-item"><span>IISER IAT vs JEE Main</span><span>&rarr;</span></a>
+                    <a href="/news/IAT-vs-NEST-which-exam-to-target" class="sidebar-link-item"><span>IAT vs NEST Comparison</span><span>&rarr;</span></a>
+                    <a href="/news/iiser-eligibility-criteria-2027" class="sidebar-link-item"><span>IISER Eligibility 2027</span><span>&rarr;</span></a>
                     <a href="/news/iiser-iat-marks-vs-rank-2026" class="sidebar-link-item"><span>IAT Marks vs Rank</span><span>&rarr;</span></a>
                     <a href="/iiser-iat-college-predictor" class="sidebar-link-item"><span>College &amp; Rank Predictor</span><span>&rarr;</span></a>
                     <a href="/iat-planner-pro" class="sidebar-link-item"><span>60-Day Study Sprint Tool</span><span>&rarr;</span></a>
@@ -2185,6 +2193,8 @@
                         <li><a href="/news/iiser-iat-2027-preparation-strategy">IAT 2027 Strategy</a></li>
                         <li><a href="/news/iat-syllabus-2026-checklist">IAT Syllabus Checklist</a></li>
                         <li><a href="/news/iiser-iat-vs-jee-the-complete-guide">IISER IAT vs JEE Main</a></li>
+                        <li><a href="/news/IAT-vs-NEST-which-exam-to-target">IAT vs NEST Guide</a></li>
+                        <li><a href="/news/iiser-eligibility-criteria-2027">IISER Eligibility 2027</a></li>
                         <li><a href="/news/iiser-iat-marks-vs-rank-2026">Marks vs Rank Guide</a></li>
                         <li><a href="/iiser-iat-college-predictor">College Predictor 2027</a></li>
                     </ul>
@@ -2216,8 +2226,8 @@
                 Create a free SmartPrep account or log in to attempt <strong>IAT Full Mock Test 01</strong> (60 questions, 180 minutes, full post-test review) with your selected test launched automatically.
             </p>
             <div style="display:flex; flex-direction:column; gap:0.6rem;">
-                <a href="/login?mode=signup&amp;redirect=%2Fmock_test%2Fstart_test" class="btn btn-primary" onclick="prepareSelectedMockState()">Create Free Account &amp; Continue Mock 01 &rarr;</a>
-                <a href="/login?mode=login&amp;redirect=%2Fmock_test%2Fstart_test" class="btn btn-outline" onclick="prepareSelectedMockState()">Existing Student Sign In &amp; Launch Mock 01</a>
+                <a href="/login?mode=signup&amp;redirect=%2Fmock_test%2Ffull_mock_test_homepage%3FpendingMock%3D1" class="btn btn-primary" onclick="prepareSelectedMockState()">Create Free Account &amp; Continue Mock 01 &rarr;</a>
+                <a href="/login?mode=login&amp;redirect=%2Fmock_test%2Ffull_mock_test_homepage%3FpendingMock%3D1" class="btn btn-outline" onclick="prepareSelectedMockState()">Existing Student Sign In &amp; Launch Mock 01</a>
             </div>
         </div>
     </div>
@@ -2319,7 +2329,7 @@
                     phasesEl.innerHTML = plan.phases.map(ph => `
                         <div class="phase-card">
                             <span class="phase-label">${ph.phase}</span>
-                            <h4>${ph.title}</h4>
+                            <h3>${ph.title}</h3>
                             <p>${ph.detail}</p>
                         </div>
                     `).join('');
@@ -2540,7 +2550,7 @@
                 try {
                     const tok = localStorage.getItem('IAT_TOKEN');
                     if (tok && tok !== 'undefined' && tok !== 'null' && tok.trim() !== '') {
-                        window.location.href = '/mock_test/start_test';
+                        window.location.href = '/mock_test/full_mock_test_homepage?pendingMock=1';
                         return;
                     }
                 } catch (_) {}

@@ -120,7 +120,7 @@ describe('IISER IAT vs JEE Main 2027 Guide Verification Suite', () => {
       assert.match(text, /Explore Full Mock Series|Full Mock Series|Dashboard/i);
     }
     assert.match(html, /id="mockAuthModal"/);
-    assert.match(html, /\/login\?mode=signup&redirect=%2Fmock_test%2Ffull_mock_test_homepage/);
+    assert.match(html, /\/login\?mode=signup(?:&amp;|&)redirect=%2Fmock_test%2Ffull_mock_test_homepage%3FpendingMock%3D1/);
   });
 
   test('JSON-LD blocks parse cleanly and exclude FAQ rich-result exaggeration', () => {
@@ -244,7 +244,7 @@ describe('IISER IAT vs JEE Main 2027 Guide Verification Suite', () => {
 
     storage.IAT_TOKEN = 'valid-token';
     sandbox.handleStartFreeMock('unit_auth');
-    assert.equal(sandbox.window.location.href, '/mock_test/start_test');
+    assert.equal(sandbox.window.location.href, '/mock_test/full_mock_test_homepage?pendingMock=1');
 
     sandbox.filterSyllabus('biology', null);
     assert.equal(panels[0].hidden, true);

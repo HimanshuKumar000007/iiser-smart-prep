@@ -141,8 +141,8 @@ describe('IISER IAT 2027 Preparation Strategy — SEO, Duplicate Check, Content 
     assert.match(html, /class="site-header"/);
     assert.match(html, /src="\/assets\/js\/iat-study-planner\.js"/);
     assert.match(html, /id="mockAuthModal"/);
-    assert.match(html, /\/login\?mode=signup&amp;redirect=%2Fmock_test%2Fstart_test/);
-    assert.match(html, /\/login\?mode=login&amp;redirect=%2Fmock_test%2Fstart_test/);
+    assert.match(html, /\/login\?mode=signup&amp;redirect=%2Fmock_test%2Ffull_mock_test_homepage%3FpendingMock%3D1/);
+    assert.match(html, /\/login\?mode=login&amp;redirect=%2Fmock_test%2Ffull_mock_test_homepage%3FpendingMock%3D1/);
     const loginHtml = fs.readFileSync(path.join(FE, 'login.html'), 'utf8');
     assert.match(loginHtml, /'CURRENT_MOCK'/);
     assert.match(loginHtml, /'CURRENT_MOCK_TYPE'/);

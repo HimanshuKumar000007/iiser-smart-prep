@@ -1159,6 +1159,11 @@
             .hero-cta-row .btn {
                 width: 100%;
             }
+            .btn {
+                white-space: normal;
+                max-width: 100%;
+                line-height: 1.35;
+            }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -1918,8 +1923,8 @@
                 Create a free SmartPrep student account or log in to start <strong>IAT Full Mock Test 01</strong> (60 questions, 180 minutes, full post-test breakdown) at zero cost.
             </p>
             <div style="display:flex; flex-direction:column; gap:0.6rem;">
-                <a href="/login?mode=signup&amp;redirect=%2Fmock_test%2Ffull_mock_test_homepage" class="btn btn-primary" onclick="prepareSelectedMockState()">Create Free Account &amp; Continue &rarr;</a>
-                <a href="/login?mode=login&amp;redirect=%2Fmock_test%2Ffull_mock_test_homepage" class="btn btn-outline" onclick="prepareSelectedMockState()">Existing Student Sign In</a>
+                <a href="/login?mode=signup&amp;redirect=%2Fmock_test%2Ffull_mock_test_homepage%3FpendingMock%3D1" class="btn btn-primary" onclick="prepareSelectedMockState()">Create Free Account &amp; Continue &rarr;</a>
+                <a href="/login?mode=login&amp;redirect=%2Fmock_test%2Ffull_mock_test_homepage%3FpendingMock%3D1" class="btn btn-outline" onclick="prepareSelectedMockState()">Existing Student Sign In</a>
             </div>
         </div>
     </div>
@@ -2161,7 +2166,7 @@
                 try {
                     const tok = localStorage.getItem('IAT_TOKEN');
                     if (tok && tok !== 'undefined' && tok !== 'null' && tok.trim() !== '') {
-                        window.location.href = '/mock_test/start_test';
+                        window.location.href = '/mock_test/full_mock_test_homepage?pendingMock=1';
                         return;
                     }
                 } catch (_) {}

@@ -2,11 +2,32 @@
 <html lang="en">
 <head>
   <script>
+    function safeRedirectTarget(raw) {
+      var fallback = 'dashboard-react/index.html';
+      if (!raw || typeof raw !== 'string') return fallback;
+      var decoded = raw;
+      try { decoded = decodeURIComponent(raw); } catch (_) { decoded = raw; }
+      decoded = decoded.trim();
+      if (!decoded || /[\x00-\x1f\x7f\\]/.test(decoded)) return fallback;
+      if (decoded.startsWith('//')) return fallback;
+      if (/^[a-zA-Z][a-zA-Z\d+.-]*:/.test(decoded) && !/^https?:\/\//i.test(decoded)) return fallback;
+      try {
+        var parsed = new URL(decoded, window.location.origin);
+        if (parsed.origin !== window.location.origin) return fallback;
+        if (parsed.username || parsed.password) return fallback;
+        var pathOut = parsed.pathname + parsed.search + parsed.hash;
+        if (!pathOut.startsWith('/') || pathOut.startsWith('//')) return fallback;
+        return pathOut;
+      } catch (_) {
+        return fallback;
+      }
+    }
+    window.safeRedirectTarget = safeRedirectTarget;
     (function() {
       var token = localStorage.getItem('IAT_TOKEN');
       if (token && token !== 'undefined' && token !== 'null' && token.trim() !== '') {
         const redirect = new URLSearchParams(window.location.search).get('redirect');
-        window.location.replace(redirect ? decodeURIComponent(redirect) : 'dashboard-react/index.html');
+        window.location.replace(safeRedirectTarget(redirect));
       }
     })();
   </script>
@@ -772,7 +793,7 @@
 
         // Instant redirect without waiting for extra roundtrips
         const redirect = new URLSearchParams(window.location.search).get('redirect');
-        window.location.href = redirect ? decodeURIComponent(redirect) : 'dashboard-react/index.html';
+        window.location.href = safeRedirectTarget(redirect);
       } catch(err) {
         if (window.smartPrepAnalytics) {
           try {
@@ -829,7 +850,7 @@
         }
         showMsg('signup-success', '🎉 Account created! Redirecting...', 'success');
         const redirect = new URLSearchParams(window.location.search).get('redirect');
-        setTimeout(() => { window.location.href = redirect ? decodeURIComponent(redirect) : 'dashboard-react/index.html'; }, 1000);
+        setTimeout(() => { window.location.href = safeRedirectTarget(redirect); }, 1000);
       } catch(err) {
         if (window.smartPrepAnalytics) {
           window.smartPrepAnalytics.track('Signup Failed', { error: err.message });
@@ -977,7 +998,7 @@
         showMsg(activeErrorId, '🎉 Success! Redirecting to dashboard...', 'success');
         const redirect = new URLSearchParams(window.location.search).get('redirect');
         setTimeout(() => {
-          window.location.href = redirect ? decodeURIComponent(redirect) : 'dashboard-react/index.html';
+          window.location.href = safeRedirectTarget(redirect);
         }, 500);
 
       } catch (err) {

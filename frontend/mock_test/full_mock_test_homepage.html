@@ -388,6 +388,23 @@
             margin-bottom: 3rem;
         }
 
+        #pendingLaunchBanner {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+            padding: 1rem 1.25rem;
+            border-radius: var(--radius-md);
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+        }
+
+        #pendingLaunchBanner.show {
+            display: flex;
+        }
+
         #pro-banner {
             display: flex;
             align-items: center;
@@ -740,7 +757,24 @@
                 grid-template-columns: 1fr;
             }
 
-            #pro-banner {
+            #pendingLaunchBanner {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+            padding: 1rem 1.25rem;
+            border-radius: var(--radius-md);
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+        }
+
+        #pendingLaunchBanner.show {
+            display: flex;
+        }
+
+        #pro-banner {
                 flex-direction: column;
                 align-items: stretch;
                 text-align: left;
@@ -868,9 +902,9 @@
                 <div style="background:rgba(255,255,255,0.03);border:1px dashed var(--border);border-radius:12px;padding:1.25rem;margin-top:1.1rem;position:relative;overflow:hidden;">
                     <div style="position:absolute;inset:0;background:rgba(15,23,42,0.92);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.25rem;text-align:center;">
                         <div style="font-size:1.3rem;">🔒</div>
-                        <h4 style="font-family:'Outfit',sans-serif;font-weight:800;font-size:1.05rem;color:#fff;margin-bottom:0.35rem;">
+                        <h3 style="font-family:'Outfit',sans-serif;font-weight:800;font-size:1.05rem;color:#fff;margin-bottom:0.35rem;">
                             Unlock 100% Detailed AI Derivations &amp; All 45+ Mocks
-                        </h4>
+                        </h3>
                         <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:0.85rem;max-width:440px;">
                             Join 15,000+ aspirants getting step-by-step solutions, chapter weak-area mapping, and All-India ranks.
                         </p>
@@ -884,6 +918,16 @@
 
         <!-- Full Mock Tests Library (Replaces Comparison & Ranker Testimonials Slot) -->
         <section id="full-mock-library" class="mock-library-section" aria-label="IISER IAT Full-Length Mock Test Library">
+            <div id="pendingLaunchBanner" role="region" aria-label="Selected Mock Test Ready">
+                <div>
+                    <div id="pendingLaunchTitle" style="font-family:'Outfit',sans-serif;font-size:1rem;font-weight:800;color:#fff;">Welcome back — Your selected mock test is ready</div>
+                    <div id="pendingLaunchMeta" style="font-size:0.84rem;color:var(--text-muted);">60 Questions &bull; 180 Minutes &bull; +4 / -1 Marking</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:0.65rem;flex-wrap:wrap;">
+                    <button type="button" id="pendingLaunchBtn" class="btn btn-primary">Start Free Test 01 &rarr;</button>
+                    <button type="button" onclick="dismissPendingLaunch()" aria-label="Dismiss selected mock banner" style="background:none;border:none;color:var(--text-muted);font-size:1.25rem;cursor:pointer;padding:0.25rem 0.5rem;">&times;</button>
+                </div>
+            </div>
             <!-- Section Label: Free Mocks -->
             <div class="section-head">
                 <div>
@@ -1966,7 +2010,7 @@
     <div id="auth-sheet-overlay" class="modal-overlay" onclick="closeAuthSheet()">
         <div class="modal-card" style="margin-top:auto;border-radius:24px 24px 0 0;max-width:500px;" onclick="event.stopPropagation()">
             <h3 style="font-family:'Outfit',sans-serif;font-size:1.4rem;font-weight:800;color:#fff;margin-bottom:0.4rem;">Authentication Required</h3>
-            <p style="color:var(--text-muted);font-size:0.88rem;margin-bottom:1.5rem;">Please log in to attempt mock tests and save your score history.</p>
+            <p id="auth-sheet-desc" style="color:var(--text-muted);font-size:0.88rem;margin-bottom:1.5rem;">Please log in to attempt mock tests and save your score history.</p>
             <div style="display:flex;gap:0.75rem;">
                 <button onclick="redirectToAuth('login')" class="btn btn-primary" style="flex:1;">Log In</button>
                 <button onclick="redirectToAuth('signup')" class="btn btn-outline" style="flex:1;">Sign Up</button>
@@ -2005,8 +2049,23 @@
     <!-- JavaScript Logic (Preserving 100% Functionality & Multi-Plan Selection) -->
     <script src="/config.js"></script>
     <script>
-        const token = localStorage.getItem("IAT_TOKEN");
+        function getValidStoredToken() {
+            try {
+                const tok = localStorage.getItem("IAT_TOKEN");
+                return tok && tok !== "undefined" && tok !== "null" && tok.trim() !== "" ? tok.trim() : null;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function normalizeMockId(rawId) {
+            const num = Number(rawId);
+            return Number.isInteger(num) && num >= 1 && num <= 45 ? num : null;
+        }
+
+        const token = getValidStoredToken();
         let selectedPlanId = 'annual'; // IAT 2027 Pro Pass
+        let pendingAuthMockId = null;
 
         function selectPlan(planId) {
             selectedPlanId = planId || 'annual';
@@ -2018,11 +2077,18 @@
         }
 
         function isProUser() {
-            return localStorage.getItem("IAT_PLAN") === "PRO";
+            try {
+                return localStorage.getItem("IAT_PLAN") === "PRO";
+            } catch (_) {
+                return false;
+            }
         }
 
         lockUI();
-        syncPlanFromBackend();
+        (async function initMockLibraryPage() {
+            const verifiedUser = await syncPlanFromBackend();
+            handlePendingReturn(verifiedUser);
+        })();
 
         function lockUI() {
             const banner = document.getElementById('pro-banner');
@@ -2030,20 +2096,23 @@
         }
 
         async function syncPlanFromBackend() {
-            if (!token) return;
+            const activeTok = getValidStoredToken();
+            if (!activeTok) return null;
 
             try {
                 const res = await fetch("https://api.iisersmartprep.space/api/me", {
-                    headers: { "Authorization": "Bearer " + token }
+                    headers: { "Authorization": "Bearer " + activeTok }
                 });
-                if (!res.ok) return;
+                if (!res.ok) return null;
                 const user = await res.json();
-                localStorage.setItem("IAT_PLAN", user.plan);
+                try { localStorage.setItem("IAT_PLAN", user.plan); } catch (_) {}
                 if (user.plan === "PRO") {
                     unlockUI();
                 }
+                return user;
             } catch (e) {
                 console.error("Plan sync failed", e);
+                return null;
             }
         }
 
@@ -2086,27 +2155,30 @@
         }
 
         async function startMock(mockId) {
-            const token = localStorage.getItem("IAT_TOKEN");
-            if (!token) {
-                openAuthSheet();
+            const validId = normalizeMockId(mockId);
+            if (!validId) return;
+
+            const activeToken = getValidStoredToken();
+            if (!activeToken) {
+                openAuthSheet(validId);
                 return;
             }
 
-            if (mockId === 1) {
-                goToTest(mockId);
+            if (validId === 1) {
+                goToTest(validId);
                 return;
             }
 
             try {
                 const res = await fetch("https://api.iisersmartprep.space/api/me", {
-                    headers: { "Authorization": "Bearer " + token }
+                    headers: { "Authorization": "Bearer " + activeToken }
                 });
                 if (!res.ok) throw new Error("Auth failed");
                 const user = await res.json();
-                localStorage.setItem("IAT_PLAN", user.plan);
+                try { localStorage.setItem("IAT_PLAN", user.plan); } catch (_) {}
 
                 if (user.plan === "PRO") {
-                    goToTest(mockId);
+                    goToTest(validId);
                 } else {
                     openUpgradeModal();
                 }
@@ -2117,8 +2189,12 @@
         }
 
         function goToTest(id) {
-            localStorage.setItem("CURRENT_MOCK", id);
-            localStorage.setItem("CURRENT_MOCK_TYPE", "FULL");
+            const validId = normalizeMockId(id);
+            if (!validId) return;
+            try {
+                localStorage.setItem("CURRENT_MOCK", String(validId));
+                localStorage.setItem("CURRENT_MOCK_TYPE", "FULL");
+            } catch (_) {}
             window.location.href = '/mock_test/start_test';
         }
 
@@ -2129,16 +2205,92 @@
             document.getElementById('upgradeModal').classList.remove('show');
         }
 
-        function openAuthSheet() {
+        function openAuthSheet(mockId) {
+            pendingAuthMockId = normalizeMockId(mockId);
+            const desc = document.getElementById('auth-sheet-desc');
+            if (desc) {
+                if (pendingAuthMockId === 1) {
+                    desc.textContent = 'Please log in or sign up to attempt IAT Full Mock 01 (Free) and save your score history.';
+                } else if (pendingAuthMockId) {
+                    desc.textContent = `Please log in to verify your Pro access for IAT Full Mock ${String(pendingAuthMockId).padStart(2, '0')}.`;
+                } else {
+                    desc.textContent = 'Please log in to attempt mock tests and save your score history.';
+                }
+            }
             document.getElementById('auth-sheet-overlay').classList.add('show');
         }
         function closeAuthSheet() {
+            pendingAuthMockId = null;
             document.getElementById('auth-sheet-overlay').classList.remove('show');
         }
 
         function redirectToAuth(mode) {
-            const currentUrl = encodeURIComponent('/mock_test/full_mock_test_homepage');
-            window.location.href = `/login?mode=${mode}&redirect=${currentUrl}`;
+            const authMode = mode === 'signup' ? 'signup' : 'login';
+            const selectedId = normalizeMockId(pendingAuthMockId);
+            if (selectedId === 1) {
+                try {
+                    localStorage.setItem("CURRENT_MOCK", "1");
+                    localStorage.setItem("CURRENT_MOCK_TYPE", "FULL");
+                } catch (_) {}
+            }
+            const destPath = selectedId
+                ? `/mock_test/full_mock_test_homepage?pendingMock=${selectedId}`
+                : '/mock_test/full_mock_test_homepage';
+            const currentUrl = encodeURIComponent(destPath);
+            window.location.href = `/login?mode=${authMode}&redirect=${currentUrl}`;
+        }
+
+        function dismissPendingLaunch() {
+            const banner = document.getElementById('pendingLaunchBanner');
+            if (banner) banner.classList.remove('show');
+        }
+
+        function handlePendingReturn(verifiedUser) {
+            const params = new URLSearchParams(window.location.search);
+            const rawPending = params.get('pendingMock');
+            if (!rawPending) return;
+
+            params.delete('pendingMock');
+            const cleanUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '');
+            try { window.history.replaceState({}, '', cleanUrl); } catch (_) {}
+
+            const pendingId = normalizeMockId(rawPending);
+            if (!pendingId || !getValidStoredToken()) return;
+
+            const banner = document.getElementById('pendingLaunchBanner');
+            const titleEl = document.getElementById('pendingLaunchTitle');
+            const metaEl = document.getElementById('pendingLaunchMeta');
+            const btn = document.getElementById('pendingLaunchBtn');
+            if (!banner || !titleEl || !metaEl || !btn) return;
+
+            const padId = String(pendingId).padStart(2, '0');
+            if (pendingId === 1) {
+                let hasSavedAttempt = false;
+                try {
+                    localStorage.setItem("CURRENT_MOCK", "1");
+                    localStorage.setItem("CURRENT_MOCK_TYPE", "FULL");
+                    hasSavedAttempt = !!localStorage.getItem("IAT_SESSION_FULL_1");
+                } catch (_) {}
+                titleEl.textContent = hasSavedAttempt
+                    ? 'Selected Mock Ready — IAT Full Mock 01 (Saved Attempt Preserved)'
+                    : 'Selected Mock Ready — IAT Full Mock 01';
+                metaEl.textContent = hasSavedAttempt
+                    ? 'Your existing progress is safe • Click below whenever ready to resume (180 Minutes · 60 MCQs)'
+                    : 'Free full-length diagnostic paper ready • Timer starts only after you click Start (60 Questions · 180 Minutes)';
+                btn.textContent = hasSavedAttempt ? 'Resume Free Test 01 →' : 'Start Free Test 01 →';
+                btn.onclick = () => startMock(1);
+            } else {
+                const proVerified = !!(verifiedUser && verifiedUser.plan === 'PRO');
+                titleEl.textContent = proVerified
+                    ? `Welcome back — IAT Full Mock ${padId} is ready`
+                    : `IAT Full Mock ${padId} requires Pro Access`;
+                metaEl.textContent = proVerified
+                    ? 'Pro Pass verified · 60 Questions · 180 Minutes'
+                    : 'Signed in on Free plan · Pro Pass unlocks Full Mocks 02–45';
+                btn.textContent = proVerified ? `Start Test ${padId} →` : 'Unlock Pro (₹599) →';
+                btn.onclick = () => (proVerified ? startMock(pendingId) : openUpgradeModal());
+            }
+            banner.classList.add('show');
         }
 
         function checkDemoOption(btn, isCorrect) {

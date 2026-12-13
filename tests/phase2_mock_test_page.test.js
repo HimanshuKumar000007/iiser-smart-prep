@@ -417,11 +417,47 @@ describe('Phase 2.1 — /news/iiser-iat-mock-test SEO, Content & Video Showcase 
     fn('test_guest');
     assert.equal(openAdded, true);
     assert.equal(navigated, '');
+    assert.equal(stored.CURRENT_MOCK, '1');
+    assert.equal(stored.CURRENT_MOCK_TYPE, 'FULL');
 
     stored.IAT_TOKEN = 'valid_sample_jwt';
     fn('test_user');
     assert.equal(stored.CURRENT_MOCK, '1');
     assert.equal(stored.CURRENT_MOCK_TYPE, 'FULL');
-    assert.equal(navigated, '/mock_test/start_test');
+    assert.equal(navigated, '/mock_test/full_mock_test_homepage?pendingMock=1');
+
+    // Modal links preserve Mock Test 01 redirect to confirmation banner without auto-starting timer while keeping library links intact
+    assert.match(html, /href="\/login\?mode=signup&amp;redirect=%2Fmock_test%2Ffull_mock_test_homepage%3FpendingMock%3D1"/);
+    assert.match(html, /href="\/login\?mode=login&amp;redirect=%2Fmock_test%2Ffull_mock_test_homepage%3FpendingMock%3D1"/);
+    assert.match(html, /href="\/mock_test\/full_mock_test_homepage"/);
+    assert.match(html, /href="\/mock_test\/quick_mock_homepage"/);
+
+    // Storage errors do not throw during guest CTA click
+    const errFn = runner(
+      { smartPrepTrack() {}, location: { set href(v) { navigated = v; } } },
+      { getItem: () => { throw new Error('SecurityError'); }, setItem: () => { throw new Error('QuotaExceeded'); } },
+      { getElementById: id => (id === 'mockAuthModal' ? modal : null) }
+    );
+    assert.doesNotThrow(() => errFn('storage_blocked'));
+  });
+
+  test('full_mock_test_homepage preserves Mock Test 01 across auth and rejects invalid IDs or unverified Pro access', () => {
+    const fullHtml = fs.readFileSync(path.join(FE, 'mock_test', 'full_mock_test_homepage.html'), 'utf8');
+    assert.match(fullHtml, /function normalizeMockId\(rawId\)/);
+    assert.match(fullHtml, /function getValidStoredToken\(\)/);
+    assert.match(fullHtml, /id="pendingLaunchBanner"/);
+    assert.match(fullHtml, /function handlePendingReturn\(verifiedUser\)/);
+    assert.match(fullHtml, /pendingMock=\$\{selectedId\}/);
+
+    const normMatch = fullHtml.match(/function normalizeMockId\(rawId\)\s*\{[\s\S]*?\n        \}/);
+    assert.ok(normMatch);
+    const ctx = {};
+    vm.runInNewContext(normMatch[0], ctx);
+    assert.equal(ctx.normalizeMockId(1), 1);
+    assert.equal(ctx.normalizeMockId('45'), 45);
+    assert.equal(ctx.normalizeMockId(0), null);
+    assert.equal(ctx.normalizeMockId(46), null);
+    assert.equal(ctx.normalizeMockId(-2), null);
+    assert.equal(ctx.normalizeMockId('1;drop'), null);
   });
 });

@@ -11,6 +11,120 @@
     <title>Dashboard - SmartPrep</title>
         <script>
       (function() {
+        function syncChapterDeepLink() {
+          try {
+            var q = new URLSearchParams(window.location.search);
+            var ch = q.get('chapter');
+            var reqTab = q.get('tab');
+            var ALLOWED_TABS = { read: true, notes: true, formulas: true, concept_map: true, practice: true };
+            var CHAPTER_TAB_LS_KEY = {
+              phy_units: 'chapter1_active_tab',
+              phy_motion_straight: 'chapter2_active_tab',
+              phy_motion_plane: 'chapter3_active_tab',
+              phy_mechanics: 'chapter4_active_tab',
+              phy_work_energy: 'chapter5_active_tab',
+              phy_rotation: 'chapter6_active_tab',
+              phy_gravitation: 'chapter7_active_tab',
+              phy_mech_solid: 'chapter8_active_tab',
+              phy_solids: 'chapter8_active_tab',
+              phy_mech_fluid: 'chapter9_active_tab',
+              phy_thermal: 'chapter10_active_tab',
+              phy_thermo: 'chapter11_active_tab',
+              phy_kinetic_theory: 'chapter12_active_tab',
+              phy_oscillations: 'chapter13_active_tab',
+              phy_waves: 'chapter14_active_tab',
+              phy_electrostatics: 'chapter15_active_tab',
+              phy_potential_cap: 'chapter16_active_tab',
+              phy_current_elec: 'chapter17_active_tab',
+              phy_moving_charges: 'chapter18_active_tab',
+              phy_mag_matter: 'chapter19_active_tab',
+              phy_em_induction: 'chapter20_active_tab',
+              phy_ac: 'chapter21_active_tab',
+              phy_wave_optics: 'chapter24_active_tab',
+              phy_dual_nature: 'chapter25_active_tab',
+              phy_atoms: 'chapter26_active_tab',
+              phy_nuclei: 'chapter27_active_tab',
+              phy_semiconductor: 'chapter28_active_tab',
+              chem_basic_concepts: 'chem_ch1_active_tab',
+              chem_atom_struct: 'chem_ch2_active_tab',
+              chem_periodic: 'chem_ch3_active_tab',
+              chem_bonding: 'chem_ch4_active_tab',
+              chem_df_block: 'chem_ch5_active_tab',
+              chem_coord: 'chem_ch6_active_tab',
+              chem_thermo: 'chem_ch7_active_tab',
+              chem_eq: 'chem_ch8_active_tab',
+              chem_redox: 'chem_ch9_active_tab',
+              chem_solutions: 'chem_ch10_active_tab',
+              chem_electrochemistry: 'chem_ch11_active_tab',
+              chem_kinetics: 'chem_ch12_active_tab',
+              chem_org_basics: 'chem_ch13_active_tab',
+              chem_hydrocarbons: 'chem_ch14_active_tab',
+              chem_haloalkanes: 'chem_ch15_active_tab',
+              chem_alcohol: 'chem_ch16_active_tab',
+              chem_aldehyde: 'chem_ch17_active_tab',
+              chem_amines: 'chem_ch18_active_tab',
+              chem_biomolecules: 'chem_ch19_active_tab',
+              math_sets: 'math_sets_active_tab',
+              math_perm_comb: 'smartprep_math_perm_comb_active_tab',
+              math_complex: 'math_complex_active_tab',
+              math_trig: 'math_trig_active_tab',
+              math_matrices: 'math_matrices_active_tab',
+              math_diff: 'math_diff_active_tab',
+              math_integ_basics: 'math_integ_active_tab',
+              math_integ: 'math_integ_active_tab',
+              math_diff_eq: 'math_diff_eq_active_tab',
+              math_prob: 'math_stats_prob_active_tab',
+              math_stats: 'math_stats_prob_active_tab',
+              math_vec: 'math_vectors_active_tab',
+              bio_diversity: 'bio_ch01_active_tab',
+              bio_struct_org: 'bio_ch02_active_tab',
+              bio_cell: 'bio_ch03_active_tab',
+              bio_plant_physio: 'bio_ch04_active_tab'
+            };
+            if (ch && /^(phy|chem|math|bio)_[a-z0-9_]+$/.test(ch)) {
+              localStorage.setItem('dashboard_current_view', 'lesson_reader:' + ch);
+              if (reqTab && ALLOWED_TABS[reqTab]) {
+                if (CHAPTER_TAB_LS_KEY[ch]) {
+                  localStorage.setItem(CHAPTER_TAB_LS_KEY[ch], reqTab);
+                } else if (reqTab === 'formulas') {
+                  var handled = false;
+                  var obs = null;
+                  var tryClickFormulas = function () {
+                    if (handled) return true;
+                    var rootEl = document.getElementById('root');
+                    if (!rootEl) return false;
+                    if (rootEl.textContent && rootEl.textContent.indexOf('Pro Chapter Locked') !== -1) {
+                      handled = true;
+                      if (obs) obs.disconnect();
+                      return true;
+                    }
+                    var btns = rootEl.querySelectorAll('button');
+                    for (var bi = 0; bi < btns.length; bi++) {
+                      var label = (btns[bi].textContent || '').replace(/\s+/g, ' ').trim();
+                      if (/^Formulas$/i.test(label)) {
+                        handled = true;
+                        if (obs) obs.disconnect();
+                        btns[bi].click();
+                        return true;
+                      }
+                    }
+                    return false;
+                  };
+                  window.addEventListener('DOMContentLoaded', function () {
+                    if (tryClickFormulas()) return;
+                    var rootEl = document.getElementById('root');
+                    if (rootEl && typeof MutationObserver !== 'undefined') {
+                      obs = new MutationObserver(function () { tryClickFormulas(); });
+                      obs.observe(rootEl, { childList: true, subtree: true });
+                      setTimeout(function () { if (obs) obs.disconnect(); }, 6000);
+                    }
+                  });
+                }
+              }
+            }
+          } catch (_) {}
+        }
+
         var token = localStorage.getItem('IAT_TOKEN');
         if (!token || token === 'undefined' || token === 'null' || token.trim() === '') {
           if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
@@ -18,12 +132,15 @@
             if (!localStorage.getItem('IAT_USER')) {
               localStorage.setItem('IAT_USER', JSON.stringify({ name: 'rdxankit12345', email: 'dev@smartprep.com' }));
             }
+            syncChapterDeepLink();
             return;
           }
           localStorage.removeItem('IAT_TOKEN');
           var dest = window.location.pathname + window.location.search;
           window.location.replace('/login.html?redirect=' + encodeURIComponent(dest));
+          return;
         }
+        syncChapterDeepLink();
       })();
     </script>
     <script src="/config.js"></script>
