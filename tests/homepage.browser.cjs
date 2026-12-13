@@ -69,6 +69,72 @@ async function typography(browser) {
   console.log('Local fonts and responsive controls passed');
 }
 
+async function examTour(browser) {
+  const page = await open(browser, 390, { reducedMotion: 'no-preference' });
+  const position = page.locator('.tour-player input');
+  const play = page.locator('.tour-play');
+  const show = () => page.locator('.tour').evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const hide = () => page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  const storage = () => page.evaluate(() => [JSON.stringify(localStorage), JSON.stringify(sessionStorage)]);
+  const before = await storage();
+  const requests = calls.length;
+  assert.equal(await position.inputValue(), '0');
+  await show();
+  await page.waitForFunction(() => Number(document.querySelector('.tour-player input').value) > .1);
+  await hide();
+  await page.waitForSelector('.tour-play:not(.playing)');
+  const paused = await position.inputValue();
+  await page.waitForTimeout(225);
+  assert.equal(await position.inputValue(), paused);
+  await show();
+  await page.waitForSelector('.tour-play.playing');
+  await play.click();
+  const manual = await position.inputValue();
+  await hide();
+  await page.waitForTimeout(120);
+  await show();
+  await page.waitForTimeout(250);
+  assert.equal(await position.inputValue(), manual);
+
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 840 });
+    await show();
+    const heights = new Set();
+    for (const [t, selector, text] of [
+      [0, '.tour-clock', '03:00:00'], [5, '.tour-options .selected', 'Vertical'],
+      [7.6, '.tour-palette .saved', '1'], [9.3, '.tour-tabs .current', 'Chemistry'],
+      [10.2, '.tour-tabs .current', 'Mathematics'], [11, '.tour-tabs .current', 'Biology'],
+      [11.9, '.tour-palette .flagged', '46'], [12.5, '.tour-next', 'Submit Test'],
+      [14, '.tour-confirm b', 'Submit Assessment'], [17, '.tour-summary strong', '128 / 240'],
+      [21, '.tour-options .correct', 'SF₆'], [23, '.tour-outro b', 'Your next mockstarts here.'],
+    ]) {
+      await position.evaluate((el, value) => {
+        el.value = value;
+        el.dispatchEvent(new Event('input'));
+        el.dispatchEvent(new Event('change'));
+      }, t);
+      const item = page.locator(selector).first();
+      assert.equal(await item.textContent(), text);
+      assert.ok(await item.isVisible(), selector);
+      heights.add(await page.locator('.tour').evaluate(el => el.offsetHeight));
+      assert.ok(await page.locator('.tour-work').evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+      assert.equal(await page.locator('.tour-reason').isVisible(), t === 21 || t === 23);
+    }
+    assert.equal(heights.size, 1, 'Frame shifted at ' + width);
+  }
+  await page.click('.tour-replay');
+  await page.waitForSelector('.tour-play.playing');
+  assert.ok(Number(await position.inputValue()) < 2);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForSelector('.tour-play:not(.playing)');
+  assert.equal(await position.inputValue(), '0');
+  assert.deepEqual(await storage(), before);
+  assert.equal(calls.length, requests);
+  await page.close();
+  console.log('Mock tour playback, scenes, layout, motion preferences and isolation passed');
+}
+
+
 async function headline(browser) {
   const page = await open(browser, 390, { reducedMotion: 'no-preference', hasTouch: true });
   const toggle = page.locator('.motion-toggle');
@@ -326,7 +392,7 @@ async function selection(browser) {
   for (const mode of ['login', 'signup']) {
     const page = await open(browser);
     await page.evaluate(() => { localStorage.CURRENT_MOCK = '4'; localStorage.CURRENT_MOCK_TYPE = 'QUICK'; });
-    await page.click(cta);
+    await page.click(mode === 'signup' ? '.tour-links [data-free-mock]' : cta);
     await page.waitForSelector('#signupForm');
     assert.deepEqual(await page.evaluate(() => [localStorage.CURRENT_MOCK, localStorage.CURRENT_MOCK_TYPE]), ['1', 'FULL']);
     assert.equal(new URL(page.url()).searchParams.get('redirect'), pending);
@@ -382,6 +448,7 @@ async function selection(browser) {
     await typography(browser);
     await headline(browser);
     await demos(browser);
+    await examTour(browser);
     const premium = await open(browser);
     await premium.evaluate(() => {
       localStorage.IAT_PLAN = 'PRO';
@@ -396,7 +463,7 @@ async function selection(browser) {
     await slowMobileScript(browser);
     await mobile(browser);
     const fallback = await open(browser, 390, { javaScriptEnabled: false });
-    for (const s of ['h1', cta, '.sp-nav summary', '#performance', '.sp-coverage', '#faqs']) {
+    for (const s of ['h1', cta, '.sp-nav summary', '#performance', '.sp-coverage', '.tour-question p', '#faqs']) {
       assert.ok(await fallback.locator(s).first().isVisible(), s);
     }
     await fallback.close();

@@ -124,6 +124,7 @@
     <link rel="preload" href="/assets/fonts/poppins-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/assets/fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin />
     <script defer src="/assets/js/homepage.js"></script>
+    <script defer src="/assets/js/exam-demo.js"></script>
     <link rel="stylesheet" href="assets/css/homepage.css" />
 
     <!-- Mixpanel Analytics: SDK stub loader only — init is handled by mixpanel-tracker.js -->
@@ -314,97 +315,123 @@
         </div>
       </div>
 
-      <section id="practice" class="sp-wrap block split">
-        <div>
-          <p class="kicker">Try SmartPrep</p>
-          <h2>Can you solve <em>this one?</em></h2>
-          <p class="lead">Pick a subject and try an IAT-style question. Check your answer to see the reasoning behind it.</p>
-          <p class="caption">Four original practice questions · Untimed<br>No sign-in or saved attempt</p>
-          <a class="text-link" href="/pyqs/pyq">Practise past IAT papers <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
-        </div>
-        <div class="desk" id="quiz">
-          <div class="choice-bar" role="group" aria-label="Choose a practice question" hidden>
-            <button type="button" aria-pressed="true" aria-controls="q0">Physics<span></span></button>
-            <button type="button" aria-pressed="false" aria-controls="q1">Chemistry<span></span></button>
-            <button type="button" aria-pressed="false" aria-controls="q2">Mathematics<span></span></button>
-            <button type="button" aria-pressed="false" aria-controls="q3">Biology<span></span></button>
+      <section id="mock-tests" class="exam-tour block" aria-labelledby="tour-title">
+        <div class="sp-wrap tour-layout">
+          <div class="tour-copy">
+            <p class="kicker">The SmartPrep exam experience</p>
+            <h2 id="tour-title">Practise like it's <em>exam day.</em></h2>
+            <p class="lead">Prepare with IAT-style computer-based mock tests featuring subject navigation, question palettes, timed examinations and detailed performance analysis.</p>
+            <dl class="tour-facts" aria-label="IISER IAT mock tests">
+              <div><dt>Full-length mocks</dt><dd>45</dd></div>
+              <div><dt>Per test</dt><dd>180 <span>min</span></dd></div>
+              <div><dt>Questions</dt><dd>60</dd></div>
+              <div><dt>Science subjects</dt><dd>4</dd></div>
+            </dl>
+            <div class="tour-links">
+              <a class="sp-button" data-free-mock href="/login?mode=signup&amp;redirect=%2Fmock_test%2Ffull_mock_test_homepage%3FpendingMock%3D1">Start Free Mock Test <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+              <a class="text-link" href="/mock_test/full_mock_test_homepage">Explore All Mocks <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+            </div>
+            <p class="start-note"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12l6 6L21 6"/></svg>Free Mock 01 included. No card required.</p>
           </div>
-          <div class="paper">
-            <p class="sr-only" id="quiz-status" role="status"></p>
-            <div id="q0" class="question" data-answer="2">
-              <div class="q-head"><b>1 / 4 · Kinematics</b><button type="button" class="mark" aria-pressed="false" hidden>Mark for review</button></div>
-              <fieldset>
-                <legend>A ball is thrown at 20 m/s at 30° above the horizontal. Ignoring air resistance, what is its horizontal speed at the highest point?</legend>
-                <div class="answers">
-                  <label><input type="radio" name="answer-0" value="0"><span>0 m/s</span></label>
-                  <label><input type="radio" name="answer-0" value="1"><span>10 m/s</span></label>
-                  <label><input type="radio" name="answer-0" value="2"><span>10√3 m/s</span></label>
-                  <label><input type="radio" name="answer-0" value="3"><span>20 m/s</span></label>
+
+          <figure class="tour" aria-label="SmartPrep mock test walkthrough">
+            <figcaption class="sr-only">IAT Full Mock 01 demonstration with sample questions and scores. Choose an answer, save it, switch subjects and flag a question for review. Confirm submission to see your marks, accuracy and explained solutions. In this example, 36 correct and 16 incorrect answers with 8 skips give 128 out of 240 and 69.2% accuracy. In the solution for question 18, six bonds and no lone pairs on sulfur give SF₆ its octahedral shape. No attempt is created.</figcaption>
+            <div class="tour-film" aria-hidden="true">
+              <div class="tour-head">
+                <svg><use href="#sp-mark"/></svg>
+                <b>IAT Full Mock 01</b>
+                <span class="tour-clock">03:00:00</span>
+                <span class="tour-finish">Finish Assessment</span>
+                <span class="tour-data">Sample result</span>
+              </div>
+              <div class="tour-stage">
+                <div class="tour-work">
+                  <div class="tour-tabs">
+                    <span class="current">Physics</span><span>Chemistry</span><span>Mathematics</span><span>Biology</span>
+                  </div>
+                  <div class="tour-question">
+                    <div class="tour-number"><b>Question 1 of 60</b><span>+4</span> / <span>−1</span></div>
+                    <p>A ball is thrown at 45°. Which velocity component is zero at the highest point?</p>
+                    <ol class="tour-options">
+                      <li>Horizontal</li><li>Vertical</li><li>Both</li><li>Neither</li>
+                    </ol>
+                    <div class="tour-reason">
+                      <b>✓ &nbsp; Correct &nbsp; +4</b>
+                      Six bonds and no lone pairs on sulfur give SF₆ its octahedral shape.
+                    </div>
+                  </div>
+                  <div class="tour-palette">
+                    <b>Question palette</b>
+                    <ol>
+                      <li class="current">1</li><li>2</li><li>3</li><li>4</li><li>5</li>
+                      <li>6</li><li>7</li><li>8</li><li>9</li><li>10</li>
+                      <li>11</li><li>12</li><li>13</li><li>14</li><li>15</li>
+                      <li>16</li><li>17</li><li>18</li><li>19</li><li>20</li>
+                    </ol>
+                    <div><span>Answered</span><span>Skipped</span><span>Review</span><span>Unvisited</span></div>
+                  </div>
+                  <div class="tour-actions">
+                    <span class="tour-flag"><svg viewBox="0 0 24 24"><path d="M5 22V4q4-3 8 0t7 0v10q-3 3-7 0t-8 0"/></svg>Review</span>
+                    <svg viewBox="0 0 24 24"><path d="M8 20 3 15 15 3l6 6-11 11zm1-11 6 6m-6 5h12"/></svg>
+                    <span class="tour-prev">‹ &nbsp;Prev</span>
+                    <span class="tour-next">Save &amp; Next</span>
+                  </div>
                 </div>
-              </fieldset>
-              <p class="feedback" role="status"></p>
-              <details class="solution">
-                <summary>View solution</summary>
-                <p>Only the vertical velocity reaches zero at the top. Gravity acts vertically, so the horizontal speed stays at u cos θ = 20 × √3/2 = 10√3 m/s.</p>
-              </details>
-            </div>
-            <div id="q1" class="question" data-answer="1">
-              <div class="q-head"><b>2 / 4 · Chemical bonding</b><button type="button" class="mark" aria-pressed="false" hidden>Mark for review</button></div>
-              <fieldset>
-                <legend>Which molecule has a bent shape around its central atom?</legend>
-                <div class="answers">
-                  <label><input type="radio" name="answer-1" value="0"><span>CO₂</span></label>
-                  <label><input type="radio" name="answer-1" value="1"><span>H₂O</span></label>
-                  <label><input type="radio" name="answer-1" value="2"><span>BF₃</span></label>
-                  <label><input type="radio" name="answer-1" value="3"><span>CH₄</span></label>
+                <div class="tour-confirm">
+                  <div>
+                    <b>Submit Assessment</b>
+                    <p>Are you ready to finish the test?</p>
+                    <dl><div><dt>Answered</dt><dd>52</dd></div><div><dt>Review</dt><dd>3</dd></div><div><dt>Skipped</dt><dd>8</dd></div></dl>
+                    <span>Cancel</span><span class="tour-accept">Confirm</span>
+                  </div>
                 </div>
-              </fieldset>
-              <p class="feedback" role="status"></p>
-              <details class="solution">
-                <summary>View solution</summary>
-                <p>Oxygen in H₂O has two bonds and two lone pairs. These four electron domains arrange approximately tetrahedrally, but the two bonds form a bent shape. CO₂ is linear, BF₃ is trigonal planar and CH₄ is tetrahedral.</p>
-              </details>
-            </div>
-            <div id="q2" class="question" data-answer="0">
-              <div class="q-head"><b>3 / 4 · Differentiation</b><button type="button" class="mark" aria-pressed="false" hidden>Mark for review</button></div>
-              <fieldset>
-                <legend>The tangent to y = x² at x = 2 intersects the y-axis at which point?</legend>
-                <div class="answers">
-                  <label><input type="radio" name="answer-2" value="0"><span>(0, −4)</span></label>
-                  <label><input type="radio" name="answer-2" value="1"><span>(0, 0)</span></label>
-                  <label><input type="radio" name="answer-2" value="2"><span>(0, 2)</span></label>
-                  <label><input type="radio" name="answer-2" value="3"><span>(0, 4)</span></label>
+                <div class="tour-result">
+                  <div class="tour-summary">
+                    <div>Total score<strong>128 <small>/ 240</small></strong></div>
+                    <div>Accuracy<strong>69.2%</strong></div>
+                    <span>Solutions <svg><use href="#sp-arrow"/></svg></span>
+                  </div>
+                  <div class="tour-charts">
+                    <div>
+                      <b>Score breakdown</b>
+                      <div class="tour-donut">
+                        <svg viewBox="0 0 100 100" fill="none" stroke-width="12" stroke="currentColor">
+                          <circle cx="50" cy="50" r="42" stroke="#dce6f2"/>
+                          <circle cx="50" cy="50" r="42" pathLength="60" stroke="#e85151" stroke-dasharray="52 60"/>
+                          <circle cx="50" cy="50" r="42" pathLength="60" stroke="#0aa379" stroke-dasharray="36 60"/>
+                        </svg>
+                        <span>60</span>
+                        <dl><div><dt>Correct</dt><dd>36</dd></div><div><dt>Incorrect</dt><dd>16</dd></div><div><dt>Unattempted</dt><dd>8</dd></div></dl>
+                      </div>
+                    </div>
+                    <div>
+                      <b>Marks by subject</b>
+                      <dl class="tour-bars">
+                        <div><dt>Physics</dt><dd>42 / 60</dd></div>
+                        <div><dt>Chemistry</dt><dd>27 / 60</dd></div>
+                        <div><dt>Mathematics</dt><dd>22 / 60</dd></div>
+                        <div><dt>Biology</dt><dd>37 / 60</dd></div>
+                      </dl>
+                    </div>
+                  </div>
                 </div>
-              </fieldset>
-              <p class="feedback" role="status"></p>
-              <details class="solution">
-                <summary>View solution</summary>
-                <p>The derivative is 2x, so the slope at x = 2 is 4. The tangent passes through (2, 4). Rearranging y − 4 = 4(x − 2) gives y = 4x − 4. At x = 0, y is −4.</p>
-              </details>
+                <div class="tour-outro"><svg><use href="#sp-mark"/></svg><b>Your next mock<br>starts here.</b></div>
+                <svg class="tour-cursor" viewBox="0 0 30 34">
+                  <path d="M2 2 27 19 16 20 10 31Z" fill="white" stroke="#102345" stroke-width="2.1" stroke-linejoin="round"/>
+                </svg>
+                <i class="tour-ripple"></i>
+              </div>
             </div>
-            <div id="q3" class="question" data-answer="3">
-              <div class="q-head"><b>4 / 4 · Genetics</b><button type="button" class="mark" aria-pressed="false" hidden>Mark for review</button></div>
-              <fieldset>
-                <legend>Two heterozygous parents (Aa × Aa) have offspring. Assuming complete dominance and equal survival, what fraction is expected to show the recessive trait?</legend>
-                <div class="answers">
-                  <label><input type="radio" name="answer-3" value="0"><span>1</span></label>
-                  <label><input type="radio" name="answer-3" value="1"><span>3/4</span></label>
-                  <label><input type="radio" name="answer-3" value="2"><span>1/2</span></label>
-                  <label><input type="radio" name="answer-3" value="3"><span>1/4</span></label>
-                </div>
-              </fieldset>
-              <p class="feedback" role="status"></p>
-              <details class="solution">
-                <summary>View solution</summary>
-                <p>Only aa shows the recessive trait. Each parent passes on a with probability 1/2. Independent inheritance from the two parents gives 1/2 × 1/2 = 1/4.</p>
-              </details>
+            <div class="tour-player">
+              <span>Product demo <span>· Sample data</span></span>
+              <div hidden>
+                <button type="button" aria-label="Play demo" class="tour-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 4 12 8-12 8Z"/><path d="M8 5v14m8-14v14"/></svg></button>
+                <button type="button" aria-label="Replay demo" class="tour-replay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3.5 10a9 9 0 1 1 1.8 8"/></svg></button>
+                <input type="range" min="0" max="24" step="0.1" value="0" aria-label="Demo position in seconds">
+                <span class="tour-time">00:00 / 00:24</span>
+              </div>
             </div>
-            <div class="quiz-actions" hidden>
-              <button class="sp-button" type="button" id="check">Check answer</button>
-              <button type="button" id="reset">Reset</button>
-              <button type="button" id="next">Next <svg aria-hidden="true"><use href="#sp-arrow"/></svg></button>
-            </div>
-          </div>
+          </figure>
         </div>
       </section>
 
@@ -575,42 +602,97 @@
         </div>
       </section>
 
-      <section class="exam block" id="mock-tests">
-        <div class="sp-wrap split">
-          <div>
-            <h2>Three hours. <em>One full paper.</em></h2>
-            <p class="lead">Choose a subject, flag a question and use the palette to return to it. After submission, review your answers and subject scores.</p>
-            <p class="caption">45 full-length mocks in the historical IAT format. Mock 01 is free with an account. Mocks 02–45 require Pro.</p>
-            <a class="sp-button" data-free-mock href="/login?mode=signup&amp;redirect=%2Fmock_test%2Ffull_mock_test_homepage%3FpendingMock%3D1">Choose Free Mock 01 <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
-            <a class="text-link" href="/mock_test/full_mock_test_homepage">Browse all mocks <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+      <section id="practice" class="sp-wrap block split">
+        <div>
+          <p class="kicker">Try SmartPrep</p>
+          <h2>Can you solve <em>this one?</em></h2>
+          <p class="lead">Pick a subject and try an IAT-style question. Check your answer to see the reasoning behind it.</p>
+          <p class="caption">Four original practice questions · Untimed<br>No sign-in or saved attempt</p>
+          <a class="text-link" href="/pyqs/pyq">Practise past IAT papers <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+        </div>
+        <div class="desk" id="quiz">
+          <div class="choice-bar" role="group" aria-label="Choose a practice question" hidden>
+            <button type="button" aria-pressed="true" aria-controls="q0">Physics<span></span></button>
+            <button type="button" aria-pressed="false" aria-controls="q1">Chemistry<span></span></button>
+            <button type="button" aria-pressed="false" aria-controls="q2">Mathematics<span></span></button>
+            <button type="button" aria-pressed="false" aria-controls="q3">Biology<span></span></button>
           </div>
-          <figure class="exam-sheet">
-            <figcaption>Full mock preview <span>Sample · Paused clock</span></figcaption>
-            <div class="clock"><strong>01:42:18</strong>remaining of 03:00:00</div>
-            <ul aria-label="Example subject selection"><li>Physics</li><li>Chemistry</li><li>Mathematics</li><li>Biology</li></ul>
-            <div class="palette">
-              <b>Physics · Question 08 of 15</b>
-              <ol aria-label="Example question palette">
-                <li class="answered">1<span class="sr-only"> answered</span></li>
-                <li class="answered">2<span class="sr-only"> answered</span></li>
-                <li class="skipped">3<span class="sr-only"> skipped</span></li>
-                <li class="answered">4<span class="sr-only"> answered</span></li>
-                <li class="review">5<span class="sr-only"> review</span></li>
-                <li class="answered">6<span class="sr-only"> answered</span></li>
-                <li class="answered">7<span class="sr-only"> answered</span></li>
-                <li class="current">8<span class="sr-only"> current</span></li>
-                <li class="unseen">9<span class="sr-only"> unseen</span></li>
-                <li class="unseen">10<span class="sr-only"> unseen</span></li>
-                <li class="unseen">11<span class="sr-only"> unseen</span></li>
-                <li class="unseen">12<span class="sr-only"> unseen</span></li>
-                <li class="unseen">13<span class="sr-only"> unseen</span></li>
-                <li class="unseen">14<span class="sr-only"> unseen</span></li>
-                <li class="unseen">15<span class="sr-only"> unseen</span></li>
-              </ol>
-              <p>5 answered · 1 skipped · 1 marked for review</p>
-              <p>Question 05 is flagged. Return to it before submitting.</p>
+          <div class="paper">
+            <p class="sr-only" id="quiz-status" role="status"></p>
+            <div id="q0" class="question" data-answer="2">
+              <div class="q-head"><b>1 / 4 · Kinematics</b><button type="button" class="mark" aria-pressed="false" hidden>Mark for review</button></div>
+              <fieldset>
+                <legend>A ball is thrown at 20 m/s at 30° above the horizontal. Ignoring air resistance, what is its horizontal speed at the highest point?</legend>
+                <div class="answers">
+                  <label><input type="radio" name="answer-0" value="0"><span>0 m/s</span></label>
+                  <label><input type="radio" name="answer-0" value="1"><span>10 m/s</span></label>
+                  <label><input type="radio" name="answer-0" value="2"><span>10√3 m/s</span></label>
+                  <label><input type="radio" name="answer-0" value="3"><span>20 m/s</span></label>
+                </div>
+              </fieldset>
+              <p class="feedback" role="status"></p>
+              <details class="solution">
+                <summary>View solution</summary>
+                <p>Only the vertical velocity reaches zero at the top. Gravity acts vertically, so the horizontal speed stays at u cos θ = 20 × √3/2 = 10√3 m/s.</p>
+              </details>
             </div>
-          </figure>
+            <div id="q1" class="question" data-answer="1">
+              <div class="q-head"><b>2 / 4 · Chemical bonding</b><button type="button" class="mark" aria-pressed="false" hidden>Mark for review</button></div>
+              <fieldset>
+                <legend>Which molecule has a bent shape around its central atom?</legend>
+                <div class="answers">
+                  <label><input type="radio" name="answer-1" value="0"><span>CO₂</span></label>
+                  <label><input type="radio" name="answer-1" value="1"><span>H₂O</span></label>
+                  <label><input type="radio" name="answer-1" value="2"><span>BF₃</span></label>
+                  <label><input type="radio" name="answer-1" value="3"><span>CH₄</span></label>
+                </div>
+              </fieldset>
+              <p class="feedback" role="status"></p>
+              <details class="solution">
+                <summary>View solution</summary>
+                <p>Oxygen in H₂O has two bonds and two lone pairs. These four electron domains arrange approximately tetrahedrally, but the two bonds form a bent shape. CO₂ is linear, BF₃ is trigonal planar and CH₄ is tetrahedral.</p>
+              </details>
+            </div>
+            <div id="q2" class="question" data-answer="0">
+              <div class="q-head"><b>3 / 4 · Differentiation</b><button type="button" class="mark" aria-pressed="false" hidden>Mark for review</button></div>
+              <fieldset>
+                <legend>The tangent to y = x² at x = 2 intersects the y-axis at which point?</legend>
+                <div class="answers">
+                  <label><input type="radio" name="answer-2" value="0"><span>(0, −4)</span></label>
+                  <label><input type="radio" name="answer-2" value="1"><span>(0, 0)</span></label>
+                  <label><input type="radio" name="answer-2" value="2"><span>(0, 2)</span></label>
+                  <label><input type="radio" name="answer-2" value="3"><span>(0, 4)</span></label>
+                </div>
+              </fieldset>
+              <p class="feedback" role="status"></p>
+              <details class="solution">
+                <summary>View solution</summary>
+                <p>The derivative is 2x, so the slope at x = 2 is 4. The tangent passes through (2, 4). Rearranging y − 4 = 4(x − 2) gives y = 4x − 4. At x = 0, y is −4.</p>
+              </details>
+            </div>
+            <div id="q3" class="question" data-answer="3">
+              <div class="q-head"><b>4 / 4 · Genetics</b><button type="button" class="mark" aria-pressed="false" hidden>Mark for review</button></div>
+              <fieldset>
+                <legend>Two heterozygous parents (Aa × Aa) have offspring. Assuming complete dominance and equal survival, what fraction is expected to show the recessive trait?</legend>
+                <div class="answers">
+                  <label><input type="radio" name="answer-3" value="0"><span>1</span></label>
+                  <label><input type="radio" name="answer-3" value="1"><span>3/4</span></label>
+                  <label><input type="radio" name="answer-3" value="2"><span>1/2</span></label>
+                  <label><input type="radio" name="answer-3" value="3"><span>1/4</span></label>
+                </div>
+              </fieldset>
+              <p class="feedback" role="status"></p>
+              <details class="solution">
+                <summary>View solution</summary>
+                <p>Only aa shows the recessive trait. Each parent passes on a with probability 1/2. Independent inheritance from the two parents gives 1/2 × 1/2 = 1/4.</p>
+              </details>
+            </div>
+            <div class="quiz-actions" hidden>
+              <button class="sp-button" type="button" id="check">Check answer</button>
+              <button type="button" id="reset">Reset</button>
+              <button type="button" id="next">Next <svg aria-hidden="true"><use href="#sp-arrow"/></svg></button>
+            </div>
+          </div>
         </div>
       </section>
 

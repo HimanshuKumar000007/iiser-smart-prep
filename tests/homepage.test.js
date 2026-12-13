@@ -148,3 +148,22 @@ test('Price, access floor and subscription entry match the annual plan', () => {
   assert.ok(html.includes('href="/login?mode=signup&redirect=dashboard-react%2Findex.html%3FreturnTo%3Dsubscription"'));
   assert.doesNotMatch(js, /annualCtaBtn|\/pay\b/);
 });
+
+test('Mock walkthrough uses local examples, consistent scoring and no exam state', () => {
+  const tour = html.match(/<section id="mock-tests"[\s\S]*?<\/section>/)[0];
+  assert.ok(html.indexOf(tour) < html.indexOf('<section id="practice"'));
+  assert.match(tour, /Product demo[\s\S]*Sample data/);
+  const facts = tour.match(/<dl class="tour-facts"[\s\S]*?<\/dl>/)[0];
+  assert.deepEqual([...facts.matchAll(/<dd>(\d+)/g)].map(m => Number(m[1])), [45, 180, 60, 4]);
+  const [right, wrong, skipped] = [...tour.matchAll(/<dt>(?:Correct|Incorrect|Unattempted)<\/dt><dd>(\d+)/g)]
+    .map(m => Number(m[1]));
+  const marks = right * 4 - wrong;
+  assert.equal(right + wrong + skipped, 60);
+  assert.ok(tour.includes('Total score<strong>' + marks + ' <small>/ 240'));
+  assert.ok(tour.includes('Accuracy<strong>' + (right / (right + wrong) * 100).toFixed(1) + '%'));
+  const subjects = [...tour.matchAll(/<dd>(\d+) \/ 60<\/dd>/g)].map(m => Number(m[1]));
+  assert.equal(subjects.length, 4);
+  assert.equal(subjects.reduce((total, n) => total + n, 0), marks);
+  assert.doesNotMatch(tour, /<(iframe|video|audio)\b/);
+  assert.doesNotMatch(read('assets/js/exam-demo.js'), /fetch\(|XMLHttpRequest|Storage|IAT_SESSION|\/api\//);
+});
