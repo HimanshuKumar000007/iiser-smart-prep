@@ -94,6 +94,34 @@ async function desktop(browser) {
   console.log('Desktop navigation, focus, tabs, themes, reduced motion, pricing and FAQ passed');
 }
 
+async function slowMobileScript(browser) {
+  const page = await browser.newPage({ viewport: { width: 412, height: 823 } });
+  let release;
+  const paused = new Promise(resolve => { release = resolve; });
+  await page.route('**/*', async route => {
+    const url = new URL(route.request().url());
+    if (url.origin !== base.origin) return route.fulfill({ body: '', contentType: 'text/javascript' });
+    if (url.pathname === '/assets/js/homepage.js') await paused;
+    return route.continue();
+  });
+  const top = () => page.locator('main').evaluate(el => el.getBoundingClientRect().top);
+  const loaded = page.goto(base.href);
+  try {
+    await page.waitForSelector('.sp-hero');
+    await page.evaluate(() => document.fonts.ready);
+    const initial = await top();
+    assert.ok(await page.isHidden('.sp-head .sp-nav'));
+    release();
+    await loaded;
+    assert.equal(await top(), initial, 'Mobile navigation must not shift the page');
+    assert.ok(await page.isVisible('#open-menu'));
+  } finally {
+    release();
+    await page.close();
+  }
+  console.log('Slow mobile script preserves the hero position');
+}
+
 async function mobile(browser) {
   const page = await open(browser, 320, { hasTouch: true, isMobile: true });
   for (const width of [320, 360, 390, 430, 768, 1023]) {
@@ -314,6 +342,7 @@ async function selection(browser) {
     assert.equal(await premium.evaluate(() => localStorage.getItem('IAT_SESSION_FULL_2')), null);
     await premium.close();
     await selection(browser);
+    await slowMobileScript(browser);
     await mobile(browser);
     const fallback = await open(browser, 390, { javaScriptEnabled: false });
     for (const s of ['h1', cta, '.sp-nav summary', '#performance', '.sp-coverage', '#faqs']) {

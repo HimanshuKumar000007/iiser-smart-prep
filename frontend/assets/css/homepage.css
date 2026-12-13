@@ -107,6 +107,12 @@ html:has(dialog[open]) { overflow-y: hidden }
   #mobile-menu { margin: 0 0 0 auto; height: 100dvh; max-height: none; border-radius: 0; padding: 16px 20px }
   .sp-menu-top { font-size: 1.3rem }
 }
+/* Reserve the drawer trigger before the deferred script moves the links.
+   With scripting disabled, retain the full inline navigation. */
+@media (max-width: 1023px) and (scripting: enabled) {
+  .sp-head > .sp-nav { display: none }
+  .sp-head #open-menu[hidden] { display: flex !important; visibility: hidden }
+}
 @media (max-width: 380px) {
   .sp-head { gap: .25rem; font-size: .8rem }
   .sp-brand { font-size: 1rem }
