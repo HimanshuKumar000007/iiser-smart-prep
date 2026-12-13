@@ -1,3 +1,10 @@
+# Ensure Cloudflare Pages preview/subdomain URLs never get indexed while keeping custom production domain indexable
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex, nofollow
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex, nofollow
+
 # Prevent indexing of internal template kits, debug/test artifacts, and authenticated app bundles
 /assets/taste/*
   X-Robots-Tag: noindex, nofollow
