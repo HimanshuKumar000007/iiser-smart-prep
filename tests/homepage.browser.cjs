@@ -1,0 +1,224 @@
+// Run with Playwright and Chromium available, against a local static server with clean URLs.
+// node tests/homepage.browser.cjs http://127.0.0.1:4188
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+
+const base = new URL(process.argv[2]);
+assert.ok(['localhost', '127.0.0.1'].includes(base.hostname), 'Use a local, disposable site');
+const pending = '/mock_test/full_mock_test_homepage?pendingMock=1';
+const cta = '.sp-ctas [data-free-mock]';
+const faults = [];
+const calls = [];
+
+async function open(browser, width = 1440, options = {}) {
+  const page = await browser.newPage({
+    viewport: { width, height: 840 }, reducedMotion: 'reduce', ...options,
+  });
+  page.setDefaultTimeout(5000);
+  page.on('pageerror', e => faults.push(e.message));
+  page.on('response', r => { if (r.status() >= 400) faults.push(r.url()); });
+  await page.route('**/*', route => {
+    const req = route.request();
+    const url = new URL(req.url());
+    if (/^\/api\/(me|signup|login)$/.test(url.pathname)) {
+      calls.push(url.pathname);
+      return route.fulfill({
+        json: { token: 'test-session', plan: 'FREE', user: { name: 'Test', plan: 'FREE' } },
+        headers: { 'access-control-allow-origin': base.origin },
+      });
+    }
+    if (req.method() !== 'GET' || /\/(start_test|pay)(\/|$)|\/api\/|\/verify-payment/.test(url.pathname)) {
+      faults.push('Unexpected request ' + url.pathname);
+      return route.abort();
+    }
+    // No remote analytics, real identity providers, payment SDKs or external requests.
+    if (url.origin !== base.origin) return route.fulfill({ body: '', contentType: 'text/javascript' });
+    return route.continue();
+  });
+  const response = await page.goto(base.href);
+  assert.equal(response.status(), 200);
+  await page.evaluate(() => document.fonts.ready);
+  return page;
+}
+
+async function desktop(browser) {
+  const page = await open(browser);
+  const key = k => page.keyboard.press(k);
+  const focus = () => page.evaluate(() => document.activeElement.id || document.activeElement.textContent.trim());
+  await key('Tab');
+  assert.equal(await focus(), 'Skip to content');
+  await key('Tab');
+  await key('Tab');
+  assert.equal(await focus(), 'Study Material');
+  await key('ArrowDown');
+  assert.equal(await focus(), 'Smart Notes');
+  await key('Escape');
+  assert.equal(await focus(), 'Study Material');
+  for (const trigger of await page.locator('.sp-nav summary').all()) {
+    await trigger.click();
+    await page.waitForSelector('summary[aria-expanded=true]');
+    assert.equal(await page.locator('details[open] .sp-list').count(), 1);
+    await page.locator('h1').click();
+    assert.equal(await page.locator('.sp-nav [open]').count(), 0);
+  }
+  await page.locator('.sp-nav summary').first().focus();
+  for (const id of ['Mock Tests', 'PYQs', 'Tools', 'Pricing', 'themeToggleBtn', 'Log in',
+    'roadmap-btn', 'Start Free Mock Test', 'Explore Study Material', 'tab-performance']) {
+    await key('Tab');
+    assert.equal(await focus(), id);
+    assert.ok(await page.evaluate(() => parseFloat(getComputedStyle(document.activeElement).outlineWidth) >= 2));
+  }
+  for (const [button, panel] of [['ArrowRight', 'notes'], ['End', 'formulas'], ['ArrowRight', 'performance'],
+    ['ArrowLeft', 'formulas'], ['Home', 'performance']]) {
+    await key(button);
+    assert.equal(await focus(), 'tab-' + panel);
+    assert.equal(await page.getByRole('tabpanel').count(), 1);
+    assert.ok(await page.locator('#' + panel).isVisible());
+  }
+  assert.equal(calls.length, 0);
+  assert.equal(await page.evaluate(() => document.getAnimations().filter(a =>
+    a.effect.target.closest('.sp-hero,.sp-head')).length), 0);
+  await page.click('#themeToggleBtn');
+  await page.reload();
+  assert.equal(await page.getAttribute('html', 'data-theme'), 'dark_premium');
+  await page.click('#themeToggleBtn');
+  assert.equal(await page.evaluate(() => localStorage.dashboard_theme), 'light_homepage');
+  await page.click('.sp-nav a[href="#pricing"]');
+  assert.ok(page.url().endsWith('#pricing'));
+  assert.equal(await focus(), 'pricing');
+  await page.locator('.faq-question').nth(1).click();
+  assert.ok(await page.locator('.faq-item').nth(1).evaluate(el => el.open));
+  await page.close();
+  console.log('Desktop navigation, focus, tabs, themes, reduced motion, pricing and FAQ passed');
+}
+
+async function mobile(browser) {
+  const page = await open(browser, 320, { hasTouch: true, isMobile: true });
+  for (const width of [320, 360, 390, 430, 768, 1023]) {
+    await page.setViewportSize({ width, height: 680 });
+    await page.tap('#open-menu');
+    assert.ok(await page.locator('#mobile-menu').isVisible());
+    assert.equal(await page.getAttribute('#open-menu', 'aria-expanded'), 'true');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY), 'hidden');
+    await page.locator('summary').first().tap();
+    assert.ok(await page.locator('.sp-list').first().isVisible());
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.sp-nav details[open]').count(), 0);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#open-menu[aria-expanded=false]');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'open-menu');
+    await page.tap('#open-menu');
+    await page.tap('#themeToggleBtn');
+    await page.tap('[aria-label="Close menu"]');
+    assert.ok(await page.locator('#mobile-menu').isHidden());
+    await page.tap('#open-menu');
+    await page.touchscreen.tap(2, 2);
+    assert.ok(await page.locator('#mobile-menu').isHidden());
+  }
+  for (const width of [320, 336, 360, 375, 390, 430, 480, 560, 568, 640, 768, 820, 960, 1023, 1024,
+    1080, 1121, 1181, 1280, 1366, 1440, 1920, 2560]) {
+    await page.setViewportSize({ width, height: 900 });
+    const heights = [];
+    for (const tab of ['performance', 'notes', 'formulas']) {
+      await page.click('#tab-' + tab);
+      const size = await page.evaluate(() => ({
+        width: document.documentElement.scrollWidth,
+        headline: document.querySelector('h1').offsetHeight / parseFloat(getComputedStyle(document.querySelector('h1')).lineHeight),
+        height: document.querySelector('.sp-workspace').offsetHeight,
+        iconErrors: [...document.querySelectorAll('.sp-head use,.sp-hero use')].filter(e =>
+          e.getClientRects().length && !e.getBBox().width).length,
+      }));
+      assert.equal(size.width, width);
+      if (width >= 1024) {
+        const row = await page.locator('.sp-ctas a').evaluateAll(links => links.map(a => a.offsetTop));
+        assert.equal(row[0], row[1], 'CTA row at ' + width);
+      }
+      assert.ok(size.headline < 2.1, 'Heading wrapped at ' + width);
+      assert.equal(size.iconErrors, 0);
+      heights.push(size.height);
+    }
+    assert.ok(Math.max(...heights) - Math.min(...heights) <= 1, width + 'px panel heights ' + heights);
+  }
+  await page.close();
+  console.log('Touch menu and responsive preview passed');
+}
+
+async function confirmSelection(page, saved) {
+  await page.waitForSelector('#pendingLaunchBanner.show');
+  assert.equal(new URL(page.url()).pathname, pending.split('?')[0]);
+  assert.deepEqual(await page.evaluate(() => [localStorage.CURRENT_MOCK, localStorage.CURRENT_MOCK_TYPE]), ['1', 'FULL']);
+  assert.equal(await page.evaluate(() => localStorage.getItem('IAT_SESSION_FULL_1')), saved);
+  assert.match(await page.textContent('#pendingLaunchBtn'), saved ? /Resume/ : /Start Free/);
+  await page.close();
+}
+
+async function selection(browser) {
+  for (const mode of ['login', 'signup']) {
+    const page = await open(browser);
+    await page.evaluate(() => { localStorage.CURRENT_MOCK = '4'; localStorage.CURRENT_MOCK_TYPE = 'QUICK'; });
+    await page.click(cta);
+    await page.waitForSelector('#signupForm');
+    assert.deepEqual(await page.evaluate(() => [localStorage.CURRENT_MOCK, localStorage.CURRENT_MOCK_TYPE]), ['1', 'FULL']);
+    assert.equal(new URL(page.url()).searchParams.get('redirect'), pending);
+    if (mode === 'signup') {
+      await page.fill('#signup-name', 'Test');
+      await page.fill('#signup-confirm', 'MockOnly123!');
+    } else await page.click('#tab-login');
+    await page.fill('#' + mode + '-email', 'student@example.invalid');
+    await page.fill('#' + mode + '-password', 'MockOnly123!');
+    await page.click('#' + mode + '-btn');
+    await confirmSelection(page, null);
+  }
+  const page = await open(browser);
+  await page.evaluate(() => {
+    localStorage.IAT_TOKEN = 'test-session';
+    localStorage.IAT_SESSION_FULL_1 = 'saved';
+    localStorage.IAT_PLAN = 'PRO';
+  });
+  await page.reload();
+  await page.locator('.sp-nav summary').nth(1).click();
+  await page.click('.sp-nav [data-free-mock]');
+  await confirmSelection(page, 'saved');
+
+  for (const state of ['signed out', 'other paper', 'storage denied', 'quota']) {
+    const p = await open(browser);
+    await p.evaluate(state => {
+      localStorage.CURRENT_MOCK = '2';
+      localStorage.IAT_SESSION_FULL_2 = 'saved';
+      if (state !== 'signed out') localStorage.IAT_TOKEN = 'test-session';
+      if (state === 'storage denied') Storage.prototype.getItem = () => { throw Error('denied'); };
+      if (state === 'quota') {
+        localStorage.removeItem('IAT_SESSION_FULL_2');
+        const set = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (key, val) {
+          if (key === 'CURRENT_MOCK_TYPE') throw Error('quota');
+          set.call(this, key, val);
+        };
+      }
+    }, state);
+    await p.click(cta);
+    assert.ok(await p.locator('#mock-notice').isVisible(), state);
+    assert.equal(await p.evaluate(() => localStorage.CURRENT_MOCK), '2');
+    if (state !== 'quota') assert.equal(await p.evaluate(() => localStorage.IAT_SESSION_FULL_2), 'saved');
+    await p.close();
+  }
+  console.log('Mocked sign-up, login, confirmation, saved attempts and storage exceptions passed');
+}
+
+(async () => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
+  try {
+    await desktop(browser);
+    await selection(browser);
+    await mobile(browser);
+    const fallback = await open(browser, 390, { javaScriptEnabled: false });
+    for (const s of ['h1', cta, '.sp-nav summary', '#performance', '.sp-coverage', '#faqs']) {
+      assert.ok(await fallback.locator(s).first().isVisible(), s);
+    }
+    await fallback.close();
+    assert.deepEqual(faults, []);
+    console.log('No-JS fallback passed. No broken resources, real API calls, timers or payment requests.');
+  } finally {
+    await browser.close();
+  }
+})();

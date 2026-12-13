@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-type="software">
+<html class="sp-home light" lang="en" data-type="software">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -11,16 +11,13 @@
         const root = document.documentElement;
         let savedTheme;
         try {
-          const token = localStorage.getItem('IAT_TOKEN');
-          if (token && token !== 'undefined' && token !== 'null' && token.trim() !== '') {
-            window.location.replace('dashboard-react/index.html');
-          }
           savedTheme = localStorage.getItem('theme');
         } catch {
           // The public homepage works when storage is unavailable.
         }
         const theme = savedTheme === 'dark' ? 'dark' : 'light';
-        root.classList.add(theme);
+        root.classList.toggle('light', theme === 'light');
+        root.classList.toggle('dark', theme === 'dark');
         root.dataset.theme = theme === 'light' ? 'light_homepage' : 'dark_premium';
       })();
     </script>
@@ -123,127 +120,237 @@
       ]
     }
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&amp;family=Inter:wght@400..700&amp;family=Space+Grotesk:wght@500..700&amp;display=swap" />
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <script defer src="/assets/js/homepage.js"></script>
     <link rel="stylesheet" href="assets/css/index.css" />
     <link rel="stylesheet" href="assets/css/homepage.css" />
 
     <!-- Mixpanel Analytics: SDK stub loader only — init is handled by mixpanel-tracker.js -->
     <script type="text/javascript">
       (function(e,c){if(!c.__SV){var l,h;window.mixpanel=c;c._i=[];c.init=function(q,r,f){function t(d,a){var g=a.split(".");2==g.length&&(d=d[g[0]],a=g[1]);d[a]=function(){d.push([a].concat(Array.prototype.slice.call(arguments,0)))}}var b=c;"undefined"!==typeof f?b=c[f]=[]:f="mixpanel";b.people=b.people||[];b.toString=function(d){var a="mixpanel";"mixpanel"!==f&&(a+="."+f);d||(a+=" (stub)");return a};b.people.toString=function(){return b.toString(1)+".people (stub)"};l="disable time_event track track_pageview track_links track_forms track_with_groups add_group set_group remove_group register register_once alias unregister identify name_tag set_config reset opt_in_tracking opt_out_tracking has_opted_in_tracking has_opted_out_tracking clear_opt_in_out_tracking start_batch_senders start_session_recording stop_session_recording people.set people.set_once people.unset people.increment people.append people.union people.track_charge people.clear_charges people.delete_user people.remove".split(" ");
-      for(h=0;h<l.length;h++)t(b,l[h]);var n="set set_once union unset remove delete".split(" ");b.get_group=function(){function d(p){a[p]=function(){b.push([g,[p].concat(Array.prototype.slice.call(arguments,0))])}}for(var a={},g=["get_group"].concat(Array.prototype.slice.call(arguments,0)),m=0;m<n.length;m++)d(n[m]);return a};c._i.push([q,r,f])};c.__SV=1.2;var k=e.createElement("script");k.type="text/javascript";k.async=!0;k.src="undefined"!==typeof MIXPANEL_CUSTOM_LIB_URL?MIXPANEL_CUSTOM_LIB_URL:"file:"===
-      e.location.protocol&&"//cdn.mxpnl.com/libs/mixpanel-2-latest.min.js".match(/^\/\//)?"https://cdn.mxpnl.com/libs/mixpanel-2-latest.min.js":"//cdn.mxpnl.com/libs/mixpanel-2-latest.min.js";e=e.getElementsByTagName("script")[0];e.parentNode.insertBefore(k,e)}})(document,window.mixpanel||[])
+      for(h=0;h<l.length;h++)t(b,l[h]);var n="set set_once union unset remove delete".split(" ");b.get_group=function(){function d(p){a[p]=function(){b.push([g,[p].concat(Array.prototype.slice.call(arguments,0))])}}for(var a={},g=["get_group"].concat(Array.prototype.slice.call(arguments,0)),m=0;m<n.length;m++)d(n[m]);return a};c._i.push([q,r,f])};c.__SV=1.2;var k=e.createElement("script");k.type="text/javascript";k.async=!0;k.src="undefined"!==typeof MIXPANEL_CUSTOM_LIB_URL?MIXPANEL_CUSTOM_LIB_URL:"https://cdn.mxpnl.com/libs/mixpanel-2-latest.min.js";e=e.getElementsByTagName("script")[0];e.parentNode.insertBefore(k,e)}})(document,window.mixpanel||[])
     </script>
     <script src="config.js"></script>
     <script src="assets/js/mixpanel-tracker.js"></script>
   </head>
-  <body>
+  <body id="top">
     <a class="skip-link" href="#main-content">Skip to content</a>
-    <header class="site-header" id="top">
-      <div class="container">
-        <nav aria-label="Main navigation">
-          <a class="logo" href="#top">
-            <span class="logo-mark" aria-hidden="true">IS</span>
-            <span>IISER SmartPrep</span>
-          </a>
-          <div class="nav-links" id="navLinks">
-            <a href="#features">Study tools</a>
-            <a href="#mock-tests">Mock tests</a>
-            <a href="#pricing">Pricing</a>
-            <a href="#blog-announcements">Guides</a>
+    <svg class="sp-symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <!-- Original SmartPrep hexagon, shared by the masthead and preview. -->
+        <linearGradient id="sp-ink" x2="1" y2="1">
+          <stop stop-color="var(--sp-primary)" offset=".32"/>
+          <stop stop-color="var(--sp-accent)" offset="1"/>
+        </linearGradient>
+        <symbol id="sp-mark" viewBox="0 0 24 24">
+          <path fill="none" stroke="url(#sp-ink)" stroke-width="2.5" d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+        </symbol>
+        <symbol id="sp-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+        <symbol id="sp-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+        <symbol id="sp-book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-3-1-7-1-10 1v14"/></symbol>
+        <symbol id="sp-physics" viewBox="0 0 24 24">
+          <ellipse cx="12" cy="12" rx="11" ry="4.2" transform="rotate(45 12 12)"/>
+          <ellipse cx="12" cy="12" rx="11" ry="4.2" transform="rotate(-45 12 12)"/>
+          <circle cx="12" cy="12" r="1" fill="currentColor"/>
+        </symbol>
+        <symbol id="sp-chemistry" viewBox="0 0 24 24"><path d="M8 3h8m-6 0v7l-6 9a1.4 1.4 0 0 0 1 2h14a1.4 1.4 0 0 0 1-2l-6-9V3M8 14h8"/></symbol>
+        <symbol id="sp-math" viewBox="0 0 24 24"><path d="M19 7V4H5l8 8-8 8h14v-3"/></symbol>
+        <symbol id="sp-biology" viewBox="0 0 24 24"><path d="M4 21c0-9 16-9 16-18M4 3c0 9 16 9 16 18M5 6h14M8 9h8m-8 6h8M5 18h14"/></symbol>
+      </defs>
+    </svg>
+
+    <header class="sp-head sp-wrap">
+      <a class="sp-brand" href="#top"><svg aria-hidden="true"><use href="#sp-mark"/></svg>IISER SmartPrep</a>
+      <a class="sp-login sp-mobile" href="/login">Log in</a>
+      <button class="sp-icon sp-mobile" id="open-menu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu" aria-haspopup="dialog">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <nav class="sp-nav" aria-label="Main navigation">
+        <a class="sp-button sp-mobile" href="/onboarding">Start preparing <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+        <details>
+          <summary>Study Material <svg aria-hidden="true"><use href="#sp-chevron"/></svg></summary>
+          <div class="sp-list">
+            <a href="/smart_notes/smart_notes_home">Smart Notes</a>
+            <span>Subject formula sheets</span>
+            <a href="/news/iiser-iat-formula-sheet?subject=physics#physics-formulas">Physics</a>
+            <a href="/news/iiser-iat-formula-sheet?subject=chemistry#chemistry-formulas">Chemistry</a>
+            <a href="/news/iiser-iat-formula-sheet?subject=math#mathematics-formulas">Mathematics</a>
+            <a href="/news/iiser-iat-formula-sheet?subject=biology#biology-formulas">Biology</a>
           </div>
-          <div class="nav-cta">
-            <button id="themeToggleBtn" class="icon-button theme-toggle" type="button" aria-label="Switch to dark theme">
-              <svg class="theme-sun" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-                <circle cx="12" cy="12" r="4" />
-                <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41m0-14.14-1.41 1.41M6.34 17.66l-1.41 1.41" />
-              </svg>
-              <svg class="theme-moon" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
-                <path d="M20.8 14.2A8.8 8.8 0 0 1 9.8 3.2a9.1 9.1 0 1 0 11 11Z" />
-              </svg>
-            </button>
-            <a class="nav-login" href="/login">Log in</a>
-            <button class="mobile-toggle icon-button" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
-              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
-                <path class="menu-lines" d="M3 7h18M3 12h18M3 17h18" />
-                <path class="menu-close" d="m6 6 12 12M18 6 6 18" />
-              </svg>
-            </button>
+        </details>
+        <details>
+          <summary>Mock Tests <svg aria-hidden="true"><use href="#sp-chevron"/></svg></summary>
+          <div class="sp-list">
+            <a href="/mock_test/full_mock_test_homepage">Full-length mock tests</a>
+            <a href="/mock_test/quick_mock_homepage?filter=misc#library-workspace">Quick mocks</a>
+            <a href="/mock_test/quick_mock_homepage#topicsList">Chapter-wise practice</a>
+            <a data-free-mock href="/login?mode=signup&amp;redirect=%2Fmock_test%2Ffull_mock_test_homepage%3FpendingMock%3D1">Free Mock Test 01 <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
           </div>
-        </nav>
-      </div>
+        </details>
+        <a href="/pyqs/pyq">PYQs</a>
+        <details>
+          <summary>Tools <svg aria-hidden="true"><use href="#sp-chevron"/></svg></summary>
+          <div class="sp-list">
+            <a href="/iiser-iat-college-predictor">College Predictor</a>
+            <a href="/news/iiser-iat-marks-vs-rank-2026">Marks vs Rank</a>
+            <a href="/news/iiser-iat-formula-sheet">Formula Sheet</a>
+            <a href="/news/iat-syllabus-2026-checklist">Syllabus Checklist</a>
+            <a href="/news/iiser-iat-2027-preparation-strategy">Preparation Strategy</a>
+            <a href="#blog-announcements">Preparation guides</a>
+          </div>
+        </details>
+        <a href="#pricing">Pricing</a>
+        <div class="sp-actions">
+          <button class="sp-icon" id="themeToggleBtn" type="button" aria-label="Switch to dark theme" hidden>
+            <svg class="sp-moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 14.2A8.8 8.8 0 0 1 9.8 3.2a9.1 9.1 0 1 0 11 11Z"/></svg>
+            <svg class="sp-sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+            <span class="sp-mobile">Dark theme</span>
+          </button>
+          <a class="sp-login" href="/login">Log in</a>
+          <a class="sp-button sp-desktop" id="roadmap-btn" href="/onboarding">Get Started</a>
+        </div>
+      </nav>
     </header>
+    <dialog id="mobile-menu" aria-labelledby="menu-title">
+      <div class="sp-menu-top">
+        <strong id="menu-title">Menu</strong>
+        <button type="button" class="sp-icon" aria-label="Close menu" autofocus><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+      </div>
+    </dialog>
+    <dialog id="mock-notice" aria-labelledby="notice-title" aria-describedby="notice-reason">
+      <strong id="notice-title">Before you start Mock 01</strong>
+      <p id="notice-reason"></p>
+      <form method="dialog"><button class="sp-button" autofocus>Back to preparation</button></form>
+    </dialog>
 
     <main id="main-content" tabindex="-1">
-      <section class="home-hero" aria-labelledby="home-title" data-enter>
-        <div class="container">
-          <div class="home-hero-grid">
-            <div class="hero-copy">
-              <p class="hero-kicker"><span aria-hidden="true"></span> IAT 2027 preparation</p>
-              <h1 id="home-title">IISER IAT prep <em>with a clear plan.</em></h1>
-              <p class="hero-lead">Take a mock, see where you lose marks, and get a study plan for Physics, Chemistry, Mathematics, and Biology.</p>
-              <div class="hero-actions">
-                <a id="roadmap-btn" class="btn btn-primary" href="/onboarding">Build my study plan <span aria-hidden="true">↗</span></a>
-                <a class="btn btn-ghost" href="/mock_test/full_mock_test_homepage">Browse mock tests <span aria-hidden="true">→</span></a>
-              </div>
-              <p class="hero-note">Free to start <span aria-hidden="true">·</span> Studying for NEST? <a href="https://sciprep.in">Visit SciPrep.in <span aria-hidden="true">↗</span></a></p>
+      <section class="sp-hero" aria-labelledby="home-title" data-enter>
+        <svg class="sp-wave" viewBox="0 0 900 510" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="sp-wave-ink">
+              <stop stop-color="var(--sp-primary)" stop-opacity="0"/>
+              <stop offset=".3" stop-color="var(--sp-primary)"/>
+              <stop offset="1" stop-color="var(--sp-accent)"/>
+            </linearGradient>
+            <path id="sp-wave-line" d="M0 270C160 270 220 30 390 30S680 450 900 150"/>
+            <g id="sp-wave-group">
+              <use href="#sp-wave-line"/><use href="#sp-wave-line" y="9"/>
+              <use href="#sp-wave-line" y="18"/><use href="#sp-wave-line" y="27"/>
+            </g>
+          </defs>
+          <g fill="none" stroke="url(#sp-wave-ink)" stroke-width="1">
+            <use href="#sp-wave-group"/>
+            <use href="#sp-wave-group" y="36"/>
+            <use href="#sp-wave-group" y="72"/>
+            <use href="#sp-wave-group" y="108"/>
+          </g>
+        </svg>
+        <div class="sp-wrap sp-split">
+          <div class="sp-copy">
+            <p class="sp-label">IISER APTITUDE TEST 2027</p>
+            <h1 id="home-title">IISER IAT prep <span>with a clear plan.</span></h1>
+            <p class="sp-lead">Take a full-length mock, see where you lose marks and build a study plan with Smart Notes and previous-year questions.</p>
+            <div class="sp-ctas">
+              <a class="sp-button" data-free-mock href="/login?mode=signup&amp;redirect=%2Fmock_test%2Ffull_mock_test_homepage%3FpendingMock%3D1">
+                Start Free Mock Test <svg aria-hidden="true"><use href="#sp-arrow"/></svg>
+              </a>
+              <a class="sp-button sp-secondary" href="/smart_notes/smart_notes_home">
+                <svg aria-hidden="true"><use href="#sp-book"/></svg>Explore Study Material
+              </a>
             </div>
-
-            <div class="hero-workspace">
-              <section class="prep-app app-frame" aria-labelledby="preview-title">
-                <div class="prep-app-top">
-                  <div class="prep-app-brand">
-                    <span class="prep-app-mark" aria-hidden="true">IS</span>
-                    <span>SmartPrep workspace</span>
-                  </div>
-                  <span class="prep-app-preview">Sample dashboard</span>
-                </div>
-                <div class="prep-app-body">
-                  <div class="prep-app-heading">
-                    <div>
-                      <h2 id="preview-title">Study overview</h2>
-                      <p id="preview-target">Target <span>IISER Pune</span></p>
-                    </div>
-                    <div class="prep-tracks" role="group" aria-label="Sample exam track">
-                      <button type="button" data-preview-exam="iiser" aria-pressed="true">IAT</button>
-                      <button type="button" data-preview-exam="nest" aria-pressed="false">NEST</button>
-                    </div>
-                  </div>
-                  <div class="prep-overview" aria-live="polite" aria-atomic="true">
-                    <div class="prep-score-card">
-                      <div class="prep-ring" style="--score: 68" aria-hidden="true"><strong id="preview-score-graphic">68%</strong></div>
-                      <div class="prep-score-copy">
-                        <span class="prep-label">Mock readiness</span>
-                        <strong id="preview-score-text">68% <span>· Improving</span></strong>
-                      </div>
-                    </div>
-                    <div class="prep-next-card">
-                      <span class="prep-label"><span class="prep-spark" aria-hidden="true">✳</span> Next revision</span>
-                      <strong id="preview-topic">Chemical Bonding</strong>
-                      <span id="preview-topic-detail">Focus on VSEPR theory</span>
-                    </div>
-                  </div>
-                  <div class="prep-subjects">
-                    <h3>Subject accuracy</h3>
-                    <ul class="prep-subject-grid">
-                      <li data-subject="physics"><div><span>Physics</span><span class="subject-score">72%</span></div><span class="subject-bar" style="--score: 72" aria-hidden="true"></span></li>
-                      <li data-subject="chemistry"><div><span>Chemistry</span><span class="subject-score">54%</span></div><span class="subject-bar" style="--score: 54" aria-hidden="true"></span></li>
-                      <li data-subject="mathematics"><div><span>Mathematics</span><span class="subject-score">81%</span></div><span class="subject-bar" style="--score: 81" aria-hidden="true"></span></li>
-                      <li data-subject="biology"><div><span>Biology</span><span class="subject-score">63%</span></div><span class="subject-bar" style="--score: 63" aria-hidden="true"></span></li>
-                    </ul>
-                  </div>
-                </div>
-              </section>
-            </div>
+            <p class="sp-note"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Free Mock 01 · Start the timer when ready</p>
           </div>
 
-          <dl class="hero-facts">
-            <div><dt>Full-length IAT mocks</dt><dd>45+</dd></div>
-            <div><dt>Practice questions</dt><dd>10,000+</dd></div>
-            <div><dt>Physics, Chemistry, Maths &amp; Biology</dt><dd>4 subjects</dd></div>
-          </dl>
+          <section class="sp-workspace" aria-labelledby="preview-title">
+            <div class="sp-app-bar">
+              <h2 id="preview-title"><svg aria-hidden="true"><use href="#sp-mark"/></svg>SmartPrep <span>Dashboard</span></h2>
+              <span>Sample data</span>
+            </div>
+            <div class="sp-tabs" role="tablist" aria-label="Explore SmartPrep" hidden>
+              <button type="button" id="tab-performance" role="tab" aria-selected="true" aria-controls="performance">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 19v-6m8 6V5m8 14V9"/></svg>Performance
+              </button>
+              <button type="button" id="tab-notes" role="tab" aria-selected="false" aria-controls="notes" tabindex="-1">
+                <svg aria-hidden="true"><use href="#sp-book"/></svg>Smart Notes
+              </button>
+              <button type="button" id="tab-formulas" role="tab" aria-selected="false" aria-controls="formulas" tabindex="-1">
+                <svg aria-hidden="true"><use href="#sp-math"/></svg>Formulas
+              </button>
+            </div>
+            <div class="sp-panels">
+              <div id="performance" role="tabpanel" aria-labelledby="tab-performance" tabindex="0">
+                <div class="sp-trend">
+                  <div>
+                    <h3>Mock score</h3>
+                    <p class="sp-score"><strong>168</strong> / 240</p>
+                    <span>IAT Full Mock 06</span>
+                  </div>
+                  <figure>
+                    <svg role="img" aria-label="Sample marks out of 240 for mocks 1 through 6: 105, 126, 118, 147, 139 and 168." viewBox="0 0 310 84" preserveAspectRatio="none">
+                      <defs>
+                        <linearGradient id="sp-fill" x2="0" y2="1">
+                          <stop stop-color="currentColor" stop-opacity=".24"/>
+                          <stop offset="1" stop-color="currentColor" stop-opacity="0"/>
+                        </linearGradient>
+                        <path id="sp-line" d="M10 73C34 73 46 52 68 52S103 60 126 60 162 31 184 31 218 39 242 39 279 10 300 10"/>
+                      </defs>
+                      <path d="M10 10H300M10 42H300M10 74H300" stroke="var(--sp-border-strong)" stroke-dasharray="3 4"/>
+                      <path d="M10 73C34 73 46 52 68 52S103 60 126 60 162 31 184 31 218 39 242 39 279 10 300 10V84H10Z" fill="url(#sp-fill)"/>
+                      <use href="#sp-line" stroke="currentColor" stroke-width="3" fill="none"/>
+                      <g stroke="currentColor" stroke-linecap="round">
+                        <path d="M300 10h0" vector-effect="non-scaling-stroke" stroke-width="18" opacity=".15"/>
+                        <path d="M10 73h0M68 52h0M126 60h0M184 31h0M242 39h0M300 10h0" vector-effect="non-scaling-stroke" stroke-width="9"/>
+                        <path d="M10 73h0M68 52h0M126 60h0M184 31h0M242 39h0M300 10h0" vector-effect="non-scaling-stroke" stroke="var(--sp-surface)" stroke-width="4"/>
+                      </g>
+                    </svg>
+                    <figcaption aria-hidden="true"><span>M1</span><span>M2</span><span>M3</span><span>M4</span><span>M5</span><span>M6</span></figcaption>
+                  </figure>
+                </div>
+                <div class="sp-breakdown">
+                  <h3>Subject performance</h3>
+                  <ul>
+                    <li class="sp-subject sp-physics"><svg aria-hidden="true"><use href="#sp-physics"/></svg>Physics <span style="--marks:46"></span><b>46 / 60</b></li>
+                    <li class="sp-subject sp-chemistry"><svg aria-hidden="true"><use href="#sp-chemistry"/></svg>Chemistry <span style="--marks:37"></span><b>37 / 60</b></li>
+                    <li class="sp-subject sp-math"><svg aria-hidden="true"><use href="#sp-math"/></svg>Mathematics <span style="--marks:41"></span><b>41 / 60</b></li>
+                    <li class="sp-subject sp-biology"><svg aria-hidden="true"><use href="#sp-biology"/></svg>Biology <span style="--marks:44"></span><b>44 / 60</b></li>
+                  </ul>
+                </div>
+              </div>
+              <div id="notes" role="tabpanel" aria-labelledby="tab-notes" tabindex="0" hidden>
+                <h3>Inside the Smart Notes library</h3>
+                <ul class="sp-library">
+                  <li class="sp-physics"><svg aria-hidden="true"><use href="#sp-physics"/></svg><span>Physics</span>Units and Measurements</li>
+                  <li class="sp-chemistry"><svg aria-hidden="true"><use href="#sp-chemistry"/></svg><span>Chemistry</span>Some Basic Concepts of Chemistry</li>
+                  <li class="sp-math"><svg aria-hidden="true"><use href="#sp-math"/></svg><span>Mathematics</span>Sets and Logic</li>
+                  <li class="sp-biology"><svg aria-hidden="true"><use href="#sp-biology"/></svg><span>Biology</span>Diversity in the Living World</li>
+                </ul>
+                <a class="sp-link" href="/smart_notes/smart_notes_home">Browse Smart Notes <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+              </div>
+              <div id="formulas" role="tabpanel" aria-labelledby="tab-formulas" tabindex="0" hidden>
+                <h3>Physics · Projectile motion</h3>
+                <figure class="sp-formula">
+                  <svg viewBox="0 0 300 102" role="img" aria-label="Parabolic trajectory with horizontal range R, launched at angle theta and landing at the same height.">
+                    <path d="M18 80H282M20 80l52-52" stroke="var(--sp-muted)" stroke-dasharray="4 3"/>
+                    <path d="M20 80Q150 -50 280 80" fill="none" stroke="var(--sp-primary)" stroke-width="2.5"/>
+                    <path d="M49 80A29 29 0 0 0 40.5 59.5" stroke="var(--sp-accent)" stroke-width="2" fill="none"/>
+                    <g fill="var(--sp-primary)"><circle cx="20" cy="80" r="3"/><circle cx="280" cy="80" r="3"/></g>
+                    <g fill="var(--sp-heading)" font-size="14"><text x="55" y="72">θ</text><text x="145" y="98">R</text></g>
+                  </svg>
+                  <figcaption>Range &nbsp; R = u² sin(2θ) / g</figcaption>
+                </figure>
+                <p>At launch speed <i>u</i>, the range is greatest at 45° on level ground, ignoring air resistance.</p>
+                <a class="sp-link" href="/news/iiser-iat-formula-sheet#phy-kinematics-dynamics">Open the Formula Sheet <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+              </div>
+            </div>
+          </section>
         </div>
+
+        <dl class="sp-coverage sp-wrap" aria-label="Free and Pro study resources">
+          <div><dt>Full-length mocks</dt><dd>45</dd></div>
+          <div><dt>Quick &amp; chapter&#8209;wise tests</dt><dd>319</dd></div>
+          <div><dt>Formula Sheet items</dt><dd>344</dd></div>
+          <div><dt>Core subjects</dt><dd>4</dd></div>
+        </dl>
       </section>
 
     <!-- ============ FEATURES BENTO ============ -->
@@ -1259,93 +1366,5 @@ Read about the IAT syllabus, building a study schedule, and preparing for NEST.
       </div>
     </footer>
 
-    <script>
-      const menuButton = document.querySelector('.mobile-toggle');
-      const navLinks = document.getElementById('navLinks');
-      const mobileNav = window.matchMedia('(max-width: 900px)');
-
-      function setMenuOpen(open) {
-        menuButton.setAttribute('aria-expanded', String(open));
-        menuButton.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-        navLinks.classList.toggle('active', open);
-      }
-
-      menuButton.addEventListener('click', () => setMenuOpen(!navLinks.classList.contains('active')));
-      navLinks.addEventListener('click', (event) => {
-        const link = event.target.closest('a');
-        if (!link || !mobileNav.matches) return;
-        setMenuOpen(false);
-        const section = document.querySelector(link.hash);
-        section?.setAttribute('tabindex', '-1');
-        section?.focus({ preventScroll: true });
-      });
-      document.addEventListener('keydown', (event) => {
-        if (event.key !== 'Escape' || !navLinks.classList.contains('active')) return;
-        setMenuOpen(false);
-        menuButton.focus();
-      });
-      mobileNav.addEventListener('change', () => setMenuOpen(false));
-
-      const themeButton = document.getElementById('themeToggleBtn');
-      const root = document.documentElement;
-
-      function updateThemeButton() {
-        themeButton.setAttribute('aria-label', root.classList.contains('dark') ? 'Switch to light theme' : 'Switch to dark theme');
-      }
-
-      updateThemeButton();
-      themeButton.addEventListener('click', () => {
-        const theme = root.classList.contains('dark') ? 'light' : 'dark';
-        const dashboardTheme = theme === 'light' ? 'light_homepage' : 'dark_premium';
-        root.classList.toggle('light', theme === 'light');
-        root.classList.toggle('dark', theme === 'dark');
-        root.dataset.theme = dashboardTheme;
-        updateThemeButton();
-        try {
-          localStorage.setItem('theme', theme);
-          localStorage.setItem('dashboard_theme', dashboardTheme);
-        } catch {
-          // The current page can still switch themes without storage.
-        }
-      });
-
-      const previewTracks = {
-        iiser: {
-          target: 'IISER Pune', readiness: 68, topic: 'Chemical Bonding',
-          detail: 'Focus on VSEPR theory', scores: [72, 54, 81, 63],
-        },
-        nest: {
-          target: 'NISER Bhubaneswar', readiness: 74, topic: 'Differentiation',
-          detail: 'Review applications of derivatives', scores: [68, 71, 59, 82],
-        },
-      };
-      const trackButtons = document.querySelectorAll('[data-preview-exam]');
-      const subjectRows = document.querySelectorAll('.prep-subject-grid li');
-      const previewTarget = document.querySelector('#preview-target span');
-      const scoreGraphic = document.getElementById('preview-score-graphic');
-      const scoreText = document.getElementById('preview-score-text');
-      const previewTopic = document.getElementById('preview-topic');
-      const topicDetail = document.getElementById('preview-topic-detail');
-
-      trackButtons.forEach((button) => {
-        button.addEventListener('click', () => {
-          if (button.getAttribute('aria-pressed') === 'true') return;
-          const track = previewTracks[button.dataset.previewExam];
-          trackButtons.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
-          previewTarget.textContent = track.target;
-          scoreGraphic.textContent = track.readiness + '%';
-          scoreGraphic.parentElement.style.setProperty('--score', track.readiness);
-          scoreText.firstChild.textContent = track.readiness + '% ';
-          previewTopic.textContent = track.topic;
-          topicDetail.textContent = track.detail;
-          subjectRows.forEach((row, index) => {
-            const score = track.scores[index];
-            row.querySelector('.subject-score').textContent = score + '%';
-            row.querySelector('.subject-bar').style.setProperty('--score', score);
-          });
-        });
-      });
-      root.classList.add('home-js');
-    </script>
   </body>
 </html>

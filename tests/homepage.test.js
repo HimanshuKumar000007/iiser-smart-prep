@@ -1,0 +1,91 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const root = path.resolve(__dirname, '../frontend');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const html = read('index.html');
+const js = read('assets/js/homepage.js');
+
+test('Homepage retains the recovery title, description, H1, canonical and indexability', () => {
+  assert.ok(html.includes('<title>IISER IAT 2027 Preparation | Mock Tests, PYQs &amp; Study Plans</title>'));
+  assert.ok(html.includes('<meta name="description" content="Prepare for IISER IAT 2027 with 45+ full-length mock tests, previous year papers, concept notes, and a personalized study plan."'));
+  assert.ok(html.includes('<link rel="canonical" href="https://iisersmartprep.space/"'));
+  assert.match(html, /<meta name="robots" content="index, follow,/);
+  const headings = [...html.matchAll(/<h1\b[^>]*>(.*?)<\/h1>/gis)];
+  assert.deepEqual(headings.map(m => m[1].replace(/<[^>]*>/g, '').trim()), ['IISER IAT prep with a clear plan.']);
+  const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
+  assert.ok(graph.some(item => item['@type'] === 'FAQPage'));
+  assert.match(read('_headers'), /https:\/\/:version\.:project\.pages\.dev\/\*\s+X-Robots-Tag: noindex, nofollow/);
+});
+
+test('All homepage resources, internal links and fragment targets resolve on disk', () => {
+  const links = [...html.matchAll(/<(?:a|script|link|img)\b[^>]*?\b(?:href|src)="([^"]+)"/g)];
+  assert.ok(links.length > 40);
+  for (const [, href] of links) {
+    const url = new URL(href.replaceAll('&amp;', '&'), 'https://iisersmartprep.space/');
+    if (url.hostname !== 'iisersmartprep.space') continue;
+    const file = url.pathname === '/' ? '/index.html' : url.pathname;
+    const target = [file, file + '.html', file + '/index.html'].find(f =>
+      fs.statSync(path.join(root, f), { throwIfNoEntry: false })?.isFile());
+    assert.ok(target, href);
+    if (url.hash) assert.ok(read(target).includes('id="' + url.hash.slice(1) + '"'), href);
+  }
+  for (const id of ['features', 'lessons', 'mock-tests', 'pricing', 'faqs', 'blog-announcements']) {
+    assert.ok(html.includes('id="' + id + '"'), id);
+  }
+  assert.ok(html.includes('href="/smart_notes/smart_notes_home"'));
+  assert.ok(html.includes('href="/pyqs/pyq"'));
+  assert.ok(html.includes('href="/news/iiser-iat-2027-preparation-strategy"'));
+  assert.ok(fs.existsSync(path.join(root, 'assets/fonts/plus-jakarta-sans-latin.woff2')));
+});
+
+test('Coverage strip matches full papers, the configured quick library and the public Formula Sheet', () => {
+  const files = fs.readdirSync(path.join(root, 'mock_test/data')).filter(f => /^mock\d\d\.json$/.test(f));
+  const subjects = new Set();
+  for (const file of files) {
+    const paper = JSON.parse(read('mock_test/data/' + file));
+    assert.equal(paper.questions.length, 60, file);
+    if (file === 'mock01.json') paper.questions.forEach(q => subjects.add(q.subject));
+  }
+  const context = { window: {} };
+  vm.runInNewContext(read('mock_test/quick_mocks_config.js'), context);
+  const tests = context.window.QUICK_MOCKS_CONFIG;
+  assert.equal(new Set(tests.map(t => t.id)).size, tests.length);
+  assert.equal(tests.filter(t => t.isFree).length, 18);
+  for (const t of tests) assert.ok(fs.existsSync(path.join(root, 'mock_test', t.path)), t.path);
+  const items = read('news/iiser-iat-formula-sheet.html').match(/<li class="formula-item"/g);
+  const strip = html.match(/<dl class="sp-coverage[\s\S]*?<\/dl>/)[0];
+  const numbers = [...strip.matchAll(/<dd>(\d+)<\/dd>/g)].map(m => Number(m[1]));
+  assert.deepEqual(numbers, [files.length, tests.length, items.length, subjects.size]);
+});
+
+test('Sample scores agree, and every preview tab and SVG use has a target', () => {
+  assert.match(html, /Sample data/);
+  const marks = [...html.matchAll(/--marks:(\d+)"><\/span><b>(\d+) \/ 60/g)];
+  assert.equal(marks.length, 4);
+  for (const [, bar, value] of marks) assert.equal(bar, value);
+  const total = marks.reduce((sum, m) => sum + Number(m[1]), 0);
+  assert.ok(html.includes('<strong>' + total + '</strong> / 240'));
+  const tabs = [...html.matchAll(/role="tab" [^>]*aria-controls="([^"]+)"/g)];
+  assert.equal(tabs.length, 3);
+  for (const [, id] of tabs) assert.ok(html.includes('id="' + id + '" role="tabpanel"'));
+  for (const [, id] of html.matchAll(/<use href="#([^"]+)"/g)) assert.ok(html.includes('id="' + id + '"'), id);
+});
+
+test('Free mock anchors preserve the approved selection and never launch a runner from home', () => {
+  const selected = '/mock_test/full_mock_test_homepage?pendingMock=1';
+  const links = [...html.matchAll(/data-free-mock href="([^"]+)"/g)];
+  assert.equal(links.length, 2);
+  for (const [, href] of links) {
+    const url = new URL(href.replaceAll('&amp;', '&'), 'https://iisersmartprep.space');
+    assert.equal(url.pathname, '/login');
+    assert.equal(url.searchParams.get('redirect'), selected);
+  }
+  assert.ok(js.includes(selected));
+  assert.ok(js.includes("localStorage.setItem('CURRENT_MOCK', '1')"));
+  assert.ok(js.includes("localStorage.setItem('CURRENT_MOCK_TYPE', 'FULL')"));
+  assert.doesNotMatch(js, /start_test|IAT_PLAN|localStorage\.clear|fetch\(|Razorpay|setInterval|(?:removeItem|setItem)\(['"]IAT_SESSION/);
+});
