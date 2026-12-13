@@ -221,4 +221,52 @@ describe('IISER IAT 2027 Master Formula Sheet — SEO, Scientific Accuracy, Sear
     // Bundle fix prevents ?chapter=math_diff_eq from accidentally matching math_diff
     assert.match(dashBundle, /window\.location\.search\.includes\("math_diff"\)&&!window\.location\.search\.includes\("math_diff_eq"\)/);
   });
+
+  test('Start Free Full Mock CTA preserves CURRENT_MOCK=1 and CURRENT_MOCK_TYPE=FULL across login without touching active attempts', () => {
+    const startMockHref = html.match(/<a\b[^>]*href="([^"]*redirect=%2Fmock_test%2Fstart_test)"[^>]*>Start Free Full Mock Test 01/i);
+    assert.ok(startMockHref, 'Formula sheet primary Start Free Full Mock CTA must target login redirect to /mock_test/start_test');
+    assert.match(html, /function prepareSelectedMockState\(\)/);
+    assert.match(html, /localStorage\.setItem\('CURRENT_MOCK',\s*'1'\)/);
+    assert.match(html, /localStorage\.setItem\('CURRENT_MOCK_TYPE',\s*'FULL'\)/);
+
+    const prepMatch = html.match(/function prepareSelectedMockState\(\)\s*\{[\s\S]*?\n            \}/);
+    const handlerMatch = html.match(/window\.handleStartFreeMock = function \(e\)\s*\{[\s\S]*?\n            \};/);
+    assert.ok(prepMatch && handlerMatch, 'Expected prepareSelectedMockState and handleStartFreeMock functions');
+
+    const stored = { IAT_SESSION_FULL_1: '{"answers":[]}', IAT_END_TIME_FULL_1: '9999999' };
+    let navigated = '';
+    const sandbox = {
+      HELPER: helper,
+      trackEvent() {},
+      localStorage: {
+        getItem: k => stored[k] || null,
+        setItem: (k, v) => { stored[k] = String(v); }
+      },
+      window: {
+        HELPER: helper,
+        location: { set href(v) { navigated = v; } }
+      }
+    };
+    vm.createContext(sandbox);
+    vm.runInContext(prepMatch[0] + '\n' + handlerMatch[0], sandbox);
+
+    let prevented = false;
+    const retGuest = sandbox.window.handleStartFreeMock({ preventDefault() { prevented = true; } });
+    assert.equal(retGuest, true);
+    assert.equal(prevented, false);
+    assert.equal(stored.CURRENT_MOCK, '1');
+    assert.equal(stored.CURRENT_MOCK_TYPE, 'FULL');
+    assert.equal(stored.IAT_SESSION_FULL_1, '{"answers":[]}');
+
+    stored.IAT_TOKEN = 'valid_sample_jwt';
+    const retAuth = sandbox.window.handleStartFreeMock({ preventDefault() { prevented = true; } });
+    assert.equal(retAuth, false);
+    assert.equal(prevented, true);
+    assert.equal(navigated, '/mock_test/start_test');
+
+    // Storage failure must not throw
+    sandbox.localStorage.setItem = () => { throw new Error('QuotaExceeded'); };
+    sandbox.localStorage.getItem = () => { throw new Error('SecurityError'); };
+    assert.doesNotThrow(() => sandbox.window.handleStartFreeMock({ preventDefault() {} }));
+  });
 });

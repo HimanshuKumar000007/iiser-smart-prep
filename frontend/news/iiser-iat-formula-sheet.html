@@ -5436,12 +5436,23 @@
                 if (modal) modal.classList.remove('show');
             };
 
+            function prepareSelectedMockState() {
+                try {
+                    localStorage.setItem('CURRENT_MOCK', '1');
+                    localStorage.setItem('CURRENT_MOCK_TYPE', 'FULL');
+                    localStorage.setItem('selectedMockTest', '1');
+                    localStorage.setItem('selectedMockId', '1');
+                } catch (_) {}
+            }
+            window.prepareSelectedMockState = prepareSelectedMockState;
+
             window.handleStartFreeMock = function (e) {
-                var token = localStorage.getItem('IAT_TOKEN');
-                localStorage.setItem('selectedMockTest', '1');
-                localStorage.setItem('selectedMockId', '1');
-                trackEvent('Formula Sheet Mock CTA Clicked', { authenticated: !!(HELPER && HELPER.hasValidAuthToken(token)) });
-                if (HELPER && HELPER.hasValidAuthToken(token)) {
+                var token = null;
+                try { token = localStorage.getItem('IAT_TOKEN'); } catch (_) {}
+                prepareSelectedMockState();
+                var authed = !!(HELPER && HELPER.hasValidAuthToken(token));
+                trackEvent('Formula Sheet Mock CTA Clicked', { authenticated: authed });
+                if (authed) {
                     if (e && e.preventDefault) e.preventDefault();
                     window.location.href = '/mock_test/start_test';
                     return false;
