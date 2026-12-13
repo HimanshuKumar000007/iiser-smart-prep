@@ -149,6 +149,27 @@ test('Price, access floor and subscription entry match the annual plan', () => {
   assert.doesNotMatch(js, /annualCtaBtn|\/pay\b/);
 });
 
+test('Product catalogue links to the learning libraries and reflects the published inventory', () => {
+  const section = html.match(/<section id="catalogue"[\s\S]*?<\/section>/)[0];
+  assert.ok(html.indexOf('class="sp-coverage"') < html.indexOf(section));
+  assert.ok(html.indexOf(section) < html.indexOf('<section id="mock-tests"'));
+  assert.equal(section.match(/<h2\b/g).length, 1);
+  assert.equal(section.match(/<h3\b/g).length, 4);
+  const cards = [...section.matchAll(/<article\b[^>]*>([\s\S]*?)<\/article>/g)].map(m => m[1]);
+  assert.deepEqual(cards.map(card => card.match(/<h3><a href="([^"]+)"/)[1]), [
+    '/smart_notes/smart_notes_home', '/mock_test/full_mock_test_homepage', '/pyqs/pyq', '#resources',
+  ]);
+  for (const card of cards) assert.equal(card.match(/<li>/g).length, 3);
+  assert.match(section, /href="#features">Explore the complete platform/);
+  const [full, quick] = [...html.match(/<dl class="sp-coverage"[\s\S]*?<\/dl>/)[0].matchAll(/<dd>(\d+)<\/dd>/g)].map(match => Number(match[1]));
+  assert.ok(cards[1].includes(full + ' full-length mock tests.'));
+  assert.ok(cards[1].includes(quick + ' quick &amp; chapter tests.'));
+  assert.ok(cards[1].includes('Free Full Mock 01.'));
+  const papers = fs.readdirSync(path.join(root, 'src/data/pyqs')).filter(f => /^mock-\d{4}\.json$/.test(f));
+  const count = papers.reduce((sum, f) => sum + JSON.parse(read('src/data/pyqs/' + f)).questions.length, 0);
+  assert.ok(count > 0 && cards[2].includes(count + ' interactive PYQs.'));
+});
+
 test('Mock walkthrough uses local examples, consistent scoring and no exam state', () => {
   const tour = html.match(/<section id="mock-tests"[\s\S]*?<\/section>/)[0];
   assert.ok(html.indexOf(tour) < html.indexOf('<section id="practice"'));

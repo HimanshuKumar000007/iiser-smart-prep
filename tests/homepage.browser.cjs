@@ -69,6 +69,56 @@ async function typography(browser) {
   console.log('Local fonts and responsive controls passed');
 }
 
+async function catalogue(browser) {
+  const page = await open(browser);
+  const section = page.locator('#catalogue');
+  const cards = section.locator('.product');
+  const names = ['Smart Notes', 'Mock Test Series', 'Previous Year Papers', 'Preparation Tools'];
+  for (const name of names) {
+    assert.equal(await section.getByRole('link', { name, exact: true }).count(), 1);
+  }
+  for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const columns = width < 640 ? 1 : width < 1140 ? 2 : 4;
+    await cards.first().evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const layout = await section.evaluate(el => {
+      const cards = [...el.querySelectorAll('.product')];
+      const y = element => Math.round(element.getBoundingClientRect().top);
+      return {
+        clipped: [...el.querySelectorAll('h2, h3, p, a, li')].some(node => node.scrollWidth > node.clientWidth + 1),
+        width: document.documentElement.scrollWidth,
+        rows: cards.map(card => [y(card), card.offsetHeight, y(card.querySelector('ul')), ...[...card.querySelectorAll('li')].map(y)]),
+      };
+    });
+    assert.equal(layout.width, width);
+    assert.ok(await cards.first().evaluate(el => {
+      const { left, bottom } = el.getBoundingClientRect();
+      return document.elementFromPoint(left + 32, bottom - 20)?.closest('a') === el.querySelector('a');
+    }));
+    assert.equal(layout.clipped, false, 'Clipped catalogue at ' + width);
+    assert.equal(new Set(layout.rows.map(row => row[0])).size, 4 / columns);
+    for (const [i, row] of layout.rows.entries()) {
+      assert.ok(row[1] >= 44);
+      if (i % columns) assert.deepEqual(row, layout.rows[i - 1]);
+    }
+  }
+  await cards.first().hover();
+  assert.equal(await cards.first().evaluate(el => getComputedStyle(el).transform), 'none');
+  await page.mouse.move(0, 0);
+  await cards.first().locator('a').focus();
+  for (const name of names.slice(1)) {
+    await page.keyboard.press('Tab');
+    assert.ok(await section.getByRole('link', { name, exact: true }).evaluate(el =>
+      el === document.activeElement && getComputedStyle(el, '::after').outlineStyle !== 'none'));
+  }
+  await page.keyboard.press('Enter');
+  await page.waitForURL('**/#resources');
+  await section.locator('.text-link').click();
+  await page.waitForURL('**/#features');
+  await page.close();
+  console.log('Product catalogue layout, names, reduced motion, keyboard and in-page links passed');
+}
+
 async function examTour(browser) {
   const page = await open(browser, 390, { reducedMotion: 'no-preference' });
   const position = page.locator('.tour-player input');
@@ -448,6 +498,7 @@ async function selection(browser) {
     await typography(browser);
     await headline(browser);
     await demos(browser);
+    await catalogue(browser);
     await examTour(browser);
     const premium = await open(browser);
     await premium.evaluate(() => {
@@ -463,7 +514,7 @@ async function selection(browser) {
     await slowMobileScript(browser);
     await mobile(browser);
     const fallback = await open(browser, 390, { javaScriptEnabled: false });
-    for (const s of ['h1', cta, '.sp-nav summary', '#performance', '.sp-coverage', '.tour-question p', '#faqs']) {
+    for (const s of ['h1', cta, '.sp-nav summary', '#performance', '.sp-coverage', '.product-grid a', '.tour-question p', '#faqs']) {
       assert.ok(await fallback.locator(s).first().isVisible(), s);
     }
     await fallback.close();

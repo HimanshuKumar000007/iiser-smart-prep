@@ -654,6 +654,99 @@ footer p { font-size: .84rem; margin-top: 24px; color: var(--muted) }
   .tree, .equations { font-size: .84rem }
 }
 
+/* Product catalogue between the library totals and the mock walkthrough. */
+.catalogue {
+  padding-block: clamp(36px, 3.4vw, 48px) clamp(20px, 1.7vw, 26px);
+  text-align: center; background: #eff6fe; border-bottom: 1px solid var(--line);
+}
+.dark .catalogue { background: #121e32 }
+.catalogue h2 em { display: block }
+.catalogue .lead { margin: 12px auto 0; max-width: 72ch; font-size: clamp(.92rem, 1.15vw, 1rem); text-wrap: balance }
+.product-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: clamp(20px, 1.5vw, 24px); margin-top: clamp(24px, 2.1vw, 30px);
+}
+.product {
+  --card-radius: 20px;
+  position: relative; display: grid; align-content: start; text-align: left; padding: clamp(20px, 1.75vw, 24px);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--card-radius);
+  box-shadow: 0 2px 4px #0f386306, 0 12px 24px -16px #16395723;
+}
+.product-notes { --accent: #096bd0; --tint: #e5f2ff }
+.product-mocks { --accent: #714bc8; --tint: #f0eaff }
+.product-papers { --accent: #af6200; --tint: #fff2d9 }
+.product-tools { --accent: #00805f; --tint: #def8ef }
+.dark .product-notes { --accent: #80c5ff; --tint: #1c385a }
+.dark .product-mocks { --accent: #c0a7ff; --tint: #362d56 }
+.dark .product-papers { --accent: #ffcc70; --tint: #493728 }
+.dark .product-tools { --accent: #6fe0bd; --tint: #133f40 }
+.product .product-icon {
+  width: 50px; height: 50px; padding: 10px; border-radius: 14px;
+  background: var(--tint); color: var(--accent); stroke-width: 2;
+}
+.product h3 {
+  display: flex; align-items: center; margin-top: 16px; font-size: clamp(1rem, 1.38vw, 1.18rem); line-height: 1.3;
+}
+.product h3 a { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100% }
+.product h3 a::after { content: ""; position: absolute; inset: 0; border-radius: var(--card-radius) }
+.product h3 svg { width: 1.03em; height: 1.03em; color: var(--accent); stroke-width: 2.15 }
+.product p {
+  margin: 7px 0 16px; font-size: clamp(.875rem, 1.06vw, .92rem); line-height: 1.52;
+  color: var(--muted); text-wrap: balance; hyphens: none;
+}
+.product ul {
+  display: grid; list-style: none; border-top: 1px solid var(--line); padding: 15px 0 0;
+  font-size: clamp(.8125rem, .95vw, .8375rem); line-height: 1.5; letter-spacing: -.012em;
+}
+.product li { display: flex; align-items: flex-start; gap: 8px; text-wrap: pretty }
+.product li + li { margin-top: 10px }
+.product li::before {
+  content: ""; flex: none; width: .61em; height: .31em; margin: .39em .12em 0 .08em;
+  border: solid var(--accent); border-width: 0 0 2px 2px; transform: rotate(-45deg);
+}
+.catalogue .text-link { margin-top: 15px; color: var(--blue); gap: .65em }
+.catalogue .text-link:hover { text-decoration: underline; text-underline-offset: 4px }
+.product h3 a:focus-visible { outline: none }
+.product h3 a:focus-visible::after { outline: 3px solid var(--blue); outline-offset: 4px }
+@media (hover: hover) {
+  .product:hover { border-color: var(--accent); box-shadow: 0 4px 8px #102b4808, 0 18px 32px -15px #123c702b }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .product { transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease }
+  .product h3 svg { transition: transform .2s ease }
+  .product:hover { transform: translateY(-3px) }
+  .product:hover h3 svg { transform: translateX(3px) }
+}
+@media (prefers-reduced-motion: reduce) {
+  .catalogue .text-link:hover svg { transform: none }
+}
+/* Share the title, divider and three feature rows across each group of cards. */
+@media (min-width: 640px) {
+  @supports (grid-template-rows: subgrid) {
+    .product { grid-row: span 6; grid-template-rows: subgrid }
+    .product ul { grid-row: span 3; grid-template-rows: subgrid }
+  }
+}
+@media (max-width: 1139px) {
+  .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .product:nth-child(n+3) { margin-top: 20px }
+  .product h3 { font-size: 1.15rem }
+  .product ul { font-size: .875rem; letter-spacing: 0 }
+}
+@media (max-width: 639px) {
+  .catalogue .kicker { font-size: .69rem; letter-spacing: .085em; text-wrap: balance }
+  .catalogue h2 { font-size: clamp(1.72rem, 7.2vw, 2rem) }
+  .product-grid { grid-template-columns: minmax(0, 1fr) }
+  .product { grid-template-columns: auto 1fr; column-gap: 12px; padding: 18px 20px; --card-radius: 18px }
+  .product + .product { margin-top: 14px }
+  .product .product-icon { width: 41px; height: 41px; padding: 8px; border-radius: 12px }
+  .product h3 { font-size: clamp(1rem, 4.75vw, 1.18rem); margin: 0 }
+  .product p, .product ul { grid-column: 1 / -1 }
+  .product p { margin: 11px 0 13px }
+  .product ul { padding-top: 12px; font-size: .85rem }
+  .product li + li { margin-top: 7px }
+}
+
 /* The exam tour runs inside a self-contained, non-interactive workspace. */
 .exam-tour { background: linear-gradient(155deg, var(--paper) 45%, var(--soft)); border-bottom: 1px solid var(--line) }
 .tour-layout {
