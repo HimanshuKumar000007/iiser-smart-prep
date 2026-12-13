@@ -39,7 +39,12 @@ test('All homepage resources, internal links and fragment targets resolve on dis
   assert.ok(html.includes('href="/smart_notes/smart_notes_home"'));
   assert.ok(html.includes('href="/pyqs/pyq"'));
   assert.ok(html.includes('href="/news/iiser-iat-2027-preparation-strategy"'));
-  assert.ok(fs.existsSync(path.join(root, 'assets/fonts/plus-jakarta-sans-latin.woff2')));
+  const css = read('assets/css/homepage.css');
+  for (const name of ['instrument-serif-italic', ...[400, 500, 600, 700].map(w => 'poppins-latin-' + w + '-normal')]) {
+    const file = 'fonts/' + name + '.woff2';
+    assert.ok(css.includes('url(../' + file + ')'), file);
+    assert.equal(fs.readFileSync(path.join(root, 'assets', file)).toString('ascii', 0, 4), 'wOF2');
+  }
 });
 
 test('Coverage strip matches full papers, the configured quick library and the public Formula Sheet', () => {

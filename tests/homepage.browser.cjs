@@ -41,6 +41,34 @@ async function open(browser, width = 1440, options = {}) {
   return page;
 }
 
+async function typography(browser) {
+  const page = await open(browser);
+  const faces = await page.evaluate(() => [...document.fonts].filter(f => f.status === 'loaded')
+    .map(f => f.family.replaceAll('"', '') + ' ' + f.weight));
+  for (const face of ['Poppins 400', 'Poppins 500', 'Poppins 600', 'Poppins 700', 'Instrument Serif 400']) {
+    assert.ok(faces.includes(face), face + ' should load locally');
+  }
+  for (const [width, height] of [[320, 568], [390, 844], [568, 320], [667, 375], [844, 390],
+    [768, 1024], [1024, 768], [1280, 720], [1440, 900], [2560, 1440]]) {
+    await page.setViewportSize({ width, height });
+    const layout = await page.evaluate(() => {
+      const actions = [...document.querySelectorAll('.sp-ctas a')].map(a => a.getBoundingClientRect());
+      return {
+        viewport: document.documentElement.scrollWidth,
+        primaryBottom: actions[0].bottom,
+        aligned: actions[0].top === actions[1].top,
+        targets: [...document.querySelectorAll('.sp-ctas a,.prompt')].map(a => a.offsetHeight),
+      };
+    });
+    assert.equal(layout.viewport, width);
+    assert.ok(layout.primaryBottom <= height, 'First action below the fold at ' + width);
+    assert.ok(layout.aligned, 'Actions wrapped at ' + width);
+    assert.ok(layout.targets.every(h => h >= 44), 'Small touch target at ' + width);
+  }
+  await page.close();
+  console.log('Local fonts and responsive controls passed');
+}
+
 async function headline(browser) {
   const page = await open(browser, 390, { reducedMotion: 'no-preference', hasTouch: true });
   const toggle = page.locator('.motion-toggle');
@@ -169,7 +197,7 @@ async function mobile(browser) {
     await page.touchscreen.tap(2, 2);
     assert.ok(await page.locator('#mobile-menu').isHidden());
   }
-  for (const width of [320, 336, 360, 375, 390, 430, 480, 560, 568, 640, 768, 820, 960, 1023, 1024,
+  for (const width of [320, 336, 360, 375, 390, 430, 455, 456, 480, 560, 568, 640, 768, 799, 800, 820, 960, 981, 1023, 1024,
     1080, 1121, 1181, 1280, 1366, 1440, 1920, 2560]) {
     await page.setViewportSize({ width, height: 900 });
     const heights = [[], []];
@@ -351,6 +379,7 @@ async function selection(browser) {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
   try {
     await desktop(browser);
+    await typography(browser);
     await headline(browser);
     await demos(browser);
     const premium = await open(browser);

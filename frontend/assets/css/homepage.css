@@ -1,7 +1,25 @@
 @font-face {
-  font-family: Jakarta;
-  src: url(../fonts/plus-jakarta-sans-latin.woff2) format("woff2");
-  font-weight: 200 800;
+  font-family: Poppins;
+  src: url(../fonts/poppins-latin-400-normal.woff2) format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Poppins;
+  src: url(../fonts/poppins-latin-500-normal.woff2) format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: Poppins;
+  src: url(../fonts/poppins-latin-600-normal.woff2) format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: Poppins;
+  src: url(../fonts/poppins-latin-700-normal.woff2) format("woff2");
+  font-weight: 700;
   font-display: swap;
 }
 @font-face {
@@ -25,7 +43,10 @@
   color-scheme: light;
   background: var(--paper);
   color: var(--ink);
-  font: 500 100%/1.6 Jakarta, sans-serif;
+  font: 400 100%/1.6 Poppins, Arial, sans-serif;
+  --body-size: clamp(.9rem, .85rem + .12vw, .96rem);
+  --section-space: clamp(40px, 5.3vw, 76px);
+  --panel-space: clamp(18px, 2.2vw, 32px);
   scroll-padding-top: 1.5rem;
 }
 .sp-home.dark {
@@ -40,6 +61,7 @@
   --grid: #405681;
 }
 * { box-sizing: border-box }
+body { font-size: var(--body-size) }
 [hidden] { display: none !important }
 body, h1, h2, h3, h4, p, figure, dl, dd, ul, ol, fieldset { margin: 0 }
 a { color: inherit; text-decoration: none }
@@ -50,7 +72,7 @@ summary { list-style: none }
 summary::-webkit-details-marker { display: none }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 4px }
 ::selection { color: #111522; background: var(--lime) }
-.sp-wrap { width: min(100% - 2 * var(--gutter), 1312px); margin-inline: auto }
+.sp-wrap { width: min(100% - 2 * var(--gutter), 1180px); margin-inline: auto }
 .sp-symbols { position: absolute; width: 0; height: 0 }
 :is(a,button,summary) svg, .sp-icon svg {
   flex: none; width: 1.22em; height: 1.22em; fill: none; stroke: currentColor;
@@ -60,10 +82,10 @@ summary::-webkit-details-marker { display: none }
 .skip-link:focus { top: 1rem }
 .sp-button, .text-link {
   display: inline-flex; align-items: center; justify-content: center; gap: .65em;
-  font-weight: 700; font-size: .95rem; min-height: 48px; line-height: 1.4;
+  font-weight: 600; font-size: .89rem; min-height: 44px; line-height: 1.4;
 }
 .sp-button {
-  padding: 1em 1.38em; border-radius: 13px; background: var(--blue);
+  padding: .82em 1.28em; border-radius: 11px; background: var(--blue);
   color: var(--surface); transition: background .18s, color .18s;
 }
 .sp-button:hover { background: var(--ink) }
@@ -73,12 +95,16 @@ summary::-webkit-details-marker { display: none }
 
 /* Masthead and native mobile drawer */
 .sp-head, .sp-brand, .sp-nav, .sp-nav summary, .sp-actions, .sp-icon, .sp-menu-top { display: flex; align-items: center }
-.sp-head { min-height: 80px; gap: 5vw; font-size: .91rem; font-weight: 650; position: relative; z-index: 2 }
-.sp-brand { font-size: clamp(1.18rem, 1.6vw, 1.45rem); letter-spacing: -.052em; font-weight: 800; gap: .42em; white-space: nowrap }
+.sp-head { min-height: 68px; gap: clamp(22px, 3.6vw, 56px); font-size: .875rem; font-weight: 500; position: relative; z-index: 2 }
+.sp-brand { font-size: clamp(1rem, 1.55vw, 1.27rem); letter-spacing: -.04em; font-weight: 700; gap: .42em; white-space: nowrap }
 .sp-brand svg { width: 1.7em; height: 1.7em; color: var(--blue) }
 .sp-brand b { color: var(--blue); font-weight: inherit }
 .masthead { background: var(--surface) }
-.sp-nav { flex: 1; justify-content: center; gap: clamp(17px, 2.4vw, 42px) }
+.sp-nav { flex: 1; justify-content: center; gap: clamp(16px, 2vw, 30px) }
+@media (min-width: 1024px) {
+  .sp-nav > details:first-of-type { margin-left: auto }
+  .sp-nav > a:not(.sp-button), .sp-actions .sp-login { display: inline-flex; align-items: center; min-height: 44px }
+}
 .sp-nav details { position: relative }
 .sp-nav summary { gap: .35em; min-height: 44px }
 .sp-nav summary svg { width: 1em }
@@ -88,8 +114,8 @@ summary::-webkit-details-marker { display: none }
 .sp-list a:hover { background: var(--soft) }
 .sp-list span { color: var(--muted); font-size: .8rem; border-top: 1px solid var(--line) }
 .sp-list svg { vertical-align: middle }
-.sp-actions { gap: 1.5vw; margin-left: auto }
-.sp-head .sp-button { font-size: inherit; min-height: 44px; padding: .82em 1.42em; background: var(--blue) }
+.sp-actions { gap: clamp(12px, 1.5vw, 22px); margin-left: auto }
+.sp-head .sp-button { font-size: inherit; min-height: 44px; padding: .72em 1.2em; background: var(--blue) }
 .sp-head .sp-button:hover { background: var(--ink) }
 .sp-icon { min-width: 44px; min-height: 44px; justify-content: center; gap: .6rem }
 .sp-icon svg { width: 21px; height: 21px }
@@ -101,12 +127,12 @@ html:has(dialog[open]) { overflow-y: hidden }
 #mock-notice p { margin-block: 1rem }
 @media (max-width: 1023px) {
   .sp-mobile { display: flex }
-  .sp-head { min-height: 70px; gap: .6rem; flex-wrap: wrap }
+  .sp-head { min-height: 60px; gap: .6rem; flex-wrap: wrap }
   .sp-login { min-height: 44px; align-items: center; display: flex; margin-left: auto }
   .sp-nav, .sp-actions { display: grid; width: 100%; gap: 0; grid-template-columns: 1fr }
-  .sp-nav { padding-block: 16px; font-size: 1rem; font-weight: 650 }
+  .sp-nav { padding-block: 16px; font-size: .94rem; font-weight: 500 }
   .sp-actions .sp-login, .sp-desktop { display: none }
-  .sp-nav > :is(a,details), .sp-nav summary, .sp-actions button { display: flex; align-items: center; min-height: 55px; border-bottom: 1px solid var(--line) }
+  .sp-nav > :is(a,details), .sp-nav summary, .sp-actions button { display: flex; align-items: center; min-height: 50px; border-bottom: 1px solid var(--line) }
   .sp-nav > details { display: block }
   .sp-nav summary, .sp-menu-top { justify-content: space-between; border: none }
   .sp-list { position: static; width: auto; box-shadow: none; padding: 0; margin-bottom: 10px }
@@ -136,14 +162,14 @@ html:has(dialog[open]) { overflow-y: hidden }
               linear-gradient(140deg, #101f38, #0f1729 80%);
 }
 .opening { display: grid; grid-template-columns: 49% 51%; align-items: center; position: relative }
-.intro { padding-block: clamp(52px,5.6vw,86px); position: relative; z-index: 1 }
-.edition { display: flex; align-items: center; gap: 9px; font-size: clamp(.75rem,.93vw,.9rem); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--blue) }
+.intro { padding-block: clamp(32px,4.2vw,60px); position: relative; z-index: 1 }
+.edition { display: flex; align-items: center; gap: 9px; font-size: clamp(.7rem,.89vw,.8rem); font-weight: 600; letter-spacing: .11em; text-transform: uppercase; color: var(--blue) }
 .edition::before { content: ""; width: 27px; height: 3px; background: currentColor; border-radius: 4px }
 .edition span { border-left: 1px solid; padding-left: 10px; line-height: 1.15 }
-h1, h2, h3 { text-wrap: balance; font-weight: 780; letter-spacing: -.042em; line-height: 1.13 }
+h1, h2, h3 { text-wrap: balance; font-weight: 700; letter-spacing: -.03em; line-height: 1.2 }
 h1 {
-  font-size: clamp(2.88rem, 5.38vw, 5rem); line-height: 1.21;
-  font-weight: 780; letter-spacing: -.041em; word-spacing: .054em; margin: .23em 0 .56em;
+  font-size: clamp(2.55rem, 4.6vw, 3.875rem); line-height: 1.21;
+  letter-spacing: -.037em; word-spacing: .04em; margin: .2em 0 .57em;
 }
 h1 > span { display: block }
 h2 em { font-style: normal; color: var(--blue) }
@@ -194,14 +220,14 @@ h1 em span { display: inline-block }
   98%, 100% { clip-path: inset(0 0 0 100%) }
 }
 @keyframes revolve { to { transform: rotate(1turn) } }
-.lead { font-size: clamp(1rem,1.345vw,1.25rem); line-height: 1.7; color: var(--muted); max-width: 49ch; text-wrap: pretty }
-.intro .lead { max-width: 46ch; letter-spacing: -.006em; text-wrap: balance }
-.sp-ctas { display: flex; align-items: stretch; gap: 14px; margin-top: clamp(24px,2.25vw,34px) }
-.sp-ctas a { padding: 1.02em 1.4em; min-height: 54px; gap: .7em; border-radius: 14px; font-size: clamp(.9rem,1.12vw,1.04rem); font-weight: 750 }
+.lead { font-size: clamp(.94rem,1.24vw,1.05rem); line-height: 1.6; color: var(--muted); max-width: 49ch; text-wrap: pretty }
+.intro .lead { max-width: 51ch; letter-spacing: -.006em; text-wrap: balance }
+.sp-ctas { display: flex; align-items: stretch; gap: 12px; margin-top: clamp(18px,1.85vw,26px) }
+.sp-ctas a { padding: .85em 1.24em; min-height: 48px; gap: .6em; border-radius: 11px; font-size: clamp(.85rem,1.08vw,.94rem) }
 .sp-ctas .sp-button, .sp-head .sp-button { box-shadow: 0 10px 24px -7px #007aec59 }
 .sp-ctas .text-link { background: var(--surface); border: 1px solid var(--line); box-shadow: 0 3px 8px #06478908 }
 .sp-ctas .text-link svg { color: var(--blue); width: 1.42em; height: 1.42em }
-.start-note { display: flex; align-items: center; gap: .6em; margin-top: 20px; color: var(--muted); font-size: clamp(.82rem,1vw,.93rem) }
+.start-note { display: flex; align-items: center; gap: .6em; margin-top: 14px; color: var(--muted); font-size: clamp(.76rem,.98vw,.845rem) }
 .start-note svg { width: 1.35em; height: 1.35em; border-radius: 50%; padding: 3px; flex: none; stroke: #086647; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; background: #c4f4db; fill: none }
 .hint { font-size: .81rem; color: var(--muted); margin-top: 1em }
 
@@ -217,7 +243,7 @@ h1 em span { display: inline-block }
   --tint: #dff2ff; --icon: #006add;
   display: flex; position: absolute; align-items: center; gap: .64em;
   padding: .6em .72em .6em .6em; width: 34%; min-height: 44px;
-  font-size: clamp(.8rem,2.58cqi,1.1rem); font-weight: 780; line-height: 1.3;
+  font-size: clamp(.8rem,2.5cqi,.96rem); font-weight: 600; line-height: 1.3;
   letter-spacing: -.022em; white-space: nowrap; color: var(--ink);
   background: linear-gradient(110deg, color-mix(in srgb, var(--tint) 32%, white), white 62%);
   border: 1px solid white; border-radius: 1.09em;
@@ -230,7 +256,7 @@ h1 em span { display: inline-block }
   color: var(--icon); background: var(--tint); stroke-width: 2.2;
   box-shadow: inset 0 1px 1px #fff8, inset 0 -2px 4px color-mix(in srgb, currentColor 9%, transparent);
 }
-.prompt small { display: block; margin-top: .22em; font-size: max(.74rem,.78em); font-weight: 550; letter-spacing: -.004em; color: var(--muted) }
+.prompt small { display: block; margin-top: .22em; font-size: max(.73rem,.8em); font-weight: 400; letter-spacing: -.004em; color: var(--muted) }
 .prompt .prompt-arrow { margin-left: auto; width: 1em; height: 1em; color: var(--icon); stroke-width: 2.3; transition: transform .22s }
 .dark .prompt .prompt-arrow { color: var(--tint) }
 .physics { left: -2%; top: 24%; --enter: .14s }
@@ -255,7 +281,7 @@ h1 em span { display: inline-block }
 @keyframes spin-shells { to { transform: rotate(120deg) } }
 @keyframes trace-symbol { 40% { scale: 1.13 } }
 @container (width < 536px) {
-  .prompt { font-size: clamp(.8rem, 3.55cqi, .96rem); padding: .5em .65em .5em .5em; gap: .52em; width: auto }
+  .prompt { font-size: clamp(.8rem, 3.4cqi, .9rem); padding: .5em .65em .5em .5em; gap: .52em; width: auto }
   .prompt .subject-icon { width: 2.34em; height: 2.34em; padding: .27em; border-radius: .7em }
   .prompt small { display: none }
   .physics { top: 23% }
@@ -263,7 +289,7 @@ h1 em span { display: inline-block }
   .maths { right: -1% }
 }
 @container (width < 390px) {
-  .prompt { padding: .45em .65em .45em .48em; font-size: clamp(.75rem, 3.62cqi, .87rem); gap: .42em }
+  .prompt { padding: .45em .65em .45em .48em; font-size: clamp(.75rem, 3.54cqi, .82rem); gap: .42em }
   .prompt .prompt-arrow { width: .88em; height: .88em }
   .physics { left: -2.5% }
   .biology { right: -2.5% }
@@ -276,34 +302,34 @@ h1 em span { display: inline-block }
 }
 .inventory { background: var(--surface); border-bottom: 1px solid var(--line) }
 .inventory > div, .sp-coverage, .sp-coverage div, .inventory a { display: flex; align-items: center }
-.inventory > div { min-height: 100px; gap: clamp(24px,4vw,70px) }
-.inventory a { color: var(--blue); font-weight: 800; font-size: .82rem; letter-spacing: .06em; gap: 9px; text-transform: uppercase; min-height: 44px }
+.inventory > div { min-height: 78px; gap: clamp(22px,3.6vw,56px) }
+.inventory a { color: var(--blue); font-weight: 600; font-size: .77rem; letter-spacing: .06em; gap: 9px; text-transform: uppercase; min-height: 44px }
 .sp-coverage { flex: 1; justify-content: space-between }
-.sp-coverage div { flex-direction: row-reverse; gap: .65em; font-size: clamp(.8rem,1vw,.96rem) }
-.sp-coverage dd { display: flex; font-weight: 800; font-size: 1.7em; line-height: 1.15; letter-spacing: -.055em }
-.sp-coverage dt { font-weight: 650; color: var(--muted) }
+.sp-coverage div { flex-direction: row-reverse; gap: .54em; font-size: clamp(.78rem,.96vw,.875rem) }
+.sp-coverage dd { display: flex; font-weight: 700; font-size: 1.58em; line-height: 1.15; letter-spacing: -.03em }
+.sp-coverage dt { font-weight: 500; color: var(--muted) }
 .sp-coverage svg { width: 1.02em; height: 1.02em; fill: none; stroke: var(--blue); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
 #practice { align-items: start }
 #practice > div:first-child { align-self: center }
-.kicker { font-size: .79rem; color: var(--blue); font-weight: 800; text-transform: uppercase; letter-spacing: .105em; margin-bottom: 14px }
-#experiment { background: var(--soft); margin-bottom: clamp(56px,6vw,95px) }
-#experiment .split { padding-block: clamp(50px,5.4vw,78px) }
+.kicker { font-size: .75rem; color: var(--blue); font-weight: 600; text-transform: uppercase; letter-spacing: .105em; margin-bottom: 10px }
+#experiment { background: var(--soft); margin-bottom: var(--section-space) }
+#experiment .split { padding-block: clamp(36px,4vw,60px) }
 #experiment .text-link, #practice .text-link { display: flex; width: fit-content }
 
 .lab { border: 1px solid var(--line); background: var(--surface); padding: 20px 26px; border-radius: 15px; box-shadow: 0 10px 32px #1c2f5f09, 0 2px 2px #14204405 }
 .lab figcaption, .controls, .assumptions { display: flex; justify-content: space-between; align-items: center; gap: 12px }
 .lab figcaption { font-size: .8rem; color: var(--muted); font-weight: 600 }
 .lab strong { color: var(--ink); font-size: 1.2rem; letter-spacing: -.035em }
-.plot { margin: 10px auto 0; max-width: 505px }
+.plot { margin: 10px auto 0; max-width: 445px }
 .plot svg { width: 100%; display: block }
-.ticks { font: 550 14px Jakarta,sans-serif }
+.ticks { font: 500 14px Poppins, sans-serif }
 .controls { font-size: .9rem; font-weight: 700; padding: 6px 0 10px; gap: 20px }
 .controls input { width: 100%; min-width: 40px; flex: 1; height: 44px; accent-color: var(--blue); margin: 0 }
 .controls output { font-size: 1.2rem; color: var(--blue); width: 2.5em; text-align: center; background: var(--soft); border-radius: 5px }
 .lab-tip { font-size: .83rem; color: var(--muted); margin: 0 0 14px; text-wrap: pretty }
 .readouts { display: flex; justify-content: space-between; border-block: 1px solid var(--line); padding: 14px 0; font-variant-numeric: tabular-nums }
 .readouts dt { color: var(--muted); font-size: .81rem; font-weight: 600 }
-.readouts dd { letter-spacing: -.04em; font-weight: 700; font-size: clamp(1.15rem,1.6vw,1.55rem) }
+.readouts dd { letter-spacing: -.04em; font-weight: 700; font-size: clamp(1rem,1.5vw,1.35rem) }
 .assumptions { font-size: .8rem; margin-top: 13px; color: var(--muted); text-align: right; line-height: 1.48 }
 .assumptions b { font-size: 1rem; color: var(--ink); font-weight: 600 }
 @media (min-width: 1024px) and (max-width: 1140px) {
@@ -313,7 +339,7 @@ h1 em span { display: inline-block }
 }
 @media (max-width: 1100px) {
   .inventory > div { gap: 24px }
-  .sp-ctas a { font-size: .88rem; padding-inline: 1em }
+  .sp-ctas a { font-size: .84rem; padding-inline: .95em }
   .sp-coverage div { gap: 7px }
 }
 @media (min-width: 800px) {
@@ -323,9 +349,10 @@ h1 em span { display: inline-block }
   .sp-home { --gutter: 4vw }
   .opening { grid-template-columns: 50% 50% }
   .sp-ctas { gap: 8px }
-  .sp-ctas a { font-size: .8rem; padding-inline: .8em; min-height: 46px }
-  .intro { padding-block: 40px }
-  .intro .lead { font-size: .94rem }
+  .sp-ctas a { font-size: .8rem; padding-inline: .75em; min-height: 46px }
+  .sp-ctas .text-link svg { display: none }
+  .intro { padding-block: 30px }
+  .intro .lead { font-size: .875rem }
   .start-note { font-size: .76rem }
   .inventory a { font-size: .73rem }
   .inventory > div { gap: 16px }
@@ -333,33 +360,33 @@ h1 em span { display: inline-block }
 }
 @media (max-width: 799px) {
   .opening { grid-template-columns: minmax(0,1fr); justify-items: center }
-  .intro { padding: 44px 0 0; text-align: center }
+  .intro { padding: 32px 0 0; text-align: center }
   .edition, .sp-ctas, .start-note { justify-content: center }
   .edition::after { content: ""; width: 27px; height: 3px; background: currentColor; border-radius: 4px }
-  h1 { font-size: clamp(2.05rem,10.36vw,4.1rem); margin: .32em 0 .65em }
+  h1 { font-size: clamp(1.9rem, 9.3vw, 3.05rem); margin: .26em 0 .58em }
   .intro .lead { margin-inline: auto; max-width: 50ch }
-  .portrait { width: min(100%, 540px); margin-top: 20px }
+  .portrait { width: min(100%, 460px); margin-top: 14px }
   .sp-hero { background: radial-gradient(ellipse 60% 42% at 74% 80%,#fff0c7,transparent 98%), linear-gradient(170deg,#e1f2ff,#f9fcff 65%) }
   .dark .sp-hero { background: linear-gradient(165deg, #102543, #121d32 60%, #3b4b66) }
-  .inventory > div { display: grid; padding-block: 17px; gap: 0 }
+  .inventory > div { display: grid; padding-block: 14px 4px; gap: 0 }
   .inventory a { justify-self: center; order: 2; font-size: .75rem; margin-top: 4px }
-  .sp-coverage { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 12px; width: 100% }
+  .sp-coverage { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100% }
   .sp-coverage div { display: grid; grid-template-columns: auto auto; justify-content: center; gap: 0 7px; text-align: center }
   .sp-coverage dt { grid-row: 2; grid-column: 1 / 3; margin-top: 3px }
-  .sp-coverage dd { grid-row: 1; font-size: 1.8em }
+  .sp-coverage dd { grid-row: 1; font-size: 1.58em }
   .sp-coverage dd:last-child { grid-column: 1; justify-self: end }
   .sp-coverage dd:nth-child(2) { grid-column: 2 }
 }
 @media (max-width: 700px) {
   .sp-home { --gutter: 5vw }
-  .lead { font-size: .98rem; line-height: 1.65 }
-  .intro { padding-top: 34px }
-  .intro .lead { font-size: .96rem; max-width: 43ch; text-wrap: balance }
+  .lead { font-size: .92rem }
+  .intro { padding-top: 25px }
+  .intro .lead { font-size: .9rem; max-width: 44ch }
   .edition { font-size: .68rem; gap: 8px }
   .edition::before, .edition::after { width: 18px }
-  .sp-ctas { gap: 10px; margin-top: 22px }
-  .sp-ctas a { font-size: clamp(.78rem,3.3vw,.9rem); padding: .9em; gap: .5em; min-height: 48px; border-radius: 11px }
-  .start-note { margin-top: 15px; font-size: .76rem }
+  .sp-ctas { gap: 9px; margin-top: 18px }
+  .sp-ctas a { font-size: clamp(.78rem,3.3vw,.875rem); padding: .8em; gap: .5em; min-height: 44px }
+  .start-note { margin-top: 12px; font-size: .75rem }
   .lab { padding: 14px; border-radius: 12px }
   .lab strong { font-size: 1rem }
   .lab figcaption { font-size: .75rem; line-height: 1.32 }
@@ -373,19 +400,32 @@ h1 em span { display: inline-block }
   .assumptions { flex-wrap: wrap; font-size: .75rem; gap: 5px; text-align: left }
   .assumptions b { font-size: .93rem }
 }
-@media (max-width: 559px) {
-  .portrait { margin-top: 18px; width: 100% }
+@media (min-width: 560px) and (max-width: 799px) {
+  .sp-coverage { grid-template-columns: repeat(4, 1fr) }
 }
-@media (min-width: 375px) and (max-width: 455px) {
+@media (max-width: 455px) {
+  .sp-ctas { gap: 7px; flex-wrap: wrap }
   .sp-ctas svg { display: none }
-  .sp-ctas a { flex: 1; font-size: clamp(.8rem,3.36vw,.92rem); padding-inline: .45em }
+  .sp-ctas a {
+    flex: 1 1 10.5em; padding-inline: .3em; font-size: clamp(.75rem, 3.28vw, .88rem);
+    letter-spacing: -.01em;
+  }
 }
-@media (max-width: 374px) {
-  .sp-ctas { flex-direction: column; margin-inline: auto; max-width: 280px; gap: 8px }
-  .sp-ctas a { font-size: .9rem }
-  .start-note { font-size: .75rem; margin-inline: auto }
-  .intro .lead { font-size: .9rem }
+@media (max-width: 349px) {
+  .intro { padding-top: 20px }
   .sp-coverage dt { font-size: .76rem }
+}
+/* Keep the first action in view on short, landscape phone screens. */
+@media (max-height: 500px) and (min-width: 480px) {
+  .sp-head { min-height: 52px }
+  .intro { padding-block: 16px }
+  h1 { font-size: clamp(2rem, 4.4vw, 2.6rem); margin: .18em 0 .54em }
+  .intro .lead { font-size: .875rem; max-width: 54ch }
+  .sp-ctas { margin-top: 14px }
+  .start-note { margin-top: 10px }
+}
+@media (max-height: 500px) and (min-width: 800px) {
+  .portrait { width: min(100%, 410px); justify-self: center }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -394,37 +434,37 @@ h1 em span { display: inline-block }
 .lab figcaption span span { display: block; text-align: right; font-weight: 500 }
 
 /* Reading rhythm and interactive practice */
-.block { padding-block: clamp(72px,8vw,124px) }
-.split { display: grid; grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr); gap: 7%; align-items: center }
+.block { padding-block: var(--section-space) }
+.split { display: grid; grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr); gap: 6%; align-items: center }
 .split > div, .notebook > *, .sp-workspace > *, .resources > * { min-width: 0 }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
-h2 { font-size: clamp(2.5rem,4.1vw,4rem); letter-spacing: -.055em }
-h3 { font-size: clamp(1.22rem,1.7vw,1.65rem) }
-h2 + .lead, .split .text-link, .caption, .lesson .text-link { margin-top: 22px }
-.caption { font-size: .95rem; color: var(--muted); line-height: 1.75 }
+h2 { font-size: clamp(1.92rem,3.1vw,2.5rem); letter-spacing: -.034em }
+h3 { font-size: clamp(1.1rem,1.48vw,1.3rem) }
+h2 + .lead, .split .text-link, .caption, .lesson .text-link { margin-top: 16px }
+.caption { font-size: .875rem; color: var(--muted); line-height: 1.6 }
 p a { color: var(--blue); text-decoration: underline; text-underline-offset: .2em }
 .split .text-link, .lesson .text-link, .subjects a { color: var(--blue) }
 .desk, .notebook { background: var(--surface); border: 1px solid var(--line); border-radius: 14px }
 .choice-bar, .sp-tabs { display: flex; border-bottom: 1px solid var(--line); align-items: stretch }
 .choice-bar button, .sp-tabs button {
-  font-size: clamp(.83rem,1.02vw,.97rem); padding: 12px 6px; flex: 1; min-height: 54px;
-  font-weight: 650; color: var(--muted); border-bottom: 3px solid transparent;
+  font-size: clamp(.8rem,1vw,.91rem); padding: 10px 5px; flex: 1; min-height: 48px;
+  font-weight: 600; color: var(--muted); border-bottom: 3px solid transparent;
 }
 .choice-bar [aria-pressed=true], .sp-tabs [aria-selected=true] { color: var(--blue); border-color: currentColor }
 .choice-bar button:hover, .sp-tabs button:hover { color: var(--blue) }
-.choice-bar span { display: block; font-weight: 800; font-size: .75rem }
-.paper { padding: 14px clamp(18px,2.5vw,40px) 28px }
+.choice-bar span { display: block; font-weight: 700; font-size: .75rem }
+.paper { padding: 10px var(--panel-space) 22px }
 .q-head, .quiz-actions, .answers label { display: flex; align-items: center; gap: 14px }
 .q-head { justify-content: space-between; color: var(--muted); font-size: .875rem; margin-bottom: 12px }
-.mark, #reset, #next { color: var(--blue); font-weight: 700; font-size: .9rem; min-height: 44px }
+.mark, #reset, #next { color: var(--blue); font-weight: 600; font-size: .86rem; min-height: 44px }
 .mark[aria-pressed=true] { text-decoration: underline; text-underline-offset: .25em }
 fieldset { min-inline-size: 0 }
-legend { padding: 0; font-weight: 650; font-size: clamp(1.08rem,1.35vw,1.35rem); line-height: 1.5 }
-.answers { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-top: 24px }
-.answers label { border: 1px solid var(--line); border-radius: 8px; padding: 14px; cursor: pointer; font-weight: 600; min-height: 56px }
+legend { padding: 0; font-weight: 600; font-size: clamp(.96rem,1.22vw,1.09rem); line-height: 1.5 }
+.answers { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-top: 18px }
+.answers label { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; cursor: pointer; font-weight: 500; min-height: 48px }
 .answers input { width: 18px; height: 18px; accent-color: var(--blue); margin: 0; flex: none }
 .answers label:hover, .answers label:has(:checked) { background: var(--soft); border-color: var(--blue) }
-.quiz-actions { margin-top: 24px; gap: 24px }
+.quiz-actions { margin-top: 18px; gap: 20px }
 #next { margin-left: auto }
 #next svg { vertical-align: middle }
 .feedback:not(:empty) { margin-top: 18px; padding: 10px 14px; background: var(--soft); font-weight: 700 }
@@ -434,48 +474,48 @@ legend { padding: 0; font-weight: 650; font-size: clamp(1.08rem,1.35vw,1.35rem);
 .solution p, .method p, .subjects p, .tab-set p, .study div + div p, .faq p { color: var(--muted); line-height: 1.7 }
 
 /* Linked syllabus and field illustrations */
-.method { padding-block: 48px; border-block: 1px solid var(--line) }
-.method h2 { font-size: clamp(1.7rem,2.2vw,2.22rem); letter-spacing: -.037em }
-.method ol { display: flex; list-style: none; padding: 0; margin-top: 54px }
+.method { padding-block: clamp(30px,3vw,40px); border-block: 1px solid var(--line) }
+.method h2 { font-size: clamp(1.5rem,2.15vw,1.95rem); letter-spacing: -.037em }
+.method ol { display: flex; list-style: none; padding: 0; margin-top: 36px }
 .method li { flex: 1; border-top: 1px solid var(--blue); position: relative; padding: 16px 3% 0 0 }
 .method li:last-child { border-color: transparent }
 .method li::before { content: ''; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--blue); top: -10px; left: 0; background: var(--paper); position: absolute }
 .method li:first-child::before, .method li:hover::before { background: var(--blue) }
 .method li:last-child::before { background: var(--lime) }
-.method li a { display: inline-flex; align-items: center; gap: 10px; padding-right: 7px; min-height: 44px; font-size: 1.15rem; font-weight: 700 }
+.method li a { display: inline-flex; align-items: center; gap: 10px; padding-right: 7px; min-height: 44px; font-size: 1.02rem; font-weight: 600 }
 .method svg { color: var(--blue); width: 1em; transform: rotate(-45deg) }
-.method p { font-size: .925rem }
-.subjects { margin-top: 52px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 5% }
-.subjects article { display: grid; grid-template-columns: 42% 1fr; align-items: center; gap: 6%; padding: 32px 0; border-top: 1px solid var(--line) }
-.subjects h3 { font-size: clamp(1.5rem,2vw,2rem); margin-bottom: .5em }
+.method p { font-size: .88rem }
+.subjects { margin-top: 32px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 5% }
+.subjects article { display: grid; grid-template-columns: 42% 1fr; align-items: center; gap: 6%; padding: 23px 0; border-top: 1px solid var(--line) }
+.subjects h3 { font-size: clamp(1.28rem,1.9vw,1.6rem); margin-bottom: .5em }
 .subjects article > svg { width: 100%; stroke: var(--blue); fill: none; stroke-width: 1.6; font-weight: 700; color: var(--ink) }
 .subjects .bold { stroke-width: 3.5 }
 .subjects .solid { fill: var(--lime); stroke: #162042; stroke-width: 2 }
 .subjects text { fill: currentColor; stroke: none }
 .subjects article:nth-child(2) g text:not(:last-child), .subjects article:last-child g text:last-child { fill: #162042 }
-.subjects p { font-size: .96rem }
+.subjects p { font-size: .91rem }
 .subjects a { margin-top: 8px }
 
 /* One chapter in multiple formats */
 .lesson { background: var(--soft) }
-.lesson-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 44px; gap: 25px }
+.lesson-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; gap: 25px }
 .lesson-head p { max-width: 49ch; color: var(--muted) }
 .notebook { display: grid; grid-template-columns: 31% 1fr }
-.notebook figure { padding: clamp(22px,2.6vw,40px); border-radius: 13px 0 0 13px; background: #075fab; color: white; display: flex; flex-direction: column; justify-content: space-between; gap: 10px }
+.notebook figure { padding: var(--panel-space); border-radius: 13px 0 0 13px; background: #075fab; color: white; display: flex; flex-direction: column; justify-content: space-between; gap: 10px }
 .notebook figure svg { width: 100%; max-width: 330px; margin: auto; font-weight: 600; font-size: 18px }
-.notebook figure p, .notebook figcaption { font-size: .875rem; font-weight: 650 }
+.notebook figure p, .notebook figcaption { font-size: .875rem; font-weight: 600 }
 .notebook figure p { color: #e1e7ff }
 .sp-tabs button { flex: auto }
 .sp-workspace { display: grid }
 .tab-set:has(.inactive) .sp-workspace > * { grid-area: 1 / 1 }
 .inactive { visibility: hidden; pointer-events: none }
-.sp-workspace > div { padding: clamp(25px,3vw,46px); align-self: center }
-.tab-set h3 { font-size: clamp(1.35rem,2vw,2rem); margin-bottom: .72em }
+.sp-workspace > div { padding: var(--panel-space); align-self: center }
+.tab-set h3 { font-size: clamp(1.18rem,1.8vw,1.55rem); margin-bottom: .72em }
 .tab-set p, .tab-set li { max-width: 64ch; margin-top: .65em }
 .tab-set ul { padding-inline-start: 22px }
 .tree { display: grid; text-align: center; gap: 10px; font-size: .94rem }
 .tree div { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
-.tree span { background: var(--soft); padding: 14px 8px; border-radius: 6px }
+.tree span { background: var(--soft); padding: 11px 8px; border-radius: 6px }
 .tree b { color: var(--blue) }
 .equations { margin-top: 16px }
 .equations div { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); gap: 10px; padding: 9px 0 }
@@ -483,19 +523,19 @@ legend { padding: 0; font-weight: 650; font-size: clamp(1.08rem,1.35vw,1.35rem);
 
 /* Illustrative exam excerpt. The clock and palette are a non-interactive figure. */
 .exam { background: #0c1429; color: #f6f8ff; --muted: #c0cce0; --blue: #99b6ff; --line: #3d4963 }
-.exam .sp-button { background: var(--lime); color: #111624; margin: 30px 20px 0 0 }
+.exam .sp-button { background: var(--lime); color: #111624; margin: 22px 18px 0 0 }
 .exam .sp-button:hover { background: white }
 .exam .text-link { color: white }
-.exam-sheet { border-radius: 14px; border: 1px solid var(--line); padding: clamp(20px,3vw,48px); background: linear-gradient(135deg,#203052,#121e37 65%); box-shadow: 0 26px 64px #04081740 }
+.exam-sheet { border-radius: 14px; border: 1px solid var(--line); padding: var(--panel-space); background: linear-gradient(135deg,#203052,#121e37 65%); box-shadow: 0 26px 64px #04081740 }
 .exam-sheet figcaption, .exam-sheet ul, .clock { display: flex; justify-content: space-between; align-items: center; gap: 10px }
 .exam-sheet figcaption, .palette p { font-size: .9rem; color: var(--muted) }
 .clock { margin: 14px 0 25px; font-size: .88rem; justify-content: start; flex-wrap: wrap }
-.clock strong { font-size: clamp(2rem,3.7vw,3.7rem); font-weight: 550; line-height: 1.16; letter-spacing: -.05em; color: var(--lime); font-variant-numeric: tabular-nums }
+.clock strong { font-size: clamp(1.85rem,3.1vw,2.85rem); font-weight: 600; line-height: 1.16; letter-spacing: -.05em; color: var(--lime); font-variant-numeric: tabular-nums }
 .exam-sheet ul, .exam-sheet ol { list-style: none; padding: 0 }
-.exam-sheet ul { font-size: .93rem; font-weight: 650; border-bottom: 1px solid var(--line) }
+.exam-sheet ul { font-size: .93rem; font-weight: 600; border-bottom: 1px solid var(--line) }
 .exam-sheet ul li { padding: 10px 0 }
 .exam-sheet ul li:first-child { color: var(--lime); border-bottom: 2px solid }
-.palette { margin-top: 24px }
+.palette { margin-top: 18px }
 .palette ol { display: grid; grid-template-columns: repeat(5,1fr); gap: 9px; margin: 16px 0 }
 .palette li { text-align: center; padding: 9px 0; border: 1px solid #56647d; border-radius: 5px; font-size: .94rem; font-weight: 700 }
 .palette .answered { background: var(--lime); color: #101625 }
@@ -508,14 +548,14 @@ legend { padding: 0; font-weight: 650; font-size: clamp(1.08rem,1.35vw,1.35rem);
 #filters label { font-size: .875rem; font-weight: 700 }
 select { display: block; width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font-size: 1rem; min-height: 48px; margin-top: 6px }
 #drill-list { margin-top: 20px; list-style: none; padding: 0 }
-#drill-list a, .directory a { display: flex; align-items: center; gap: 18px; padding: 14px 0; border-bottom: 1px solid var(--line) }
+#drill-list a, .directory a { display: flex; align-items: center; gap: 15px; padding: 12px 0; border-bottom: 1px solid var(--line) }
 #drill-list small { display: block; font-size: .85rem; color: var(--muted) }
 #drill-list strong { font-size: .87rem; margin-left: auto }
 #drill-list svg, .directory svg { color: var(--blue); width: 1.1rem }
 #drill-list a:hover, .directory a:hover { color: var(--blue) }
 .report { background: var(--surface) }
-.score, .big { color: var(--blue); font-size: 1.55rem; letter-spacing: -.04em }
-.score strong, .big { font-size: clamp(3.8rem,5.6vw,5.5rem); font-weight: 600; line-height: 1.25 }
+.score, .big { color: var(--blue); font-size: 1.3rem; letter-spacing: -.035em }
+.score strong, .big { font-size: clamp(2.85rem,4.45vw,4rem); font-weight: 600; line-height: 1.25 }
 .report .sp-workspace > div { padding-inline: 0 }
 .marks div { display: grid; grid-template-columns: 118px 1fr; margin-top: 20px }
 .marks dd { display: flex; gap: 15px; align-items: center; text-align: right }
@@ -524,40 +564,40 @@ select { display: block; width: 100%; padding: 10px; border: 1px solid var(--lin
 .marks span::before { content: ''; display: block; height: 100%; width: calc(var(--marks) / 60 * 100%); background: var(--blue) }
 
 /* Reference shelf, access and support */
-.resources, .plans { display: grid; grid-template-columns: 1fr 1.2fr; gap: 6%; margin-top: 46px }
-.archive { background: #075fab; color: white; padding: clamp(24px,3.5vw,54px); display: flex; flex-direction: column; min-height: 345px; border-radius: 5px; box-shadow: inset 10px 0 #074d91, inset 12px 0 #79caff }
+.resources, .plans { display: grid; grid-template-columns: 1fr 1.2fr; gap: 6%; margin-top: 32px }
+.archive { background: #075fab; color: white; padding: clamp(22px,3vw,42px); display: flex; flex-direction: column; min-height: 294px; border-radius: 5px; box-shadow: inset 10px 0 #074d91, inset 12px 0 #79caff }
 .archive span { padding-right: 8px; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-weight: 700 }
 .archive svg { transform: rotate(-45deg); color: var(--lime); width: 1.8rem; height: 1.8rem }
-.archive strong { margin: auto 0 12px; font-size: clamp(2.55rem,4.4vw,4.5rem); letter-spacing: -.045em; line-height: 1.15 }
+.archive strong { margin: auto 0 12px; font-size: clamp(2rem,3.35vw,3rem); letter-spacing: -.045em; line-height: 1.15 }
 .archive p { max-width: 34ch }
 .archive:hover { background: #074d91 }
-.directory a { display: grid; grid-template-columns: .7fr 1fr auto; border-top: 1px solid var(--line); border-bottom: 0; min-height: 72px }
+.directory a { display: grid; grid-template-columns: .7fr 1fr auto; border-top: 1px solid var(--line); border-bottom: 0; min-height: 62px }
 .directory span { color: var(--muted); font-size: .91rem }
-.study { padding-block: 70px; border-block: 1px solid var(--line); align-items: start }
-.study h3 { font-size: 1.25rem; margin: 28px 0 9px }
+.study { padding-block: clamp(40px,4.2vw,60px); border-block: 1px solid var(--line); align-items: start }
+.study h3 { font-size: 1.1rem; margin: 22px 0 7px }
 .study h3:first-child { margin-top: 0 }
 .plans { gap: 0; grid-template-columns: 1fr 1fr; border-block: 1px solid var(--line) }
-.plans article { padding: clamp(24px,4vw,58px) }
+.plans article { padding: clamp(20px,3vw,40px) }
 .plans article + article { background: var(--soft) }
 .price { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; font-size: .94rem; margin-top: 20px }
-.price strong { font-size: clamp(2.5rem,3.7vw,3.5rem); line-height: 1.2; letter-spacing: -.05em }
-.plans ul { margin: 24px 0; padding-left: 1.2em }
+.price strong { font-size: clamp(2rem,3vw,2.65rem); line-height: 1.2; letter-spacing: -.05em }
+.plans ul { margin: 18px 0; padding-left: 1.2em }
 .plans li { padding-block: 4px }
 .plans li::marker { color: var(--blue) }
 .faq { align-items: start }
 .faq details { border-top: 1px solid var(--line) }
 .faq details:last-child { border-bottom: 1px solid var(--line) }
-.faq summary { display: flex; align-items: center; justify-content: space-between; padding: 16px 0; font-weight: 700; letter-spacing: -.02em; font-size: 1.06rem }
+.faq summary { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; font-weight: 600; letter-spacing: -.012em; font-size: .96rem }
 .faq summary::after { color: var(--blue); font-size: 1.35rem }
 .faq p { margin-bottom: 24px; max-width: 60ch }
 .final { display: flex; justify-content: space-between; align-items: center; gap: 28px }
 .final .sp-button { flex: none }
-.final h2 { font-size: clamp(2.5rem,5.6vw,5.4rem) }
+.final h2 { font-size: clamp(1.85rem,3.8vw,3.25rem) }
 footer { background: var(--surface); border-top: 1px solid var(--line); padding-bottom: 30px }
-.foot-head { display: flex; align-items: center; justify-content: space-between; font-size: .89rem; font-weight: 650; padding-block: 34px }
-.foot-links { display: grid; grid-template-columns: repeat(4,1fr); gap: 38px 20px; padding: 42px 0; border-block: 1px solid var(--line) }
-.foot-links h3 { font-size: 1rem; letter-spacing: -.015em; margin-bottom: .75em }
-.foot-links a { display: block; width: fit-content; color: var(--muted); font-size: .9rem; line-height: 1.5; padding-block: 7px }
+.foot-head { display: flex; align-items: center; justify-content: space-between; font-size: .89rem; font-weight: 600; padding-block: 24px }
+.foot-links { display: grid; grid-template-columns: repeat(4,1fr); gap: 26px 20px; padding: 32px 0; border-block: 1px solid var(--line) }
+.foot-links h3 { font-size: .94rem; letter-spacing: -.015em; margin-bottom: .5em }
+.foot-links a { display: block; width: fit-content; color: var(--muted); font-size: .875rem; line-height: 1.5; padding-block: 6px }
 .foot-links a:hover, .foot-head a:hover { color: var(--blue) }
 footer p { font-size: .84rem; margin-top: 24px; color: var(--muted) }
 
@@ -567,36 +607,35 @@ footer p { font-size: .84rem; margin-top: 24px; color: var(--muted) }
   .subjects article { grid-template-columns: 38% 1fr }
 }
 @media (max-width: 980px) {
-  .split, .lesson-head, .resources { display: grid; grid-template-columns: minmax(0,1fr); gap: 32px }
+  .split, .lesson-head, .resources { display: grid; grid-template-columns: minmax(0,1fr); gap: 24px }
   .block.sp-wrap, .method, .study, .faq, .block > .sp-wrap { max-width: 700px }
-  .block { padding-block: 68px }
   .split .lead, .lesson-head p { max-width: 58ch }
   .split .text-link { margin-top: 12px }
-  .method ol { display: block; margin: 32px 0 0 12px }
-  .method li { border-top: 0; border-left: 1px solid var(--blue); padding: 0 0 22px 26px }
-  .method li::before { left: -10px; top: 13px }
-  .method li:last-child { padding-bottom: 0 }
   .notebook { grid-template-columns: 1fr }
   .notebook figure { border-radius: 13px 13px 0 0; padding: 22px }
-  .notebook figure svg { width: min(100%,260px) }
+  .notebook figure svg { width: min(100%,225px) }
   .subjects article { display: block }
-  .subjects article > svg { max-width: 235px; display: block; margin: 0 auto 20px }
+  .subjects article > svg { max-width: 210px; display: block; margin: 0 auto 14px }
   .foot-links { grid-template-columns: 1fr 1fr }
   .lesson-head { gap: 14px; margin-bottom: 28px }
-  .archive { min-height: 290px }
+  .archive { min-height: 232px }
+}
+@media (max-width: 799px) {
+  .method ol { display: block; margin: 24px 0 0 10px }
+  .method li { border-top: 0; border-left: 1px solid var(--blue); padding: 0 0 14px 22px }
+  .method li::before { left: -10px; top: 13px }
+  .method li:last-child { padding-bottom: 0 }
 }
 @media (max-width: 650px) {
-  .block { padding-block: 54px }
-  .study { padding-block: 45px }
-  .split { gap: 26px }
-  h2 { font-size: clamp(2rem,8.9vw,2.8rem) }
+  .split { gap: 20px }
+  h2 { font-size: clamp(1.65rem,7vw,2.1rem) }
   .caption, h2 + .lead { margin-top: 14px }
-  .caption, .sp-workspace, .lesson-head p, .study div + div p, .faq p, .plans li, .solution, .feedback { font-size: .94rem }
+  .caption, .sp-workspace, .lesson-head p, .study div + div p, .faq p, .plans li, .solution, .feedback { font-size: .9rem }
   .subjects, .plans { grid-template-columns: 1fr; margin-top: 26px }
-  .subjects article { display: grid; grid-template-columns: 1fr; gap: 12px; padding: 20px 0 }
-  .subjects article > svg { width: min(80%,225px); margin: 0 auto }
+  .subjects article { display: grid; grid-template-columns: 1fr; gap: 10px; padding: 16px 0 }
+  .subjects article > svg { width: min(70%,170px); margin: 0 auto }
   .subjects article > div { text-align: center; max-width: 36ch; margin: auto }
-  .subjects h3 { font-size: 1.35rem }
+  .subjects h3 { font-size: 1.22rem }
   .subjects a, .split .text-link { font-size: .88rem }
   .subjects p { font-size: .91rem }
   .choice-bar, .sp-tabs { flex-wrap: wrap }
@@ -633,12 +672,12 @@ footer p { font-size: .84rem; margin-top: 24px; color: var(--muted) }
   .resources { margin-top: 28px; gap: 26px }
   .plans article { padding: 24px 16px }
   .plans article:first-child { padding-inline: 0 }
-  .faq summary { font-size: .98rem }
+  .faq summary { font-size: .91rem; padding-block: 11px }
   .final { align-items: flex-start; flex-direction: column }
-  .foot-head { font-size: .79rem }
+  .foot-head { font-size: .79rem; padding-block: 14px }
   .foot-links { gap: 20px 16px; padding-block: 26px }
   .foot-links h3 { font-size: .92rem; line-height: 1.4 }
-  .foot-links a { font-size: .85rem; padding: 10px 0 }
+  .foot-links a { font-size: .83rem; padding: 8px 0; min-height: 44px; align-content: center }
 }
 @media (max-width: 370px) {
   .answers { grid-template-columns: 1fr }
