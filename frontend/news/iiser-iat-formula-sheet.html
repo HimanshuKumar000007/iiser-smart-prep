@@ -81,7 +81,7 @@
         }
 
         html, body {
-            overflow-x: hidden;
+            overflow-x: clip;
             width: 100%;
             max-width: 100%;
             margin: 0;
@@ -97,9 +97,11 @@
         }
 
         .container {
+            width: 100%;
             max-width: 1200px;
             margin: 0 auto;
-            padding: 0 1.5rem;
+            padding: 0 1.25rem;
+            min-width: 0;
         }
 
         /* Header */
@@ -181,7 +183,8 @@
             gap: 0.75rem;
             justify-content: center;
             flex-wrap: wrap;
-            /* Scrollable on very small screens handled in media query */
+            max-width: 100%;
+            min-width: 0;
         }
 
         .subject-tab {
@@ -235,8 +238,10 @@
         }
 
         .search-container {
-            flex: 1;
+            flex: 1 1 260px;
+            width: 100%;
             max-width: 500px;
+            min-width: 0;
             position: relative;
         }
 
@@ -503,6 +508,8 @@
             }
 
             .subject-nav {
+                width: 100%;
+                max-width: 100%;
                 justify-content: flex-start;
                 flex-wrap: nowrap;
                 overflow-x: auto;
@@ -536,10 +543,15 @@
             }
 
             .jump-menu-container {
+                width: 100%;
+                max-width: 100%;
                 padding: 1rem !important;
+                overflow: hidden;
             }
 
             .jump-menu-links {
+                width: 100%;
+                max-width: 100%;
                 flex-wrap: nowrap !important;
                 overflow-x: auto;
                 padding-bottom: 0.5rem;
@@ -3621,7 +3633,7 @@
 
             <!-- Share Feature -->
             <div style="background: white; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 2rem; margin-top: 4rem; text-align: center; box-shadow: var(--shadow-sm);">
-                <h3 style="margin-bottom: 1rem; color: var(--secondary);">Share this formula sheet with friends</h3>
+                <h2 style="margin-bottom: 1rem; color: var(--secondary); font-size: 1.2rem;">Share this formula sheet with friends</h2>
                 <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
                     <button onclick="window.open('https://api.whatsapp.com/send?text=Check out this IAT 2026 Master Formula Sheet! ' + window.location.href, '_blank')" class="btn" style="background: #25D366; color: white; border: none; padding: 0.75rem 1.5rem; display: flex; align-items: center; gap: 0.5rem; border-radius: 8px; cursor: pointer;">
                         WhatsApp
@@ -3686,8 +3698,8 @@
 
                 <div style="display: flex; gap: 4rem; flex-wrap: wrap;">
                     <div>
-                        <h4 style="margin-bottom: 1rem; font-size: 0.9rem; font-weight: 700; color: var(--secondary);">
-                            Platform</h4>
+                        <p style="margin-bottom: 1rem; font-size: 0.9rem; font-weight: 700; color: var(--secondary);">
+                            Platform</p>
                         <ul style="display: flex; flex-direction: column; gap: 0.75rem;">
                             <li><a href="/ai_tutor" style="color: var(--text-muted); font-size: 0.9rem;">AI
                                     Tutor</a></li>
@@ -3698,12 +3710,12 @@
                         </ul>
                     </div>
                     <div>
-                        <h4 style="margin-bottom: 1rem; font-size: 0.9rem; font-weight: 700; color: var(--secondary);">
-                            Support</h4>
+                        <p style="margin-bottom: 1rem; font-size: 0.9rem; font-weight: 700; color: var(--secondary);">
+                            Support</p>
                         <ul style="display: flex; flex-direction: column; gap: 0.75rem;">
-                            <li><a href="/#faq" style="color: var(--text-muted); font-size: 0.9rem;">FAQ</a>
+                            <li><a href="/#faqs" style="color: var(--text-muted); font-size: 0.9rem;">FAQ</a>
                             </li>
-                            <li><a href="/#contact"
+                            <li><a href="/contact-us"
                                     style="color: var(--text-muted); font-size: 0.9rem;">Contact</a></li>
                             <li><a href="/privacy" style="color: var(--text-muted); font-size: 0.9rem;">Privacy
                                     Policy</a></li>
