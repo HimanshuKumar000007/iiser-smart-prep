@@ -160,14 +160,15 @@ test('Product catalogue links to the learning libraries and reflects the publish
     '/smart_notes/smart_notes_home', '/mock_test/full_mock_test_homepage', '/pyqs/pyq', '#resources',
   ]);
   for (const card of cards) assert.equal(card.match(/<li>/g).length, 3);
+  assert.doesNotMatch(section, /\.<\/li>/);
   assert.match(section, /href="#features">Explore the complete platform/);
   const [full, quick] = [...html.match(/<dl class="sp-coverage"[\s\S]*?<\/dl>/)[0].matchAll(/<dd>(\d+)<\/dd>/g)].map(match => Number(match[1]));
-  assert.ok(cards[1].includes(full + ' full-length mock tests.'));
-  assert.ok(cards[1].includes(quick + ' quick &amp; chapter tests.'));
-  assert.ok(cards[1].includes('Free Full Mock 01.'));
+  assert.ok(cards[1].includes(full + ' full-length mock tests</li>'));
+  assert.ok(cards[1].includes(quick + ' quick &amp; chapter tests</li>'));
+  assert.ok(cards[1].includes('Free Full Mock 01</li>'));
   const papers = fs.readdirSync(path.join(root, 'src/data/pyqs')).filter(f => /^mock-\d{4}\.json$/.test(f));
   const count = papers.reduce((sum, f) => sum + JSON.parse(read('src/data/pyqs/' + f)).questions.length, 0);
-  assert.ok(count > 0 && cards[2].includes(count + ' interactive PYQs.'));
+  assert.ok(count > 0 && cards[2].includes(count + ' interactive PYQs</li>'));
 });
 
 test('Mock walkthrough uses local examples, consistent scoring and no exam state', () => {
