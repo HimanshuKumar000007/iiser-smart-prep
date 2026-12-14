@@ -656,8 +656,8 @@ footer p { font-size: .84rem; margin-top: 24px; color: var(--muted) }
 
 /* Product catalogue between the library totals and the mock walkthrough. */
 .catalogue {
-  padding-block: clamp(16px, 1.5vw, 20px);
-  text-align: center; background: #eff6fe; border-bottom: 1px solid var(--line);
+  padding-block: clamp(40px, 5.6vw, 64px) clamp(48px, 6.4vw, 72px);
+  text-align: center; background: #f4f8fd; border-bottom: 1px solid var(--line);
 }
 .dark .catalogue { background: #121e32 }
 .catalogue h2 { font-size: clamp(1.75rem, 2.8vw, 2.375rem); letter-spacing: -.036em; line-height: 1.14 }
@@ -667,14 +667,15 @@ footer p { font-size: .84rem; margin-top: 24px; color: var(--muted) }
   letter-spacing: -.006em; word-spacing: .015em; -webkit-text-stroke: .018em;
 }
 .dark .catalogue h2 em { color: #74c9ff }
-.catalogue .lead { margin: 9px auto 0; max-width: 72ch; font-size: clamp(.9rem, 1.1vw, .96rem); text-wrap: balance }
+.catalogue .lead { margin: clamp(12px, 1.4vw, 16px) auto 0; max-width: 72ch; font-size: clamp(.9rem, 1.1vw, .96rem); text-wrap: balance }
 .product-grid {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-  column-gap: clamp(20px, 1.5vw, 24px); margin-top: clamp(18px, 1.65vw, 23px);
+  column-gap: 24px; margin-top: clamp(24px, 3.2vw, 38px);
 }
 .product {
   --card-radius: 20px;
-  position: relative; display: grid; align-content: start; text-align: left; padding: clamp(20px, 1.75vw, 24px);
+  position: relative; display: grid; align-content: start; text-align: left;
+  padding: 28px clamp(20px, 6vw - 54px, 26px);
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--card-radius);
   box-shadow: 0 2px 4px #0f386306, 0 12px 24px -16px #16395723;
 }
@@ -705,10 +706,10 @@ footer p { font-size: .84rem; margin-top: 24px; color: var(--muted) }
   display: grid; list-style: none; border-top: 1px solid var(--line); padding: 15px 0 0;
   font-size: clamp(.8125rem, .95vw, .8375rem); line-height: 1.5; letter-spacing: -.012em;
 }
-.product li { display: flex; align-items: flex-start; gap: 8px; text-wrap: pretty }
+.product li { display: flex; align-items: flex-start; gap: 6px; text-wrap: pretty }
 .product li + li { margin-top: 10px }
 .product li::before {
-  content: ""; flex: none; width: .61em; height: .31em; margin: .39em .12em 0 .08em;
+  content: ""; flex: none; width: .61em; height: .31em; margin: .39em 0 0;
   border: solid var(--accent); border-width: 0 0 2px 2px; transform: rotate(-45deg);
 }
 .catalogue .text-link { margin-top: 15px; color: var(--blue); gap: .65em }
@@ -727,16 +728,23 @@ footer p { font-size: .84rem; margin-top: 24px; color: var(--muted) }
 @media (prefers-reduced-motion: reduce) {
   .catalogue .text-link:hover svg { transform: none }
 }
-/* Share the title, divider and three feature rows across each group of cards. */
-@media (min-width: 640px) {
+/* In a single row the cards share title, divider and feature tracks. */
+@media (min-width: 1140px) {
   @supports (grid-template-rows: subgrid) {
     .product { grid-row: span 6; grid-template-rows: subgrid }
     .product ul { grid-row: span 3; grid-template-rows: subgrid }
   }
 }
 @media (max-width: 1139px) {
-  .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
-  .product:nth-child(n+3) { margin-top: 20px }
+  .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr;
+    gap: clamp(16px, 2.2vw, 24px);
+  }
+  .product { container-type: inline-size; padding: clamp(20px, 2.45vw, 28px) }
+  /* Reserve two lines while the longer descriptions wrap. */
+  @container (max-width: 23.25rem) {
+    .product p { max-width: 28ch; min-height: 2lh }
+  }
   .product h3 { font-size: 1.15rem }
   .product ul { font-size: .875rem; letter-spacing: 0 }
 }
@@ -744,8 +752,7 @@ footer p { font-size: .84rem; margin-top: 24px; color: var(--muted) }
   .catalogue h2 { font-size: clamp(1.55rem, 6.8vw, 1.85rem) }
   .catalogue h2 em { display: block; margin: .08em 0 0 }
   .product-grid { grid-template-columns: minmax(0, 1fr) }
-  .product { grid-template-columns: auto 1fr; column-gap: 12px; padding: 18px 20px; --card-radius: 18px }
-  .product + .product { margin-top: 14px }
+  .product { grid-template-columns: auto 1fr; column-gap: 12px; padding: 20px; --card-radius: 18px }
   .product .product-icon { width: 41px; height: 41px; padding: 8px; border-radius: 12px }
   .product h3 { font-size: clamp(1rem, 4.75vw, 1.18rem); margin: 0 }
   .product p, .product ul { grid-column: 1 / -1 }
@@ -753,6 +760,9 @@ footer p { font-size: .84rem; margin-top: 24px; color: var(--muted) }
   .product ul { padding-top: 12px; font-size: .85rem }
   .product li + li { margin-top: 7px }
 }
+
+/* Keep the catalogue footer and tour from stacking two full section gaps. */
+.catalogue + .exam-tour { padding-top: clamp(32px, 3.5vw, 48px) }
 
 /* The exam tour runs inside a self-contained, non-interactive workspace. */
 .exam-tour { background: linear-gradient(155deg, var(--paper) 45%, var(--soft)); border-bottom: 1px solid var(--line) }
