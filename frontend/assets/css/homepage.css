@@ -312,26 +312,8 @@ h1 em span { display: inline-block }
 #practice { align-items: start }
 #practice > div:first-child { align-self: center }
 .kicker { font-size: .75rem; color: var(--blue); font-weight: 600; text-transform: uppercase; letter-spacing: .105em; margin-bottom: 10px }
-#experiment { background: var(--soft); margin-bottom: var(--section-space) }
-#experiment .split { padding-block: clamp(36px,4vw,60px) }
-#experiment .text-link, #practice .text-link { display: flex; width: fit-content }
+#practice .text-link { display: flex; width: fit-content }
 
-.lab { border: 1px solid var(--line); background: var(--surface); padding: 20px 26px; border-radius: 15px; box-shadow: 0 10px 32px #1c2f5f09, 0 2px 2px #14204405 }
-.lab figcaption, .controls, .assumptions { display: flex; justify-content: space-between; align-items: center; gap: 12px }
-.lab figcaption { font-size: .8rem; color: var(--muted); font-weight: 600 }
-.lab strong { color: var(--ink); font-size: 1.2rem; letter-spacing: -.035em }
-.plot { margin: 10px auto 0; max-width: 445px }
-.plot svg { width: 100%; display: block }
-.ticks { font: 500 14px Poppins, sans-serif }
-.controls { font-size: .9rem; font-weight: 700; padding: 6px 0 10px; gap: 20px }
-.controls input { width: 100%; min-width: 40px; flex: 1; height: 44px; accent-color: var(--blue); margin: 0 }
-.controls output { font-size: 1.2rem; color: var(--blue); width: 2.5em; text-align: center; background: var(--soft); border-radius: 5px }
-.lab-tip { font-size: .83rem; color: var(--muted); margin: 0 0 14px; text-wrap: pretty }
-.readouts { display: flex; justify-content: space-between; border-block: 1px solid var(--line); padding: 14px 0; font-variant-numeric: tabular-nums }
-.readouts dt { color: var(--muted); font-size: .81rem; font-weight: 600 }
-.readouts dd { letter-spacing: -.04em; font-weight: 700; font-size: clamp(1rem,1.5vw,1.35rem) }
-.assumptions { font-size: .8rem; margin-top: 13px; color: var(--muted); text-align: right; line-height: 1.48 }
-.assumptions b { font-size: 1rem; color: var(--ink); font-weight: 600 }
 @media (min-width: 1024px) and (max-width: 1140px) {
   .sp-home { --gutter: 4vw }
   .sp-head { gap: 3vw }
@@ -387,18 +369,6 @@ h1 em span { display: inline-block }
   .sp-ctas { gap: 9px; margin-top: 18px }
   .sp-ctas a { font-size: clamp(.78rem,3.3vw,.875rem); padding: .8em; gap: .5em; min-height: 44px }
   .start-note { margin-top: 12px; font-size: .75rem }
-  .lab { padding: 14px; border-radius: 12px }
-  .lab strong { font-size: 1rem }
-  .lab figcaption { font-size: .75rem; line-height: 1.32 }
-  .lab figcaption span { max-width: 94px; text-align: right }
-  .ticks { font-size: 20px }
-  .controls { font-size: .85rem; gap: 10px; padding-bottom: 4px }
-  .controls output { font-size: 1rem }
-  .lab-tip { font-size: .8rem; margin-bottom: 10px }
-  .readouts dt { font-size: .75rem }
-  .readouts dd { font-size: clamp(.95rem, 4.4vw, 1.15rem) }
-  .assumptions { flex-wrap: wrap; font-size: .75rem; gap: 5px; text-align: left }
-  .assumptions b { font-size: .93rem }
 }
 @media (min-width: 560px) and (max-width: 799px) {
   .sp-coverage { grid-template-columns: repeat(4, 1fr) }
@@ -431,7 +401,6 @@ h1 em span { display: inline-block }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important }
 }
-.lab figcaption span span { display: block; text-align: right; font-weight: 500 }
 
 /* Reading rhythm and interactive practice */
 .block { padding-block: var(--section-space) }
@@ -785,6 +754,178 @@ footer p { font-size: .84rem; margin-top: 24px; color: var(--muted) }
   .product h3 { font-size: clamp(1rem, 4.5vw, 1.125rem) }
   .product p { margin: 10px 0 12px; font-size: .875rem }
   .product ul { padding-top: 12px; font-size: .84rem }
+}
+
+/* Student dashboard. The sample stays local to this homepage. */
+#dashboard {
+  --phy: #357ff0; --chem: #07adc4; --math: #f5a218; --bio: #12b581;
+  background: var(--soft); margin-bottom: var(--section-space);
+}
+.dash-demo {
+  display: grid; grid-template-columns: minmax(0, .84fr) minmax(0, 1.16fr);
+  align-items: center; column-gap: 6%; row-gap: 22px; padding-block: clamp(40px, 4.6vw, 70px);
+}
+.dash-intro { align-self: end }
+.dash-intro .kicker { display: flex; align-items: center; gap: 10px }
+.dash-intro .kicker::before { content: ""; background: currentColor; width: 26px; height: 2px }
+.dash-intro h2 { font-size: clamp(2rem,3.15vw,2.85rem); letter-spacing: -.04em; line-height: 1.12 }
+.dash-intro em { display: block }
+.dash-open { width: fit-content; align-self: start }
+.dash-tabs { display: grid; gap: 4px }
+.dash-tabs button {
+  display: flex; align-items: center; text-align: left; gap: 14px; min-height: 74px;
+  padding: 11px 14px; border: 1px solid transparent; border-radius: 16px; color: var(--ink);
+  font-size: 1rem; font-weight: 600; letter-spacing: -.02em; line-height: 1.4;
+  transition: background .18s, box-shadow .18s, border-color .18s;
+}
+.dash-tabs small, .dash-preview small {
+  display: block; font-size: .82rem; line-height: 1.5; margin-top: 3px;
+  color: var(--muted); font-weight: 400; letter-spacing: 0;
+}
+.dash-tabs button:hover { background: color-mix(in srgb, var(--surface) 52%, transparent) }
+.dash-tabs [aria-selected=true] {
+  background: var(--surface); border-color: var(--line); box-shadow: 0 8px 24px -13px #1a548e40;
+}
+.dash-tabs button > svg:first-child { width: 42px; height: 42px; padding: 10px; border-radius: 13px; background: #d6eaff; color: #006acf }
+#tab-weak svg:first-child { background: #ffe7d0; color: #b2490b }
+#tab-coach svg:first-child { background: #e9e2ff; color: #6939c6 }
+#tab-trend svg:first-child { background: #d1f5e8; color: #007553 }
+.dash-tabs button > svg:last-child { margin-left: auto; opacity: 0; color: var(--blue); transition: opacity .18s, transform .18s }
+.dash-tabs :is([aria-selected=true], button:hover) > svg:last-child { opacity: 1; transform: translateX(2px) }
+
+.dash-preview {
+  grid-column: 2; grid-row: 1 / 4; width: 100%; min-width: 0; --inset: clamp(20px, 2.1vw, 32px);
+  font-variant-numeric: tabular-nums; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 22px; box-shadow: 0 3px 6px #21496d05, 0 22px 52px -22px #164b8338;
+}
+.dash-bar, .dash-note, .dash-metrics dt, .dash-key dt, .dash-key div, .dash-weak div, .dash-weak dd, .dash-tasks label {
+  display: flex; align-items: center; gap: 9px;
+}
+.dash-bar { border-bottom: 1px solid var(--line); padding: 17px var(--inset) }
+.dash-bar svg { flex: none; width: 29px; height: 29px; color: var(--blue) }
+.dash-bar strong { font-size: 1.06rem; letter-spacing: -.035em }
+.dash-bar strong span { color: var(--blue) }
+.dash-bar > span { margin-left: auto; color: var(--muted); font-size: .8rem }
+.dash-metrics {
+  display: grid; grid-template-columns: 1.12fr 1.18fr 1fr; padding: 21px var(--inset);
+  background: var(--paper); border-bottom: 1px solid var(--line);
+}
+.dash-metrics > div + div { border-left: 1px solid var(--line); padding-left: 12% }
+.dash-metrics dt { gap: 6px; font-size: .79rem; font-weight: 500; color: var(--muted); line-height: 1.35 }
+.dash-metrics svg { width: 18px; height: 18px; flex: none; fill: none; color: var(--blue); stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.dash-metrics div:nth-child(2) svg { color: #06926d }
+.dash-metrics div:nth-child(3) svg { color: #eb7810; fill: #ffce73 }
+.dash-metrics dd { font-size: clamp(1.4rem, 2.05vw, 1.8rem); font-weight: 700; letter-spacing: -.04em; line-height: 1.2; margin-top: 7px }
+.dash-metrics dd span { font-size: .65em; letter-spacing: -.02em; font-weight: 500 }
+.dash-views { display: grid; padding: 0 var(--inset); gap: 20px }
+.dash-views > div { display: grid; grid-template-rows: auto 1fr auto; gap: 16px; padding: 22px 0 12px; border-radius: 4px }
+.dash-views:has(.inactive) > div { grid-area: 1 / 1 }
+.dash-views h3 { font-size: clamp(1.08rem,1.48vw,1.3rem); font-weight: 600 }
+.dash-breakdown {
+  display: grid; align-items: center; grid-template-columns: 44% 1fr; gap: 8%; padding: 0 4% 7px 2%;
+}
+.dash-rings { display: grid; place-items: center; width: min(100%,226px); justify-self: center }
+.dash-rings > * { grid-area: 1 / 1 }
+.dash-rings svg { display: block; width: 100% }
+.dash-rings p { color: var(--muted); text-align: center; font-size: .76rem }
+.dash-rings b { display: block; color: var(--ink); font-size: clamp(1.4rem,2.3vw,2rem); line-height: 1.2; letter-spacing: -.05em }
+.dash-key div, .dash-weak div, .dash-note { justify-content: space-between }
+.dash-key div { padding: 12px 0; font-size: .93rem; font-weight: 500 }
+.dash-key div + div, .dash-weak div + div, .dash-tasks label + label, .dash-note { border-top: 1px solid var(--line) }
+.dash-key dt::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--phy) }
+.dash-key div:nth-child(2) dt::before { background: var(--chem) }
+.dash-key div:nth-child(3) dt::before { background: var(--math) }
+.dash-key div:nth-child(4) dt::before { background: var(--bio) }
+.dash-key dd { font-weight: 600 }
+.dash-note { padding-top: 10px; font-size: .86rem; color: var(--muted); min-height: 55px }
+.dash-note b { color: var(--ink); font-weight: 600 }
+.dash-note .text-link { color: var(--blue); padding: 0; font-size: inherit; white-space: nowrap }
+.dash-note .text-link:hover { text-decoration: underline; text-underline-offset: 4px }
+.dash-weak, .dash-tasks { display: grid; grid-auto-rows: 1fr; font-size: .95rem; font-weight: 500 }
+.dash-weak div, .dash-tasks label { padding-block: 10px }
+.dash-weak dd { font-weight: 600; gap: 16px }
+.dash-weak meter { width: clamp(60px,10vw,150px); height: 10px; border: 0; background: var(--line); border-radius: 8px }
+.dash-weak meter::-webkit-meter-bar { background: var(--line); border: 0; height: 100% }
+.dash-weak meter::-webkit-meter-optimum-value { background: var(--blue); border-radius: 8px }
+.dash-weak meter::-moz-meter-bar { background: var(--blue); border-radius: 8px }
+.dash-tasks label { cursor: pointer; gap: 14px }
+.dash-tasks input { width: 19px; height: 19px; accent-color: var(--blue); margin: 0; flex: none }
+.dash-tasks b { margin-left: auto; white-space: nowrap; font-size: .86rem; font-weight: 500 }
+.dash-tasks input:checked + span { color: var(--muted); text-decoration: line-through }
+.dash-tasks label:hover { color: var(--blue) }
+#mock-trend h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 4px }
+.dash-history { align-self: center; padding: 22px 0 46px }
+.dash-chart { position: relative; height: clamp(122px,10vw,154px) }
+.dash-chart svg, .dash-chart ol { position: absolute; inset: 0; width: 100%; height: 100% }
+.dash-chart ol { display: flex; padding: 0; list-style: none }
+.dash-chart li { position: relative; width: 20%; text-align: center; color: var(--muted); font-size: .8rem; display: flex; justify-content: center; line-height: 1 }
+.dash-chart li span { position: absolute; top: calc(100% + 6px) }
+.dash-chart li::before { content: ""; position: absolute; top: var(--top); transform: translateY(-50%); width: 9px; height: 9px; border-radius: 50%; background: var(--surface); border: 3px solid var(--blue) }
+.dash-chart b { position: absolute; bottom: calc(100% - var(--top) + 13px); font-size: .98rem; color: var(--ink); font-weight: 600 }
+@media (prefers-reduced-motion: no-preference) {
+  .dash-views > div:not(.inactive) { animation: show-board .26s ease-out }
+  .dash-views:has(.inactive) #readiness:not(.inactive) [pathLength] { animation: draw-rings .72s ease-out }
+  @keyframes show-board { from { opacity: .4; transform: translateY(5px) } }
+  @keyframes draw-rings { from { stroke-dasharray: 0 100 } }
+}
+@media (max-width: 1160px) {
+  .dash-demo { column-gap: 4% }
+  .dash-tabs button { padding: 10px; gap: 10px }
+  .dash-tabs small { font-size: .8rem }
+  .dash-metrics > div + div { padding-left: 8% }
+  .dash-metrics dt { font-size: .76rem }
+  .dash-breakdown { padding-inline: 0; gap: 6% }
+}
+@media (max-width: 940px) {
+  .dash-demo { grid-template-columns: minmax(0, 1fr); gap: 18px; max-width: 640px }
+  .dash-intro { text-align: center }
+  .dash-intro .kicker { justify-content: center }
+  .dash-intro .kicker::before { display: none }
+  .dash-intro em { display: inline }
+  .dash-open { justify-self: center }
+  .dash-tabs { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 7px }
+  .dash-tabs button { flex-direction: column; justify-content: center; font-size: .84rem; padding: 8px 0; text-align: center; gap: 6px; border-radius: 12px }
+  .dash-tabs small, .dash-tabs button > svg:last-child { display: none }
+  .dash-tabs button > svg:first-child { width: 32px; height: 32px; padding: 6px; border-radius: 10px }
+  .dash-preview { grid-area: auto }
+  .dash-rings b { font-size: 1.75rem }
+}
+@media (max-width: 600px) {
+  .dash-demo { gap: 16px }
+  .dash-intro h2 { font-size: clamp(1.8rem,7.5vw,2rem) }
+  .dash-intro em { display: block }
+  .dash-tabs { gap: 4px }
+  .dash-tabs button { font-size: clamp(.72rem,2.85vw,.84rem); line-height: 1.28; padding-inline: 2px; justify-content: start }
+  .dash-tabs button span { max-width: 9ch; text-wrap: balance }
+  .dash-preview { --inset: clamp(13px,4.1vw,22px); border-radius: 17px }
+  .dash-bar { padding-block: 13px; gap: 6px }
+  .dash-bar svg { width: 24px; height: 24px }
+  .dash-bar strong { font-size: .9rem }
+  .dash-bar > span { font-size: .73rem }
+  .dash-metrics { padding-block: 15px; grid-template-columns: repeat(3,minmax(0,1fr)) }
+  .dash-metrics dt { display: block; max-width: 9ch; font-size: .74rem; min-height: 2.7em; text-wrap: balance }
+  .dash-metrics svg { display: none }
+  .dash-metrics dd { font-size: 1.28rem; margin-top: 5px }
+  .dash-metrics dd span { font-size: .74em }
+  .dash-metrics > div + div { padding-left: 12% }
+  .dash-views > div { gap: 12px; padding-block: 16px 8px }
+  .dash-views h3 { font-size: 1rem }
+  .dash-breakdown { grid-template-columns: minmax(0, 1fr) minmax(132px, 1fr); gap: 4% }
+  .dash-key div { font-size: clamp(.72rem,3.17vw,.86rem); gap: 4px; padding: 9px 0 }
+  .dash-key dt { gap: 5px }
+  .dash-key dt::before { height: 7px; width: 7px }
+  .dash-rings b { font-size: clamp(1rem,4.7vw,1.45rem) }
+  .dash-rings p { font-size: .67rem }
+  .dash-note { font-size: .76rem; gap: 6px; padding-top: 5px; min-height: 49px }
+  .dash-note b { display: block }
+  .dash-note .text-link { gap: 4px }
+  .dash-tasks, .dash-weak { font-size: .83rem }
+  .dash-tasks label { gap: 8px }
+  .dash-tasks b, .dash-preview small { font-size: .75rem }
+  .dash-weak meter { display: none }
+  .dash-chart li { font-size: .7rem }
+  .dash-chart b { font-size: .86rem }
+  .dash-history { padding: 18px 0 38px }
 }
 
 /* Keep the catalogue footer and tour from stacking two full section gaps. */

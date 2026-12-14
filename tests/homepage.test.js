@@ -76,6 +76,7 @@ test('Sample scores agree, and every preview tab and SVG use has a target', () =
   assert.ok(html.includes('<strong>' + total + '</strong> / 240'));
   const tabs = [...html.matchAll(/role="tab" [^>]*aria-controls="([^"]+)"/g)];
   assert.deepEqual(tabs.map(m => m[1]), [
+    'readiness', 'weak-chapters', 'daily-plan', 'mock-trend',
     'read', 'notes', 'formulas', 'map', 'important', 'performance', 'breakdown', 'accuracy'
   ]);
   for (const [, id] of tabs) assert.ok(html.includes('id="' + id + '" role="tabpanel"'));
@@ -97,8 +98,11 @@ test('Free mock anchors preserve the approved selection and never launch a runne
   assert.doesNotMatch(js, /start_test|IAT_PLAN|localStorage\.clear|fetch\(|Razorpay|setInterval|(?:removeItem|setItem)\(['"]IAT_SESSION/);
 });
 
-test('The public lab, four original questions, lesson and report are in the initial HTML', () => {
-  for (const id of ['flight', 'angle', 'graph-summary', 'quiz', 'read', 'results', 'subjects', 'quick']) {
+test('The dashboard preview, four original questions, lesson and report are in the initial HTML', () => {
+  assert.doesNotMatch(html, /SmartPrep Lab|id="experiment"/);
+  assert.match(html, /href="#dashboard">Dashboard preview/);
+  assert.match(html, /href="\/login\?redirect=%2Fdashboard-react%2F"/);
+  for (const id of ['dashboard', 'dash-progress', 'quiz', 'read', 'results', 'subjects', 'quick']) {
     assert.equal(html.split('id="' + id + '"').length, 2, id);
   }
   assert.equal((html.match(/class="question" data-answer=/g) || []).length, 4);

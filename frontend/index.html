@@ -165,7 +165,7 @@
             <div class="sp-list">
               <a href="/smart_notes/smart_notes_home">Smart Notes</a>
               <a href="#lessons">Try a lesson</a>
-              <a href="#experiment">SmartPrep Lab</a>
+              <a href="#dashboard">Dashboard preview</a>
               <a href="#subjects">Explore the subjects</a>
               <span>Subject formula sheets</span>
               <a href="/news/iiser-iat-formula-sheet?subject=physics#physics-formulas">Physics</a>
@@ -506,60 +506,143 @@
         </div>
       </section>
 
-      <section id="experiment" aria-labelledby="experiment-title">
-        <div class="sp-wrap split">
-          <div>
-            <p class="kicker">SmartPrep Lab</p>
-            <h2 id="experiment-title">Which angle sends the ball <em>farthest?</em></h2>
-            <p class="lead">Keep the speed fixed and change the launch angle. Watch how the same distance can come from two very different paths.</p>
-            <a class="text-link" href="#lessons">Learn the physics behind the flight <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+      <section id="dashboard" aria-labelledby="dashboard-title">
+        <div class="sp-wrap dash-demo">
+          <div class="dash-intro">
+            <p class="kicker">Student dashboard</p>
+            <h2 id="dashboard-title">Know what to <em>study next.</em></h2>
           </div>
-          <figure class="lab" aria-labelledby="lab-title">
-            <figcaption><strong id="lab-title">Projectile motion</strong><span>SmartPrep Lab <span>Public demo</span></span></figcaption>
-            <div class="plot">
-              <svg viewBox="0 0 490 254" role="img" aria-labelledby="graph-title graph-summary">
-                <title id="graph-title">A ball in flight, with both axes in metres</title>
-                <desc id="graph-summary">At 55°, the ball reaches 13.69 m and lands 38.35 m away after 3.34 s.</desc>
-                <defs>
-                  <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M0 20V0H20" fill="none" stroke="var(--grid)" stroke-width="1.25"/></pattern>
-                  <linearGradient id="wash" x2="0" y2="1"><stop stop-color="var(--blue)" stop-opacity=".18"/><stop offset="1" stop-color="var(--blue)" stop-opacity=".02"/></linearGradient>
-                </defs>
-                <path d="M40 20h420v200H40z" fill="url(#grid)"/>
-                <path d="M40 12V220H472m-6-5 6 5-6 5M35 18l5-6 5 6" stroke="currentColor" fill="none" stroke-width="1.5"/>
-                <g text-anchor="middle" fill="currentColor" class="ticks">
-                  <text transform="translate(21 70) rotate(-90)">y (m)</text><text x="391" y="243">x (m)</text>
-                  <text x="16" y="25">20</text><text x="16" y="125">10</text><text x="24" y="238">0</text>
-                  <text x="140" y="243">10</text><text x="240" y="243">20</text><text x="340" y="243">30</text><text x="440" y="243">40</text>
-                </g>
-                <path id="flight" d="M40 220 Q231.77 -53.88 423.55 220" stroke="var(--blue)" stroke-width="3.6" fill="url(#wash)"/>
-                <path id="height-line" d="M231.77 83.06V220" stroke="var(--blue)" stroke-dasharray="5 4" stroke-width="1.6"/>
-                <g id="samples" fill="var(--surface)" stroke="var(--blue)" stroke-width="2">
-                  <circle cx="87.94" cy="160.09" r="3.8"/>
-                  <circle cx="135.89" cy="117.29" r="3.8"/>
-                  <circle cx="183.83" cy="91.62" r="3.8"/>
-                  <circle cx="279.72" cy="91.62" r="3.8"/>
-                  <circle cx="327.66" cy="117.29" r="3.8"/>
-                  <circle cx="375.6" cy="160.09" r="3.8"/>
-                </g>
-                <path id="vector" transform="rotate(-55 40 220)" d="M40 220h73m-8-5 8 5-8 5" stroke="currentColor" fill="none" stroke-width="2.2"/>
-                <circle cx="40" cy="220" r="5" fill="currentColor"/>
-                <circle id="landing" cx="423.55" cy="220" r="5" fill="var(--blue)"/>
-                <circle id="apex" cx="231.77" cy="83.06" r="10" fill="var(--lime)" stroke="#172039" stroke-width="2"/>
-              </svg>
+          <div class="dash-tabs" role="tablist" aria-label="Dashboard features" aria-orientation="vertical" hidden>
+            <button type="button" id="tab-readiness" role="tab" aria-controls="readiness" aria-selected="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
+              <span>Exam readiness<small>Compare your progress across all four subjects.</small></span>
+              <svg aria-hidden="true"><use href="#sp-arrow"/></svg>
+            </button>
+            <button type="button" id="tab-weak" role="tab" aria-controls="weak-chapters" aria-selected="false" tabindex="-1">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 11v1m3-4v4m3-6v6"/></svg>
+              <span>Weak areas<small>Find the chapters where you lose marks.</small></span>
+              <svg aria-hidden="true"><use href="#sp-arrow"/></svg>
+            </button>
+            <button type="button" id="tab-coach" role="tab" aria-controls="daily-plan" aria-selected="false" tabindex="-1">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4m8-4v4M4 10h16m-11 5 2 2 4-4"/></svg>
+              <span>Smart Coach<small>Follow a daily plan based on your results.</small></span>
+              <svg aria-hidden="true"><use href="#sp-arrow"/></svg>
+            </button>
+            <button type="button" id="tab-trend" role="tab" aria-controls="mock-trend" aria-selected="false" tabindex="-1">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v17h18M6 14l5-5 4 3 6-7m-5 0h5v5"/></svg>
+              <span>Mock scores<small>Track your scores from one test to the next.</small></span>
+              <svg aria-hidden="true"><use href="#sp-arrow"/></svg>
+            </button>
+          </div>
+
+          <div class="dash-preview">
+            <div class="dash-bar">
+              <svg aria-hidden="true"><use href="#sp-mark"/></svg>
+              <strong>IISER <span>SmartPrep</span></strong>
+              <span>Sample data</span>
             </div>
-            <div class="controls">
-              <label for="angle">Launch angle</label>
-              <input id="angle" type="range" min="15" max="75" value="55" aria-valuetext="55 degrees" aria-describedby="graph-summary" disabled />
-              <output for="angle" id="degrees">55°</output>
-            </div>
-            <p class="lab-tip">Compare 35° and 55°. What changes if the range stays the same?</p>
-            <dl class="readouts">
-              <div><dt>Range</dt><dd id="range">38.35 m</dd></div>
-              <div><dt>Peak height</dt><dd id="height">13.69 m</dd></div>
-              <div><dt>Flight time</dt><dd id="time">3.34 s</dd></div>
+            <dl class="dash-metrics">
+              <div>
+                <dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 3 5v14q5-2 9 1 4-3 9-1V5q-5-2-9 1v14"/></svg>Syllabus progress</dt>
+                <dd>64%</dd>
+              </div>
+              <div>
+                <dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-5-8M8 11l4 4 9-10"/></svg>Questions solved</dt>
+                <dd>300</dd>
+              </div>
+              <div>
+                <dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22a8 8 0 0 1-7-12q1-2 1-4l4 4q3-4 1-8c4 2 9 7 9 12a8 8 0 0 1-8 8Z"/><path d="M12 21q-5-3 1-8 4 5-1 8Z"/></svg>Study streak</dt>
+                <dd>7 <span>days</span></dd>
+              </div>
             </dl>
-            <p class="assumptions"><b>R = u² sin(2θ) / g</b><span>u = 20 m/s · g = 9.8 m/s²<br>Level ground, no air resistance</span></p>
-          </figure>
+
+            <div class="dash-views">
+              <div id="readiness" role="tabpanel" aria-label="Exam readiness" tabindex="0">
+                <h3>Readiness Engine</h3>
+                <div class="dash-breakdown">
+                  <div class="dash-rings">
+                    <svg aria-hidden="true" viewBox="0 0 220 220" fill="none" stroke-width="10">
+                      <g stroke="var(--line)">
+                        <circle cx="110" cy="110" r="102"/><circle cx="110" cy="110" r="87"/>
+                        <circle cx="110" cy="110" r="72"/><circle cx="110" cy="110" r="57"/>
+                      </g>
+                      <g transform="rotate(-90 110 110)" stroke-linecap="round">
+                        <circle pathLength="100" stroke-dasharray="82 100" cx="110" cy="110" r="102" stroke="var(--phy)"/>
+                        <circle pathLength="100" stroke-dasharray="56 100" cx="110" cy="110" r="87" stroke="var(--chem)"/>
+                        <circle pathLength="100" stroke-dasharray="66 100" cx="110" cy="110" r="72" stroke="var(--math)"/>
+                        <circle pathLength="100" stroke-dasharray="76 100" cx="110" cy="110" r="57" stroke="var(--bio)"/>
+                      </g>
+                    </svg>
+                    <p><b>70%</b>Overall</p>
+                  </div>
+                  <dl class="dash-key">
+                    <div><dt>Physics</dt><dd>82%</dd></div>
+                    <div><dt>Chemistry</dt><dd>56%</dd></div>
+                    <div><dt>Mathematics</dt><dd>66%</dd></div>
+                    <div><dt>Biology</dt><dd>76%</dd></div>
+                  </dl>
+                </div>
+                <div class="dash-note">
+                  <span>Focus next on <b>Chemistry</b></span>
+                  <button type="button" class="text-link" data-view="tab-weak" hidden>See weak areas <svg aria-hidden="true"><use href="#sp-arrow"/></svg></button>
+                </div>
+              </div>
+
+              <div id="weak-chapters" role="tabpanel" aria-label="Weak areas" tabindex="0">
+                <h3>Chapters to revisit</h3>
+                <dl class="dash-weak">
+                  <div><dt>Chemical bonding <small>Chemistry · 8 of 20 correct</small></dt><dd><meter min="0" max="20" value="8" aria-label="Chemical bonding accuracy"></meter>40%</dd></div>
+                  <div><dt>Differentiation <small>Mathematics · 11 of 20 correct</small></dt><dd><meter min="0" max="20" value="11" aria-label="Differentiation accuracy"></meter>55%</dd></div>
+                  <div><dt>Genetics <small>Biology · 12 of 20 correct</small></dt><dd><meter min="0" max="20" value="12" aria-label="Genetics accuracy"></meter>60%</dd></div>
+                </dl>
+                <div class="dash-note">
+                  <span>Prioritise <b>chemical bonding</b></span>
+                  <button type="button" class="text-link" data-view="tab-coach" hidden>See daily plan <svg aria-hidden="true"><use href="#sp-arrow"/></svg></button>
+                </div>
+              </div>
+
+              <div id="daily-plan" role="tabpanel" aria-label="Smart Coach" tabindex="0">
+                <h3>Today’s study plan</h3>
+                <div class="dash-tasks">
+                  <label><input type="checkbox" data-minutes="15" disabled><span>Revise chemical bonding<small>Smart Notes · Molecular shapes</small></span><b>15 min</b></label>
+                  <label><input type="checkbox" data-minutes="20" disabled><span>Practise differentiation<small>Chapter test · Tangents</small></span><b>20 min</b></label>
+                  <label><input type="checkbox" data-minutes="10" disabled><span>Review genetics mistakes<small>Smart revision · Inheritance</small></span><b>10 min</b></label>
+                </div>
+                <div class="dash-note">
+                  <span id="dash-progress" role="status">0 of 3 done · 45 min left</span>
+                  <button type="button" id="dash-reset" class="text-link" hidden>Reset plan</button>
+                </div>
+              </div>
+
+              <div id="mock-trend" role="tabpanel" aria-label="Mock scores" tabindex="0">
+                <h3>Mock score trend <small>Out of 240</small></h3>
+                <div class="dash-history">
+                  <div class="dash-chart">
+                    <svg viewBox="0 0 500 120" preserveAspectRatio="none" aria-hidden="true">
+                      <defs><linearGradient id="trend-wash" x2="0" y2="1">
+                        <stop stop-color="var(--blue)" stop-opacity=".23"/><stop offset="1" stop-color="var(--blue)" stop-opacity=".01"/>
+                      </linearGradient></defs>
+                      <path d="M0 15h500M0 60h500M0 105h500" stroke="var(--line)" stroke-dasharray="4 4"/>
+                      <path fill="url(#trend-wash)" d="M50 102L150 78 250 84 350 43.5 450 18V120H50Z"/>
+                      <path fill="none" stroke="var(--blue)" stroke-linejoin="round" stroke-width="3" vector-effect="non-scaling-stroke" d="M50 102L150 78 250 84 350 43.5 450 18"/>
+                    </svg>
+                    <ol aria-label="Marks out of 240">
+                      <li style="--top:85%"><span>Mock 1</span> <b>112</b></li>
+                      <li style="--top:65%"><span>Mock 2</span> <b>128</b></li>
+                      <li style="--top:70%"><span>Mock 3</span> <b>124</b></li>
+                      <li style="--top:36.25%"><span>Mock 4</span> <b>151</b></li>
+                      <li style="--top:15%"><span>Mock 5</span> <b>168</b></li>
+                    </ol>
+                  </div>
+                </div>
+                <div class="dash-note">
+                  <span><b>+56 marks</b> since Mock 1</span>
+                  <a class="text-link" href="#results">View report <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+                </div>
+              </div>
+            </div>
+          </div>
+          <a class="sp-button dash-open" href="/login?redirect=%2Fdashboard-react%2F">Open dashboard <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
         </div>
       </section>
 

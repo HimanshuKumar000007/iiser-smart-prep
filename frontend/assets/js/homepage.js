@@ -104,43 +104,6 @@
   });
 
   const byId = id => document.getElementById(id);
-  const angle = byId('angle');
-  const samples = document.querySelectorAll('#samples circle');
-  angle.disabled = false;
-  function drawFlight() {
-    const theta = angle.valueAsNumber * Math.PI / 180;
-    const speed = 20;
-    const g = 9.8;
-    const range = speed ** 2 * Math.sin(2 * theta) / g;
-    const height = speed ** 2 * Math.sin(theta) ** 2 / (2 * g);
-    const time = 2 * speed * Math.sin(theta) / g;
-
-    // Both axes use 10 SVG units per metre. The quadratic control point
-    // is twice as high as the apex. Dots represent equal time intervals.
-    const x = fraction => 40 + 10 * range * fraction;
-    const y = fraction => 220 - 40 * height * fraction * (1 - fraction);
-    byId('flight').setAttribute('d', 'M40 220 Q' + x(.5) + ' ' + (220 - 20 * height) + ' ' + x(1) + ' 220');
-    byId('height-line').setAttribute('d', 'M' + x(.5) + ' ' + y(.5) + 'V220');
-    byId('vector').setAttribute('transform', 'rotate(-' + angle.value + ' 40 220)');
-    byId('landing').setAttribute('cx', x(1));
-    byId('apex').setAttribute('cx', x(.5));
-    byId('apex').setAttribute('cy', y(.5));
-    samples.forEach((circle, i) => {
-      const fraction = (i < 3 ? i + 1 : i + 2) / 8;
-      circle.setAttribute('cx', x(fraction));
-      circle.setAttribute('cy', y(fraction));
-    });
-    angle.setAttribute('aria-valuetext', angle.value + ' degrees');
-    byId('degrees').value = angle.value + '°';
-    byId('range').textContent = range.toFixed(2) + ' m';
-    byId('height').textContent = height.toFixed(2) + ' m';
-    byId('time').textContent = time.toFixed(2) + ' s';
-    byId('graph-summary').textContent = 'At ' + angle.value + '°, the ball reaches ' +
-      height.toFixed(2) + ' m and lands ' + range.toFixed(2) + ' m away after ' + time.toFixed(2) + ' s.';
-  }
-  angle.addEventListener('input', drawFlight);
-  drawFlight();
-
   // Show the control only when the repeating animation can be stopped.
   const hero = document.querySelector('.sp-hero');
   const motion = hero.querySelector('.motion-toggle');
@@ -151,9 +114,9 @@
     motion.setAttribute('aria-label', playing ? 'Pause animation' : 'Play animation');
   });
 
-  // Keep all lesson and report content in the document for readers without JS.
-  for (const set of document.querySelectorAll('.tab-set')) {
-    const tablist = set.querySelector('.sp-tabs');
+  // Keep all preview content in the document for readers without JS.
+  for (const set of document.querySelectorAll('.tab-set, .dash-demo')) {
+    const tablist = set.querySelector('[role=tablist]');
     const tabs = [...tablist.querySelectorAll('[role=tab]')];
     function selectTab(selected) {
       for (const tab of tabs) {
@@ -170,9 +133,10 @@
     tabs.forEach((tab, index) => {
       tab.addEventListener('click', () => selectTab(tab));
       tab.addEventListener('keydown', event => {
+        const vertical = tablist.getAttribute('aria-orientation') === 'vertical';
         const target = {
-          ArrowLeft: (index + tabs.length - 1) % tabs.length,
-          ArrowRight: (index + 1) % tabs.length,
+          [vertical ? 'ArrowUp' : 'ArrowLeft']: (index + tabs.length - 1) % tabs.length,
+          [vertical ? 'ArrowDown' : 'ArrowRight']: (index + 1) % tabs.length,
           Home: 0,
           End: tabs.length - 1
         }[event.key];
@@ -185,6 +149,43 @@
     selectTab(tabs[0]);
     tablist.hidden = false;
   }
+
+  // The plan is illustrative. It never reads or changes a student's study records.
+  const dashboard = document.querySelector('.dash-demo');
+  const topics = dashboard.querySelector('.dash-tabs');
+  const stacked = matchMedia('(max-width: 940px)');
+  function orientTabs() {
+    topics.setAttribute('aria-orientation', stacked.matches ? 'horizontal' : 'vertical');
+  }
+  orientTabs();
+  stacked.addEventListener('change', orientTabs);
+  for (const button of dashboard.querySelectorAll('[data-view]')) {
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      const tab = byId(button.dataset.view);
+      tab.click();
+      tab.focus();
+    });
+  }
+
+  const tasks = [...dashboard.querySelectorAll('.dash-tasks input')];
+  function showPlan() {
+    const remaining = tasks.filter(task => !task.checked);
+    const minutes = remaining.reduce((total, task) => total + Number(task.dataset.minutes), 0);
+    byId('dash-progress').textContent = remaining.length
+      ? (tasks.length - remaining.length) + ' of ' + tasks.length + ' done · ' + minutes + ' min left'
+      : 'All ' + tasks.length + ' tasks complete';
+  }
+  for (const task of tasks) {
+    task.disabled = false;
+    task.addEventListener('change', showPlan);
+  }
+  byId('dash-reset').hidden = false;
+  byId('dash-reset').addEventListener('click', () => {
+    for (const task of tasks) task.checked = false;
+    showPlan();
+  });
+  showPlan();
 
   // This sampler owns only its DOM. It has no runner, persistence or network calls.
   function setupPractice() {

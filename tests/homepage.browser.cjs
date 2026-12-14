@@ -362,26 +362,36 @@ async function demos(browser) {
     assert.equal(await page.locator('#quiz input:checked').count(), 0);
   }
   await page.click('#try-physics');
-  const flight = async degrees => {
-    await page.locator('#angle').evaluate((el, value) => {
-      el.value = value;
-      el.dispatchEvent(new Event('input'));
-    }, degrees);
-    const radians = degrees * Math.PI / 180;
-    const time = 40 * Math.sin(radians) / 9.8;
-    const range = time * 20 * Math.cos(radians);
-    const height = 9.8 * time ** 2 / 8;
-    assert.deepEqual(await page.locator('.readouts dd').allTextContents(),
-      [range.toFixed(2) + ' m', height.toFixed(2) + ' m', time.toFixed(2) + ' s']);
-    const top = await page.locator('#flight').evaluate(el => {
-      const { x, y } = el.getPointAtLength(el.getTotalLength() / 2);
-      return [x, y];
-    });
-    assert.ok(Math.abs(top[0] - 40 - 5 * range) < .02 && Math.abs(top[1] - 220 + 10 * height) < .02);
+  const dashboard = page.locator('#dashboard');
+  const expectPanel = async id => {
+    const panel = dashboard.getByRole('tabpanel');
+    assert.equal(await panel.count(), 1);
+    assert.equal(await panel.getAttribute('id'), id);
   };
-  for (const angle of [55, 15, 30, 45, 60, 75]) await flight(angle);
-  await page.press('#angle', 'ArrowLeft');
-  assert.equal(await page.textContent('#degrees'), '74°');
+  await expectPanel('readiness');
+  await dashboard.locator('[data-view="tab-weak"]').click();
+  await expectPanel('weak-chapters');
+  await dashboard.locator('[data-view="tab-coach"]').click();
+  await expectPanel('daily-plan');
+  const tasks = dashboard.getByRole('checkbox');
+  await tasks.first().check();
+  assert.equal(await page.textContent('#dash-progress'), '1 of 3 done · 30 min left');
+  await tasks.nth(1).check();
+  await tasks.nth(2).check();
+  assert.equal(await page.textContent('#dash-progress'), 'All 3 tasks complete');
+  await page.press('#tab-coach', 'ArrowRight');
+  await expectPanel('mock-trend');
+  await dashboard.locator('a[href="#results"]').click();
+  await page.waitForURL('**/#results');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.press('#tab-trend', 'ArrowUp');
+  await expectPanel('daily-plan');
+  assert.equal(await dashboard.locator('input:checked').count(), 3);
+  await page.click('#dash-reset');
+  assert.equal(await page.textContent('#dash-progress'), '0 of 3 done · 45 min left');
+  await page.press('#tab-coach', 'Home');
+  await expectPanel('readiness');
+  await page.setViewportSize({ width: 390, height: 840 });
   await page.click('#check');
   assert.match(await page.textContent('#q0 .feedback'), /Choose/);
   await page.click('#q0 .mark');
@@ -419,7 +429,7 @@ async function demos(browser) {
   assert.equal(await state(), before);
   assert.equal(calls.length, requests);
   await page.close();
-  console.log('Physics, quiz feedback, reset, lesson keyboard, filters and storage isolation passed');
+  console.log('Dashboard views and study plan, quiz feedback, reset, lesson keyboard, filters and storage isolation passed');
 }
 
 async function confirmSelection(page, saved) {
@@ -518,7 +528,7 @@ async function selection(browser) {
     await slowMobileScript(browser);
     await mobile(browser);
     const fallback = await open(browser, 390, { javaScriptEnabled: false });
-    for (const s of ['h1', cta, '.sp-nav summary', '#performance', '.sp-coverage', '.product-grid a', '.tour-question p', '#faqs']) {
+    for (const s of ['h1', cta, '.sp-nav summary', '#performance', '.sp-coverage', '.product-grid a', '.tour-question p', '#readiness', '.dash-open', '#faqs']) {
       assert.ok(await fallback.locator(s).first().isVisible(), s);
     }
     await fallback.close();
