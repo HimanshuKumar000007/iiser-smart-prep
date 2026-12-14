@@ -656,7 +656,7 @@ footer p { font-size: .84rem; margin-top: 24px; color: var(--muted) }
 
 /* Product catalogue between the library totals and the mock walkthrough. */
 .catalogue {
-  --wash: #dcedff;
+  --wash: #e0f0ff;
   padding-block: clamp(40px, 6.25vw, 72px) clamp(48px, 6.4vw, 72px);
   text-align: center; border-bottom: 1px solid var(--line);
   background:
@@ -665,39 +665,40 @@ footer p { font-size: .84rem; margin-top: 24px; color: var(--muted) }
     var(--paper);
 }
 .dark .catalogue { --wash: #183252 }
-.catalogue h2 { font-size: clamp(1.75rem, 2.8vw, 2.375rem); letter-spacing: -.036em; line-height: 1.14 }
+.catalogue h2 { font-size: clamp(1.75rem, 2.8vw, 2.25rem); letter-spacing: -.036em; line-height: 1.14 }
 .catalogue h2 em {
   display: inline-block; margin-left: .08em; color: #006fda;
   font: italic 400 1.21em/.95 "Instrument Serif", "Times New Roman", serif;
   letter-spacing: -.006em; word-spacing: .015em; -webkit-text-stroke: .018em;
 }
 .dark .catalogue h2 em { color: #74c9ff }
-.catalogue .lead { margin: clamp(12px, 1.4vw, 16px) auto 0; max-width: 72ch; font-size: clamp(.9rem, 1.1vw, .96rem); text-wrap: balance }
+.catalogue .lead { margin: clamp(12px, 1.4vw, 16px) auto 0; max-width: 72ch; font-size: clamp(.875rem, 1.1vw, .95rem); text-wrap: balance }
 .product-grid {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-  column-gap: clamp(16px, 3vw - 16px, 24px); margin-top: clamp(24px, 3.5vw, 40px);
+  column-gap: clamp(16px, 3vw - 16px, 24px); margin-top: clamp(24px, 3vw, 36px);
 }
 .product {
-  --card-radius: clamp(24px, 2.15vw, 30px);
-  --card-pad: clamp(17px, 2vw - 5px, 22px);
-  --card-pad-y: clamp(22px, 2vw, 28px);
-  --icon-size: clamp(48px, 4.1vw, 54px);
+  --card-radius: clamp(18px, 1.75vw, 23px);
+  --card-pad: clamp(18px, 2vw - 5px, 22px);
+  --card-pad-y: clamp(20px, 1.7vw, 24px);
+  --icon-size: clamp(40px, 3.45vw, 44px);
   position: relative; display: grid; align-content: start; text-align: left;
   padding: var(--card-pad-y) var(--card-pad);
-  background: var(--surface); border: 1px solid #213b5e0d; border-radius: var(--card-radius);
-  box-shadow: 0 4px 10px #132e5005, 0 24px 46px -16px #1c2e482c;
+  background: var(--surface); border: 1px solid #234a7414; border-radius: var(--card-radius);
+  box-shadow: 0 3px 6px #142b4908, 0 16px 32px -14px #14365a2e;
 }
 .dark .product { border-color: var(--line); box-shadow: 0 18px 38px -14px #0007 }
-.product-notes { --accent: #086eda; --tint: #e1f1ff }
-.product-mocks { --accent: #714acb; --tint: #ede7ff }
-.product-papers { --accent: #b96300; --tint: #fff1d4 }
-.product-tools { --accent: #008363; --tint: #daf8ef }
+.product-notes { --accent: #006add; --tint: #dff2ff }
+.product-mocks { --accent: #663bc8; --tint: #eae3ff }
+.product-papers { --accent: #c14c07; --tint: #ffe6cd }
+.product-tools { --accent: #007553; --tint: #cdf6e4 }
 .dark .product-notes { --accent: #80c5ff; --tint: #1c385a }
 .dark .product-mocks { --accent: #c0a7ff; --tint: #362d56 }
 .dark .product-papers { --accent: #ffcc70; --tint: #493728 }
 .dark .product-tools { --accent: #6fe0bd; --tint: #133f40 }
 .product .product-icon {
-  width: var(--icon-size); height: var(--icon-size); padding: calc(var(--icon-size) * .18); border-radius: 34%;
+  width: var(--icon-size); height: var(--icon-size); padding: calc(var(--icon-size) * .17); border-radius: 29%;
+  box-shadow: inset 0 -2px 4px color-mix(in srgb, var(--accent) 9%, transparent);
   background: var(--tint); color: var(--accent); fill: none; stroke: currentColor;
   stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round;
 }
@@ -707,24 +708,24 @@ footer p { font-size: .84rem; margin-top: 24px; color: var(--muted) }
   fill: color-mix(in srgb, var(--accent) 22%, var(--tint));
 }
 .product h3 {
-  margin-top: 18px; font-size: clamp(1.125rem, 1.69vw, 1.375rem); line-height: 1.25; letter-spacing: -.036em;
+  margin-top: 14px; font-size: clamp(1.125rem, 1.62vw, 1.25rem); line-height: 1.28; letter-spacing: -.03em;
 }
 .product h3 a { display: block }
 .product h3 a::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: var(--card-radius) }
 .product h3 svg {
-  position: absolute; right: var(--card-pad); top: calc(var(--card-pad-y) + var(--icon-size) / 2 - 11px);
-  width: 22px; height: 22px; flex: none; color: var(--blue); stroke-width: 2;
+  position: absolute; right: var(--card-pad); top: var(--card-pad-y);
+  width: 19px; height: var(--icon-size); flex: none; color: var(--accent); stroke-width: 2.2;
 }
 .product p {
-  margin: 8px 0 18px; font-size: clamp(.875rem, 1.15vw, .96rem); font-weight: 600; line-height: 1.5;
-  color: var(--muted); letter-spacing: -.018em; text-wrap: balance; hyphens: none;
+  margin: 6px 0 14px; font-size: clamp(.85rem, 1.1vw, .91rem); font-weight: 500; line-height: 1.46;
+  color: var(--muted); letter-spacing: -.01em; text-wrap: balance; hyphens: none;
 }
 .product ul {
-  display: grid; list-style: none; border-top: 1px solid var(--line); padding: 17px 0 0;
-  font-size: clamp(.8125rem, 1vw, .8375rem); font-weight: 500; line-height: 1.48; letter-spacing: -.016em;
+  list-style: none; border-top: 1px solid var(--line); padding: 14px 0 0;
+  font-size: clamp(.8125rem, 1vw, .84rem); font-weight: 500; line-height: 1.45; letter-spacing: -.018em;
 }
-.product li { position: relative; padding-left: 1.62em; text-wrap: balance }
-.product li + li { margin-top: 10px }
+.product li { position: relative; padding-left: 1.52em; text-wrap: balance }
+.product li + li { margin-top: 9px }
 .product li::before, .product li::after { content: ""; position: absolute; box-sizing: border-box }
 .product li::before {
   width: 1.14em; height: 1.14em; border-radius: 50%; left: 0; top: .18em; background: var(--soft);
@@ -733,12 +734,12 @@ footer p { font-size: .84rem; margin-top: 24px; color: var(--muted) }
   width: .6em; height: .36em; top: .51em; left: .27em;
   border: solid var(--blue); border-width: 0 0 2px 2px; transform: rotate(-45deg);
 }
-.catalogue .text-link { margin-top: 22px; color: var(--blue); gap: .65em }
+.catalogue .text-link { margin-top: 16px; color: var(--blue); gap: .65em }
 .catalogue .text-link:hover { text-decoration: underline; text-underline-offset: 4px }
 .product h3 a:focus-visible { outline: none }
 .product h3 a:focus-visible::after { outline: 3px solid var(--blue); outline-offset: 4px }
 @media (hover: hover) {
-  .product:hover { border-color: var(--accent); box-shadow: 0 6px 14px #102b4808, 0 26px 48px -14px #123c7036 }
+  .product:hover { border-color: var(--accent); box-shadow: 0 4px 10px #102b4808, 0 18px 36px -12px #14365a38 }
 }
 @media (prefers-reduced-motion: no-preference) and (hover: hover) {
   .product { transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease }
@@ -749,11 +750,10 @@ footer p { font-size: .84rem; margin-top: 24px; color: var(--muted) }
 @media (prefers-reduced-motion: reduce) {
   .catalogue .text-link:hover svg { transform: none }
 }
-/* In a single row the cards share title, divider and feature tracks. */
+/* Share the headings and dividers, but let each checklist wrap independently. */
 @media (min-width: 1080px) {
   @supports (grid-template-rows: subgrid) {
-    .product { grid-row: span 6; grid-template-rows: subgrid }
-    .product ul { grid-row: span 3; grid-template-rows: subgrid }
+    .product { grid-row: span 4; grid-template-rows: subgrid }
   }
 }
 @media (max-width: 1079.98px) {
@@ -761,12 +761,18 @@ footer p { font-size: .84rem; margin-top: 24px; color: var(--muted) }
     grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr;
     gap: clamp(16px, 2.2vw, 24px);
   }
-  .product { container-type: inline-size; --card-pad: clamp(20px, 2.45vw, 28px); --card-pad-y: var(--card-pad) }
-  .product h3 { font-size: 1.375rem }
-  .product p { font-size: .96rem }
-  .product ul { font-size: clamp(.84rem, 5.7cqi, .9rem) }
+  .product {
+    container-type: inline-size; grid-template-columns: auto 1fr; column-gap: 10px;
+    --card-pad: clamp(20px, 2.3vw, 24px); --card-pad-y: var(--card-pad);
+  }
+  .product h3 { font-size: clamp(1rem, 6.6cqi, 1.2rem); margin: 0; align-self: center }
+  .product h3 a { display: flex; align-items: center; justify-content: space-between; gap: 5px }
+  .product h3 svg { position: static; width: 1em; height: 1em }
+  .product p, .product ul { grid-column: 1 / -1 }
+  .product p { margin: 11px 0 13px; font-size: .9rem }
+  .product ul { padding-top: 13px; font-size: clamp(.84rem, 5.6cqi, .875rem) }
   /* Reserve two lines while the longer descriptions wrap. */
-  @container (max-width: 25.25rem) {
+  @container (max-width: 23.75rem) {
     .product p { max-width: 28ch; min-height: 2lh }
   }
 }
@@ -774,14 +780,10 @@ footer p { font-size: .84rem; margin-top: 24px; color: var(--muted) }
   .catalogue h2 { font-size: clamp(1.55rem, 6.8vw, 1.85rem) }
   .catalogue h2 em { display: block; margin: .08em 0 0 }
   .product-grid { grid-template-columns: minmax(0, 1fr) }
-  .product { grid-template-columns: auto 1fr; column-gap: 12px; --card-radius: 22px; --icon-size: 42px }
-  .product h3 { font-size: clamp(1rem, 4.75vw, 1.25rem); margin: 0; align-self: center }
-  .product h3 a { display: flex; align-items: center; justify-content: space-between; gap: 6px }
-  .product h3 svg { position: static; width: 1em; height: 1em }
-  .product p, .product ul { grid-column: 1 / -1 }
-  .product p { margin: 12px 0 14px; font-size: .9rem; font-weight: 500 }
-  .product ul { padding-top: 14px; font-size: .85rem }
-  .product li + li { margin-top: 8px }
+  .product { --icon-size: 38px }
+  .product h3 { font-size: clamp(1rem, 4.5vw, 1.125rem) }
+  .product p { margin: 10px 0 12px; font-size: .875rem }
+  .product ul { padding-top: 12px; font-size: .84rem }
 }
 
 /* Keep the catalogue footer and tour from stacking two full section gaps. */
