@@ -302,7 +302,7 @@ h1 em span { display: inline-block }
 }
 .inventory { background: var(--surface); border-bottom: 1px solid var(--line) }
 .inventory > div, .sp-coverage, .sp-coverage div, .inventory a { display: flex; align-items: center }
-.inventory > div { min-height: 78px; gap: clamp(22px,3.6vw,56px) }
+.inventory > div { min-height: 64px; gap: clamp(22px,3.6vw,56px) }
 .inventory a { color: var(--blue); font-weight: 600; font-size: .77rem; letter-spacing: .06em; gap: 9px; text-transform: uppercase; min-height: 44px }
 .sp-coverage { flex: 1; justify-content: space-between }
 .sp-coverage div { flex-direction: row-reverse; gap: .54em; font-size: clamp(.78rem,.96vw,.875rem) }
@@ -368,8 +368,8 @@ h1 em span { display: inline-block }
   .portrait { width: min(100%, 460px); margin-top: 14px }
   .sp-hero { background: radial-gradient(ellipse 60% 42% at 74% 80%,#fff0c7,transparent 98%), linear-gradient(170deg,#e1f2ff,#f9fcff 65%) }
   .dark .sp-hero { background: linear-gradient(165deg, #102543, #121d32 60%, #3b4b66) }
-  .inventory > div { display: grid; padding-block: 14px 4px; gap: 0 }
-  .inventory a { justify-self: center; order: 2; font-size: .75rem; margin-top: 4px }
+  .inventory > div { display: grid; padding-top: 14px; gap: 0 }
+  .inventory a { justify-self: center; order: 2; font-size: .75rem }
   .sp-coverage { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100% }
   .sp-coverage div { display: grid; grid-template-columns: auto auto; justify-content: center; gap: 0 7px; text-align: center }
   .sp-coverage dt { grid-row: 2; grid-column: 1 / 3; margin-top: 3px }
@@ -656,7 +656,7 @@ footer p { font-size: .84rem; margin-top: 24px; color: var(--muted) }
 
 /* Product catalogue between the library totals and the mock walkthrough. */
 .catalogue {
-  padding-block: clamp(24px, 2.4vw, 32px) clamp(16px, 1.5vw, 20px);
+  padding-block: clamp(16px, 1.5vw, 20px);
   text-align: center; background: #eff6fe; border-bottom: 1px solid var(--line);
 }
 .dark .catalogue { background: #121e32 }
