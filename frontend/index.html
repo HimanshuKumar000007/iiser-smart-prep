@@ -646,6 +646,253 @@
         </div>
       </section>
 
+      <section id="lessons" class="lesson block">
+        <div class="sp-wrap">
+          <div class="lesson-head">
+            <h2>Inside Smart Notes</h2>
+            <p>Explore the five formats of the Motion in a Plane lesson. These public examples follow one ball from launch to landing.</p>
+          </div>
+          <div class="notebook">
+            <figure>
+              <figcaption>Physics &nbsp; / &nbsp; Motion in a Plane</figcaption>
+              <svg viewBox="0 0 324 236" role="img" aria-label="An initial velocity vector u has perpendicular components u cos theta horizontally and u sin theta vertically.">
+                <path d="M32 188H276V47Z" fill="#d6f471" fill-opacity=".08" stroke="currentColor" stroke-width="2" stroke-dasharray="6 6"/>
+                <path d="M32 188L276 47l-18 1m18-1-10 16M259 188v-17h17M92 188a60 60 0 0 0-8-30" fill="none" stroke="var(--lime)" stroke-width="3"/>
+                <g fill="currentColor" text-anchor="middle"><text x="150" y="103">u</text><text x="109" y="173">θ</text><text x="154" y="219">u cos θ</text><text transform="translate(302 118) rotate(-90)">u sin θ</text></g>
+              </svg>
+              <p>Velocity at launch</p>
+            </figure>
+            <div class="tab-set">
+            <div class="sp-tabs" role="tablist" aria-label="Learning format" hidden>
+              <button type="button" id="tab-read" role="tab" aria-controls="read" aria-selected="true" tabindex="0">Detailed Read</button>
+              <button type="button" id="tab-notes" role="tab" aria-controls="notes" aria-selected="false" tabindex="-1">Revision Notes</button>
+              <button type="button" id="tab-formulas" role="tab" aria-controls="formulas" aria-selected="false" tabindex="-1">Formulas</button>
+              <button type="button" id="tab-map" role="tab" aria-controls="map" aria-selected="false" tabindex="-1">Concept Map</button>
+              <button type="button" id="tab-important" role="tab" aria-controls="important" aria-selected="false" tabindex="-1">Important Questions</button>
+            </div>
+            <div class="sp-workspace">
+              <div id="read" role="tabpanel" aria-label="Detailed Read" tabindex="0">
+                <h3>One flight, two motions</h3>
+                <p>Imagine a ball leaving your hand at an angle θ above the horizontal. Split its initial velocity into two perpendicular components.</p>
+                <p>Without air resistance, nothing changes the horizontal speed. Gravity slows the upward motion, then pulls the ball back down. At the top, the ball is still moving sideways.</p>
+              </div>
+              <div id="notes" role="tabpanel" aria-label="Revision Notes" tabindex="0">
+                <h3>What changes at the top?</h3>
+                <ul><li>Horizontal speed stays at u cos θ.</li><li>Vertical velocity is zero for an instant.</li><li>Acceleration still points down, with magnitude g.</li></ul>
+                <p>Sketch the velocity and acceleration arrows separately to see the difference.</p>
+              </div>
+              <div id="formulas" role="tabpanel" aria-label="Formulas" tabindex="0">
+                <h3>Flight on level ground</h3>
+                <p>For launch speed u, angle θ and constant gravity g, neglecting air resistance</p>
+                <dl class="equations"><div><dt>Time</dt><dd>T = 2u sin θ / g</dd></div><div><dt>Range</dt><dd>R = u² sin(2θ) / g</dd></div><div><dt>Peak height</dt><dd>H = u² sin² θ / (2g)</dd></div></dl>
+              </div>
+              <div id="map" role="tabpanel" aria-label="Concept Map" tabindex="0">
+                <h3>Resolve the velocity</h3>
+                <div class="tree"><b>Launch speed u at angle θ</b><div><span>Horizontal<br>u cos θ<br>↓<br>Constant speed</span><span>Vertical<br>u sin θ<br>↓<br>Gravity changes velocity</span></div><b>Combine both to trace a parabola</b></div>
+              </div>
+              <div id="important" role="tabpanel" aria-label="Important Questions" tabindex="0">
+                <h3>Same distance, different flights</h3>
+                <p>Two balls leave level ground at the same speed, one at 30° and one at 60°. With no air resistance, which travels farther?</p>
+                <details><summary>Show reasoning</summary><p>They land equally far away because sin 60° = sin 120°. The 60° launch has a larger upward component, so that ball climbs higher and stays in the air longer.</p></details>
+              </div>
+            </div>
+          </div>
+          </div>
+          <a class="text-link" href="/smart_notes/smart_notes_home">Browse Smart Notes <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+        </div>
+      </section>
+
+      <section id="practice" class="sp-wrap block split">
+        <div>
+          <p class="kicker">Try SmartPrep</p>
+          <h2>Can you solve <em>this one?</em></h2>
+          <p class="lead">Pick a subject and try an IAT-style question. Check your answer to see the reasoning behind it.</p>
+          <p class="caption">Four original practice questions · Untimed<br>No sign-in or saved attempt</p>
+          <a class="text-link" href="/pyqs/pyq">Practise past IAT papers <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+        </div>
+        <div class="desk" id="quiz">
+          <div class="choice-bar" role="group" aria-label="Choose a practice question" hidden>
+            <button type="button" aria-pressed="true" aria-controls="q0">Physics<span></span></button>
+            <button type="button" aria-pressed="false" aria-controls="q1">Chemistry<span></span></button>
+            <button type="button" aria-pressed="false" aria-controls="q2">Mathematics<span></span></button>
+            <button type="button" aria-pressed="false" aria-controls="q3">Biology<span></span></button>
+          </div>
+          <div class="paper">
+            <p class="sr-only" id="quiz-status" role="status"></p>
+            <div id="q0" class="question" data-answer="2">
+              <div class="q-head"><b>1 / 4 · Kinematics</b><button type="button" class="mark" aria-pressed="false" hidden>Mark for review</button></div>
+              <fieldset>
+                <legend>A ball is thrown at 20 m/s at 30° above the horizontal. Ignoring air resistance, what is its horizontal speed at the highest point?</legend>
+                <div class="answers">
+                  <label><input type="radio" name="answer-0" value="0"><span>0 m/s</span></label>
+                  <label><input type="radio" name="answer-0" value="1"><span>10 m/s</span></label>
+                  <label><input type="radio" name="answer-0" value="2"><span>10√3 m/s</span></label>
+                  <label><input type="radio" name="answer-0" value="3"><span>20 m/s</span></label>
+                </div>
+              </fieldset>
+              <p class="feedback" role="status"></p>
+              <details class="solution">
+                <summary>View solution</summary>
+                <p>Only the vertical velocity reaches zero at the top. Gravity acts vertically, so the horizontal speed stays at u cos θ = 20 × √3/2 = 10√3 m/s.</p>
+              </details>
+            </div>
+            <div id="q1" class="question" data-answer="1">
+              <div class="q-head"><b>2 / 4 · Chemical bonding</b><button type="button" class="mark" aria-pressed="false" hidden>Mark for review</button></div>
+              <fieldset>
+                <legend>Which molecule has a bent shape around its central atom?</legend>
+                <div class="answers">
+                  <label><input type="radio" name="answer-1" value="0"><span>CO₂</span></label>
+                  <label><input type="radio" name="answer-1" value="1"><span>H₂O</span></label>
+                  <label><input type="radio" name="answer-1" value="2"><span>BF₃</span></label>
+                  <label><input type="radio" name="answer-1" value="3"><span>CH₄</span></label>
+                </div>
+              </fieldset>
+              <p class="feedback" role="status"></p>
+              <details class="solution">
+                <summary>View solution</summary>
+                <p>Oxygen in H₂O has two bonds and two lone pairs. These four electron domains arrange approximately tetrahedrally, but the two bonds form a bent shape. CO₂ is linear, BF₃ is trigonal planar and CH₄ is tetrahedral.</p>
+              </details>
+            </div>
+            <div id="q2" class="question" data-answer="0">
+              <div class="q-head"><b>3 / 4 · Differentiation</b><button type="button" class="mark" aria-pressed="false" hidden>Mark for review</button></div>
+              <fieldset>
+                <legend>The tangent to y = x² at x = 2 intersects the y-axis at which point?</legend>
+                <div class="answers">
+                  <label><input type="radio" name="answer-2" value="0"><span>(0, −4)</span></label>
+                  <label><input type="radio" name="answer-2" value="1"><span>(0, 0)</span></label>
+                  <label><input type="radio" name="answer-2" value="2"><span>(0, 2)</span></label>
+                  <label><input type="radio" name="answer-2" value="3"><span>(0, 4)</span></label>
+                </div>
+              </fieldset>
+              <p class="feedback" role="status"></p>
+              <details class="solution">
+                <summary>View solution</summary>
+                <p>The derivative is 2x, so the slope at x = 2 is 4. The tangent passes through (2, 4). Rearranging y − 4 = 4(x − 2) gives y = 4x − 4. At x = 0, y is −4.</p>
+              </details>
+            </div>
+            <div id="q3" class="question" data-answer="3">
+              <div class="q-head"><b>4 / 4 · Genetics</b><button type="button" class="mark" aria-pressed="false" hidden>Mark for review</button></div>
+              <fieldset>
+                <legend>Two heterozygous parents (Aa × Aa) have offspring. Assuming complete dominance and equal survival, what fraction is expected to show the recessive trait?</legend>
+                <div class="answers">
+                  <label><input type="radio" name="answer-3" value="0"><span>1</span></label>
+                  <label><input type="radio" name="answer-3" value="1"><span>3/4</span></label>
+                  <label><input type="radio" name="answer-3" value="2"><span>1/2</span></label>
+                  <label><input type="radio" name="answer-3" value="3"><span>1/4</span></label>
+                </div>
+              </fieldset>
+              <p class="feedback" role="status"></p>
+              <details class="solution">
+                <summary>View solution</summary>
+                <p>Only aa shows the recessive trait. Each parent passes on a with probability 1/2. Independent inheritance from the two parents gives 1/2 × 1/2 = 1/4.</p>
+              </details>
+            </div>
+            <div class="quiz-actions" hidden>
+              <button class="sp-button" type="button" id="check">Check answer</button>
+              <button type="button" id="reset">Reset</button>
+              <button type="button" id="next">Next <svg aria-hidden="true"><use href="#sp-arrow"/></svg></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="quick" class="sp-wrap block split">
+        <div>
+          <h2>Just one chapter?</h2>
+          <p class="lead">Choose from 40 quick mocks and 279 chapter drills. The free set includes ten quick mocks and eight Physics drills.</p>
+          <a class="text-link" href="/mock_test/quick_mock_homepage">Open the full practice library <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+        </div>
+        <div class="drills">
+          <h3>Practice sampler</h3>
+          <div id="filters" hidden>
+            <label>Subject<select id="subject"><option value="all">All subjects</option><option value="misc">Quick mocks</option><option value="physics">Physics</option><option value="chemistry">Chemistry</option><option value="math">Mathematics</option><option value="biology">Biology</option></select></label>
+            <label>Topic<select id="chapter"><option value="all">All topics</option></select></label>
+          </div>
+          <ul id="drill-list">
+            <li data-subject="misc" data-test="1"><a href="/mock_test/quick_mock_homepage?filter=misc#library-workspace">
+              <span><b>Mixed Subjects</b><small>Quick mock 01 · 16 questions · 30 min</small></span><strong>Free</strong><svg aria-hidden="true"><use href="#sp-arrow"/></svg>
+            </a></li>
+            <li data-subject="misc" data-test="11"><a href="/mock_test/quick_mock_homepage?filter=misc#library-workspace">
+              <span><b>Image Special</b><small>Quick mock 11 · 16 questions · 30 min</small></span><strong>Pro</strong><svg aria-hidden="true"><use href="#sp-arrow"/></svg>
+            </a></li>
+            <li data-subject="physics" data-test="41"><a href="/mock_test/quick_mock_homepage?filter=physics#topicsList">
+              <span><b>Units and Measurements</b><small>Mock 01 · 20 questions · 60 min</small></span><strong>Free</strong><svg aria-hidden="true"><use href="#sp-arrow"/></svg>
+            </a></li>
+            <li data-subject="physics" data-test="49"><a href="/mock_test/quick_mock_homepage?filter=physics#topicsList">
+              <span><b>Motion in a Plane</b><small>Mock 01 · 20 questions · 60 min</small></span><strong>Pro</strong><svg aria-hidden="true"><use href="#sp-arrow"/></svg>
+            </a></li>
+            <li data-subject="chemistry" data-test="163"><a href="/mock_test/quick_mock_homepage?filter=chemistry#topicsList">
+              <span><b>Chemical Bonding and Molecular Structure</b><small>Mock 01 · 20 questions · 60 min</small></span><strong>Pro</strong><svg aria-hidden="true"><use href="#sp-arrow"/></svg>
+            </a></li>
+            <li data-subject="math" data-test="264"><a href="/mock_test/quick_mock_homepage?filter=math#topicsList">
+              <span><b>Differentiation</b><small>Mock 01 · 20 questions · 60 min</small></span><strong>Pro</strong><svg aria-hidden="true"><use href="#sp-arrow"/></svg>
+            </a></li>
+            <li data-subject="biology" data-test="304"><a href="/mock_test/quick_mock_homepage?filter=biology#topicsList">
+              <span><b>Genetics and Evolution</b><small>Mock 01 · 20 questions · 60 min</small></span><strong>Pro</strong><svg aria-hidden="true"><use href="#sp-arrow"/></svg>
+            </a></li>
+          </ul>
+          <p class="hint" id="drill-status" role="status">Sample only. Each link opens its section of the library.</p>
+        </div>
+      </section>
+
+      <section id="results" class="block report">
+        <div class="sp-wrap split">
+          <div>
+            <h2>Read your result.</h2>
+            <p class="lead">Start with your subject scores. Compare incorrect answers with skips before choosing a chapter to revisit.</p>
+            <p class="caption">Sample data · One illustrative full mock</p>
+            <p class="score"><strong>168</strong> / 240</p>
+          </div>
+          <div class="tab-set">
+            <div class="sp-tabs" role="tablist" aria-label="Sample report" hidden>
+              <button type="button" id="tab-performance" role="tab" aria-controls="performance" aria-selected="true" tabindex="0">By subject</button>
+              <button type="button" id="tab-breakdown" role="tab" aria-controls="breakdown" aria-selected="false" tabindex="-1">Answers</button>
+              <button type="button" id="tab-accuracy" role="tab" aria-controls="accuracy" aria-selected="false" tabindex="-1">Accuracy</button>
+            </div>
+            <div class="sp-workspace">
+              <div id="performance" role="tabpanel" aria-label="By subject" tabindex="0">
+                <h3>Marks by subject</h3>
+                <dl class="marks">
+                  <div><dt>Physics</dt><dd><span aria-hidden="true" style="--marks:46"></span><b>46 / 60</b></dd></div>
+                  <div><dt>Chemistry</dt><dd><span aria-hidden="true" style="--marks:37"></span><b>37 / 60</b></dd></div>
+                  <div><dt>Mathematics</dt><dd><span aria-hidden="true" style="--marks:41"></span><b>41 / 60</b></dd></div>
+                  <div><dt>Biology</dt><dd><span aria-hidden="true" style="--marks:44"></span><b>44 / 60</b></dd></div>
+                </dl>
+              </div>
+              <div id="breakdown" role="tabpanel" aria-label="Answers" tabindex="0">
+                <h3>How the marks add up</h3>
+                <dl class="equations"><div><dt>44 correct</dt><dd>+176</dd></div><div><dt>8 incorrect</dt><dd>−8</dd></div><div><dt>8 unattempted</dt><dd>0</dd></div></dl>
+                <p>44 × 4 − 8 = 168 marks</p>
+              </div>
+              <div id="accuracy" role="tabpanel" aria-label="Accuracy" tabindex="0">
+                <h3>Accuracy on attempted questions</h3>
+                <strong class="big">84.6%</strong>
+                <p>44 correct answers out of 52 attempts. The eight skipped questions don’t enter this calculation.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sp-wrap block" id="resources">
+        <h2>Free IAT resources</h2>
+        <div class="resources">
+          <a href="/pyqs/pyq" class="archive">
+            <span>Previous-year questions <svg aria-hidden="true"><use href="#sp-arrow"/></svg></span>
+            <strong>IAT papers</strong>
+            <p>Read the original wording, compare papers by year and sign in for practice.</p>
+          </a>
+          <div class="directory">
+            <a href="/iiser-iat-college-predictor"><b>College Predictor</b><span>Compare past closing ranks by campus.</span><svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+            <a href="/news/iiser-iat-marks-vs-rank-2026"><b>Marks vs Rank</b><span>Put a practice score in historical context.</span><svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+            <a href="/news/iiser-iat-formula-sheet"><b>Formula Sheet</b><span>Look up a relation across PCMB.</span><svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+            <a href="/news/iat-syllabus-2026-checklist"><b>Syllabus Checklist</b><span>Track coverage against the 2026 list.</span><svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+            <a href="/news/iiser-iat-2027-preparation-strategy"><b>Preparation Strategy</b><span>Build a weekly plan around your starting point.</span><svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+            <p class="hint">Historical estimates cannot predict an exact rank or guarantee admission.</p>
+          </div>
+        </div>
+      </section>
+
       <section id="institutes" class="institutes" aria-labelledby="institutes-heading">
         <div class="sp-wrap institutes-head">
           <div class="institutes-intro">
@@ -960,382 +1207,204 @@
         </div>
       </section>
 
-      <section id="lessons" class="lesson block">
+      <section id="blog-announcements" class="guides" aria-labelledby="guides-title">
         <div class="sp-wrap">
-          <div class="lesson-head">
-            <h2>Inside Smart Notes</h2>
-            <p>Explore the five formats of the Motion in a Plane lesson. These public examples follow one ball from launch to landing.</p>
-          </div>
-          <div class="notebook">
-            <figure>
-              <figcaption>Physics &nbsp; / &nbsp; Motion in a Plane</figcaption>
-              <svg viewBox="0 0 324 236" role="img" aria-label="An initial velocity vector u has perpendicular components u cos theta horizontally and u sin theta vertically.">
-                <path d="M32 188H276V47Z" fill="#d6f471" fill-opacity=".08" stroke="currentColor" stroke-width="2" stroke-dasharray="6 6"/>
-                <path d="M32 188L276 47l-18 1m18-1-10 16M259 188v-17h17M92 188a60 60 0 0 0-8-30" fill="none" stroke="var(--lime)" stroke-width="3"/>
-                <g fill="currentColor" text-anchor="middle"><text x="150" y="103">u</text><text x="109" y="173">θ</text><text x="154" y="219">u cos θ</text><text transform="translate(302 118) rotate(-90)">u sin θ</text></g>
-              </svg>
-              <p>Velocity at launch</p>
-            </figure>
-            <div class="tab-set">
-            <div class="sp-tabs" role="tablist" aria-label="Learning format" hidden>
-              <button type="button" id="tab-read" role="tab" aria-controls="read" aria-selected="true" tabindex="0">Detailed Read</button>
-              <button type="button" id="tab-notes" role="tab" aria-controls="notes" aria-selected="false" tabindex="-1">Revision Notes</button>
-              <button type="button" id="tab-formulas" role="tab" aria-controls="formulas" aria-selected="false" tabindex="-1">Formulas</button>
-              <button type="button" id="tab-map" role="tab" aria-controls="map" aria-selected="false" tabindex="-1">Concept Map</button>
-              <button type="button" id="tab-important" role="tab" aria-controls="important" aria-selected="false" tabindex="-1">Important Questions</button>
+          <div class="guides-intro">
+            <div>
+              <p class="kicker">The SmartPrep Knowledge Hub</p>
+              <h2 id="guides-title">Your journey to IISER, <em>made a little clearer.</em></h2>
             </div>
-            <div class="sp-workspace">
-              <div id="read" role="tabpanel" aria-label="Detailed Read" tabindex="0">
-                <h3>One flight, two motions</h3>
-                <p>Imagine a ball leaving your hand at an angle θ above the horizontal. Split its initial velocity into two perpendicular components.</p>
-                <p>Without air resistance, nothing changes the horizontal speed. Gravity slows the upward motion, then pulls the ball back down. At the top, the ball is still moving sideways.</p>
-              </div>
-              <div id="notes" role="tabpanel" aria-label="Revision Notes" tabindex="0">
-                <h3>What changes at the top?</h3>
-                <ul><li>Horizontal speed stays at u cos θ.</li><li>Vertical velocity is zero for an instant.</li><li>Acceleration still points down, with magnitude g.</li></ul>
-                <p>Sketch the velocity and acceleration arrows separately to see the difference.</p>
-              </div>
-              <div id="formulas" role="tabpanel" aria-label="Formulas" tabindex="0">
-                <h3>Flight on level ground</h3>
-                <p>For launch speed u, angle θ and constant gravity g, neglecting air resistance</p>
-                <dl class="equations"><div><dt>Time</dt><dd>T = 2u sin θ / g</dd></div><div><dt>Range</dt><dd>R = u² sin(2θ) / g</dd></div><div><dt>Peak height</dt><dd>H = u² sin² θ / (2g)</dd></div></dl>
-              </div>
-              <div id="map" role="tabpanel" aria-label="Concept Map" tabindex="0">
-                <h3>Resolve the velocity</h3>
-                <div class="tree"><b>Launch speed u at angle θ</b><div><span>Horizontal<br>u cos θ<br>↓<br>Constant speed</span><span>Vertical<br>u sin θ<br>↓<br>Gravity changes velocity</span></div><b>Combine both to trace a parabola</b></div>
-              </div>
-              <div id="important" role="tabpanel" aria-label="Important Questions" tabindex="0">
-                <h3>Same distance, different flights</h3>
-                <p>Two balls leave level ground at the same speed, one at 30° and one at 60°. With no air resistance, which travels farther?</p>
-                <details><summary>Show reasoning</summary><p>They land equally far away because sin 60° = sin 120°. The 60° launch has a larger upward component, so that ball climbs higher and stays in the air longer.</p></details>
-              </div>
-            </div>
+            <p class="lead">Preparation strategies, admission insights and everything worth knowing about IAT.</p>
           </div>
+          <div class="guides-grid">
+            <a class="guide-feature" href="/news/iiser-iat-2027-preparation-strategy">
+              <div class="guide-scene"><img src="/assets/images/iat-roadmap.svg" width="760" height="350" loading="lazy" alt=""></div>
+              <div class="guide-copy">
+                <span class="guide-category">Preparation Strategy</span>
+                <h3>The complete roadmap to IISER IAT 2027</h3>
+                <p>Build a structured preparation plan, from your first chapter to your final mock test.</p>
+                <span class="text-link">Read the roadmap <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#sp-arrow"/></svg></span>
+              </div>
+            </a>
+            <ul class="guide-list">
+              <li>
+                <a href="/news/iat-syllabus-2026-checklist">
+                  <div>
+                    <span class="guide-category">Syllabus</span>
+                    <h3>IAT Syllabus &amp; NCERT Checklist</h3>
+                  </div>
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#sp-arrow"/></svg>
+                </a>
+              </li>
+              <li>
+                <a href="/news/iiser-eligibility-criteria-2027">
+                  <div>
+                    <span class="guide-category">Admissions</span>
+                    <h3>IISER Eligibility Criteria 2027</h3>
+                    <p>Full 2027 eligibility rules are pending.</p>
+                  </div>
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#sp-arrow"/></svg>
+                </a>
+              </li>
+              <li>
+                <a href="/news/iiser-iat-marks-vs-rank-2026">
+                  <div>
+                    <span class="guide-category">Exam Insights</span>
+                    <h3>IAT Marks vs Rank &amp; Expected Cutoffs</h3>
+                    <p>2026 results and estimated 2027 cutoffs</p>
+                  </div>
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#sp-arrow"/></svg>
+                </a>
+              </li>
+              <li>
+                <a href="/news/iiser-iat-vs-jee-the-complete-guide">
+                  <div>
+                    <span class="guide-category">Exam Comparison</span>
+                    <h3>IAT vs JEE Main — Which Exam Is Right for You?</h3>
+                  </div>
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#sp-arrow"/></svg>
+                </a>
+              </li>
+              <li>
+                <a href="/news/iiser-fee-structure-scholarship-placements">
+                  <div>
+                    <span class="guide-category">Campus Information</span>
+                    <h3>IISER Fees, Scholarships &amp; Placements</h3>
+                  </div>
+                  <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#sp-arrow"/></svg>
+                </a>
+              </li>
+            </ul>
           </div>
-          <a class="text-link" href="/smart_notes/smart_notes_home">Browse Smart Notes <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+          <a class="text-link guides-all" href="/news-and-announcements">Explore all preparation guides <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#sp-arrow"/></svg></a>
         </div>
       </section>
 
-      <section id="practice" class="sp-wrap block split">
-        <div>
-          <p class="kicker">Try SmartPrep</p>
-          <h2>Can you solve <em>this one?</em></h2>
-          <p class="lead">Pick a subject and try an IAT-style question. Check your answer to see the reasoning behind it.</p>
-          <p class="caption">Four original practice questions · Untimed<br>No sign-in or saved attempt</p>
-          <a class="text-link" href="/pyqs/pyq">Practise past IAT papers <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
-        </div>
-        <div class="desk" id="quiz">
-          <div class="choice-bar" role="group" aria-label="Choose a practice question" hidden>
-            <button type="button" aria-pressed="true" aria-controls="q0">Physics<span></span></button>
-            <button type="button" aria-pressed="false" aria-controls="q1">Chemistry<span></span></button>
-            <button type="button" aria-pressed="false" aria-controls="q2">Mathematics<span></span></button>
-            <button type="button" aria-pressed="false" aria-controls="q3">Biology<span></span></button>
+      <section id="faqs" class="faq" aria-labelledby="faq-title">
+        <div class="sp-wrap faq-layout">
+          <div class="faq-intro">
+            <p class="kicker">Everything you need to know</p>
+            <h2 id="faq-title">Questions on your mind? <em>We’ve got answers.</em></h2>
+            <p class="lead">From getting started to choosing your preparation plan, find answers to the questions that matter most.</p>
+            <a class="text-link" href="/contact-us">Still have a question? Contact us <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#sp-arrow"/></svg></a>
           </div>
-          <div class="paper">
-            <p class="sr-only" id="quiz-status" role="status"></p>
-            <div id="q0" class="question" data-answer="2">
-              <div class="q-head"><b>1 / 4 · Kinematics</b><button type="button" class="mark" aria-pressed="false" hidden>Mark for review</button></div>
-              <fieldset>
-                <legend>A ball is thrown at 20 m/s at 30° above the horizontal. Ignoring air resistance, what is its horizontal speed at the highest point?</legend>
-                <div class="answers">
-                  <label><input type="radio" name="answer-0" value="0"><span>0 m/s</span></label>
-                  <label><input type="radio" name="answer-0" value="1"><span>10 m/s</span></label>
-                  <label><input type="radio" name="answer-0" value="2"><span>10√3 m/s</span></label>
-                  <label><input type="radio" name="answer-0" value="3"><span>20 m/s</span></label>
-                </div>
-              </fieldset>
-              <p class="feedback" role="status"></p>
-              <details class="solution">
-                <summary>View solution</summary>
-                <p>Only the vertical velocity reaches zero at the top. Gravity acts vertically, so the horizontal speed stays at u cos θ = 20 × √3/2 = 10√3 m/s.</p>
-              </details>
-            </div>
-            <div id="q1" class="question" data-answer="1">
-              <div class="q-head"><b>2 / 4 · Chemical bonding</b><button type="button" class="mark" aria-pressed="false" hidden>Mark for review</button></div>
-              <fieldset>
-                <legend>Which molecule has a bent shape around its central atom?</legend>
-                <div class="answers">
-                  <label><input type="radio" name="answer-1" value="0"><span>CO₂</span></label>
-                  <label><input type="radio" name="answer-1" value="1"><span>H₂O</span></label>
-                  <label><input type="radio" name="answer-1" value="2"><span>BF₃</span></label>
-                  <label><input type="radio" name="answer-1" value="3"><span>CH₄</span></label>
-                </div>
-              </fieldset>
-              <p class="feedback" role="status"></p>
-              <details class="solution">
-                <summary>View solution</summary>
-                <p>Oxygen in H₂O has two bonds and two lone pairs. These four electron domains arrange approximately tetrahedrally, but the two bonds form a bent shape. CO₂ is linear, BF₃ is trigonal planar and CH₄ is tetrahedral.</p>
-              </details>
-            </div>
-            <div id="q2" class="question" data-answer="0">
-              <div class="q-head"><b>3 / 4 · Differentiation</b><button type="button" class="mark" aria-pressed="false" hidden>Mark for review</button></div>
-              <fieldset>
-                <legend>The tangent to y = x² at x = 2 intersects the y-axis at which point?</legend>
-                <div class="answers">
-                  <label><input type="radio" name="answer-2" value="0"><span>(0, −4)</span></label>
-                  <label><input type="radio" name="answer-2" value="1"><span>(0, 0)</span></label>
-                  <label><input type="radio" name="answer-2" value="2"><span>(0, 2)</span></label>
-                  <label><input type="radio" name="answer-2" value="3"><span>(0, 4)</span></label>
-                </div>
-              </fieldset>
-              <p class="feedback" role="status"></p>
-              <details class="solution">
-                <summary>View solution</summary>
-                <p>The derivative is 2x, so the slope at x = 2 is 4. The tangent passes through (2, 4). Rearranging y − 4 = 4(x − 2) gives y = 4x − 4. At x = 0, y is −4.</p>
-              </details>
-            </div>
-            <div id="q3" class="question" data-answer="3">
-              <div class="q-head"><b>4 / 4 · Genetics</b><button type="button" class="mark" aria-pressed="false" hidden>Mark for review</button></div>
-              <fieldset>
-                <legend>Two heterozygous parents (Aa × Aa) have offspring. Assuming complete dominance and equal survival, what fraction is expected to show the recessive trait?</legend>
-                <div class="answers">
-                  <label><input type="radio" name="answer-3" value="0"><span>1</span></label>
-                  <label><input type="radio" name="answer-3" value="1"><span>3/4</span></label>
-                  <label><input type="radio" name="answer-3" value="2"><span>1/2</span></label>
-                  <label><input type="radio" name="answer-3" value="3"><span>1/4</span></label>
-                </div>
-              </fieldset>
-              <p class="feedback" role="status"></p>
-              <details class="solution">
-                <summary>View solution</summary>
-                <p>Only aa shows the recessive trait. Each parent passes on a with probability 1/2. Independent inheritance from the two parents gives 1/2 × 1/2 = 1/4.</p>
-              </details>
-            </div>
-            <div class="quiz-actions" hidden>
-              <button class="sp-button" type="button" id="check">Check answer</button>
-              <button type="button" id="reset">Reset</button>
-              <button type="button" id="next">Next <svg aria-hidden="true"><use href="#sp-arrow"/></svg></button>
-            </div>
+          <div id="faq">
+            <details class="faq-item" open>
+              <summary class="faq-question">What is IISER SmartPrep? Is it affiliated with IISER?</summary>
+              <p>IISER SmartPrep is an independent platform for the IISER Aptitude Test (IAT). You can study a concept, practise questions and review your mistakes in one place. SmartPrep has no official affiliation with the IISERs or their admissions authorities.</p>
+            </details>
+            <details class="faq-item">
+              <summary class="faq-question">How should I start my IISER IAT preparation?</summary>
+              <p>Start with Class 11 and 12 NCERT concepts across Physics, Chemistry, Mathematics, and Biology. Work through examples before trying a timed mock. SmartPrep covers all four subjects. Try a chapter in <a href="/smart_notes/smart_notes_home">Smart Notes</a>, then solve a few questions without looking at the answers.</p>
+            </details>
+            <details class="faq-item">
+              <summary class="faq-question">Can I crack IISER IAT without offline coaching?</summary>
+              <p>Yes. You can structure self-study around NCERT concepts, past papers, and timed mocks. After each mock, separate topics you need to relearn from questions you missed under time pressure. Revisit one difficult topic before you take the next paper.</p>
+            </details>
+            <details class="faq-item">
+              <summary class="faq-question">Can I use SmartPrep in Class 11, Class 12 or a drop year?</summary>
+              <p>Yes. In Class 11, practise each chapter as you cover it in school. In Class 12, alternate new chapters with revision of Class 11 topics. If you’re taking a drop year, start with a full mock and use your subject scores to plan the week.</p>
+            </details>
+            <details class="faq-item">
+              <summary class="faq-question">Can I try SmartPrep for free?</summary>
+              <p>Yes. Create a free account for Full Mock 01, 10 quick mocks and 8 Physics chapter tests. You can also try sample lessons and the <a href="/news/iiser-iat-formula-sheet#phy-kinematics-dynamics">Formula Sheet</a>. No card is required. The mock library asks you to confirm before the timer starts.</p>
+            </details>
+            <details class="faq-item">
+              <summary class="faq-question">What’s included in the IAT 2027 Pro Pass?</summary>
+              <p>Pro includes all 45 full-length mocks, 319 quick and chapter tests, detailed reports and all available Pro Smart Notes lessons. Revision notes, concept maps and practice questions vary by chapter. <a href="#pricing">Compare the plans</a> to see what you can try for free.</p>
+            </details>
+            <details class="faq-item">
+              <summary class="faq-question">Is ₹599 a one-time payment? How long does Pro last?</summary>
+              <p>You pay ₹599 once for 365 days of access, at least through 15 July 2027. There’s no automatic renewal. If you extend an active, time-limited pass, the extra days start from your current expiry date.</p>
+            </details>
+            <details class="faq-item">
+              <summary class="faq-question">Can I prepare for IAT as a PCM or PCB student?</summary>
+              <p>Yes. If you study PCM, try short Biology sessions. If you study PCB, begin with Mathematics examples. Some programmes require Class 12 Mathematics, so check the <a href="https://www.iiseradmission.in/eligibility">official 2027 eligibility criteria</a> for your chosen degree when the full rules are published.</p>
+            </details>
+            <details class="faq-item">
+              <summary class="faq-question">Can I use SmartPrep and study past papers on my phone?</summary>
+              <p>Yes. You can read sample lessons, revise formulas and browse the <a href="/pyqs/pyq">previous-year question archive</a> on your phone. Sign in to practise selected questions for free, or <a href="/pyqs/pyq-download">download past papers</a> for offline study. For a full timed mock, we recommend a larger screen and a stable connection.</p>
+            </details>
+            <details class="faq-item">
+              <summary class="faq-question">What is the IISER IAT exam pattern and marking scheme?</summary>
+              <p>The IAT is a three-hour computer-based test of 60 questions, with 15 questions per subject. Correct answers earn four marks, incorrect answers lose one mark, and unattempted questions earn zero. See the <a href="https://www.iiseradmission.in/faqs">official 2027 exam FAQ</a> for details.</p>
+            </details>
+            <details class="faq-item">
+              <summary class="faq-question">Is IISER preparation harder than JEE Mains or NEET?</summary>
+              <p>IAT tests analytical questions across Physics, Chemistry, Mathematics, and Biology. JEE and NEET have different subject mixes and demands. Try a past IAT paper to see how the fourth subject affects your timing. You can also <a href="/news/iiser-iat-vs-jee-the-complete-guide">compare IAT with JEE Main</a> or <a href="/news/IAT-vs-NEST-which-exam-to-target">compare IAT with NEST</a>.</p>
+            </details>
+            <details class="faq-item">
+              <summary class="faq-question">What rank and score are needed to get into IISERs?</summary>
+              <p>Cutoffs vary by campus, category, and year. Compare past closing ranks for the campuses you are considering. Explore the <a href="#institutes">target institutes</a> and use the <a href="/iiser-iat-college-predictor">College Predictor</a> to compare past results. Estimates for 2027 cannot guarantee a seat.</p>
+            </details>
           </div>
         </div>
       </section>
 
-      <section id="quick" class="sp-wrap block split">
-        <div>
-          <h2>Just one chapter?</h2>
-          <p class="lead">Choose from 40 quick mocks and 279 chapter drills. The free set includes ten quick mocks and eight Physics drills.</p>
-          <a class="text-link" href="/mock_test/quick_mock_homepage">Open the full practice library <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
-        </div>
-        <div class="drills">
-          <h3>Practice sampler</h3>
-          <div id="filters" hidden>
-            <label>Subject<select id="subject"><option value="all">All subjects</option><option value="misc">Quick mocks</option><option value="physics">Physics</option><option value="chemistry">Chemistry</option><option value="math">Mathematics</option><option value="biology">Biology</option></select></label>
-            <label>Topic<select id="chapter"><option value="all">All topics</option></select></label>
-          </div>
-          <ul id="drill-list">
-            <li data-subject="misc" data-test="1"><a href="/mock_test/quick_mock_homepage?filter=misc#library-workspace">
-              <span><b>Mixed Subjects</b><small>Quick mock 01 · 16 questions · 30 min</small></span><strong>Free</strong><svg aria-hidden="true"><use href="#sp-arrow"/></svg>
-            </a></li>
-            <li data-subject="misc" data-test="11"><a href="/mock_test/quick_mock_homepage?filter=misc#library-workspace">
-              <span><b>Image Special</b><small>Quick mock 11 · 16 questions · 30 min</small></span><strong>Pro</strong><svg aria-hidden="true"><use href="#sp-arrow"/></svg>
-            </a></li>
-            <li data-subject="physics" data-test="41"><a href="/mock_test/quick_mock_homepage?filter=physics#topicsList">
-              <span><b>Units and Measurements</b><small>Mock 01 · 20 questions · 60 min</small></span><strong>Free</strong><svg aria-hidden="true"><use href="#sp-arrow"/></svg>
-            </a></li>
-            <li data-subject="physics" data-test="49"><a href="/mock_test/quick_mock_homepage?filter=physics#topicsList">
-              <span><b>Motion in a Plane</b><small>Mock 01 · 20 questions · 60 min</small></span><strong>Pro</strong><svg aria-hidden="true"><use href="#sp-arrow"/></svg>
-            </a></li>
-            <li data-subject="chemistry" data-test="163"><a href="/mock_test/quick_mock_homepage?filter=chemistry#topicsList">
-              <span><b>Chemical Bonding and Molecular Structure</b><small>Mock 01 · 20 questions · 60 min</small></span><strong>Pro</strong><svg aria-hidden="true"><use href="#sp-arrow"/></svg>
-            </a></li>
-            <li data-subject="math" data-test="264"><a href="/mock_test/quick_mock_homepage?filter=math#topicsList">
-              <span><b>Differentiation</b><small>Mock 01 · 20 questions · 60 min</small></span><strong>Pro</strong><svg aria-hidden="true"><use href="#sp-arrow"/></svg>
-            </a></li>
-            <li data-subject="biology" data-test="304"><a href="/mock_test/quick_mock_homepage?filter=biology#topicsList">
-              <span><b>Genetics and Evolution</b><small>Mock 01 · 20 questions · 60 min</small></span><strong>Pro</strong><svg aria-hidden="true"><use href="#sp-arrow"/></svg>
-            </a></li>
-          </ul>
-          <p class="hint" id="drill-status" role="status">Sample only. Each link opens its section of the library.</p>
-        </div>
-      </section>
-
-      <section id="results" class="block report">
-        <div class="sp-wrap split">
+      <section class="final" aria-labelledby="final-title">
+        <div class="sp-wrap">
           <div>
-            <h2>Read your result.</h2>
-            <p class="lead">Start with your subject scores. Compare incorrect answers with skips before choosing a chapter to revisit.</p>
-            <p class="caption">Sample data · One illustrative full mock</p>
-            <p class="score"><strong>168</strong> / 240</p>
+            <p class="kicker">Your next chapter starts here</p>
+            <h2 id="final-title">The scientist you want to become <em>starts with what you do today.</em></h2>
+            <p class="lead">Take your first step towards IISER. Start learning, practise your first mock and build your confidence.</p>
+            <a class="sp-button" data-free-mock href="/login?mode=signup&amp;redirect=%2Fmock_test%2Ffull_mock_test_homepage%3FpendingMock%3D1">Start Preparing for Free <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#sp-arrow"/></svg></a>
+            <p class="final-note">Free Mock 01 included. No card required.</p>
           </div>
-          <div class="tab-set">
-            <div class="sp-tabs" role="tablist" aria-label="Sample report" hidden>
-              <button type="button" id="tab-performance" role="tab" aria-controls="performance" aria-selected="true" tabindex="0">By subject</button>
-              <button type="button" id="tab-breakdown" role="tab" aria-controls="breakdown" aria-selected="false" tabindex="-1">Answers</button>
-              <button type="button" id="tab-accuracy" role="tab" aria-controls="accuracy" aria-selected="false" tabindex="-1">Accuracy</button>
-            </div>
-            <div class="sp-workspace">
-              <div id="performance" role="tabpanel" aria-label="By subject" tabindex="0">
-                <h3>Marks by subject</h3>
-                <dl class="marks">
-                  <div><dt>Physics</dt><dd><span aria-hidden="true" style="--marks:46"></span><b>46 / 60</b></dd></div>
-                  <div><dt>Chemistry</dt><dd><span aria-hidden="true" style="--marks:37"></span><b>37 / 60</b></dd></div>
-                  <div><dt>Mathematics</dt><dd><span aria-hidden="true" style="--marks:41"></span><b>41 / 60</b></dd></div>
-                  <div><dt>Biology</dt><dd><span aria-hidden="true" style="--marks:44"></span><b>44 / 60</b></dd></div>
-                </dl>
-              </div>
-              <div id="breakdown" role="tabpanel" aria-label="Answers" tabindex="0">
-                <h3>How the marks add up</h3>
-                <dl class="equations"><div><dt>44 correct</dt><dd>+176</dd></div><div><dt>8 incorrect</dt><dd>−8</dd></div><div><dt>8 unattempted</dt><dd>0</dd></div></dl>
-                <p>44 × 4 − 8 = 168 marks</p>
-              </div>
-              <div id="accuracy" role="tabpanel" aria-label="Accuracy" tabindex="0">
-                <h3>Accuracy on attempted questions</h3>
-                <strong class="big">84.6%</strong>
-                <p>44 correct answers out of 52 attempts. The eight skipped questions don’t enter this calculation.</p>
-              </div>
-            </div>
-          </div>
+          <img src="/assets/images/iat-telescope.svg" width="480" height="392" loading="lazy" alt="">
         </div>
-      </section>
-
-      <section class="sp-wrap block" id="resources">
-        <h2>Free IAT resources</h2>
-        <div class="resources">
-          <a href="/pyqs/pyq" class="archive">
-            <span>Previous-year questions <svg aria-hidden="true"><use href="#sp-arrow"/></svg></span>
-            <strong>IAT papers</strong>
-            <p>Read the original wording, compare papers by year and sign in for practice.</p>
-          </a>
-          <div class="directory">
-            <a href="/iiser-iat-college-predictor"><b>College Predictor</b><span>Compare past closing ranks by campus.</span><svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
-            <a href="/news/iiser-iat-marks-vs-rank-2026"><b>Marks vs Rank</b><span>Put a practice score in historical context.</span><svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
-            <a href="/news/iiser-iat-formula-sheet"><b>Formula Sheet</b><span>Look up a relation across PCMB.</span><svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
-            <a href="/news/iat-syllabus-2026-checklist"><b>Syllabus Checklist</b><span>Track coverage against the 2026 list.</span><svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
-            <a href="/news/iiser-iat-2027-preparation-strategy"><b>Preparation Strategy</b><span>Build a weekly plan around your starting point.</span><svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
-            <p class="hint">Historical estimates cannot predict an exact rank or guarantee admission.</p>
-          </div>
-        </div>
-      </section>
-
-      <section id="blog-announcements" class="sp-wrap study split">
-        <div>
-          <h2>How to prepare <em>for IISER IAT.</em></h2>
-          <p class="lead">The IISER Aptitude Test draws on Physics, Chemistry, Mathematics and Biology. Build a routine that gives each subject time, especially the one you study least.</p>
-          <p class="caption">Use the <a href="https://www.iiseradmission.in/faqs">IISER Admissions FAQ</a> to verify the current pattern. Treat unconfirmed 2027 dates and syllabus changes as provisional.</p>
-        </div>
-        <div>
-          <h3>Build your NCERT foundations</h3>
-          <p>In Class 11 or 12, start with the chapter you are studying in school. If you are repeating the exam, use a past paper to find gaps. Explain a worked example without looking at the solution.</p>
-          <h3>Move from recall to application</h3>
-          <p>Recreate a diagram or derive a formula from memory. Try <a href="/mock_test/quick_mock_homepage">chapter-wise practice</a>, then solve <a href="/pyqs/pyq">previous-year IAT questions</a> without chapter hints.</p>
-          <h3>Review before the next paper</h3>
-          <p>Set aside three uninterrupted hours for a <a href="/news/iiser-iat-mock-test">full-length mock test</a>. Sort misses into concept gaps, calculation errors and time pressure. Rework one of each before your next timed paper.</p>
-          <h3>IAT and NEST compared</h3>
-          <p>IAT is the admissions route for the seven IISERs. NEST is a separate exam for NISER and UM-DAE CEBS. <a href="/news/IAT-vs-NEST-which-exam-to-target">Compare the two exams</a> or read the <a href="/news/sciprep-nest-study-material-launch">SciPrep NEST resource announcement</a>.</p>
-        </div>
-      </section>
-
-      <section id="faqs" class="sp-wrap split faq">
-        <h2>IISER preparation <em>FAQs</em></h2>
-        <div>
-          <details class="faq-item">
-            <summary class="faq-question">How should I start my IISER IAT preparation?</summary>
-            <p>Start with Class 11 and 12 NCERT concepts across Physics, Chemistry, Mathematics, and Biology. Work through examples before trying a timed mock.</p>
-          </details>
-          <details class="faq-item">
-            <summary class="faq-question">What study material can I use?</summary>
-            <p>Start with <a href="/smart_notes/smart_notes_home">Smart Notes</a> and the <a href="/news/iiser-iat-formula-sheet#phy-kinematics-dynamics">kinematics and dynamics formulas</a>. Chapters and formats vary. Some lessons require Pro.</p>
-          </details>
-          <details class="faq-item">
-            <summary class="faq-question">How do I try a free mock?</summary>
-            <p>Select Free Mock 01 and sign in or create your account. The library shows a confirmation first. Choose Start when you are ready or Resume if you have saved progress.</p>
-          </details>
-          <details class="faq-item">
-            <summary class="faq-question">Where can I practise previous-year questions?</summary>
-            <p>Open the <a href="/pyqs/pyq">IAT PYQ archive</a> to choose a paper. Sign in for interactive practice. The four questions on this page are original examples.</p>
-          </details>
-          <details class="faq-item">
-            <summary class="faq-question">How should PCM or PCB students study the fourth subject?</summary>
-            <p>Keep practising your three familiar subjects. Add short sessions for Biology if you study PCM, or Mathematics if you study PCB. Use NCERT examples first and check programme eligibility with IISER Admissions.</p>
-          </details>
-          <details class="faq-item">
-            <summary class="faq-question">What does the Pro Pass include?</summary>
-            <p>The pass includes the full mock and chapter libraries, Pro lessons and detailed performance reports. You pay once. See <a href="#pricing">price and validity</a>.</p>
-          </details>
-          <details class="faq-item">
-            <summary class="faq-question">Can I prepare on my phone?</summary>
-            <p>Yes. Try a question, revise formulas and explore the graph on a phone. Use a larger screen and a stable connection for long timed papers.</p>
-          </details>
-          <details class="faq-item">
-            <summary class="faq-question">Is IISER preparation harder than JEE Mains or NEET?</summary>
-            <p>IAT tests analytical questions across Physics, Chemistry, Mathematics, and Biology. JEE and NEET have different subject mixes and demands. Read the <a href="/news/iiser-iat-vs-jee-the-complete-guide">IAT and JEE comparison</a>.</p>
-          </details>
-          <details class="faq-item">
-            <summary class="faq-question">Can I crack IISER IAT without offline coaching?</summary>
-            <p>Yes. You can structure self-study around NCERT concepts, past papers, and timed mocks.</p>
-          </details>
-          <details class="faq-item">
-            <summary class="faq-question">What rank and score are needed to get into IISERs?</summary>
-            <p>Cutoffs vary by campus, category, and year. Compare past closing ranks for the campuses you are considering. The <a href="/iiser-iat-college-predictor">College Predictor</a> uses historical estimates. It cannot guarantee a rank, seat or admission.</p>
-          </details>
-          <details class="faq-item">
-            <summary class="faq-question">What is the IISER IAT exam pattern and marking scheme?</summary>
-            <p>The IAT is a three-hour computer-based test of 60 questions, with 15 questions per subject. Correct answers earn four marks, incorrect answers lose one mark, and unattempted questions earn zero.</p>
-          </details>
-        </div>
-      </section>
-
-      <section class="final block sp-wrap">
-        <h2>For the scientists <em>of tomorrow.</em></h2>
-        <a class="sp-button" data-free-mock href="/login?mode=signup&amp;redirect=%2Fmock_test%2Ffull_mock_test_homepage%3FpendingMock%3D1">Start preparing free <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
       </section>
     </main>
 
-    <footer>
+    <footer class="sp-footer">
       <div class="sp-wrap">
-        <div class="foot-head">
-          <a class="sp-brand" href="#top"><svg aria-hidden="true"><use href="#sp-mark"/></svg><span>IISER <b>SmartPrep</b></span></a>
+        <div class="foot-links">
+          <div class="foot-brand">
+            <a class="sp-brand" href="#top"><svg aria-hidden="true"><use href="#sp-mark"/></svg><span>IISER <b>SmartPrep</b></span></a>
+            <p>IISER SmartPrep is an independent learning platform built to help curious minds prepare for the IISER Aptitude Test through structured learning, revision and examination practice.</p>
+            <p><a href="/news/sciprep-nest-study-material-launch">Explore NEST resources</a> or visit <a href="https://sciprep.in">SciPrep.in ↗</a>.</p>
+          </div>
+          <nav aria-labelledby="foot-group-0">
+            <h2 id="foot-group-0">Learn</h2>
+            <a href="/smart_notes/smart_notes_home">Smart Notes</a>
+            <a href="/news/iiser-iat-formula-sheet?subject=physics#physics-formulas">Physics</a>
+            <a href="/news/iiser-iat-formula-sheet?subject=chemistry#chemistry-formulas">Chemistry</a>
+            <a href="/news/iiser-iat-formula-sheet?subject=math#mathematics-formulas">Mathematics</a>
+            <a href="/news/iiser-iat-formula-sheet?subject=biology#biology-formulas">Biology</a>
+            <a href="#lessons">Smart Notes Preview</a>
+          </nav>
+          <nav aria-labelledby="foot-group-1">
+            <h2 id="foot-group-1">Practise</h2>
+            <a href="/mock_test/full_mock_test_homepage">Full Mock Tests</a>
+            <a href="/mock_test/quick_mock_homepage">Quick Mock Tests</a>
+            <a href="/pyqs/pyq">Previous Year Questions</a>
+            <a href="/pyqs/pyq-download">Download Past Papers</a>
+            <a href="#mock-tests">Exam Preview</a>
+            <a href="/news/iiser-iat-mock-test">Free IAT Mock Guide</a>
+          </nav>
+          <nav aria-labelledby="foot-group-2">
+            <h2 id="foot-group-2">Preparation Resources</h2>
+            <a href="/news/iiser-iat-formula-sheet">Master Formula Sheet</a>
+            <a href="/iiser-iat-college-predictor">IISER College Predictor</a>
+            <a href="/news/iiser-iat-marks-vs-rank-2026">Marks vs Rank</a>
+            <a href="/news/iat-syllabus-2026-checklist">Syllabus Checklist</a>
+            <a href="/news/iiser-iat-2027-preparation-strategy">Preparation Strategy</a>
+            <a href="/news-and-announcements">All Preparation Guides</a>
+          </nav>
+          <nav aria-labelledby="foot-group-3">
+            <h2 id="foot-group-3">Company &amp; Support</h2>
+            <a href="#pricing">Pricing</a>
+            <a href="/about">About Us</a>
+            <a href="/contact-us">Contact</a>
+            <a href="#faqs">Preparation FAQs</a>
+            <a href="/privacy">Privacy Policy</a>
+            <a href="/terms">Terms &amp; Refund Policy</a>
+          </nav>
+        </div>
+        <div class="foot-legal">
+          <p>© <span id="copyright-year">2026</span> IISER SmartPrep. All rights reserved.</p>
+          <p>SmartPrep is an independent preparation platform and is not officially affiliated with IISER institutions or their admissions authorities.</p>
           <a href="#top">Back to top ↑</a>
         </div>
-        <div class="foot-links">
-          <div>
-            <h3>Preparation</h3>
-            <a href="#institutes">Target institutes</a>
-            <a href="/news/iiser-iat-2027-preparation-strategy">IAT 2027 strategy</a>
-            <a href="/news/iat-syllabus-2026-checklist">Syllabus checklist</a>
-          </div>
-          <div>
-            <h3>Study material</h3>
-            <a href="#lessons">Smart Lessons preview</a>
-            <a href="/smart_notes/smart_notes_home">Smart Notes</a>
-            <a href="/news/iiser-iat-formula-sheet">PCMB Formula Sheet</a>
-          </div>
-          <div>
-            <h3>Mock tests</h3>
-            <a href="#mock-tests">Exam preview</a>
-            <a href="/news/iiser-iat-mock-test">Free IAT mock tests</a>
-            <a href="/mock_test/full_mock_test_homepage">Full test series</a>
-            <a href="/mock_test/quick_mock_homepage">Quick mocks</a>
-          </div>
-          <div>
-            <h3>Free tools</h3>
-            <a href="/iiser-iat-college-predictor">College Predictor</a>
-            <a href="/news/iiser-iat-marks-vs-rank-2026">Marks vs Rank</a>
-          </div>
-          <div>
-            <h3>Previous-year questions</h3>
-            <a href="/pyqs/pyq">IAT PYQ archive</a>
-            <a href="/pyqs/pyq-download">Download past papers</a>
-          </div>
-          <div>
-            <h3>Support</h3>
-            <a href="/contact-us">Contact us</a>
-            <a href="#faqs">Preparation FAQs</a>
-            <a href="#pricing">Pricing</a>
-          </div>
-          <div>
-            <h3>Legal</h3>
-            <a href="/privacy">Privacy policy</a>
-            <a href="/terms">Terms and conditions</a>
-          </div>
-          <div>
-            <h3>Company</h3>
-            <a href="/about">About and methodology</a>
-            <a href="/news-and-announcements">News and guides</a>
-            <a href="https://sciprep.in">SciPrep.in (NEST) ↗</a>
-          </div>
-        </div>
-        <p>© 2026 IISER SmartPrep. Independent preparation platform. No affiliation with the IISERs or their Joint Admissions Committee.</p>
       </div>
     </footer>
   </body>

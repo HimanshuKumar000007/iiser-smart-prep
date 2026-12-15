@@ -493,6 +493,27 @@ async function checkPricing(browser) {
   console.log('Pricing comparison, Free confirmation and Pro purchase-review handoff passed');
 }
 
+async function endOfPage(browser) {
+  const page = await open(browser, 390);
+  const q = page.locator('.faq-question').first();
+  await q.focus();
+  await q.press('Space');
+  assert.equal(await page.locator('.faq-item').first().evaluate(el => el.open), false);
+  await q.press('Enter');
+  assert.ok(await page.locator('.faq-item p').first().isVisible());
+  await page.click('footer a[href="#pricing"]');
+  assert.equal(new URL(page.url()).hash, '#pricing');
+  await page.click('.final [data-free-mock]');
+  await page.waitForSelector('#signupForm');
+  assert.equal(new URL(page.url()).searchParams.get('redirect'), pending);
+  await page.click('#tab-login');
+  await page.fill('#login-email', 'student@example.invalid');
+  await page.fill('#login-password', 'MockOnly123!');
+  await page.click('#login-btn');
+  await confirmSelection(page, null);
+  console.log('FAQ keyboard, footer pricing link and final Mock 01 confirmation passed');
+}
+
 async function selection(browser) {
   for (const mode of ['login', 'signup']) {
     const page = await open(browser);
@@ -537,7 +558,7 @@ async function selection(browser) {
         };
       }
     }, state);
-    await p.click(cta);
+    await p.click(state === 'other paper' ? '.final [data-free-mock]' : cta);
     assert.ok(await p.locator('#mock-notice').isVisible(), state);
     assert.equal(await p.evaluate(() => localStorage.CURRENT_MOCK), '2');
     if (state !== 'quota') assert.equal(await p.evaluate(() => localStorage.IAT_SESSION_FULL_2), 'saved');
@@ -566,11 +587,12 @@ async function selection(browser) {
     assert.equal(await premium.evaluate(() => localStorage.getItem('IAT_SESSION_FULL_2')), null);
     await premium.close();
     await checkPricing(browser);
+    await endOfPage(browser);
     await selection(browser);
     await slowMobileScript(browser);
     await mobile(browser);
     const fallback = await open(browser, 390, { javaScriptEnabled: false });
-    for (const s of ['h1', cta, '.sp-nav summary', '#performance', '.sp-coverage', '.product-grid a', '.tour-question p', '#readiness', '.dash-open', '#faqs']) {
+    for (const s of ['h1', cta, '.sp-nav summary', '#performance', '.sp-coverage', '.product-grid a', '.tour-question p', '#readiness', '.dash-open', '.guide-feature', '.faq-item p', '.final .sp-button', 'footer .sp-brand']) {
       assert.ok(await fallback.locator(s).first().isVisible(), s);
     }
     await fallback.close();

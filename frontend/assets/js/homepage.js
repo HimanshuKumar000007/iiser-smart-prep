@@ -7,6 +7,9 @@
   const compact = matchMedia('(max-width: 1023px)');
   const groups = [...nav.querySelectorAll('details')];
 
+  const year = document.getElementById('copyright-year');
+  if (year) year.textContent = new Date().getFullYear();
+
   function closeGroups(except) {
     for (const group of groups) {
       if (group !== except) group.open = false;

@@ -265,3 +265,26 @@ test('Community replaces the subject grid and preserves access to the subject gu
   const visible = section.replace(/<template[^]*?<\/template>/g, '');
   assert.doesNotMatch(visible, /<blockquote|All India Rank|registered learners|5,000|AggregateRating/i);
 });
+
+test('Guides, FAQ and closing links follow pricing without losing the study tools', () => {
+  const blocks = [...html.matchAll(/<section\b[^>]*>/g)].map(m => m[0]);
+  const order = ['lessons', 'practice', 'quick', 'results', 'resources', 'institutes',
+    'community', 'pricing', 'blog-announcements', 'faqs', 'final-title'];
+  order.forEach((id, i) => assert.ok(blocks.slice(-order.length)[i].includes('"' + id + '"'), id));
+  const guides = html.match(/<section id="blog-announcements"[^]*?<\/section>/)[0];
+  const articles = [...guides.matchAll(/<a [^>]*href="(\/news\/[^"]+)"/g)].map(m => m[1]);
+  assert.equal(new Set(articles).size, 6);
+  for (const slug of articles) {
+    assert.ok(read(slug + '.html').includes('rel="canonical" href="https://iisersmartprep.space' + slug + '"'), slug);
+  }
+  assert.match(guides, /href="\/news-and-announcements"/);
+  assert.match(guides, /2026 results and estimated 2027 cutoffs/);
+  assert.equal((html.match(/<details class="faq-item"/g) || []).length, 12);
+  assert.match(html, /<section class="final"[^]*?data-free-mock href="\/login[^"]+pendingMock%3D1"/);
+  const footer = html.match(/<footer\b[^]*?<\/footer>/)[0];
+  assert.equal((footer.match(/<nav /g) || []).length, 4);
+  for (const href of ['#pricing', '/terms', '/privacy', '/about', '/contact-us', '/pyqs/pyq',
+    '/mock_test/full_mock_test_homepage', '/mock_test/quick_mock_homepage']) {
+    assert.ok(footer.includes('href="' + href + '"'), href);
+  }
+});
