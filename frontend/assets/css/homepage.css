@@ -1471,14 +1471,75 @@ p a { color: var(--blue); text-decoration: underline; text-underline-offset: .2e
   margin-top: 23px; padding-top: 18px; font-size: .85rem; line-height: 1.55;
 }
 .plan-foot svg { width: 19px; height: 19px; margin-top: 1px; color: var(--plan-accent) }
-.plan-pro .plan-foot { color: #e5f2ff; font-weight: 500; text-wrap: pretty }
+.plan-pro .plan-foot {
+  margin: 12px 0 14px; padding: 0; border: 0; color: #e5f2ff; font-weight: 500; text-wrap: pretty;
+}
+.plan-pro .plan-foot small { display: block; font-size: .8125rem; font-weight: 400; color: var(--plan-muted) }
+.plan-pro h4 {
+  color: #9bd5ff; font-size: .74rem; font-weight: 600; letter-spacing: .1em; line-height: 1.5;
+  text-transform: uppercase;
+}
+.pro-learning {
+  padding: 12px 15px; margin-bottom: 15px; border-radius: 16px;
+  background: #62baff10; border: 1px solid #87c9ff33;
+}
+.pro-learning ul, .pro-list { list-style: none; padding: 0 }
+.pro-learning li {
+  display: flex; gap: 11px; padding-block: 8px; font-size: .8125rem; line-height: 1.45; color: var(--plan-muted);
+  text-wrap: pretty;
+}
+.pro-learning li + li, .pro-learning p { border-top: 1px solid #a7d5ff26 }
+.pro-learning svg { width: 21px; height: 21px; margin-top: 1px; color: var(--plan-accent) }
+.pro-learning strong {
+  display: block; margin-bottom: 2px; font-size: .95rem; line-height: 1.35; font-weight: 600;
+  letter-spacing: -.015em; color: #e4f4ff; text-wrap: balance;
+}
+.pro-learning p, .pro-inventory p { font-size: .8125rem; line-height: 1.5; color: var(--plan-muted); padding-top: 10px; text-wrap: pretty }
+.pro-list { display: grid; gap: 7px }
+.pro-list li { display: flex; align-items: flex-start; gap: 11px; font-size: .91rem; line-height: 1.5 }
+.pro-list li::before {
+  content: ""; flex: none; width: 10px; height: 5px; margin: .4em 3px 0;
+  border: solid #6ce2be; border-width: 0 0 2px 2px; transform: rotate(-45deg);
+}
+.pricing .pro-inventory {
+  margin-top: 13px; border-top: 1px solid var(--plan-line);
+}
+.pricing .pro-inventory summary {
+  justify-content: space-between; font-size: .925rem; color: var(--plan-accent);
+  padding: 12px 0 0; min-height: 46px; border-radius: 6px; outline-color: var(--plan-accent);
+}
+.pricing .pro-inventory summary:hover { color: white }
+.pro-inventory:not([open]) summary span + span, .pro-inventory[open] summary span:first-child { display: none }
+.pro-inventory[open] summary svg { transform: rotate(-90deg) }
+.pro-inventory h4 { margin: 17px 0 10px }
+.pro-inventory h4:not(:first-child) { border-top: 1px solid var(--plan-line); padding-top: 17px }
 @supports (grid-template-rows: subgrid) {
   @media (min-width: 761px) {
-    .plan-card, .plan-features, .plan-features ul { display: grid; grid-template-rows: subgrid }
-    .plan-card { grid-row: span 10 }
-    .plan-features { grid-row: span 6 }
-    .plan-features ul { grid-row: span 5 }
+    /* Keep the Free footer in row five. Only Pro can grow into the last track. */
+    .plans { grid-template-rows: repeat(5,auto) minmax(0,1fr) }
+    .plan-card { display: grid; grid-template-rows: subgrid; grid-row: span 5 }
+    .plan-pro { grid-row: span 6 }
+    .pro-inventory { grid-row: span 2 }
+    .plan-features { display: grid; grid-template-rows: auto 1fr }
+    .plan-features ul { display: grid; grid-auto-rows: 1fr }
+    .plan-features li { align-items: center; padding: 12px 0 }
+    .plan-features li svg { margin: 0 }
+    .plan-features li + li { border-top: 1px solid var(--plan-line) }
   }
+}
+@media (min-width: 761px) {
+  .plan-card { padding-block: 27px }
+  .plan-price { margin-block: 17px }
+  .plan-head p { font-size: .875rem }
+}
+@media (max-width: 940px) {
+  .pro-learning { margin-inline: -7px; padding: 11px }
+  .pro-learning li { gap: 7px }
+  .pro-learning svg { width: 18px; height: 18px }
+  .plan-pro .plan-foot { line-height: 1.48; gap: 8px; text-wrap: balance }
+  .plan-pro .plan-foot small { display: inline }
+  .pro-learning strong { font-size: .9375rem }
+  .pro-list li, .pricing .pro-inventory summary { font-size: .875rem }
 }
 .pricing-trust { justify-content: center; flex-wrap: wrap; gap: 4px 20px; color: var(--muted); font-size: .819rem; margin: 16px 0 22px }
 .pricing-trust p { font-weight: 500; gap: 6px; color: var(--ink) }

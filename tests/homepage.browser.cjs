@@ -423,6 +423,16 @@ async function checkPricing(browser) {
   assert.equal(await compare.evaluate(el => el.open), false);
   await page.click('.plan-jumps a[href="#pro-pass"]');
   await page.waitForURL('**/#pro-pass');
+  const inventory = page.locator('#pro-pass .pro-inventory');
+  const toggle = inventory.locator('summary');
+  assert.equal(await inventory.evaluate(el => el.open), false);
+  assert.equal(await page.locator('#pro-pass .plan-foot').isVisible(), true);
+  assert.equal(await page.locator('#annualCtaBtn').isVisible(), true);
+  await toggle.press('Enter');
+  assert.equal(await inventory.locator('h4:visible').count(), 3);
+  assert.equal(await compare.evaluate(el => el.open), false);
+  await toggle.press('Space');
+  assert.equal(await inventory.evaluate(el => el.open), false);
   await page.click('#annualCtaBtn');
   await page.waitForSelector('#signupForm');
   const review = 'dashboard-react/index.html?returnTo=subscription';

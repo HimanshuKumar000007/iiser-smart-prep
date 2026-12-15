@@ -53,6 +53,7 @@ test('Coverage strip matches full papers, the configured quick library and the p
   for (const file of files) {
     const paper = JSON.parse(read('mock_test/data/' + file));
     assert.equal(paper.questions.length, 60, file);
+    assert.equal(paper.duration, 180, file);
     if (file === 'mock01.json') paper.questions.forEach(q => subjects.add(q.subject));
   }
   const context = { window: {} };
@@ -133,7 +134,26 @@ test('Pricing matches the annual purchase terms, catalogue and existing review l
   assert.ok(pricing.includes('href="/login?mode=signup&redirect=dashboard-react%2Findex.html%3FreturnTo%3Dsubscription"'));
   assert.doesNotMatch(js, /annualCtaBtn|\/pay\b/);
   assert.match(pricing, /<details class="plan-compare">/);
-  assert.equal((pricing.match(/<th scope="row">/g) || []).length, 14);
+  assert.equal((pricing.match(/<th scope="row">/g) || []).length, 20);
+  const pro = pricing.match(/<article id="pro-pass"[^]*?<\/article>/)[0];
+  const [overview, inventory] = pro.split('<details class="pro-inventory">');
+  assert.match(overview, /No monthly subscription\. No automatic renewal\./);
+  assert.ok(overview.includes(days + ' days of access'));
+  assert.match(overview, /id="annualCtaBtn"/);
+  const [, limit] = source.match(/const DAILY_LIMIT = (\d+);/);
+  assert.ok(overview.includes(limit + ' AI requests per IP address per day'));
+  assert.ok(pricing.includes(limit + ' requests per IP per day</td><td>Same shared limit'));
+  const highlights = overview.match(/<div class="pro-learning">[\s\S]*?<\/ul>/)[0];
+  assert.equal((highlights.match(/<li>/g) || []).length, 3);
+  assert.match(source, /app\.post\("\/api\/revision\/complete", authMiddleware, requirePro/);
+  assert.match(pricing, /Saved revision sessions<\/th><td>Not included<\/td><td>Includes confidence ratings/);
+  for (const group of ['Examination practice', 'Premium study material', 'Smart performance tracking']) {
+    assert.ok(inventory.includes('<h4>' + group + '</h4>'));
+  }
+  const papers = fs.readdirSync(path.join(root, 'src/data/pyqs')).filter(f => /^mock-\d{4}\.json$/.test(f));
+  const count = papers.reduce((sum, f) => sum + JSON.parse(read('src/data/pyqs/' + f)).questions.length, 0);
+  assert.ok(inventory.includes(count + ' interactive previous-year questions'));
+  assert.ok(pricing.includes('<td>' + count + ' interactive questions</td>'));
   const context = { window: {} };
   vm.runInNewContext(read('mock_test/quick_mocks_config.js'), context);
   const tests = context.window.QUICK_MOCKS_CONFIG;
