@@ -452,6 +452,47 @@ async function confirmSelection(page, saved) {
   await page.close();
 }
 
+async function checkPricing(browser) {
+  const page = await open(browser, 390);
+  const compare = page.locator('.plan-compare');
+  assert.equal(await compare.evaluate(el => el.open), false);
+  await compare.locator('summary').press('Enter');
+  assert.equal(await compare.locator('table').isVisible(), true);
+  await compare.locator('summary').press('Space');
+  assert.equal(await compare.evaluate(el => el.open), false);
+  await page.click('.plan-jumps a[href="#pro-pass"]');
+  await page.waitForURL('**/#pro-pass');
+  await page.click('#annualCtaBtn');
+  await page.waitForSelector('#signupForm');
+  const review = 'dashboard-react/index.html?returnTo=subscription';
+  assert.equal(new URL(page.url()).searchParams.get('redirect'), review);
+  // Check the sign-in return without loading checkout or contacting a payment provider.
+  await page.route(base.origin + '/dashboard-react/**', route =>
+    route.fulfill({ contentType: 'text/html', body: '<p>Review handoff</p>' }));
+  await page.click('#tab-login');
+  await page.fill('#login-email', 'student@example.invalid');
+  await page.fill('#login-password', 'MockOnly123!');
+  await page.click('#login-btn');
+  await page.waitForURL(new URL(review, base).href);
+  await page.close();
+
+  const starter = await open(browser);
+  await starter.click('#free-starter [data-free-mock]');
+  await starter.waitForSelector('#signupForm');
+  assert.equal(new URL(starter.url()).searchParams.get('redirect'), pending);
+  await starter.click('#tab-login');
+  await starter.fill('#login-email', 'student@example.invalid');
+  await starter.fill('#login-password', 'MockOnly123!');
+  await starter.click('#login-btn');
+  await starter.waitForSelector('#pendingLaunchBanner.show');
+  // The library consumes the pending selection and cleans up the URL.
+  assert.equal(new URL(starter.url()).pathname, pending.split('?')[0]);
+  assert.deepEqual(await starter.evaluate(() => [localStorage.CURRENT_MOCK, localStorage.CURRENT_MOCK_TYPE]), ['1', 'FULL']);
+  assert.match(await starter.textContent('#pendingLaunchBtn'), /Start Free/);
+  await starter.close();
+  console.log('Pricing comparison, Free confirmation and Pro purchase-review handoff passed');
+}
+
 async function selection(browser) {
   for (const mode of ['login', 'signup']) {
     const page = await open(browser);
@@ -524,6 +565,7 @@ async function selection(browser) {
     assert.match(await premium.textContent('#pendingLaunchBtn'), /Unlock Pro/);
     assert.equal(await premium.evaluate(() => localStorage.getItem('IAT_SESSION_FULL_2')), null);
     await premium.close();
+    await checkPricing(browser);
     await selection(browser);
     await slowMobileScript(browser);
     await mobile(browser);

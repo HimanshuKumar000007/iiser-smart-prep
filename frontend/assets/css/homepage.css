@@ -489,7 +489,7 @@ select { display: block; width: 100%; padding: 10px; border: 1px solid var(--lin
 .marks span::before { content: ''; display: block; height: 100%; width: calc(var(--marks) / 60 * 100%); background: var(--blue) }
 
 /* Reference shelf, access and support */
-.resources, .plans { display: grid; grid-template-columns: 1fr 1.2fr; gap: 6%; margin-top: 32px }
+.resources { display: grid; grid-template-columns: 1fr 1.2fr; gap: 6%; margin-top: 32px }
 .archive { background: #075fab; color: white; padding: clamp(22px,3vw,42px); display: flex; flex-direction: column; min-height: 294px; border-radius: 5px; box-shadow: inset 10px 0 #074d91, inset 12px 0 #79caff }
 .archive span { padding-right: 8px; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-weight: 700 }
 .archive svg { transform: rotate(-45deg); color: var(--lime); width: 1.8rem; height: 1.8rem }
@@ -501,14 +501,6 @@ select { display: block; width: 100%; padding: 10px; border: 1px solid var(--lin
 .study { padding-block: clamp(40px,4.2vw,60px); border-block: 1px solid var(--line); align-items: start }
 .study h3 { font-size: 1.1rem; margin: 22px 0 7px }
 .study h3:first-child { margin-top: 0 }
-.plans { gap: 0; grid-template-columns: 1fr 1fr; border-block: 1px solid var(--line) }
-.plans article { padding: clamp(20px,3vw,40px) }
-.plans article + article { background: var(--soft) }
-.price { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; font-size: .94rem; margin-top: 20px }
-.price strong { font-size: clamp(2rem,3vw,2.65rem); line-height: 1.2; letter-spacing: -.05em }
-.plans ul { margin: 18px 0; padding-left: 1.2em }
-.plans li { padding-block: 4px }
-.plans li::marker { color: var(--blue) }
 .faq { align-items: start }
 .faq details { border-top: 1px solid var(--line) }
 .faq details:last-child { border-bottom: 1px solid var(--line) }
@@ -546,8 +538,7 @@ footer p { font-size: .84rem; margin-top: 24px; color: var(--muted) }
   .split { gap: 20px }
   h2 { font-size: clamp(1.65rem,7vw,2.1rem) }
   .caption, h2 + .lead { margin-top: 14px }
-  .caption, .sp-workspace, .lesson-head p, .study div + div p, .faq p, .plans li, .solution, .feedback { font-size: .9rem }
-  .plans { grid-template-columns: 1fr; margin-top: 26px }
+  .caption, .sp-workspace, .lesson-head p, .study div + div p, .faq p, .solution, .feedback { font-size: .9rem }
   .split .text-link { font-size: .88rem }
   .choice-bar, .sp-tabs { flex-wrap: wrap }
   .choice-bar button, .sp-tabs button { font-size: .84rem; flex: 1 1 40%; min-height: 46px; padding: 9px 4px }
@@ -570,8 +561,6 @@ footer p { font-size: .84rem; margin-top: 24px; color: var(--muted) }
   .directory a { grid-template-columns: 1fr auto; gap: 5px }
   .directory svg { grid-column: 2; grid-row: 1 / 3 }
   .resources { margin-top: 28px; gap: 26px }
-  .plans article { padding: 24px 16px }
-  .plans article:first-child { padding-inline: 0 }
   .faq summary { font-size: .91rem; padding-block: 11px }
   .final { align-items: flex-start; flex-direction: column }
   .foot-head { font-size: .79rem; padding-block: 14px }
@@ -1567,4 +1556,194 @@ footer p { font-size: .84rem; margin-top: 24px; color: var(--muted) }
   .community-benefits li { display: grid; grid-template-columns: 25px 1fr; gap: 3px 14px }
   .community-benefits svg { grid-row: span 2; width: 23px; height: 23px; margin: 0 }
   .community-benefits p { margin-top: 0 }
+}
+
+/* Plans and purchase review */
+.pricing { --pl-width: 1080px; padding-block: clamp(56px, 5vw, 76px) }
+.pricing .sp-wrap { max-width: var(--pl-width) }
+.pricing svg {
+  flex: none;
+  width: 1.25em; height: 1.25em; fill: none; stroke: currentColor;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.pricing-intro { text-align: center }
+.pricing-intro .kicker { margin: 0 auto 12px; text-wrap: balance }
+.pricing h2 { font-size: clamp(2.75rem,3.35vw,3.25rem); letter-spacing: -.04em; line-height: 1.1 }
+.pricing h2 em {
+  font: italic 400 1.16em/1.05 "Instrument Serif", "Times New Roman", serif;
+  display: block; letter-spacing: -.015em; color: #006fda;
+}
+.dark .pricing h2 em { color: #74c9ff }
+.pricing-intro .lead { margin: 16px auto 0; max-width: 76ch; text-wrap: balance; font-size: 1rem }
+.pricing-facts, .pricing-facts li, .plan-price, .plan-foot, .plan-features li,
+.pricing-trust, .pricing-trust p, .pricing-trust div, .pricing summary {
+  display: flex; align-items: center; gap: 9px;
+}
+.pricing-facts, .plan-features ul { list-style: none; padding: 0 }
+.pricing-facts { justify-content: center; gap: 26px; margin-top: 17px; font-size: .85rem; font-weight: 500 }
+.pricing-facts svg { color: var(--blue); width: 19px; height: 19px }
+.pricing-facts li:last-child svg, .pricing-trust svg { color: #008060 }
+.dark :is(.pricing-facts li:last-child, .pricing-trust) svg { color: #6ce2be }
+.plan-jumps { display: none }
+.plans { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 26px; margin-top: 34px }
+.plan-card {
+  --plan-accent: var(--blue); --plan-muted: var(--muted); --plan-line: var(--line); --plan-tint: var(--soft);
+  display: flex; flex-direction: column; min-width: 0; padding: clamp(32px,2.5vw,38px);
+  color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 26px;
+  box-shadow: 0 12px 36px -18px #132d5026, 0 2px 5px #183c6305;
+}
+.plan-pro {
+  position: relative; isolation: isolate;
+  --plan-accent: #8ccfff; --plan-muted: #cfdef0; --plan-line: #ffffff30; --plan-tint: #74c5ff21;
+  background: radial-gradient(ellipse 74% 68% at 100% 0%, #164882, transparent 86%), #10243d;
+  color: #fff; border-color: #153350; box-shadow: 0 18px 36px -20px #092a584f;
+}
+.plan-pro::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: linear-gradient(#93ceff17 1px, transparent 1px), linear-gradient(90deg, #93ceff17 1px, transparent 1px);
+  background-size: 26px 26px; mask-image: radial-gradient(ellipse 48% 42% at 100% 0%, black, transparent);
+}
+.dark .plan-pro { background-color: #0a1b33; border-color: #45729e }
+.plan-head { display: grid; grid-template-columns: auto 1fr; gap: 4px 15px; align-content: start }
+.plan-head h3 { align-self: center; font-size: clamp(1.5rem,1.85vw,1.75rem); line-height: 1.2; font-weight: 600; letter-spacing: -.03em }
+.plan-head p { color: var(--plan-muted); font-size: .94rem; line-height: 1.5; text-wrap: pretty }
+.plan-icon {
+  display: grid; place-items: center; align-self: start; grid-row: span 2;
+  width: 54px; height: 54px; border-radius: 16px; color: var(--plan-accent); background: var(--plan-tint);
+}
+.plan-icon svg { width: 29px; height: 29px; stroke-width: 1.65 }
+.plan-price { color: var(--plan-muted); gap: 16px; font-size: .875rem; margin-block: 24px 20px }
+.plan-price strong { font-size: clamp(3.5rem,4.4vw,4rem); line-height: 1.08; letter-spacing: -.045em; color: var(--ink); font-variant-numeric: tabular-nums }
+.plan-pro strong { color: white }
+.plan-cta {
+  width: 100%; min-height: 52px; font-size: .97rem; text-align: center;
+  border: 1.5px solid var(--blue); color: var(--blue); background: transparent;
+}
+.plan-cta:hover { color: var(--blue); background: var(--soft) }
+.plan-pro .plan-cta { color: #fff; border-color: #187edb; background: #0670d1 }
+.plan-pro .plan-cta:hover { background: #005fbe }
+.plan-cta:focus-visible { outline-color: var(--plan-accent) }
+.plan-features { margin-top: 25px }
+.plan-features h4 { font-weight: 600; font-size: .98rem; letter-spacing: -.015em; margin-bottom: 4px }
+.plan-features li { align-items: flex-start; gap: 11px; font-size: .925rem; line-height: 1.55; padding-top: 10px }
+.plan-features svg {
+  width: 19px; height: 19px; margin-top: 2px; padding: 2px; border-radius: 50%;
+  background: var(--plan-tint); color: var(--plan-accent); stroke-width: 2.8;
+}
+.plan-foot {
+  color: var(--plan-muted); align-items: flex-start; gap: 11px; border-top: 1px solid var(--plan-line);
+  margin-top: 23px; padding-top: 18px; font-size: .85rem; line-height: 1.55;
+}
+.plan-foot svg { width: 19px; height: 19px; margin-top: 1px; color: var(--plan-accent) }
+.plan-pro .plan-foot { color: #e5f2ff; font-weight: 500; text-wrap: pretty }
+@supports (grid-template-rows: subgrid) {
+  @media (min-width: 761px) {
+    .plan-card, .plan-features, .plan-features ul { display: grid; grid-template-rows: subgrid }
+    .plan-card { grid-row: span 10 }
+    .plan-features { grid-row: span 6 }
+    .plan-features ul { grid-row: span 5 }
+  }
+}
+.pricing-trust { justify-content: center; flex-wrap: wrap; gap: 4px 20px; color: var(--muted); font-size: .819rem; margin: 16px 0 22px }
+.pricing-trust p { font-weight: 500; gap: 6px; color: var(--ink) }
+.pricing-trust svg { width: 18px; height: 18px }
+.pricing-trust div { gap: 16px }
+.pricing-trust a { display: inline-flex; align-items: center; min-height: 40px; text-decoration: underline; text-underline-offset: 3px }
+.pricing-trust a:hover { color: var(--blue) }
+.pricing summary { min-height: 52px; font-size: .95rem; line-height: 1.45; font-weight: 500; padding: 14px 0 }
+.pricing summary:hover { color: var(--blue) }
+.plan-compare { border: 1px solid var(--line); border-radius: 16px; background: var(--surface) }
+.plan-compare summary { color: var(--blue); justify-content: center; min-height: 58px; font-weight: 600; border-radius: inherit }
+.plan-compare summary:hover { background: var(--soft) }
+.plan-compare[open] summary svg:last-child { transform: rotate(180deg) }
+.plan-table { padding: 0 clamp(16px,2vw,28px) 22px }
+.plan-table table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .92rem; line-height: 1.5; text-align: left }
+.plan-table :is(td,th) { border-top: 1px solid var(--line); padding: 12px 16px; vertical-align: middle; overflow-wrap: anywhere }
+.plan-table th { font-weight: 500 }
+.plan-table thead th { font-size: 1rem; font-weight: 600 }
+.plan-table thead th:last-child { color: var(--blue) }
+.plan-table [scope=rowgroup] { background: var(--soft); color: var(--blue); font-size: .8rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase }
+.plan-table td:nth-child(2), .plan-table p, .pricing-faq p { color: var(--muted) }
+.plan-table p { border-top: 1px solid var(--line); padding-top: 16px; font-size: .85rem }
+.pricing-faq { display: grid; grid-template-columns: 1fr 2fr; gap: 5%; margin-top: 40px; align-items: start }
+.pricing-faq h3 { font-size: clamp(1.35rem,2vw,1.55rem); margin-top: 11px; font-weight: 600 }
+.pricing-faq details { border-bottom: 1px solid var(--line) }
+.pricing-faq summary { justify-content: space-between; letter-spacing: -.01em }
+.pricing-faq summary svg { color: var(--blue) }
+.pricing-faq [open] svg { transform: rotate(45deg) }
+.pricing-faq p { font-size: .935rem; padding: 1px 22px 17px 0; line-height: 1.65 }
+@media (prefers-reduced-motion: no-preference) {
+  .plan-card, .pricing summary svg { transition: transform .2s ease }
+  @media (hover:hover) { .plan-card:hover { transform: translateY(-2px) } }
+  @supports (interpolate-size: allow-keywords) {
+    .pricing details::details-content {
+      interpolate-size: allow-keywords; height: 0; overflow: clip;
+      transition: height .28s ease, content-visibility .28s allow-discrete;
+    }
+    .pricing details[open]::details-content { height: auto }
+  }
+}
+@media (max-width: 1100px) {
+  .plans { column-gap: 20px }
+  .plan-card { padding: clamp(22px,2.7vw,30px) }
+  .plan-head { gap: 11px 12px; align-items: center }
+  .plan-icon { grid-row: auto; height: 43px; width: 43px; border-radius: 12px }
+  .plan-icon svg { width: 25px; height: 25px }
+  .plan-head p { grid-column: 1 / -1 }
+  .plan-features li { font-size: .9rem; gap: 9px }
+  .plan-price { margin-block: 20px 17px; font-size: .825rem }
+}
+@media (max-width: 940px) {
+  .pricing h2 { font-size: clamp(2.25rem,4.45vw,2.625rem) }
+  .pricing-intro .lead { font-size: .95rem }
+  .plan-head h3 { font-size: 1.35rem }
+  .plan-cta { font-size: .9rem; padding-inline: 8px; gap: 7px }
+  .pricing-trust { gap: 2px 14px }
+  .pricing-faq { grid-template-columns: 1fr; gap: 12px; margin-top: 30px }
+  .plan-table :is(td,th) { padding: 11px 8px }
+}
+@media (max-width: 760px) {
+  .pricing { padding-block: 44px; --pl-width: 500px }
+  .pricing h2 { font-size: clamp(1.625rem,6.7vw,2.15rem) }
+  .pricing-intro .kicker { font-size: .69rem; letter-spacing: .075em }
+  .pricing-intro .lead { margin-top: 12px; font-size: .94rem }
+  .pricing-facts { align-items: flex-start; gap: 8px; font-size: .77rem; line-height: 1.4; margin-top: 18px }
+  .pricing-facts li { flex: 1; flex-direction: column; gap: 5px; text-wrap: balance }
+  .plan-jumps { display: flex; gap: 10px; margin-top: 22px }
+  .plan-jumps a {
+    flex: 1; min-height: 44px; gap: 6px; justify-content: center; align-items: center; display: flex;
+    color: var(--blue); background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    font-weight: 600; font-size: clamp(.75rem,3.3vw,.875rem);
+  }
+  .plan-jumps a:active { transform: translateY(1px) }
+  .plan-jumps a + a { color: var(--ink); background: var(--soft); border-color: var(--blue) }
+  .plan-jumps svg { width: 1em; height: 1em }
+  .plans { grid-template-columns: minmax(0,1fr); gap: 18px; margin-top: 18px }
+  .plan-card { border-radius: 21px; padding: 23px 22px }
+  .plan-head { row-gap: 8px }
+  .plan-head h3 { font-size: 1.36rem }
+  .plan-head p { font-size: .91rem }
+  .plan-price { gap: 12px; margin-block: 16px; font-size: .795rem }
+  .plan-price strong { font-size: clamp(2.75rem,12vw,3.25rem) }
+  .plan-features { margin-top: 20px }
+  .plan-features li { padding-top: 8px }
+  .plan-foot { font-size: .82rem; margin-top: 18px; padding-top: 15px }
+  .pricing-trust { flex-direction: column; margin: 23px 0 12px; font-size: .8rem }
+  .pricing-trust a { min-height: 44px }
+  .pricing summary { font-size: .9rem }
+  .plan-table { padding-inline: 10px }
+  .plan-table table { font-size: clamp(.77rem,3.25vw,.9rem); line-height: 1.45 }
+  .plan-table thead th { font-size: .87rem }
+  .plan-table :is(td,th) { padding: 10px 5px }
+  .plan-table [scope=rowgroup] { font-size: .735rem }
+  .plan-table p { font-size: .79rem }
+  .pricing-faq p { font-size: .9rem; padding-right: 0 }
+}
+@media (max-width: 365px) {
+  .pricing h2 { font-size: 1.75rem }
+  .plan-card { padding-inline: 18px }
+  .plan-head { column-gap: 9px }
+  .plan-head h3 { font-size: 1.18rem }
+  .plan-cta { font-size: .825rem; gap: 4px; padding-inline: 4px }
+  .plan-features li { font-size: .875rem }
 }

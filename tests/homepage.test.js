@@ -143,14 +143,33 @@ test('Sampler rows match the library metadata and actual paper lengths', () => {
   }
 });
 
-test('Price, access floor and subscription entry match the annual plan', () => {
+test('Pricing matches the annual purchase terms, catalogue and existing review link', () => {
   const source = read('../backend/server.js');
   const [, amount, days] = source.match(/annual:\s*\{\s*amount: (\d+), durationDays: (\d+)/);
-  assert.ok(html.includes('<strong>₹' + amount + '</strong> One payment'));
-  assert.ok(html.includes(days + ' days of access, at least through 15 July 2027'));
+  const pricing = html.match(/<section id="pricing"[\s\S]*?<\/section>/)[0];
+  assert.deepEqual([...pricing.matchAll(/<strong>₹(\d+)<\/strong>/g)].map(m => m[1]), ['0', amount]);
+  assert.ok(pricing.includes('<strong>₹' + amount + '</strong> One-time payment'));
+  assert.ok(pricing.includes('₹' + (amount / days).toFixed(2) + ' a day'));
+  assert.ok(pricing.includes(days + ' days of access, at least through 15 July 2027'));
   assert.ok(source.includes('2027-07-15T23:59:59+05:30'));
-  assert.ok(html.includes('href="/login?mode=signup&redirect=dashboard-react%2Findex.html%3FreturnTo%3Dsubscription"'));
+  assert.ok(pricing.includes('href="/login?mode=signup&redirect=dashboard-react%2Findex.html%3FreturnTo%3Dsubscription"'));
   assert.doesNotMatch(js, /annualCtaBtn|\/pay\b/);
+  assert.match(pricing, /<details class="plan-compare">/);
+  assert.equal((pricing.match(/<th scope="row">/g) || []).length, 14);
+  const context = { window: {} };
+  vm.runInNewContext(read('mock_test/quick_mocks_config.js'), context);
+  const tests = context.window.QUICK_MOCKS_CONFIG;
+  for (const [label, quick] of [['Quick mocks', true], ['Chapter tests', false]]) {
+    const group = tests.filter(t => (t.category === 'misc') === quick);
+    const free = group.filter(t => t.isFree);
+    const freeLabel = free.length + (quick ? ' tests' : ' Physics tests');
+    if (!quick) assert.ok(free.every(t => t.category === 'physics'));
+    assert.ok(pricing.includes(label + '</th><td>' + freeLabel + '</td><td>All ' + group.length + '</td>'));
+  }
+  const full = fs.readdirSync(path.join(root, 'mock_test/data')).filter(f => /^mock\d\d\.json$/.test(f));
+  assert.ok(pricing.includes('All ' + full.length + ' full-length IAT mock tests'));
+  assert.ok(pricing.includes('All ' + tests.length + ' quick and chapter tests'));
+  assert.ok(pricing.includes(tests.filter(t => t.isFree).length + ' quick and chapter tests'));
 });
 
 test('Product catalogue links to the learning libraries and reflects the published inventory', () => {
