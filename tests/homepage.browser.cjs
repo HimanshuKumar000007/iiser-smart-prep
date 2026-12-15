@@ -118,7 +118,7 @@ async function catalogue(browser) {
   await page.keyboard.press('Enter');
   await page.waitForURL('**/#resources');
   await section.locator('.text-link').click();
-  await page.waitForURL('**/#features');
+  await page.waitForURL('**/#lessons');
   await page.close();
   console.log('Product catalogue layout, names, reduced motion, keyboard and in-page links passed');
 }

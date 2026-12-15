@@ -33,7 +33,7 @@ test('All homepage resources, internal links and fragment targets resolve on dis
     assert.ok(target, href);
     if (url.hash) assert.ok(read(target).includes('id="' + url.hash.slice(1) + '"'), href);
   }
-  for (const id of ['features', 'lessons', 'mock-tests', 'pricing', 'faqs', 'blog-announcements']) {
+  for (const id of ['institutes', 'lessons', 'mock-tests', 'pricing', 'faqs', 'blog-announcements']) {
     assert.ok(html.includes('id="' + id + '"'), id);
   }
   assert.ok(html.includes('href="/smart_notes/smart_notes_home"'));
@@ -164,7 +164,7 @@ test('Product catalogue links to the learning libraries and reflects the publish
     '/smart_notes/smart_notes_home', '/mock_test/full_mock_test_homepage', '/pyqs/pyq', '#resources',
   ]);
   for (const card of cards) assert.equal(card.match(/<li>/g).length, 3);
-  assert.match(section, /href="#features">Explore the complete platform/);
+  assert.match(section, /href="#lessons">Explore the complete platform/);
   const [full, quick] = [...html.match(/<dl class="sp-coverage"[\s\S]*?<\/dl>/)[0].matchAll(/<dd>(\d+)<\/dd>/g)].map(match => Number(match[1]));
   assert.ok(cards[1].includes(full + ' full-length mock tests.'));
   assert.ok(cards[1].includes(quick + ' quick &amp; chapter tests.'));
@@ -191,4 +191,58 @@ test('Mock walkthrough uses local examples, consistent scoring and no exam state
   assert.equal(subjects.reduce((total, n) => total + n, 0), marks);
   assert.doesNotMatch(tour, /<(iframe|video|audio)\b/);
   assert.doesNotMatch(read('assets/js/exam-demo.js'), /fetch\(|XMLHttpRequest|Storage|IAT_SESSION|\/api\//);
+});
+
+test('Target institutes showcase includes all 7 IISERs, differentiated IISc, verified images and CTAs', () => {
+  const html = read('index.html');
+  const start = html.indexOf('<section id="institutes"');
+  const end = html.indexOf('</section>', start);
+  assert.ok(start > -1 && end > start);
+  const section = html.slice(start, end);
+  assert.ok(section.includes('YOUR FUTURE IN SCIENCE'));
+  assert.ok(section.includes('Dream beyond <em>the exam.</em>'));
+  assert.doesNotMatch(section, /NISER/i);
+  const institutes = [
+    'IISER Pune',
+    'IISER Kolkata',
+    'IISER Mohali',
+    'IISER Bhopal',
+    'IISER Thiruvananthapuram',
+    'IISER Tirupati',
+    'IISER Berhampur',
+    'IISc Bengaluru',
+  ];
+  for (const name of institutes) assert.ok(section.includes(name), name);
+  assert.match(section, /class="institute-card institute-card--related"/);
+  assert.match(section, /Related institute/);
+  assert.match(section, /IAT &amp; JEE Adv\./);
+  assert.doesNotMatch(section, /id="institutes-(prev|next|auto)"/);
+  assert.ok(section.includes('id="institutes-stage"'));
+  assert.match(section, /href="\/news\/iiser-seat-matrix-and-reservation-2027#campus-wise-matrix"[^>]*>Explore IISER campuses/);
+  assert.doesNotMatch(section, /Try IISER College Predictor/);
+  const imgs = [...section.matchAll(/<img\s+([^>]+)>/g)].map(m => m[1]);
+  assert.equal(imgs.length, 8);
+  for (const attrs of imgs) {
+    assert.match(attrs, /width="560"/);
+    assert.match(attrs, /height="700"/);
+    assert.match(attrs, /assets\/images\/campuses\/[^"]+\.webp/);
+  }
+  assert.equal(imgs.filter(a => a.includes('loading="lazy"')).length, 4);
+});
+
+test('Community replaces the subject grid and preserves access to the subject guides and feedback', () => {
+  assert.doesNotMatch(html, /Four ways to study the world/);
+  assert.match(html, /<section id="institutes"[^]*?<\/section>\s*<section id="community"[^]*?<\/section>\s*<section id="pricing"/);
+  const section = html.match(/<section id="community"[^]*?<\/section>/)[0];
+  assert.match(section, /<h2 id="community-title">Different journeys\. <em>One scientific ambition\.<\/em><\/h2>/);
+  assert.match(section, /href="\/contact-us#contact-form"/);
+  assert.match(read('contact-us.html'), /<form id="contact-form"/);
+  assert.match(section, /<img src="\/assets\/images\/community-book.svg" alt=""/);
+  for (const id of ['physics-formulas', 'chemistry-formulas', 'mathematics-formulas', 'topicsList']) {
+    assert.ok(section.includes('#' + id + '"'));
+  }
+  assert.match(section, /<template id="community-quote">/);
+  assert.match(section, /<template id="community-achievement">/);
+  const visible = section.replace(/<template[^]*?<\/template>/g, '');
+  assert.doesNotMatch(visible, /<blockquote|All India Rank|registered learners|5,000|AggregateRating/i);
 });

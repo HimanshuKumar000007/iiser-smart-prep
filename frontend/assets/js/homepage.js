@@ -353,4 +353,47 @@
   document.querySelectorAll('[data-free-mock]').forEach(link => {
     link.addEventListener('click', selectFreeMock);
   });
+
+  const instStage = document.getElementById('institutes-stage');
+  const instTrack = document.getElementById('institutes-track');
+  if (instStage && instTrack) {
+    const instGroup = instTrack.querySelector('.institutes-group');
+    const reducedInst = matchMedia('(prefers-reduced-motion: reduce)');
+    let cloneGroup = null;
+
+    function warmInstituteImages(root) {
+      root.querySelectorAll('img[loading="lazy"]').forEach(img => {
+        img.loading = 'eager';
+      });
+    }
+
+    function syncInstMarquee() {
+      if (!instGroup) return;
+      if (reducedInst.matches) {
+        if (cloneGroup) {
+          cloneGroup.remove();
+          cloneGroup = null;
+        }
+        instStage.classList.remove('is-marquee');
+        return;
+      }
+      warmInstituteImages(instGroup);
+      if (!cloneGroup) {
+        cloneGroup = instGroup.cloneNode(true);
+        cloneGroup.setAttribute('aria-hidden', 'true');
+        cloneGroup.querySelectorAll('a').forEach(link => {
+          link.setAttribute('tabindex', '-1');
+        });
+        cloneGroup.querySelectorAll('img').forEach(img => {
+          img.alt = '';
+          img.loading = 'eager';
+        });
+        instTrack.append(cloneGroup);
+      }
+      instStage.classList.add('is-marquee');
+    }
+
+    syncInstMarquee();
+    reducedInst.addEventListener('change', syncInstMarquee);
+  }
 })();
