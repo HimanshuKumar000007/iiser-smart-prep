@@ -33,7 +33,7 @@ test('All homepage resources, internal links and fragment targets resolve on dis
     assert.ok(target, href);
     if (url.hash) assert.ok(read(target).includes('id="' + url.hash.slice(1) + '"'), href);
   }
-  for (const id of ['institutes', 'lessons', 'mock-tests', 'pricing', 'faqs', 'blog-announcements']) {
+  for (const id of ['institutes', 'mock-tests', 'pricing', 'faqs', 'blog-announcements']) {
     assert.ok(html.includes('id="' + id + '"'), id);
   }
   assert.ok(html.includes('href="/smart_notes/smart_notes_home"'));
@@ -67,17 +67,11 @@ test('Coverage strip matches full papers, the configured quick library and the p
   assert.deepEqual(numbers, [files.length, tests.length, items.length, subjects.size]);
 });
 
-test('Sample scores agree, and every preview tab and SVG use has a target', () => {
+test('Every dashboard tab and SVG use has a target', () => {
   assert.match(html, /Sample data/);
-  const marks = [...html.matchAll(/--marks:(\d+)"><\/span><b>(\d+) \/ 60/g)];
-  assert.equal(marks.length, 4);
-  for (const [, bar, value] of marks) assert.equal(bar, value);
-  const total = marks.reduce((sum, m) => sum + Number(m[1]), 0);
-  assert.ok(html.includes('<strong>' + total + '</strong> / 240'));
   const tabs = [...html.matchAll(/role="tab" [^>]*aria-controls="([^"]+)"/g)];
   assert.deepEqual(tabs.map(m => m[1]), [
     'readiness', 'weak-chapters', 'daily-plan', 'mock-trend',
-    'read', 'notes', 'formulas', 'map', 'important', 'performance', 'breakdown', 'accuracy'
   ]);
   for (const [, id] of tabs) assert.ok(html.includes('id="' + id + '" role="tabpanel"'));
   for (const [, id] of html.matchAll(/<use href="#([^"]+)"/g)) assert.ok(html.includes('id="' + id + '"'), id);
@@ -98,18 +92,13 @@ test('Free mock anchors preserve the approved selection and never launch a runne
   assert.doesNotMatch(js, /start_test|IAT_PLAN|localStorage\.clear|fetch\(|Razorpay|setInterval|(?:removeItem|setItem)\(['"]IAT_SESSION/);
 });
 
-test('The dashboard preview, four original questions, lesson and report are in the initial HTML', () => {
+test('The dashboard preview, FAQ, subject shortcuts and portrait remain in the initial HTML', () => {
   assert.doesNotMatch(html, /SmartPrep Lab|id="experiment"/);
   assert.match(html, /href="#dashboard">Dashboard preview/);
   assert.match(html, /href="\/login\?redirect=%2Fdashboard-react%2F"/);
-  for (const id of ['dashboard', 'dash-progress', 'quiz', 'read', 'results', 'subjects', 'quick']) {
+  for (const id of ['dashboard', 'dash-progress', 'subjects']) {
     assert.equal(html.split('id="' + id + '"').length, 2, id);
   }
-  assert.equal((html.match(/class="question" data-answer=/g) || []).length, 4);
-  assert.equal((html.match(/type="radio" name="answer-/g) || []).length, 16);
-  assert.ok(html.includes('44 correct') && html.includes('8 incorrect') && html.includes('8 unattempted'));
-  assert.ok(html.includes((44 / 52 * 100).toFixed(1) + '%'));
-  assert.ok(html.includes('<strong>' + (44 * 4 - 8) + '</strong> / 240'));
   const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
   for (const faq of graph.find(x => x['@type'] === 'FAQPage').mainEntity) {
     assert.ok(html.includes('<summary class="faq-question">' + faq.name + '</summary>'));
@@ -121,26 +110,15 @@ test('The dashboard preview, four original questions, lesson and report are in t
     assert.ok(fs.statSync(path.join(root, file)).size < 200000);
   }
   assert.match(html, /<img [^>]*fetchpriority="high"[^>]*width="1040" height="1040"/);
-  assert.equal((html.match(/class="prompt \w+" href="#q[0-3]"/g) || []).length, 4);
+  assert.equal((html.match(/class="prompt \w+" href="\/news\/iiser-iat-formula-sheet\?subject=/g) || []).length, 4);
 });
 
-test('Sampler rows match the library metadata and actual paper lengths', () => {
-  const context = { window: {} };
-  vm.runInNewContext(read('mock_test/quick_mocks_config.js'), context);
-  const tests = context.window.QUICK_MOCKS_CONFIG;
-  assert.equal(tests.filter(t => t.category === 'misc').length, 40);
-  assert.equal(tests.filter(t => t.category === 'physics' && t.isFree).length, 8);
-  const rows = [...html.matchAll(/<li data-subject="(\w+)" data-test="(\d+)">([\s\S]+?)<\/li>/g)];
-  assert.equal(rows.length, 7);
-  for (const [, subject, id, row] of rows) {
-    const test = tests.find(t => t.id === Number(id));
-    assert.equal(subject, test.category === 'mathematics' ? 'math' : test.category);
-    const paper = JSON.parse(read('mock_test/' + test.path));
-    assert.ok(row.includes('<b>' + test.label.replace(' - Mock 01', '') + '</b>'));
-    assert.ok(row.includes('filter=' + subject + '#'));
-    assert.ok(row.includes(paper.questions.length + ' questions · ' + paper.duration + ' min'));
-    assert.ok(row.includes('<strong>' + (test.isFree ? 'Free' : 'Pro') + '</strong>'));
-  }
+test('The dashboard leads directly to institutes with no obsolete study anchors', () => {
+  assert.match(html, /<section id="dashboard"[^]*?<\/section>\s*<section id="institutes"/);
+  assert.doesNotMatch(html, /(?:id="|href="#)(?:lessons|practice|quick|results|resources|quiz|q[0-3])"/);
+  assert.match(html, /href="\/mock_test\/quick_mock_homepage">Find a practice set/);
+  assert.match(html, /href="#catalogue">[^<]*<svg[^\n]*Explore the platform/);
+  assert.doesNotMatch(js, /setupPractice|filterDrills/);
 });
 
 test('Pricing matches the annual purchase terms, catalogue and existing review link', () => {
@@ -180,10 +158,10 @@ test('Product catalogue links to the learning libraries and reflects the publish
   assert.equal(section.match(/<h3\b/g).length, 4);
   const cards = [...section.matchAll(/<article\b[^>]*>([\s\S]*?)<\/article>/g)].map(m => m[1]);
   assert.deepEqual(cards.map(card => card.match(/<h3><a href="([^"]+)"/)[1]), [
-    '/smart_notes/smart_notes_home', '/mock_test/full_mock_test_homepage', '/pyqs/pyq', '#resources',
+    '/smart_notes/smart_notes_home', '/mock_test/full_mock_test_homepage', '/pyqs/pyq', '/iiser-iat-college-predictor',
   ]);
   for (const card of cards) assert.equal(card.match(/<li>/g).length, 3);
-  assert.match(section, /href="#lessons">Explore the complete platform/);
+  assert.match(section, /href="#mock-tests">Explore the complete platform/);
   const [full, quick] = [...html.match(/<dl class="sp-coverage"[\s\S]*?<\/dl>/)[0].matchAll(/<dd>(\d+)<\/dd>/g)].map(match => Number(match[1]));
   assert.ok(cards[1].includes(full + ' full-length mock tests.'));
   assert.ok(cards[1].includes(quick + ' quick &amp; chapter tests.'));
@@ -195,7 +173,7 @@ test('Product catalogue links to the learning libraries and reflects the publish
 
 test('Mock walkthrough uses local examples, consistent scoring and no exam state', () => {
   const tour = html.match(/<section id="mock-tests"[\s\S]*?<\/section>/)[0];
-  assert.ok(html.indexOf(tour) < html.indexOf('<section id="practice"'));
+  assert.ok(html.indexOf(tour) < html.indexOf('<section id="dashboard"'));
   assert.match(tour, /Product demo[\s\S]*Sample data/);
   const facts = tour.match(/<dl class="tour-facts"[\s\S]*?<\/dl>/)[0];
   assert.deepEqual([...facts.matchAll(/<dd>(\d+)/g)].map(m => Number(m[1])), [45, 180, 60, 4]);
@@ -266,9 +244,9 @@ test('Community replaces the subject grid and preserves access to the subject gu
   assert.doesNotMatch(visible, /<blockquote|All India Rank|registered learners|5,000|AggregateRating/i);
 });
 
-test('Guides, FAQ and closing links follow pricing without losing the study tools', () => {
+test('Guides, FAQ and closing links follow pricing', () => {
   const blocks = [...html.matchAll(/<section\b[^>]*>/g)].map(m => m[0]);
-  const order = ['lessons', 'practice', 'quick', 'results', 'resources', 'institutes',
+  const order = ['dashboard', 'institutes',
     'community', 'pricing', 'blog-announcements', 'faqs', 'final-title'];
   order.forEach((id, i) => assert.ok(blocks.slice(-order.length)[i].includes('"' + id + '"'), id));
   const guides = html.match(/<section id="blog-announcements"[^]*?<\/section>/)[0];

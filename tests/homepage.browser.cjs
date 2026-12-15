@@ -115,10 +115,9 @@ async function catalogue(browser) {
     assert.ok(await section.getByRole('link', { name, exact: true }).evaluate(el =>
       el === document.activeElement && getComputedStyle(el, '::after').outlineStyle !== 'none'));
   }
-  await page.keyboard.press('Enter');
-  await page.waitForURL('**/#resources');
+  assert.equal(await section.getByRole('link', { name: 'Preparation Tools' }).getAttribute('href'), '/iiser-iat-college-predictor');
   await section.locator('.text-link').click();
-  await page.waitForURL('**/#lessons');
+  await page.waitForURL('**/#mock-tests');
   await page.close();
   console.log('Product catalogue layout, names, reduced motion, keyboard and in-page links passed');
 }
@@ -238,14 +237,9 @@ async function desktop(browser) {
     assert.equal(await focus(), id);
     assert.ok(await page.evaluate(() => parseFloat(getComputedStyle(document.activeElement).outlineWidth) >= 2));
   }
-  await page.focus('#tab-performance');
-  for (const [button, panel] of [['ArrowRight', 'breakdown'], ['End', 'accuracy'], ['ArrowRight', 'performance'],
-    ['ArrowLeft', 'accuracy'], ['Home', 'performance']]) {
-    await key(button);
-    assert.equal(await focus(), 'tab-' + panel);
-    assert.equal(await page.locator('#results').getByRole('tabpanel').count(), 1);
-    assert.ok(await page.locator('#' + panel).isVisible());
-  }
+  await page.locator('.sp-ctas .text-link').click();
+  await page.waitForURL('**/#catalogue');
+  assert.equal(await page.locator('#dashboard + #institutes').count(), 1);
   assert.equal(calls.length, 0);
   assert.equal(await page.evaluate(() => document.getAnimations().filter(a =>
     a.effect.target.closest('.sp-hero,.sp-head')).length), 0);
@@ -320,13 +314,13 @@ async function mobile(browser) {
   for (const width of [320, 336, 360, 375, 390, 430, 455, 456, 480, 560, 568, 640, 768, 799, 800, 820, 960, 981, 1023, 1024,
     1080, 1121, 1181, 1280, 1366, 1440, 1920, 2560]) {
     await page.setViewportSize({ width, height: 900 });
-    const heights = [[], []];
-    for (const tab of ['read', 'notes', 'formulas', 'map', 'important', 'performance', 'breakdown', 'accuracy']) {
+    const heights = [];
+    for (const tab of ['readiness', 'weak', 'coach', 'trend']) {
       await page.click('#tab-' + tab);
       const size = await page.evaluate(() => ({
         width: document.documentElement.scrollWidth,
         headline: document.querySelector('h1').offsetHeight / parseFloat(getComputedStyle(document.querySelector('h1')).lineHeight),
-        height: [...document.querySelectorAll('.sp-workspace')].map(el => el.offsetHeight),
+        height: document.querySelector('.dash-views').offsetHeight,
         iconErrors: [...document.querySelectorAll('.sp-head use,.sp-hero use')].filter(e =>
           e.getClientRects().length && !e.getBBox().width).length,
       }));
@@ -337,9 +331,9 @@ async function mobile(browser) {
       }
       assert.ok(size.headline < 2.1, 'Heading wrapped at ' + width);
       assert.equal(size.iconErrors, 0);
-      size.height.forEach((height, i) => heights[i].push(height));
+      heights.push(size.height);
     }
-    for (const group of heights) assert.ok(Math.max(...group) - Math.min(...group) <= 1, width + 'px panel heights ' + group);
+    assert.ok(Math.max(...heights) - Math.min(...heights) <= 1, width + 'px dashboard heights ' + heights);
   }
   await page.close();
   console.log('Touch menu and responsive preview passed');
@@ -355,13 +349,12 @@ async function demos(browser) {
     localStorage.IAT_SESSION_QUICK_7 = 'in-progress';
   });
   const before = await state();
-  for (const [i, id] of ['physics', 'chemistry', 'maths', 'biology'].entries()) {
-    await page.click('#try-' + id);
-    assert.ok(await page.locator('#q' + i).isVisible());
-    assert.equal(await page.locator('.choice-bar button:focus').getAttribute('aria-controls'), 'q' + i);
-    assert.equal(await page.locator('#quiz input:checked').count(), 0);
+  for (const subject of ['physics', 'chemistry', 'maths', 'biology']) {
+    const topic = subject === 'maths' ? 'mathematics' : subject;
+    const filter = subject === 'maths' ? 'math' : subject;
+    assert.equal(await page.getAttribute('#try-' + subject, 'href'),
+      '/news/iiser-iat-formula-sheet?subject=' + filter + '#' + topic + '-formulas');
   }
-  await page.click('#try-physics');
   const dashboard = page.locator('#dashboard');
   const expectPanel = async id => {
     const panel = dashboard.getByRole('tabpanel');
@@ -381,8 +374,10 @@ async function demos(browser) {
   assert.equal(await page.textContent('#dash-progress'), 'All 3 tasks complete');
   await page.press('#tab-coach', 'ArrowRight');
   await expectPanel('mock-trend');
-  await dashboard.locator('a[href="#results"]').click();
-  await page.waitForURL('**/#results');
+  await dashboard.locator('[data-view=tab-readiness]').click();
+  await expectPanel('readiness');
+  await page.press('#tab-readiness', 'End');
+  await expectPanel('mock-trend');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.press('#tab-trend', 'ArrowUp');
   await expectPanel('daily-plan');
@@ -392,44 +387,10 @@ async function demos(browser) {
   await page.press('#tab-coach', 'Home');
   await expectPanel('readiness');
   await page.setViewportSize({ width: 390, height: 840 });
-  await page.click('#check');
-  assert.match(await page.textContent('#q0 .feedback'), /Choose/);
-  await page.click('#q0 .mark');
-  for (const [i, answer] of [2, 1, 0, 3].entries()) {
-    const q = page.locator('#q' + i);
-    assert.ok(await q.isVisible());
-    await q.locator('input').nth((answer + 1) % 4).check();
-    await page.click('#check');
-    assert.match(await q.locator('.feedback').textContent(), /Incorrect/);
-    await q.locator('input').nth(answer).check();
-    await page.click('#check');
-    assert.match(await q.locator('.feedback').textContent(), /Correct/);
-    assert.ok(await q.locator('details p').isVisible());
-    await page.click('#next');
-  }
-  assert.equal(await page.getAttribute('#q0 .mark', 'aria-pressed'), 'true');
-  assert.equal(await page.locator('#quiz input:checked').count(), 4);
-  await page.click('#reset');
-  assert.equal(await page.locator('#quiz input:checked,.mark[aria-pressed=true],#quiz details[open]').count(), 0);
-  await page.locator('.choice-bar button').last().click();
-  assert.ok(await page.locator('#q3').isVisible());
-  await page.focus('#tab-read');
-  for (const id of ['notes', 'formulas', 'map', 'important', 'read']) {
-    await page.keyboard.press('ArrowRight');
-    assert.ok(await page.locator('#' + id).isVisible());
-    assert.equal(await page.locator('#lessons').getByRole('tabpanel').count(), 1);
-    assert.equal(await page.locator(':focus').getAttribute('id'), 'tab-' + id);
-  }
-  await page.selectOption('#subject', 'physics');
-  assert.equal(await page.locator('#drill-list li:visible').count(), 2);
-  await page.selectOption('#chapter', '49');
-  assert.equal(await page.locator('#drill-list li:visible strong').textContent(), 'Pro');
-  await page.selectOption('#subject', 'misc');
-  assert.equal(await page.locator('#drill-list li:visible').count(), 2);
   assert.equal(await state(), before);
   assert.equal(calls.length, requests);
   await page.close();
-  console.log('Dashboard views and study plan, quiz feedback, reset, lesson keyboard, filters and storage isolation passed');
+  console.log('Dashboard views, study plan, subject destinations and storage isolation passed');
 }
 
 async function confirmSelection(page, saved) {
@@ -592,7 +553,7 @@ async function selection(browser) {
     await slowMobileScript(browser);
     await mobile(browser);
     const fallback = await open(browser, 390, { javaScriptEnabled: false });
-    for (const s of ['h1', cta, '.sp-nav summary', '#performance', '.sp-coverage', '.product-grid a', '.tour-question p', '#readiness', '.dash-open', '.guide-feature', '.faq-item p', '.final .sp-button', 'footer .sp-brand']) {
+    for (const s of ['h1', cta, '.sp-nav summary', '.sp-coverage', '.product-grid a', '.tour-question p', '#readiness', '.dash-open', '.guide-feature', '.faq-item p', '.final .sp-button', 'footer .sp-brand']) {
       assert.ok(await fallback.locator(s).first().isVisible(), s);
     }
     await fallback.close();
