@@ -396,8 +396,11 @@
               <button type="button" value="c" aria-pressed="false">Strain and refractive index</button>
               <button type="button" value="d" aria-pressed="false">Relative density and dielectric constant</button>
             </div>
-
-            <p id="ch-q-feedback" role="status">Select an option to check your reasoning. No sign-in required.</p>
+            <div class="ch-quiz-controls">
+              <button type="button" class="sp-button sn-btn-sm" id="ch-q-check" disabled>Check answer</button>
+              <button type="button" class="text-link" id="ch-q-reset" hidden>Reset</button>
+            </div>
+            <p id="ch-q-feedback" role="status">Select an option, then click &ldquo;Check answer&rdquo;. No sign-in required.</p>
           </section>
 
           <section id="full-lesson" class="ch-section ch-cta-box" aria-labelledby="cta-h">
@@ -487,19 +490,45 @@
       (() => {
         const btns = [...document.querySelectorAll('.ch-answers button')];
         const fb = document.getElementById('ch-q-feedback');
+        const checkBtn = document.getElementById('ch-q-check');
+        const resetBtn = document.getElementById('ch-q-reset');
         const map = {"a": "Frequency (s⁻¹) and angular velocity (rad·s⁻¹) both carry dimension [T⁻¹].", "b": "Correct! Plane angle (radian) is arc length/radius and solid angle (steradian) is area/radius², so both have dimension [M⁰ L⁰ T⁰] while retaining designated SI units.", "c": "Strain and refractive index are dimensionless, but they have no SI unit.", "d": "Relative density and dielectric constant are dimensionless pure ratios without SI units."};
         const correct = "b";
+        let chosen = null;
         btns.forEach(btn => btn.addEventListener('click', () => {
+          chosen = btn.value;
           btns.forEach(b => {
             b.setAttribute('aria-pressed', String(b === btn));
-            b.dataset.state = b === btn ? (b.value === correct ? 'correct' : 'wrong') : '';
+            b.dataset.state = b === btn ? 'selected' : '';
           });
-          fb.textContent = map[btn.value];
-          fb.dataset.state = btn.value === correct ? 'correct' : 'wrong';
-          if (typeof window.gtag === 'function') {
-            window.gtag('event', 'answer_sample_question', { chapter_id: 'phy_units', is_correct: btn.value === correct });
-          }
+          checkBtn.disabled = false;
+          fb.dataset.state = '';
+          fb.textContent = 'Click "Check answer" to see feedback and explanation.';
         }));
+        checkBtn.addEventListener('click', () => {
+          if (!chosen) return;
+          const ok = chosen === correct;
+          btns.forEach(b => {
+            b.dataset.state = b.value === chosen ? (ok ? 'correct' : 'wrong') : '';
+          });
+          fb.textContent = map[chosen];
+          fb.dataset.state = ok ? 'correct' : 'wrong';
+          resetBtn.hidden = false;
+          if (typeof window.gtag === 'function') {
+            window.gtag('event', 'answer_sample_question', { chapter_id: 'phy_units', is_correct: ok });
+          }
+        });
+        resetBtn.addEventListener('click', () => {
+          chosen = null;
+          btns.forEach(b => {
+            b.setAttribute('aria-pressed', 'false');
+            b.dataset.state = '';
+          });
+          checkBtn.disabled = true;
+          resetBtn.hidden = true;
+          fb.dataset.state = '';
+          fb.textContent = 'Select an option, then click "Check answer". No sign-in required.';
+        });
       })();
     </script>
     <script>

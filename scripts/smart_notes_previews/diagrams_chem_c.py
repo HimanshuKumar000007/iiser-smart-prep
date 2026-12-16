@@ -67,6 +67,6 @@ CHEM_C_DIAGRAMS: dict[str, tuple[str, str]] = {
                   <text x="320" y="194" text-anchor="middle" font-size="10" opacity=".82">CFSE = (&minus;0.4 x + 0.6 y) &Delta;<tspan baseline-shift="sub" font-size="78%">o</tspan> (+ n<tspan baseline-shift="sub" font-size="78%">p</tspan>P) &nbsp;|&nbsp; Ligands on &plusmn;x, &plusmn;y, &plusmn;z axes repel e<tspan baseline-shift="sub" font-size="78%">g</tspan> most.</text>
                 </g>
               </svg>""",
-        "In an octahedral field, ligands approach directly along the x, y and z axes, raising e_g (d_{x²−y²}, d_{z²}) by +0.6 Δ_o and lowering t_{2g} (d_{xy}, d_{yz}, d_{xz}) by −0.4 Δ_o. Notice the energy barycentre stays zero: 2(+0.6) + 3(−0.4) = 0.",
+        "In an octahedral field, ligands approach directly along the x, y and z axes, raising e_g (d(x²−y²), d(z²)) by +0.6 Δ_o and lowering t₂g (d(xy), d(yz), d(xz)) by −0.4 Δ_o. Notice the energy barycentre stays zero: 2(+0.6) + 3(−0.4) = 0.",
     ),
 }
