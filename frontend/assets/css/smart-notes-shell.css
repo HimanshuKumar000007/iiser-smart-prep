@@ -51,17 +51,6 @@
   --section-space: clamp(40px, 5.3vw, 76px);
   scroll-padding-top: 84px;
 }
-.sp-home.dark {
-  color-scheme: dark;
-  --paper: #101625;
-  --surface: #192239;
-  --ink: #f5f5ec;
-  --muted: #bec8db;
-  --line: #394760;
-  --blue: #99b6ff;
-  --soft: #22365e;
-  --grid: #405681;
-}
 * { box-sizing: border-box }
 body { font-size: var(--body-size) }
 [hidden] { display: none !important }
@@ -106,7 +95,6 @@ summary::-webkit-details-marker { display: none }
   transition: box-shadow .2s ease, border-color .2s ease;
 }
 .masthead.is-scrolled { box-shadow: 0 8px 26px rgba(10, 26, 49, .07) }
-.dark .masthead.is-scrolled { box-shadow: 0 8px 28px rgba(0, 0, 0, .38) }
 .sp-head { min-height: 68px; justify-content: space-between; gap: clamp(16px, 2.4vw, 36px); font-size: .875rem; font-weight: 500; position: relative }
 .sp-brand { font-size: clamp(1.02rem, 1.45vw, 1.24rem); letter-spacing: -.04em; font-weight: 700; gap: .42em; white-space: nowrap; flex-shrink: 0 }
 .sp-brand svg { width: 1.65em; height: 1.65em; color: var(--blue) }
@@ -131,19 +119,17 @@ summary::-webkit-details-marker { display: none }
   border: 1px solid var(--line); border-radius: 12px;
   box-shadow: 0 14px 36px rgba(10, 26, 49, .12);
 }
-.dark .sp-list { box-shadow: 0 16px 42px rgba(0, 0, 0, .48) }
 .sp-list a, .sp-list span { display: block; padding: 9px 12px; border-radius: 8px; font-size: .86rem; line-height: 1.4 }
 .sp-list a:hover, .sp-list a:focus-visible { background: var(--soft); color: var(--blue) }
 .sp-list a[aria-current] { font-weight: 600; background: var(--soft) }
 .sp-list span { color: var(--muted); font-size: .74rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; border-top: 1px solid var(--line); margin-top: 4px; padding-top: 10px }
 .sp-list svg { vertical-align: middle; margin-left: 3px; width: 1em; height: 1em }
 .sp-head .sp-head-cta { font-size: .86rem; min-height: 40px; padding: .55em 1.15em; background: var(--blue); color: #fff; border-radius: 10px; white-space: nowrap }
-.dark .sp-head .sp-head-cta { color: #0b1629 }
 .sp-head .sp-head-cta:hover { background: var(--ink); color: var(--surface) }
 .sp-icon { min-width: 40px; min-height: 44px; justify-content: center; gap: .5rem; border-radius: 9px; transition: color .16s, background .16s }
 .sp-icon svg { width: 20px; height: 20px }
 .sp-icon:hover { color: var(--blue); background: var(--soft) }
-.sp-mobile, .light .sp-sun, .dark .sp-moon { display: none }
+.sp-mobile { display: none }
 dialog { color: var(--ink); background: var(--paper); border: 1px solid var(--line); width: min(92%, 430px); border-radius: 16px; padding: 24px }
 dialog::backdrop { background: #030b23a6; backdrop-filter: blur(2px) }
 html:has(dialog[open]) { overflow-y: hidden }
@@ -156,7 +142,6 @@ html:has(dialog[open]) { overflow-y: hidden }
   .sp-head .sp-head-cta { min-height: 38px; padding: .48em .95em; font-size: .82rem; margin-inline: 2px }
   .sp-nav { display: grid; width: 100%; gap: 0; grid-template-columns: 1fr; padding-block: 14px 24px; font-size: .95rem; font-weight: 500 }
   .sp-nav > .sp-drawer-cta { margin-bottom: 12px; width: 100%; justify-content: center; color: #fff }
-  .dark .sp-nav > .sp-drawer-cta { color: #0b1629 }
   .sp-nav > :is(a:not(.sp-button), details) { border-bottom: 1px solid var(--line) }
   .sp-nav > a:not(.sp-button), .sp-nav summary { display: flex; align-items: center; min-height: 50px; padding-inline: 2px }
   .sp-nav > details { display: block }
@@ -206,7 +191,6 @@ h1 em {
   letter-spacing: -.006em; word-spacing: .015em; -webkit-text-stroke: .02em; color: #006fda;
 }
 h1 em span { display: inline-block }
-.dark h1 em { --bright-ink: #aff2ff; color: #74c9ff }
 .swash {
   position: absolute; top: 114%; left: -.02em; width: 102%; height: .26em;
   fill: #ffac17; pointer-events: none;
@@ -219,7 +203,6 @@ h1 em span { display: inline-block }
 .sp-ctas .text-link svg { color: var(--blue); width: 1.42em; height: 1.42em }
 .start-note { display: flex; align-items: center; gap: .6em; margin-top: 14px; color: var(--muted); font-size: clamp(.76rem,.98vw,.845rem) }
 .start-note svg { width: 1.35em; height: 1.35em; border-radius: 50%; padding: 3px; flex: none; stroke: #086647; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; background: #c4f4db; fill: none }
-.dark .start-note svg { background: #143f2f; stroke: #7ce6b8 }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 .kicker { font-size: clamp(.72rem, .86vw, .79rem); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--blue) }
 .faq { padding-block: clamp(44px, 5vw, 72px); background: var(--surface) }

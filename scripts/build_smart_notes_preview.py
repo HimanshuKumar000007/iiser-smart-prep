@@ -426,22 +426,11 @@ def render_html(spec: dict) -> str:
     )
 
     return f"""<!doctype html>
-<html class="sp-home light" lang="en" data-type="software">
+<html class="sp-home light" lang="en" data-type="software" data-theme="light_homepage">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="/favicon-96x96.png" type="image/png" />
-    <script>
-      (() => {{
-        const root = document.documentElement;
-        let saved;
-        try {{ saved = localStorage.getItem('theme'); }} catch {{}}
-        const theme = saved === 'dark' ? 'dark' : 'light';
-        root.classList.toggle('light', theme === 'light');
-        root.classList.toggle('dark', theme === 'dark');
-        root.dataset.theme = theme === 'light' ? 'light_homepage' : 'dark_premium';
-      }})();
-    </script>
     <title>{title}</title>
     <meta name="description" content="{desc}" />
     <meta name="author" content="IISER SmartPrep Editorial Team" />

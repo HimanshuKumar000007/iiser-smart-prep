@@ -70,10 +70,6 @@ def render_header(context: str = "chapter") -> str:
           <a class="sp-login sp-mobile sp-drawer-login" href="/login">Log in</a>
         </nav>
         <div class="sp-head-end">
-          <button class="sp-icon" id="themeToggleBtn" type="button" aria-label="Switch to dark theme">
-            <svg class="sp-moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 14.2A8.8 8.8 0 0 1 9.8 3.2a9.1 9.1 0 1 0 11 11Z"/></svg>
-            <svg class="sp-sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
-          </button>
           <a class="sp-login sp-desktop" href="/login">Log in</a>
           <a class="sp-button sp-head-cta" href="/onboarding">Get started <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
           <button class="sp-icon sp-mobile" id="open-menu" type="button" hidden aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu" aria-haspopup="dialog">

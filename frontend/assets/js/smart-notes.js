@@ -1,5 +1,5 @@
 (() => {
-  // Header dropdowns, mobile drawer, theme toggle, footer accordions, account links
+  // Header dropdowns, mobile drawer, footer accordions, account links
   // and Free Mock 01 guard live in /assets/js/smart-notes-shell.js (shared with chapters).
   const menu = document.getElementById('mobile-menu');
 

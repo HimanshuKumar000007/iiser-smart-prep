@@ -1,20 +1,9 @@
 <!doctype html>
-<html class="sp-home light" lang="en" data-type="software">
+<html class="sp-home light" lang="en" data-type="software" data-theme="light_homepage">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="/favicon-96x96.png" type="image/png" />
-    <script>
-      (() => {
-        const root = document.documentElement;
-        let saved;
-        try { saved = localStorage.getItem('theme'); } catch {}
-        const theme = saved === 'dark' ? 'dark' : 'light';
-        root.classList.toggle('light', theme === 'light');
-        root.classList.toggle('dark', theme === 'dark');
-        root.dataset.theme = theme === 'light' ? 'light_homepage' : 'dark_premium';
-      })();
-    </script>
     <title>Laws of Motion | IISER IAT 2027 Physics Notes</title>
     <meta name="description" content="Revise Newton&#x27;s laws for IISER IAT 2027: inertia, momentum, free-body diagrams, static vs kinetic friction, circular dynamics, worked example and MCQ." />
     <meta name="author" content="IISER SmartPrep Editorial Team" />
@@ -168,10 +157,6 @@
           <a class="sp-login sp-mobile sp-drawer-login" href="/login">Log in</a>
         </nav>
         <div class="sp-head-end">
-          <button class="sp-icon" id="themeToggleBtn" type="button" aria-label="Switch to dark theme">
-            <svg class="sp-moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 14.2A8.8 8.8 0 0 1 9.8 3.2a9.1 9.1 0 1 0 11 11Z"/></svg>
-            <svg class="sp-sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
-          </button>
           <a class="sp-login sp-desktop" href="/login">Log in</a>
           <a class="sp-button sp-head-cta" href="/onboarding">Get started <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
           <button class="sp-icon sp-mobile" id="open-menu" type="button" hidden aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu" aria-haspopup="dialog">

@@ -1,5 +1,4 @@
 (() => {
-  const root = document.documentElement;
   const header = document.getElementById('site-header');
   const head = document.querySelector('.sp-head');
   const nav = head?.querySelector('nav');
@@ -132,26 +131,6 @@
       sum?.addEventListener('click', event => {
         if (!mobileFooter.matches) event.preventDefault();
       });
-    });
-  }
-
-  // ── Theme toggle ────────────────────────────────────────────────────────
-  const theme = document.getElementById('themeToggleBtn');
-  if (theme) {
-    const syncTheme = () => {
-      const next = root.classList.contains('dark') ? 'light' : 'dark';
-      theme.setAttribute('aria-label', 'Switch to ' + next + ' theme');
-    };
-    syncTheme();
-    theme.addEventListener('click', () => {
-      const dark = root.classList.toggle('dark');
-      root.classList.toggle('light', !dark);
-      root.dataset.theme = dark ? 'dark_premium' : 'light_homepage';
-      syncTheme();
-      try {
-        localStorage.setItem('theme', dark ? 'dark' : 'light');
-        localStorage.setItem('dashboard_theme', root.dataset.theme);
-      } catch {}
     });
   }
 
