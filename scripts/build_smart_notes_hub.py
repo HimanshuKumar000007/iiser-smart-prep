@@ -354,6 +354,10 @@ def render_chapter_row(item: dict) -> str:
             dash_dest = "/dashboard-react/index.html?returnTo=smart_lessons%3APhysics"
             login_dest = "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253APhysics"
             dest_attr = f' data-cta-dest="{esc(dash_dest)}"'
+        elif cid.startswith("chem_") and cid != "chem_basic_concepts":
+            dash_dest = "/dashboard-react/index.html?returnTo=smart_lessons%3AChemistry"
+            login_dest = "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253AChemistry"
+            dest_attr = f' data-cta-dest="{esc(dash_dest)}"'
         else:
             login_dest = f"/login?redirect=%2Fdashboard-react%2Findex.html%3Fchapter%3D{cid}"
             dest_attr = ""

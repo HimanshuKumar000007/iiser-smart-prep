@@ -382,12 +382,16 @@ DIAGRAMS: dict[str, tuple[str, str]] = {
     ),
 }
 
-# Merge modular Phase 3 batch diagrams (Batch A–D) cleanly when present.
+# Merge modular Phase 3 (Physics) and Phase 4 (Chemistry) batch diagrams cleanly when present.
 for _mod_name, _attr in (
     ("diagrams_batch_a", "BATCH_A_DIAGRAMS"),
     ("diagrams_batch_b", "BATCH_B_DIAGRAMS"),
     ("diagrams_batch_c", "BATCH_C_DIAGRAMS"),
     ("diagrams_batch_d", "BATCH_D_DIAGRAMS"),
+    ("diagrams_chem_a", "CHEM_A_DIAGRAMS"),
+    ("diagrams_chem_b", "CHEM_B_DIAGRAMS"),
+    ("diagrams_chem_c", "CHEM_C_DIAGRAMS"),
+    ("diagrams_chem_d", "CHEM_D_DIAGRAMS"),
 ):
     try:
         _mod = __import__(_mod_name)

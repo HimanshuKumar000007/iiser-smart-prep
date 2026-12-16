@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "chem_kinetics",
+  "subject": "Chemistry",
+  "classLevel": "Class 12",
+  "title": "Chemical Kinetics",
+  "heroHeadingHtml": "Chemical <span><em>Kinetics</em></span>",
+  "pageTitle": "Chemical Kinetics & Rate Law | IISER IAT 2027 Chemistry",
+  "articleHeadline": "Chemical Kinetics – IAT Chemistry Notes",
+  "metaDescription": "Revise Chemical Kinetics for IISER IAT 2027: rate laws, order vs molecularity, zero and first-order equations, half-life, Arrhenius, catalysis and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/chemistry/iat-chemistry-chemical-kinetics-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/chemistry/iat-chemistry-chemical-kinetics-short-notes.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "formulasStyle": "chemistry",
+  "formulasHeading": "Integrated rate laws & Arrhenius",
+  "formulasTocLabel": "Rate laws & Arrhenius",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/chem-kinetics/chemKineticsData.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/chem-kinetics/formulaVaultData.ts",
+    "sourceAnchors": ["CHEM_CH12_MODULES", "Rate Law, Rate Constant Units, Order vs Molecularity", "FORMULA_VAULT_CARDS", "MASTER_REFERENCE_TABLES"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive order & Arrhenius plotter", "Full Concept Map & chapter question bank"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3AChemistry",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253AChemistry",
+    "ctaLabel": "Explore Chemistry in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers rate laws, order vs molecularity, first-order half-life, Arrhenius activation energy and catalysis. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for full modules and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Thermodynamics tells us whether a reaction can happen; kinetics reveals how fast it actually proceeds. Master rate laws, order vs molecularity, integrated zero/first-order equations, half-life scaling, Arrhenius activation energy and catalysis.",
+  "outcomes": [
+    "Distinguish reaction order (experimental, can be 0 or fractional) from molecularity (elementary step integer ≥ 1).",
+    "Deduce rate-constant k units instantly from overall order n: (mol L⁻¹)^(1−n) s⁻¹.",
+    "Solve zero-order and first-order integrated equations and half-lives (t_1/2 independent of [A]₀ for n = 1!).",
+    "Interpret Arrhenius equation k = A e^(−E_a/RT) and catalyst energy profiles without altering ΔH or K."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "Activation energy & catalysis",
+      "heading": "How activation energy and catalysts govern reaction rate",
+      "summary": "According to collision theory, reactant molecules only transform into products when they collide with proper orientation and energy exceeding the activation barrier E_a. Adding a catalyst provides an alternative reaction pathway with a LOWER E_a, raising the fraction of effective collisions and accelerating both forward and reverse reactions identically. Crucially, reactant energy, product energy, ΔH and equilibrium constant K stay completely unchanged.",
+      "diagramId": "chem_kinetics_ea",
+      "principleTitle": "Order comes from experiment—never from balanced coefficients",
+      "principleText": "For a complex multi-step reaction aA + bB → products, the rate law r = k[A]^x[B]^y must be determined experimentally. Only for a single-step ELEMENTARY reaction do x and y equal stoichiometric coefficients a and b.",
+      "limitation": "Radioactive decay strictly obeys first-order kinetics (t_1/2 = 0.693/λ); chemical reactions only obey first-order behaviour when experiments verify rate ∝ [A]¹."
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "Half-life scaling rule", "text": "Zero order: t_1/2 = [A]₀/(2k) (∝ [A]₀). First order: t_1/2 = 0.693/k (indep. of [A]₀!). General: t_1/2 ∝ [A]₀^(1−n)." },
+    { "label": "First-order 99.9% rule", "text": "t_99.9% = (2.303/k) log(1000) ≈ 3 × 2.303 / k ≈ 10 × t_1/2." },
+    { "label": "Units of k shortcut", "text": "n = 0 → mol L⁻¹ s⁻¹; n = 1 → s⁻¹; n = 2 → L mol⁻¹ s⁻¹." },
+    { "label": "Arrhenius linear plot", "text": "ln k vs 1/T gives a straight line with slope = −E_a / R and y-intercept = ln A." },
+    { "label": "Pseudo-first-order", "text": "When one reactant (like solvent H₂O in ester hydrolysis) is in huge excess, its concentration stays nearly constant." }
+  ],
+  "commonMistakes": [
+    { "title": "Assuming order equals stoichiometric coefficients", "detail": "For 2N₂O₅ → 4NO₂ + O₂, the experimental rate law is r = k[N₂O₅]¹ (first order, NOT second order)." },
+    { "title": "Saying a catalyst increases the equilibrium yield", "detail": "A catalyst lowers E_a in BOTH directions equally—it reaches equilibrium faster, leaving K and ΔH untouched." },
+    { "title": "Saying molecularity can be zero or fractional", "detail": "Molecularity counts colliding species in one elementary step (1, 2 or rarely 3)—never 0 or 1.5." },
+    { "title": "Forgetting 2.303 when converting ln to log₁₀", "detail": "k = (2.303/t) log₁₀([A]₀/[A]) = (1/t) ln([A]₀/[A])." }
+  ],
+  "formulas": [
+    { "name": "Zero-order rate & half-life", "expression": "[A]_t = [A]₀ − k t ,  t_½ = [A]₀ / (2k)", "variables": "Unit of k: mol L⁻¹ s⁻¹.", "condition": "Linear [A] vs t (slope = −k)." },
+    { "name": "First-order rate & half-life", "expression": "k = (2.303 / t) log₁₀([A]₀ / [A]_t) ,  t_½ = 0.693 / k", "variables": "Unit of k: s⁻¹ (independent of [A]₀!).", "condition": "Linear log[A] vs t (slope = −k/2.303)." },
+    { "name": "Arrhenius two-temperature form", "expression": "log₁₀(k₂ / k₁) = (E_a / 2.303 R) · (T₂ − T₁) / (T₁ T₂)", "variables": "R = 8.314 J mol⁻¹ K⁻¹; T in K.", "condition": "Constant E_a and pre-exponential A." },
+    { "name": "Rate constant unit rule", "expression": "Units(k) = (mol L⁻¹)^(1−n) s⁻¹", "variables": "n = overall order of reaction.", "condition": "Molar concentration units." }
+  ],
+  "table": {
+    "heading": "Zero-order vs first-order kinetics summary",
+    "tocLabel": "Order comparison table",
+    "columns": ["Property", "Zero order (n = 0)", "First order (n = 1)"],
+    "monoCol": 2,
+    "rows": [
+      ["Rate law", "r = k", "r = k [A]"],
+      ["Units of k", "mol L⁻¹ s⁻¹", "s⁻¹"],
+      ["Straight-line plot", "[A] vs t (slope = −k)", "ln[A] vs t (slope = −k)"],
+      ["Half-life t_½", "[A]₀ / (2k) (∝ [A]₀)", "0.693 / k (constant!)"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · First-order decay",
+      "title": "Time to reach 75% and 87.5% completion",
+      "problem": "A first-order decomposition has a half-life t_½ = 20 min. Calculate its rate constant k and the time required for 75% of the reactant to decompose (leaving 25%).",
+      "steps": [
+        "Rate constant: k = ln(2) / t_½ = 0.693 / 20 ≈ 0.03465 min⁻¹.",
+        "75% complete leaves 25% = 1/4 = (1/2)² of the initial reactant.",
+        "Because first-order t_½ is constant, 2 half-lives are required: t = 2 × 20 = 40 min."
+      ],
+      "answer": "k ≈ 0.0347 min⁻¹; t_75% = 40 min (2 × t_½).",
+      "interpretation": "Shortcut to remember: t_75% = 2 t_½, t_87.5% = 3 t_½, and t_99.9% ≈ 10 t_½ for every first-order process."
+    }
+  ],
+  "practiceQuestion": {
+    "id": "ch10_q1",
+    "requireCheckButton": true,
+    "prompt": "A chemical reaction has rate constant k = 2.4 × 10⁻⁴ L mol⁻¹ s⁻¹. What is the overall order of this reaction?",
+    "options": [
+      { "value": "a", "label": "Zero order (0)" },
+      { "value": "b", "label": "First order (1)" },
+      { "value": "c", "label": "Second order (2)" },
+      { "value": "d", "label": "Third order (3)" }
+    ],
+    "correct": "c",
+    "feedback": {
+      "a": "Zero order has units mol L⁻¹ s⁻¹.",
+      "b": "First order has units s⁻¹.",
+      "c": "Correct! Using (mol L⁻¹)^(1−n) s⁻¹, setting n = 2 gives (mol L⁻¹)⁻¹ s⁻¹ = L mol⁻¹ s⁻¹.",
+      "d": "Third order has units L² mol⁻² s⁻¹."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Electrochemistry", "desc": "Cell EMF, conductance & Faraday's laws", "href": "/smart_notes/subjects/short-notes/chemistry/iat-chemistry-electrochemistry-short-notes" },
+    { "label": "Nuclei (Physics)", "desc": "Radioactive decay obeys identical first-order math", "href": "/smart_notes/subjects/short-notes/physics/iat-nuclei-short-notes" },
+    { "label": "Chemistry Formula Sheet", "desc": "Quick reference across physical & organic chapters", "href": "/news/iiser-iat-formula-sheet?subject=chemistry#chemistry-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past chemistry questions", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

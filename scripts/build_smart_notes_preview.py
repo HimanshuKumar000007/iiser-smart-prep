@@ -26,6 +26,12 @@ from diagrams import DIAGRAMS  # noqa: E402
 from shell import render_footer, render_header, render_symbols  # noqa: E402
 
 LESSONS_TS = ROOT / "frontend" / "src" / "data" / "lessons.ts"
+SUBJECT_HASH = {
+    "Physics": "physics",
+    "Chemistry": "chemistry",
+    "Mathematics": "maths",
+    "Biology": "biology",
+}
 FORBIDDEN_MARKERS = (
     "siDetailedReadData",
     "VAULT_ENTRIES",
@@ -177,10 +183,12 @@ def render_html(spec: dict) -> str:
         f'            <li><strong>{esc(m["title"])}.</strong> {esc(m["detail"])}</li>'
         for m in spec["commonMistakes"]
     )
+    formulas_cls = "ch-eq ch-eq--chem" if spec.get("formulasStyle") == "chemistry" else "ch-eq"
+    formulas_heading = esc(spec.get("formulasHeading", "Essential formulas"))
     formulas_html = "\n".join(
         f"""            <div class="ch-formula-row">
               <dt>{esc(f["name"])}</dt>
-              <dd class="ch-eq">{esc(f["expression"])}</dd>
+              <dd class="{formulas_cls}">{esc(f["expression"])}</dd>
               <dd class="ch-meta"><span>{esc(f["variables"])}</span> <em>{esc(f["condition"])}</em></dd>
             </div>"""
         for f in spec["formulas"]
@@ -253,9 +261,11 @@ def render_html(spec: dict) -> str:
     ]
     for idx, c in enumerate(concepts[1:], start=2):
         toc_items.append((f"#core-concept-{idx}", c.get("tocLabel", c["heading"])))
+    subj_name = spec.get("subject", "Physics")
+    subj_hash = SUBJECT_HASH.get(subj_name, "physics")
     toc_items.extend([
         ("#revision-notes", "Key revision points"),
-        ("#formulas", "Essential formulas"),
+        ("#formulas", spec.get("formulasTocLabel", "Essential formulas")),
     ])
     if table_spec:
         toc_items.append((f"#{table_id}", table_spec.get("tocLabel", table_toc_label)))
@@ -326,7 +336,7 @@ def render_html(spec: dict) -> str:
                 "itemListElement": [
                     {"@type": "ListItem", "position": 1, "name": "IISER SmartPrep", "item": "https://iisersmartprep.space/"},
                     {"@type": "ListItem", "position": 2, "name": "Smart Notes", "item": "https://iisersmartprep.space/smart_notes/smart_notes_home"},
-                    {"@type": "ListItem", "position": 3, "name": spec.get("subject", "Physics"), "item": "https://iisersmartprep.space/smart_notes/smart_notes_home#physics"},
+                    {"@type": "ListItem", "position": 3, "name": subj_name, "item": f"https://iisersmartprep.space/smart_notes/smart_notes_home#{subj_hash}"},
                     {"@type": "ListItem", "position": 4, "name": spec["title"], "item": spec["canonicalUrl"]},
                 ],
             },
@@ -458,7 +468,7 @@ def render_html(spec: dict) -> str:
           <nav class="ch-crumb" aria-label="Breadcrumb">
             <a href="/">Home</a><span aria-hidden="true">/</span>
             <a href="/smart_notes/smart_notes_home">Smart Notes</a><span aria-hidden="true">/</span>
-            <a href="/smart_notes/smart_notes_home#physics">{subject}</a><span aria-hidden="true">/</span>
+            <a href="/smart_notes/smart_notes_home#{subj_hash}">{subject}</a><span aria-hidden="true">/</span>
             <span aria-current="page">{ch_title}</span>
           </nav>
           <p class="edition">{subject} &middot; {class_level} &middot; <span>IAT 2027</span></p>
@@ -502,7 +512,7 @@ def render_html(spec: dict) -> str:
           </section>
 
           <section id="formulas" class="ch-section" aria-labelledby="formulas-h">
-            <h2 id="formulas-h">Essential formulas</h2>
+            <h2 id="formulas-h">{formulas_heading}</h2>
             <dl class="ch-formulas">
 {formulas_html}
             </dl>
