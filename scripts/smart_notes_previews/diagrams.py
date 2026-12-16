@@ -396,6 +396,10 @@ for _mod_name, _attr in (
     ("diagrams_math_b", "MATH_B_DIAGRAMS"),
     ("diagrams_math_c", "MATH_C_DIAGRAMS"),
     ("diagrams_math_d", "MATH_D_DIAGRAMS"),
+    ("diagrams_bio_a", "BIO_A_DIAGRAMS"),
+    ("diagrams_bio_b", "BIO_B_DIAGRAMS"),
+    ("diagrams_bio_c", "BIO_C_DIAGRAMS"),
+    ("diagrams_bio_d", "BIO_D_DIAGRAMS"),
 ):
     try:
         _mod = __import__(_mod_name)

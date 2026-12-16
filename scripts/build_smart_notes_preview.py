@@ -59,14 +59,20 @@ def validate_redirect(url: str) -> None:
 
 
 def verify_sources(spec: dict) -> None:
-    cid = spec["chapterId"]
-    if not re.fullmatch(r"(phy|chem|math|bio)_[a-z0-9_]+", cid):
-        raise ValueError(f"Invalid chapterId: {cid}")
-
-    lessons_text = LESSONS_TS.read_text(encoding="utf-8")
-    valid_ids = set(re.findall(r"id:\s*'([^']+)'", lessons_text))
-    if cid not in valid_ids:
-        raise ValueError(f"chapterId '{cid}' not found in frontend/src/data/lessons.ts")
+    is_guide = spec.get("pageKind") == "standalone_guide"
+    cid = spec.get("guideId") if is_guide else spec["chapterId"]
+    if is_guide:
+        if not cid or not re.fullmatch(r"bio_guide_[a-z0-9_]+", cid):
+            raise ValueError(f"Invalid guideId: {cid}")
+        if spec.get("chapterId") not in (None, ""):
+            raise ValueError(f"{cid}: standalone guide must not invent a dashboard chapterId")
+    else:
+        if not re.fullmatch(r"(phy|chem|math|bio)_[a-z0-9_]+", cid):
+            raise ValueError(f"Invalid chapterId: {cid}")
+        lessons_text = LESSONS_TS.read_text(encoding="utf-8")
+        valid_ids = set(re.findall(r"id:\s*'([^']+)'", lessons_text))
+        if cid not in valid_ids:
+            raise ValueError(f"chapterId '{cid}' not found in frontend/src/data/lessons.ts")
 
     out_file = spec["outputFile"].replace("\\", "/")
     if not out_file.startswith("frontend/smart_notes/subjects/") or ".." in out_file:
@@ -81,13 +87,18 @@ def verify_sources(spec: dict) -> None:
     validate_redirect(dash_url)
 
     manifest = spec["sourceManifest"]
-    ch_path = ROOT / manifest["chapterDataFile"]
-    fv_path = ROOT / manifest["formulaVaultFile"]
-    if not ch_path.is_file() or not fv_path.is_file():
-        raise FileNotFoundError(f"Missing verified source files: {ch_path}, {fv_path}")
-    ch_text = ch_path.read_text(encoding="utf-8")
-    fv_text = fv_path.read_text(encoding="utf-8")
-    combined_src = ch_text + "\n" + fv_text
+    combined_parts: list[str] = []
+    for key in ("chapterDataFile", "formulaVaultFile", "lessonsCatalogFile", "hubCatalogFile", "legacyHtmlFile"):
+        rel = manifest.get(key)
+        if not rel:
+            continue
+        p = ROOT / rel
+        if not p.is_file():
+            raise FileNotFoundError(f"{cid}: missing verified source file ({key}): {p}")
+        combined_parts.append(p.read_text(encoding="utf-8", errors="replace"))
+    if not combined_parts:
+        raise ValueError(f"{cid}: sourceManifest must specify at least one verified source file")
+    combined_src = "\n".join(combined_parts)
 
     # Backwards compatible with phy_units.allowlist.json (no explicit sourceAnchors)
     anchors = manifest.get("sourceAnchors") or (
@@ -131,7 +142,7 @@ def render_html(spec: dict) -> str:
     title = esc(spec["pageTitle"])
     desc = esc(spec["metaDescription"])
     ch_title = esc(spec["title"])
-    ch_id = esc(spec["chapterId"])
+    ch_id = esc(spec.get("guideId") if spec.get("pageKind") == "standalone_guide" else spec["chapterId"])
     subject = esc(spec.get("subject", "Physics"))
     class_level = esc(spec.get("classLevel", "Class 11"))
     login_url = esc(spec["access"]["loginRedirectUrl"])
@@ -144,6 +155,9 @@ def render_html(spec: dict) -> str:
         f"This public page is a concise revision preview. Inside your dashboard, <strong>{ch_title}</strong> includes complete interactive lessons, Formula Vaults, Concept Maps and scored practice.",
     )
     cta_note = esc(spec["access"].get("ctaNote", "Access to full interactive chapters follows your SmartPrep account plan (first lesson per subject is free after sign-in)."))
+    cta_heading = esc(spec["access"].get("ctaHeading", "Continue with the complete learning experience"))
+    cta_kicker = esc(spec["access"].get("ctaKicker", "Inside the SmartPrep Dashboard"))
+    quiz_heading = esc(spec["practiceQuestion"].get("heading", "Sample IAT concept check"))
 
     outcomes_html = "\n".join(f"            <li>{esc(item)}</li>" for item in spec["outcomes"])
 
@@ -183,6 +197,7 @@ def render_html(spec: dict) -> str:
         f'            <li><strong>{esc(m["title"])}.</strong> {esc(m["detail"])}</li>'
         for m in spec["commonMistakes"]
     )
+    robots_content = esc(spec.get("robots", "index, follow, max-image-preview:large"))
     formulas_cls = "ch-eq ch-eq--chem" if spec.get("formulasStyle") == "chemistry" else "ch-eq"
     formulas_heading = esc(spec.get("formulasHeading", "Essential formulas"))
     formulas_html = "\n".join(
@@ -430,7 +445,7 @@ def render_html(spec: dict) -> str:
     <title>{title}</title>
     <meta name="description" content="{desc}" />
     <meta name="author" content="IISER SmartPrep Editorial Team" />
-    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="robots" content="{robots_content}" />
     <link rel="canonical" href="{canonical}" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="IISER SmartPrep" />
@@ -523,7 +538,7 @@ def render_html(spec: dict) -> str:
 
           <section id="practice-check" class="ch-section ch-quiz" aria-labelledby="quiz-h">
             <p class="kicker">Check your understanding</p>
-            <h2 id="quiz-h">Sample IAT concept check</h2>
+            <h2 id="quiz-h">{quiz_heading}</h2>
             <p id="ch-q-prompt">{esc(pq["prompt"])}</p>
             <div class="sn-answers ch-answers" role="group" aria-labelledby="ch-q-prompt">
 {options_html}
@@ -533,8 +548,8 @@ def render_html(spec: dict) -> str:
           </section>
 
           <section id="full-lesson" class="ch-section ch-cta-box" aria-labelledby="cta-h">
-            <p class="kicker">Inside the SmartPrep Dashboard</p>
-            <h2 id="cta-h">Continue with the complete learning experience</h2>
+            <p class="kicker">{cta_kicker}</p>
+            <h2 id="cta-h">{cta_heading}</h2>
             <p>{cta_copy_html}</p>
             <div class="sp-ctas">
               <a class="sp-button" data-cta-dest="{dash_url}" href="{login_url}" rel="nofollow">{cta_label} <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
