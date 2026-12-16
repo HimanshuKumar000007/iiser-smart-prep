@@ -1,5 +1,5 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html class="sp-home light" lang="en" data-type="software" data-theme="light_homepage">
 <head>
   <script>
     function safeRedirectTarget(raw) {
@@ -31,487 +31,31 @@
       }
     })();
   </script>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="robots" content="noindex, nofollow">
-  <title>Account Login & Sign Up | IISER SmartPrep</title>
-  <meta name="description" content="Log in or create a free account on IISER SmartPrep — India's #1 AI-powered preparation platform for IISER IAT 2027.">
-  
-  <!-- Favicons -->
-  <link rel="icon" href="/favicon.ico">
-  <link rel="icon" href="/favicon-96x96.png" type="image/png">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="manifest" href="site.webmanifest">
-  <meta property="og:image" content="https://iisersmartprep.space/web-app-manifest-512x512.png">
-  <meta property="og:title" content="Login & Sign Up | IISER SmartPrep">
-  <meta property="og:description" content="AI-Powered IISER IAT 2027 Preparation Platform">
-  <meta name="theme-color" content="#f8fafc">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Account Login &amp; Sign Up | IISER SmartPrep</title>
+  <meta name="description" content="Log in or create a free IISER SmartPrep account to access interactive chapter lessons, IAT mock tests, past papers and progress analytics." />
+
+  <!-- Favicons & App Meta -->
+  <link rel="icon" href="/favicon.ico" />
+  <link rel="icon" href="/favicon-96x96.png" type="image/png" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="site.webmanifest" />
+  <meta property="og:image" content="https://iisersmartprep.space/web-app-manifest-512x512.png" />
+  <meta property="og:title" content="Login &amp; Sign Up | IISER SmartPrep" />
+  <meta property="og:description" content="Log in or create a free account on IISER SmartPrep for IISER IAT 2027 preparation." />
+  <meta name="theme-color" content="#f8fbff" />
+
   <!-- Google Identity Services (One Tap & Google Sign-In) -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 
-
-  <!-- Fonts & Icons -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-  <style>
-    :root {
-      --primary: #4f46e5;
-      --primary-dark: #3730a3;
-      --primary-glow: rgba(79, 70, 229, 0.2);
-      --accent-teal: #0d9488;
-      --accent-purple: #7c3aed;
-      --accent-amber: #d97706;
-      --bg-page: #f8fafc;
-      --panel-white: #ffffff;
-      --border-light: #e2e8f0;
-      --border-strong: #cbd5e1;
-      --text-main: #0f172a;
-      --text-muted: #475569;
-      --text-light: #64748b;
-      --error: #e11d48;
-      --success: #059669;
-      --radius-lg: 24px;
-      --radius-pill: 9999px;
-    }
-
-    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-
-    body {
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: var(--bg-page);
-      color: var(--text-main);
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 1.5rem 1rem;
-      overflow-x: hidden;
-      position: relative;
-    }
-
-    /* Ambient Background Glow */
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      background: 
-        radial-gradient(circle at 15% 20%, rgba(79, 70, 229, 0.08), transparent 50%),
-        radial-gradient(circle at 85% 80%, rgba(13, 148, 136, 0.07), transparent 50%);
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    .auth-container {
-      position: relative;
-      z-index: 10;
-      width: 100%;
-      max-width: 1050px;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 2rem;
-      align-items: center;
-    }
-
-    /* Left Social Proof Panel (Light Gradient Theme) */
-    .auth-social-panel {
-      background: linear-gradient(135deg, #eef2ff 0%, #f0fdf4 100%);
-      border: 1px solid var(--border-light);
-      border-radius: var(--radius-lg);
-      padding: 3rem 2.5rem;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      height: 100%;
-      min-height: 520px;
-      box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.03);
-    }
-
-    .topper-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      padding: 0.35rem 1rem;
-      background: #fef3c7;
-      border: 1px solid #fde68a;
-      color: #b45309;
-      border-radius: var(--radius-pill);
-      font-size: 0.78rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      margin-bottom: 1.5rem;
-      width: fit-content;
-    }
-
-    .social-title {
-      font-family: 'Outfit', sans-serif;
-      font-size: 2.3rem;
-      font-weight: 800;
-      line-height: 1.2;
-      color: var(--text-main);
-      margin-bottom: 1.25rem;
-    }
-
-    .text-gradient {
-      background: linear-gradient(135deg, var(--primary) 0%, var(--accent-teal) 100%);
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .testimonial-box {
-      background: #ffffff;
-      border: 1px solid var(--border-light);
-      border-radius: 16px;
-      padding: 1.5rem;
-      margin-top: 1.5rem;
-      box-shadow: 0 4px 15px rgba(15, 23, 42, 0.03);
-    }
-
-    .testimonial-text {
-      font-size: 0.92rem;
-      color: var(--text-muted);
-      line-height: 1.6;
-      margin-bottom: 1rem;
-      font-style: italic;
-    }
-
-    .testimonial-user {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-    }
-
-    .user-avatar {
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, var(--primary), var(--accent-teal));
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      color: white;
-      font-size: 0.85rem;
-    }
-
-    /* Right Auth Form Card (Clean White Panel) */
-    .auth-card {
-      background: #ffffff;
-      border: 1px solid var(--border-light);
-      border-radius: var(--radius-lg);
-      padding: 2.5rem;
-      box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.08);
-    }
-
-    /* Brand Logo */
-    .brand-logo {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.6rem;
-      font-family: 'Outfit', sans-serif;
-      font-size: 1.35rem;
-      font-weight: 800;
-      color: var(--text-main);
-      margin-bottom: 1.75rem;
-      text-decoration: none;
-    }
-
-    .brand-icon {
-      width: 34px;
-      height: 34px;
-      background: linear-gradient(135deg, var(--primary), var(--accent-purple));
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.95rem;
-      font-weight: 800;
-      color: white;
-      box-shadow: 0 4px 12px var(--primary-glow);
-    }
-
-    /* Tab Switcher */
-    .tab-switcher {
-      display: flex;
-      background: #f1f5f9;
-      border: 1px solid var(--border-light);
-      border-radius: 14px;
-      padding: 4px;
-      margin-bottom: 1.75rem;
-      gap: 4px;
-    }
-
-    .tab-btn {
-      flex: 1;
-      padding: 0.65rem;
-      border: none;
-      border-radius: 10px;
-      background: transparent;
-      color: var(--text-muted);
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 0.9rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.25s ease;
-    }
-
-    .tab-btn.active {
-      background: #ffffff;
-      color: var(--primary);
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
-    }
-
-    /* Headings */
-    .page-heading { text-align: center; margin-bottom: 1.5rem; }
-    .page-heading h2 {
-      font-family: 'Outfit', sans-serif;
-      font-size: 1.5rem;
-      font-weight: 800;
-      color: var(--text-main);
-      margin-bottom: 0.35rem;
-    }
-    .page-heading p {
-      font-size: 0.88rem;
-      color: var(--text-muted);
-    }
-
-    /* Form Fields */
-    .form-group { margin-bottom: 1.2rem; }
-
-    label {
-      display: block;
-      font-size: 0.76rem;
-      font-weight: 800;
-      color: var(--text-light);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      margin-bottom: 0.45rem;
-    }
-
-    .input-wrapper {
-      position: relative;
-    }
-
-    .input-icon {
-      position: absolute;
-      left: 14px;
-      top: 50%;
-      transform: translateY(-50%);
-      font-size: 0.95rem;
-      color: var(--text-light);
-      pointer-events: none;
-    }
-
-    .eye-toggle {
-      position: absolute;
-      right: 14px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: none;
-      border: none;
-      cursor: pointer;
-      color: var(--text-light);
-      font-size: 0.95rem;
-      padding: 4px;
-      transition: color 0.2s;
-    }
-    .eye-toggle:hover { color: var(--text-main); }
-
-    input[type="text"],
-    input[type="email"],
-    input[type="password"] {
-      width: 100%;
-      height: 48px;
-      padding: 0 1rem 0 2.6rem;
-      background: #f8fafc;
-      border: 1px solid var(--border-light);
-      border-radius: 12px;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 0.92rem;
-      color: var(--text-main);
-      transition: all 0.2s ease;
-    }
-
-    input::placeholder { color: var(--text-light); opacity: 0.7; }
-
-    input:focus {
-      outline: none;
-      border-color: var(--primary);
-      background: #ffffff;
-      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
-    }
-    input[type="password"] { padding-right: 2.8rem; }
-
-    /* Forgot Link */
-    .forgot-row {
-      display: flex;
-      justify-content: flex-end;
-      margin-top: 6px;
-    }
-
-    .forgot-link {
-      font-size: 0.82rem;
-      color: var(--primary);
-      font-weight: 600;
-      text-decoration: none;
-    }
-    .forgot-link:hover { text-decoration: underline; }
-
-    /* Submit Button */
-    .btn-submit {
-      width: 100%;
-      height: 48px;
-      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-      color: white;
-      border: none;
-      border-radius: 12px;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 0.95rem;
-      font-weight: 800;
-      cursor: pointer;
-      margin-top: 1.25rem;
-      transition: all 0.25s ease;
-      box-shadow: 0 4px 14px var(--primary-glow);
-    }
-
-    .btn-submit:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.35);
-    }
-
-    .btn-submit:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-      transform: none;
-    }
-
-    .btn-inner {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
-
-    /* Loading Spinner */
-    .spinner {
-      width: 18px;
-      height: 18px;
-      border: 2px solid rgba(255,255,255,0.3);
-      border-top-color: white;
-      border-radius: 50%;
-      animation: spin 0.7s linear infinite;
-      display: none;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    /* Message Boxes */
-    .msg-box {
-      margin-top: 1rem;
-      padding: 0.75rem 1rem;
-      border-radius: 10px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      text-align: center;
-      display: none;
-    }
-    .msg-box.error {
-      background: #ffe4e6;
-      border: 1px solid #fecdd3;
-      color: var(--error);
-    }
-    .msg-box.success {
-      background: #dcfce7;
-      border: 1px solid #bbf7d0;
-      color: var(--success);
-    }
-
-    /* Password Strength Segments */
-    .strength-bar {
-      display: flex;
-      gap: 4px;
-      margin-top: 8px;
-    }
-    .strength-seg {
-      flex: 1;
-      height: 4px;
-      border-radius: 4px;
-      background: #e2e8f0;
-      transition: background 0.3s;
-    }
-
-    .back-link {
-      display: block;
-      text-align: center;
-      margin-top: 1.5rem;
-      font-size: 0.85rem;
-      color: var(--text-muted);
-      font-weight: 600;
-      text-decoration: none;
-    }
-    .back-link:hover { color: var(--primary); }
-
-    /* Mobile Breakpoints */
-    @media (max-width: 900px) {
-      .auth-container {
-        grid-template-columns: 1fr;
-        max-width: 480px;
-      }
-      .auth-social-panel {
-        display: none;
-      }
-      .auth-card {
-        padding: 2rem 1.5rem;
-      }
-    }
-
-    /* Google Auth Button & Divider (Hidden for now - can be re-enabled later) */
-    .google-auth-wrapper,
-    .auth-divider {
-      display: none !important;
-    }
-    .google-auth-wrapper-hidden {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      width: 100%;
-      margin-top: 0.5rem;
-      min-height: 44px;
-    }
-    .google-btn-container {
-      width: 100% !important;
-      display: flex;
-      justify-content: center;
-    }
-    .google-btn-container > div {
-      margin: 0 auto !important;
-    }
-    .auth-divider {
-      display: flex;
-      align-items: center;
-      margin: 1.15rem 0 1.25rem 0;
-      color: var(--text-light);
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-    }
-    .auth-divider::before, .auth-divider::after {
-      content: "";
-      flex: 1;
-      height: 1px;
-      background: var(--border-light);
-    }
-    .auth-divider span {
-      padding: 0 0.85rem;
-      text-transform: uppercase;
-    }
-  </style>
+  <!-- Self-hosted Homepage Typography & Stylesheet -->
+  <link rel="preload" href="/assets/fonts/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/poppins-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/assets/css/login.css" />
 
   <!-- Google Analytics -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-WHHM4FTNHG"></script>
@@ -526,196 +70,323 @@
   <script src="/config.js"></script>
   <script src="/assets/js/mixpanel-tracker.js"></script>
 </head>
-
 <body>
-  <div class="auth-container">
+  <a class="skip-link" href="#main-content">Skip to account form</a>
 
-    <!-- Left Social Proof Side Panel (Desktop Light Theme) -->
-    <div class="auth-social-panel">
-      <div>
-        <div class="topper-badge">
-          🏆 India's #1 IISER IAT Prep Platform
+  <svg class="sp-symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="sp-mark" viewBox="0 0 32 32">
+        <path d="M14 1.6a4 4 0 0 1 4 0l10 5.7a4 4 0 0 1 2 3.5v10.4a4 4 0 0 1-2 3.5l-10 5.7a4 4 0 0 1-4 0l-10-5.7a4 4 0 0 1-2-3.5V10.8a4 4 0 0 1 2-3.5z" fill="currentColor" stroke="none"/>
+        <path d="M6 12q6-.4 10 3.3Q20 11.6 26 12v9q-6-.5-10 3-4-3.5-10-3Z" fill="#fff" stroke="none"/>
+        <path d="M16 16v7" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M16 4q.7 4 4.5 4.5Q16.7 9 16 13q-.7-4-4.5-4.5Q15.3 8 16 4Z" stroke="none" fill="#fff"/>
+      </symbol>
+      <symbol id="sp-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+      <symbol id="sp-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+      <symbol id="sp-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.6 3.6-5.5 8-5.5s8 1.9 8 5.5"/></symbol>
+      <symbol id="sp-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></symbol>
+      <symbol id="sp-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+      <symbol id="sp-eye" viewBox="0 0 24 24"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+      <symbol id="sp-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.6A9.8 9.8 0 0 1 12 5.5c6.2 0 10 6.5 10 6.5a17 17 0 0 1-3.3 4.2M6.7 6.8C4 8.6 2 12 2 12s3.8 6.5 10 6.5a9.7 9.7 0 0 0 4.5-1.1"/></symbol>
+      <symbol id="sp-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+    </defs>
+  </svg>
+
+  <header class="masthead">
+    <div class="sp-head sp-wrap">
+      <a class="sp-brand" href="/"><svg aria-hidden="true"><use href="#sp-mark"/></svg><span>IISER <b>SmartPrep</b></span></a>
+      <nav class="sp-nav-links" aria-label="Primary links">
+        <a href="/smart_notes/smart_notes_home">Smart Notes</a>
+        <a href="/mock_test/full_mock_test_homepage">Mock Tests</a>
+        <a href="/" class="sp-head-back"><svg aria-hidden="true"><use href="#sp-arrow"/></svg><span>Back to home</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="auth-main" tabindex="-1">
+    <div class="auth-container sp-wrap">
+
+      <!-- Left Editorial Context Panel (Homepage v3 Voice & Credibility) -->
+      <section class="auth-social-panel" aria-labelledby="auth-hero-title">
+        <div>
+          <p class="edition">IISER Aptitude Test <span>2027</span></p>
+          <h1 id="auth-hero-title" class="social-title">
+            Continue your IAT prep
+            <span>with a <em><span>clear</span> <span>plan.</span><svg class="swash" aria-hidden="true" viewBox="0 0 360 28" preserveAspectRatio="none"><path d="M3 17Q84 2 192 4C246 4 333 9 357 21Q360 24 355 23C255 5 129 10 9 25C5 26 -1 20 3 17Z"/><path d="M45 24Q105 13 198 14Q144 15 48 26Z"/></svg></em></span>
+          </h1>
+          <p class="social-lead">
+            One SmartPrep account connects interactive chapter lessons, IAT-style mock tests, past question papers and your subject readiness tracker.
+          </p>
         </div>
-        <h1 class="social-title">
-          Prepare Smarter <br>
-          <span class="text-gradient">Crack IISER IAT 2027</span>
-        </h1>
-        <p style="color: var(--text-muted); font-size: 1rem; line-height: 1.6;">
-          Join 15,400+ aspirants practicing 45+ TCS iON full mocks, chapter PYQs, and 24/7 AI Tutor doubt clearing.
-        </p>
-      </div>
 
-      <div class="testimonial-box">
-        <p class="testimonial-text">
-          "Practicing on SmartPrep's TCS iON layout helped me stay completely calm during the real IAT exam. I jumped from AIR 1200 to AIR 142 at IISER Pune."
-        </p>
-        <div class="testimonial-user">
-          <div class="user-avatar">AS</div>
-          <div>
-            <div style="font-weight: 800; color: var(--text-main); font-size: 0.88rem;">Ananya Sharma &bull; AIR 142</div>
-            <div style="font-size: 0.78rem; color: #059669; font-weight: 700;">Admitted to IISER Pune</div>
+        <div class="account-preview">
+          <div class="preview-head">
+            <span>IISER SmartPrep Student Workspace</span>
+            <span class="preview-badge">Free to start</span>
           </div>
+          <div class="preview-stats" aria-label="Included study library coverage">
+            <div class="preview-stat">
+              <strong>45</strong>
+              <span>Full-length IAT mocks</span>
+            </div>
+            <div class="preview-stat">
+              <strong>319</strong>
+              <span>Quick &amp; chapter drills</span>
+            </div>
+            <div class="preview-stat">
+              <strong>4</strong>
+              <span>Science subjects (PCMB)</span>
+            </div>
+          </div>
+          <ul class="auth-benefits">
+            <li>
+              <span class="auth-check" aria-hidden="true"><svg><use href="#sp-check"/></svg></span>
+              <span><strong>Full Mock Test 01 included free</strong><small>180-minute computer-based IAT paper with instant score breakdown.</small></span>
+            </li>
+            <li>
+              <span class="auth-check" aria-hidden="true"><svg><use href="#sp-check"/></svg></span>
+              <span><strong>Starter interactive lessons across PCMB</strong><small>Unlock the first chapter in Physics, Chemistry, Mathematics and Biology.</small></span>
+            </li>
+            <li>
+              <span class="auth-check" aria-hidden="true"><svg><use href="#sp-check"/></svg></span>
+              <span><strong>Progress synced across devices</strong><small>Track completed chapters, mock accuracy and weak topics in one dashboard.</small></span>
+            </li>
+          </ul>
         </div>
+      </section>
+
+      <!-- Right Auth Card -->
+      <section class="auth-card" aria-label="Sign in or create an account">
+        <div id="redirect-banner" class="redirect-banner" hidden>
+          <svg aria-hidden="true"><use href="#sp-info"/></svg>
+          <span id="redirect-banner-text"></span>
+        </div>
+
+        <!-- Tab Switcher -->
+        <div class="tab-switcher" role="tablist" aria-label="Account mode">
+          <button type="button" role="tab" aria-selected="true" aria-controls="panel-login" class="tab-btn active" id="tab-login" onclick="switchTab('login')">Log in</button>
+          <button type="button" role="tab" aria-selected="false" aria-controls="panel-signup" class="tab-btn" id="tab-signup" onclick="switchTab('signup')">Create account</button>
+        </div>
+
+        <!-- LOGIN FORM -->
+        <div id="panel-login" role="tabpanel" aria-labelledby="tab-login" class="form-panel">
+          <div class="page-heading">
+            <h2>Welcome back</h2>
+            <p>Log in to continue to your SmartPrep dashboard.</p>
+          </div>
+          <!-- Google Sign-In Button (preserved disabled/hidden until enabled) -->
+          <div class="google-auth-wrapper" style="display: none !important;">
+            <div id="google-btn-login" class="google-btn-container"></div>
+          </div>
+          <div class="auth-divider" style="display: none !important;"><span>or continue with email</span></div>
+          <form id="loginForm" onsubmit="handleLogin(event)">
+            <div class="form-group">
+              <label for="login-email">Email address</label>
+              <div class="input-wrapper">
+                <span class="input-icon" aria-hidden="true"><svg><use href="#sp-mail"/></svg></span>
+                <input type="email" id="login-email" placeholder="you@example.com" required autocomplete="email" />
+              </div>
+            </div>
+            <div class="form-group">
+              <div class="label-row">
+                <label for="login-password">Password</label>
+                <a href="/forgot-password" class="forgot-link">Forgot password?</a>
+              </div>
+              <div class="input-wrapper">
+                <span class="input-icon" aria-hidden="true"><svg><use href="#sp-lock"/></svg></span>
+                <input type="password" id="login-password" class="has-toggle" placeholder="Enter your password" required autocomplete="current-password" />
+                <button type="button" class="eye-toggle" aria-label="Show password" aria-pressed="false" onclick="togglePwd('login-password', this)"><svg aria-hidden="true"><use href="#sp-eye"/></svg></button>
+              </div>
+            </div>
+            <div class="msg-box error" id="login-error" role="alert"></div>
+            <button type="submit" class="btn-submit" id="login-btn">
+              <span class="btn-inner">
+                <span class="spinner" id="login-spin" aria-hidden="true"></span>
+                <span id="login-btn-text">Log in</span>
+                <svg class="btn-arrow" aria-hidden="true"><use href="#sp-arrow"/></svg>
+              </span>
+            </button>
+          </form>
+        </div>
+
+        <!-- SIGNUP FORM -->
+        <div id="panel-signup" role="tabpanel" aria-labelledby="tab-signup" class="form-panel" style="display:none;">
+          <div class="page-heading">
+            <h2>Create your free account</h2>
+            <p>Start with Free Mock Test 01 and first-chapter PCMB lessons.</p>
+          </div>
+          <!-- Google Sign-Up Button -->
+          <div class="google-auth-wrapper" style="display: none !important;">
+            <div id="google-btn-signup" class="google-btn-container"></div>
+          </div>
+          <div class="auth-divider" style="display: none !important;"><span>or register with email</span></div>
+          <form id="signupForm" onsubmit="handleSignup(event)">
+            <div class="form-group">
+              <label for="signup-name">Full name</label>
+              <div class="input-wrapper">
+                <span class="input-icon" aria-hidden="true"><svg><use href="#sp-user"/></svg></span>
+                <input type="text" id="signup-name" placeholder="Your full name" required autocomplete="name" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="signup-email">Email address</label>
+              <div class="input-wrapper">
+                <span class="input-icon" aria-hidden="true"><svg><use href="#sp-mail"/></svg></span>
+                <input type="email" id="signup-email" placeholder="you@example.com" required autocomplete="email" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="signup-password">Password</label>
+              <div class="input-wrapper">
+                <span class="input-icon" aria-hidden="true"><svg><use href="#sp-lock"/></svg></span>
+                <input type="password" id="signup-password" class="has-toggle" placeholder="Min. 8 characters" required oninput="checkStrength(this.value)" autocomplete="new-password" />
+                <button type="button" class="eye-toggle" aria-label="Show password" aria-pressed="false" onclick="togglePwd('signup-password', this)"><svg aria-hidden="true"><use href="#sp-eye"/></svg></button>
+              </div>
+              <div class="strength-row">
+                <div class="strength-bar" aria-hidden="true">
+                  <div class="strength-seg" id="s1"></div>
+                  <div class="strength-seg" id="s2"></div>
+                  <div class="strength-seg" id="s3"></div>
+                  <div class="strength-seg" id="s4"></div>
+                </div>
+                <span class="strength-hint" id="strength-hint">8+ chars</span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="signup-confirm">Confirm password</label>
+              <div class="input-wrapper">
+                <span class="input-icon" aria-hidden="true"><svg><use href="#sp-lock"/></svg></span>
+                <input type="password" id="signup-confirm" class="has-toggle" placeholder="Re-enter password" required autocomplete="new-password" />
+                <button type="button" class="eye-toggle" aria-label="Show confirm password" aria-pressed="false" onclick="togglePwd('signup-confirm', this)"><svg aria-hidden="true"><use href="#sp-eye"/></svg></button>
+              </div>
+            </div>
+            <div class="msg-box error" id="signup-error" role="alert"></div>
+            <div class="msg-box success" id="signup-success" role="status"></div>
+            <button type="submit" class="btn-submit" id="signup-btn">
+              <span class="btn-inner">
+                <span class="spinner" id="signup-spin" aria-hidden="true"></span>
+                <span id="signup-btn-text">Create free account</span>
+                <svg class="btn-arrow" aria-hidden="true"><use href="#sp-arrow"/></svg>
+              </span>
+            </button>
+          </form>
+        </div>
+
+        <p class="start-note">
+          <svg aria-hidden="true"><use href="#sp-check"/></svg>
+          <span>Free Mock 01 included. No card required.</span>
+        </p>
+
+        <p class="auth-legal-note">
+          By continuing, you agree to our <a href="/terms">Terms &amp; Refund Policy</a> and <a href="/privacy">Privacy Policy</a>.
+        </p>
+
+        <p class="auth-switch-hint" id="auth-switch-hint">
+          New to SmartPrep? <button type="button" onclick="switchTab('signup')">Create free account</button>
+        </p>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="auth-footer">
+    <div class="sp-wrap auth-foot-inner">
+      <p>SmartPrep is an independent IISER IAT preparation platform and is not affiliated with any IISER.</p>
+      <div class="auth-foot-links">
+        <a href="/smart_notes/smart_notes_home">Smart Notes</a>
+        <a href="/pyqs/pyq">PYQs</a>
+        <a href="/about">About</a>
+        <a href="/contact-us">Support</a>
       </div>
     </div>
-
-    <!-- Right Auth Form Card (Clean White Light Mode Card) -->
-    <div class="auth-card">
-      <a href="index.html" class="brand-logo">
-        <div class="brand-icon">I</div>
-        IISER SmartPrep
-      </a>
-
-      <!-- Tab Switcher -->
-      <div class="tab-switcher">
-        <button class="tab-btn active" id="tab-login" onclick="switchTab('login')">Log In</button>
-        <button class="tab-btn" id="tab-signup" onclick="switchTab('signup')">Sign Up</button>
-      </div>
-
-      <!-- LOGIN FORM -->
-      <div id="panel-login" class="form-panel">
-        <div class="page-heading">
-          <h2>Welcome Back 👋</h2>
-          <p>Log in to access your practice dashboard</p>
-        </div>
-        <!-- Google Sign-In Button -->
-        <div class="google-auth-wrapper" style="display: none !important;">
-          <div id="google-btn-login" class="google-btn-container"></div>
-        </div>
-        <div class="auth-divider" style="display: none !important;"><span>or continue with email</span></div>
-        <form id="loginForm" onsubmit="handleLogin(event)">
-          <div class="form-group">
-            <label>Email Address</label>
-            <div class="input-wrapper">
-              <span class="input-icon"><i class="far fa-envelope"></i></span>
-              <input type="email" id="login-email" placeholder="you@example.com" required autocomplete="email">
-            </div>
-          </div>
-          <div class="form-group">
-            <label>Password</label>
-            <div class="input-wrapper">
-              <span class="input-icon"><i class="fas fa-lock"></i></span>
-              <input type="password" id="login-password" placeholder="••••••••" required autocomplete="current-password">
-              <button type="button" class="eye-toggle" onclick="togglePwd('login-password',this)"><i class="far fa-eye"></i></button>
-            </div>
-            <div class="forgot-row">
-              <a href="forgot-password.html" class="forgot-link">Forgot password?</a>
-            </div>
-          </div>
-          <div class="msg-box error" id="login-error"></div>
-          <button type="submit" class="btn-submit" id="login-btn">
-            <span class="btn-inner">
-              <div class="spinner" id="login-spin"></div>
-              <span id="login-btn-text">Log In &rarr;</span>
-            </span>
-          </button>
-        </form>
-      </div>
-
-      <!-- SIGNUP FORM -->
-      <div id="panel-signup" class="form-panel" style="display:none;">
-        <div class="page-heading">
-          <h2>Create Free Account ✨</h2>
-          <p>Join the smartest way to prepare for IAT 2027</p>
-        </div>
-        <!-- Google Sign-Up Button -->
-        <div class="google-auth-wrapper" style="display: none !important;">
-          <div id="google-btn-signup" class="google-btn-container"></div>
-        </div>
-        <div class="auth-divider" style="display: none !important;"><span>or register with email</span></div>
-        <form id="signupForm" onsubmit="handleSignup(event)">
-          <div class="form-group">
-            <label>Full Name</label>
-            <div class="input-wrapper">
-              <span class="input-icon"><i class="far fa-user"></i></span>
-              <input type="text" id="signup-name" placeholder="Your full name" required autocomplete="name">
-            </div>
-          </div>
-          <div class="form-group">
-            <label>Email Address</label>
-            <div class="input-wrapper">
-              <span class="input-icon"><i class="far fa-envelope"></i></span>
-              <input type="email" id="signup-email" placeholder="you@example.com" required autocomplete="email">
-            </div>
-          </div>
-          <div class="form-group">
-            <label>Password</label>
-            <div class="input-wrapper">
-              <span class="input-icon"><i class="fas fa-lock"></i></span>
-              <input type="password" id="signup-password" placeholder="Min. 8 characters" required oninput="checkStrength(this.value)" autocomplete="new-password">
-              <button type="button" class="eye-toggle" onclick="togglePwd('signup-password',this)"><i class="far fa-eye"></i></button>
-            </div>
-            <div class="strength-bar">
-              <div class="strength-seg" id="s1"></div>
-              <div class="strength-seg" id="s2"></div>
-              <div class="strength-seg" id="s3"></div>
-              <div class="strength-seg" id="s4"></div>
-            </div>
-          </div>
-          <div class="form-group">
-            <label>Confirm Password</label>
-            <div class="input-wrapper">
-              <span class="input-icon"><i class="fas fa-lock"></i></span>
-              <input type="password" id="signup-confirm" placeholder="••••••••" required autocomplete="new-password">
-              <button type="button" class="eye-toggle" onclick="togglePwd('signup-confirm',this)"><i class="far fa-eye"></i></button>
-            </div>
-          </div>
-          <div class="msg-box error" id="signup-error"></div>
-          <div class="msg-box success" id="signup-success"></div>
-          <button type="submit" class="btn-submit" id="signup-btn">
-            <span class="btn-inner">
-              <div class="spinner" id="signup-spin"></div>
-              <span id="signup-btn-text">Create Free Account &rarr;</span>
-            </span>
-          </button>
-        </form>
-      </div>
-
-      <a href="index.html" class="back-link">&larr; Back to Home</a>
-    </div>
-
-  </div>
+  </footer>
 
   <script>
     const API_BASE = typeof API_BASE_URL !== 'undefined' ? API_BASE_URL : 'https://api.iisersmartprep.space/api';
 
-    // Check URL ?mode=signup
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('mode') === 'signup') switchTab('signup');
-
     function switchTab(tab) {
       const isLogin = tab === 'login';
-      document.getElementById('tab-login').classList.toggle('active', isLogin);
-      document.getElementById('tab-signup').classList.toggle('active', !isLogin);
+      const tabLogin = document.getElementById('tab-login');
+      const tabSignup = document.getElementById('tab-signup');
+      tabLogin.classList.toggle('active', isLogin);
+      tabSignup.classList.toggle('active', !isLogin);
+      tabLogin.setAttribute('aria-selected', String(isLogin));
+      tabSignup.setAttribute('aria-selected', String(!isLogin));
       document.getElementById('panel-login').style.display  = isLogin ? 'block' : 'none';
       document.getElementById('panel-signup').style.display = isLogin ? 'none' : 'block';
+      const switchHint = document.getElementById('auth-switch-hint');
+      if (switchHint) {
+        switchHint.innerHTML = isLogin
+          ? 'New to SmartPrep? <button type="button" onclick="switchTab(\'signup\')">Create free account</button>'
+          : 'Already have an account? <button type="button" onclick="switchTab(\'login\')">Log in</button>';
+      }
       setTimeout(renderGoogleButtons, 50);
     }
 
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('mode') === 'signup') switchTab('signup');
+
+    document.querySelector('.tab-switcher')?.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        const toSignup = document.activeElement?.id === 'tab-login';
+        switchTab(toSignup ? 'signup' : 'login');
+        document.getElementById(toSignup ? 'tab-signup' : 'tab-login')?.focus();
+      }
+    });
+
+    (function showRedirectContext() {
+      const rawRedirect = urlParams.get('redirect');
+      if (!rawRedirect) return;
+      const target = safeRedirectTarget(rawRedirect);
+      const banner = document.getElementById('redirect-banner');
+      const label = document.getElementById('redirect-banner-text');
+      if (!banner || !label) return;
+      let msg = '';
+      if (target.includes('pendingMock=1') || target.includes('full_mock_test')) {
+        msg = 'Continue below to open Full Mock Test 01.';
+      } else if (target.includes('chapter=')) {
+        msg = 'Continue below to open your SmartPrep dashboard chapter lesson.';
+      } else if (target.includes('smart_lessons')) {
+        msg = 'Continue below to browse the Smart Lessons catalog.';
+      } else if (target.includes('dashboard-react')) {
+        msg = 'Continue below to open your SmartPrep student dashboard.';
+      }
+      if (msg) {
+        label.textContent = msg;
+        banner.hidden = false;
+      }
+    })();
+
     function togglePwd(id, btn) {
       const inp = document.getElementById(id);
-      const icon = btn.querySelector('i');
-      if (inp.type === 'password') {
-        inp.type = 'text';
-        if (icon) icon.className = 'far fa-eye-slash';
-      } else {
-        inp.type = 'password';
-        if (icon) icon.className = 'far fa-eye';
-      }
+      const useEl = btn.querySelector('use');
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.setAttribute('aria-pressed', String(show));
+      btn.setAttribute('aria-label', (show ? 'Hide ' : 'Show ') + (id.includes('confirm') ? 'confirm password' : 'password'));
+      if (useEl) useEl.setAttribute('href', show ? '#sp-eye-off' : '#sp-eye');
     }
 
     function checkStrength(val) {
-      const segs = [document.getElementById('s1'),document.getElementById('s2'),document.getElementById('s3'),document.getElementById('s4')];
+      const segs = [document.getElementById('s1'), document.getElementById('s2'), document.getElementById('s3'), document.getElementById('s4')];
+      const hint = document.getElementById('strength-hint');
       let score = 0;
-      if (val.length >= 8)  score++;
+      if (val.length >= 8) score++;
       if (/[A-Z]/.test(val)) score++;
       if (/[0-9]/.test(val)) score++;
       if (/[^A-Za-z0-9]/.test(val)) score++;
-      const colors = ['#e11d48','#d97706','#059669','#4f46e5'];
-      segs.forEach((s,i) => s.style.background = i < score ? colors[score-1] : '#e2e8f0');
+      const colors = ['#c93b4b', '#d97706', '#0d9488', '#006dce'];
+      const labels = ['Too short', 'Fair', 'Good', 'Strong'];
+      segs.forEach((s, i) => {
+        s.style.background = i < score ? colors[score - 1] : 'var(--line)';
+      });
+      if (hint) {
+        hint.textContent = val ? labels[Math.max(0, score - 1)] : '8+ chars';
+      }
     }
 
-    function showMsg(id, msg, type='error') {
+    function showMsg(id, msg, type = 'error') {
       const el = document.getElementById(id);
       el.className = `msg-box ${type}`;
       el.textContent = msg;
@@ -734,26 +405,24 @@
       hideMsg('login-error');
       const email = document.getElementById('login-email').value.trim();
       const password = document.getElementById('login-password').value;
-      setLoading('login-btn','login-spin','login-btn-text', true, 'Logging in...');
+      setLoading('login-btn', 'login-spin', 'login-btn-text', true, 'Logging in...');
       try {
         const res = await fetch(`${API_BASE}/login`, {
           method: 'POST',
-          headers: {'Content-Type':'application/json'},
+          headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({email, password})
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Login failed');
         clearOldProgressData();
         localStorage.setItem('IAT_TOKEN', data.token);
-        
-        // Immediate user profile & plan hydration
+
         const userName = data.user?.name || data.name || email.split('@')[0];
         if (userName) {
           localStorage.setItem('currentUser', userName);
         }
         localStorage.setItem('currentUserEmail', email);
 
-        // Mark as existing user who explicitly logged in
         localStorage.removeItem('smartprep_is_new_signup');
         localStorage.setItem('smartprep_is_existing_user', 'true');
 
@@ -764,9 +433,8 @@
         localStorage.setItem('IAT_PLAN', resolvedPlan);
         localStorage.setItem('IAT_PLAN_SYNCED_AT', String(Date.now()));
 
-        setLoading('login-btn','login-spin','login-btn-text', true, 'Redirecting...');
+        setLoading('login-btn', 'login-spin', 'login-btn-text', true, 'Redirecting...');
 
-        // Non-blocking background profile sync if name wasn't returned (legacy API fallback)
         if (!data.user?.name) {
           fetch(`${API_BASE}/me`, {
             headers: { 'Authorization': 'Bearer ' + data.token }
@@ -777,7 +445,6 @@
           }).catch(() => {});
         }
 
-        // Non-blocking analytics
         if (window.smartPrepAnalytics) {
           try {
             window.smartPrepAnalytics.identify(email, {
@@ -791,17 +458,16 @@
           } catch (_) {}
         }
 
-        // Instant redirect without waiting for extra roundtrips
         const redirect = new URLSearchParams(window.location.search).get('redirect');
         window.location.href = safeRedirectTarget(redirect);
-      } catch(err) {
+      } catch (err) {
         if (window.smartPrepAnalytics) {
           try {
             window.smartPrepAnalytics.track('Login Failed', { error: err.message });
           } catch (_) {}
         }
         showMsg('login-error', err.message, 'error');
-        setLoading('login-btn','login-spin','login-btn-text', false, 'Log In →');
+        setLoading('login-btn', 'login-spin', 'login-btn-text', false, 'Log in');
       }
     }
 
@@ -813,13 +479,13 @@
       const email = document.getElementById('signup-email').value.trim();
       const password = document.getElementById('signup-password').value;
       const confirm = document.getElementById('signup-confirm').value;
-      if (password !== confirm) return showMsg('signup-error', 'Passwords do not match!');
-      if (password.length < 8) return showMsg('signup-error', 'Password must be at least 8 characters');
-      setLoading('signup-btn','signup-spin','signup-btn-text', true, 'Creating account...');
+      if (password !== confirm) return showMsg('signup-error', 'Passwords do not match.');
+      if (password.length < 8) return showMsg('signup-error', 'Password must be at least 8 characters.');
+      setLoading('signup-btn', 'signup-spin', 'signup-btn-text', true, 'Creating account...');
       try {
         const res = await fetch(`${API_BASE}/signup`, {
           method: 'POST',
-          headers: {'Content-Type':'application/json'},
+          headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({name, email, password})
         });
         const data = await res.json();
@@ -829,7 +495,6 @@
         if (name) localStorage.setItem('currentUser', name);
         localStorage.setItem('currentUserEmail', email);
 
-        // Explicitly flag as NEW SIGNUP so feedback popup is NEVER shown to new users
         localStorage.setItem('smartprep_is_new_signup', 'true');
         localStorage.setItem('smartprep_feedback_shown_v2', 'true');
         localStorage.setItem('smartprep_feedback_dismissed', 'true');
@@ -848,21 +513,20 @@
           window.smartPrepAnalytics.track('User Signed Up', { method: 'email' });
           window.smartPrepAnalytics.track('Sign Up', { method: 'email' });
         }
-        showMsg('signup-success', '🎉 Account created! Redirecting...', 'success');
+        showMsg('signup-success', 'Account created. Redirecting to your workspace...', 'success');
         const redirect = new URLSearchParams(window.location.search).get('redirect');
         setTimeout(() => { window.location.href = safeRedirectTarget(redirect); }, 1000);
-      } catch(err) {
+      } catch (err) {
         if (window.smartPrepAnalytics) {
           window.smartPrepAnalytics.track('Signup Failed', { error: err.message });
         }
         showMsg('signup-error', err.message, 'error');
-        setLoading('signup-btn','signup-spin','signup-btn-text', false, 'Create Free Account →');
+        setLoading('signup-btn', 'signup-spin', 'signup-btn-text', false, 'Create free account');
       }
     }
 
-
     // ==========================================
-    // 🌐 GOOGLE IDENTITY SERVICES (GIS) AUTH
+    // Google Identity Services (GIS) Auth
     // ==========================================
     const GOOGLE_CLIENT = (typeof GOOGLE_CLIENT_ID !== 'undefined' && GOOGLE_CLIENT_ID)
       ? GOOGLE_CLIENT_ID
@@ -883,7 +547,6 @@
         googleAuthInitialized = true;
       }
 
-      // Render Login Button
       const loginSlot = document.getElementById('google-btn-login');
       if (loginSlot && loginSlot.offsetParent !== null) {
         loginSlot.innerHTML = '';
@@ -898,7 +561,6 @@
         });
       }
 
-      // Render Signup Button
       const signupSlot = document.getElementById('google-btn-signup');
       if (signupSlot && signupSlot.offsetParent !== null) {
         signupSlot.innerHTML = '';
@@ -914,7 +576,6 @@
       }
     }
 
-    // Initialize GIS when DOM & Google library are ready
     function setupGoogleAuth() {
       if (window.google && window.google.accounts) {
         renderGoogleButtons();
@@ -995,7 +656,7 @@
           } catch (_) {}
         }
 
-        showMsg(activeErrorId, '🎉 Success! Redirecting to dashboard...', 'success');
+        showMsg(activeErrorId, 'Success. Redirecting to your workspace...', 'success');
         const redirect = new URLSearchParams(window.location.search).get('redirect');
         setTimeout(() => {
           window.location.href = safeRedirectTarget(redirect);
@@ -1007,7 +668,6 @@
       }
     }
 
-    // Call on page load
     window.addEventListener('DOMContentLoaded', setupGoogleAuth);
     window.addEventListener('load', renderGoogleButtons);
 
