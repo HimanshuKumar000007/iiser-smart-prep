@@ -8,7 +8,10 @@ import pathlib
 import re
 import sys
 
-ROOT = pathlib.Path(r"C:\Users\human\.codex\worktrees\smartprep-v3\IISER_MISSION_MILLIONAIRE_AT_THE_AGE_OF_22")
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SPEC_DIR = pathlib.Path(__file__).resolve().parent / "smart_notes_previews"
+sys.path.insert(0, str(SPEC_DIR))
+from shell import render_footer, render_header, render_symbols  # noqa: E402
 HUB_PATH = ROOT / "frontend" / "smart_notes" / "smart_notes_home.html"
 LESSONS_TS = ROOT / "frontend" / "src" / "data" / "lessons.ts"
 
@@ -583,90 +586,14 @@ def main() -> int:
     <link rel="stylesheet" href="/assets/css/smart-notes-shell.css" />
     <link rel="stylesheet" href="/assets/css/smart-notes.css" />
     <script defer src="/config.js"></script>
+    <script defer src="/assets/js/smart-notes-shell.js"></script>
     <script defer src="/assets/js/smart-notes.js"></script>
   </head>
   <body id="top">
     <a class="skip-link" href="#main-content">Skip to content</a>
-    <svg class="sp-symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <symbol id="sp-mark" viewBox="0 0 32 32">
-          <path d="M14 1.6a4 4 0 0 1 4 0l10 5.7a4 4 0 0 1 2 3.5v10.4a4 4 0 0 1-2 3.5l-10 5.7a4 4 0 0 1-4 0l-10-5.7a4 4 0 0 1-2-3.5V10.8a4 4 0 0 1 2-3.5z" fill="currentColor" stroke="none"/>
-          <path d="M6 12q6-.4 10 3.3Q20 11.6 26 12v9q-6-.5-10 3-4-3.5-10-3Z" fill="#fff" stroke="none"/>
-          <path d="M16 16v7" stroke="currentColor" stroke-width="1.5"/>
-          <path d="M16 4q.7 4 4.5 4.5Q16.7 9 16 13q-.7-4-4.5-4.5Q15.3 8 16 4Z" stroke="none" fill="#fff"/>
-        </symbol>
-        <symbol id="sp-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
-        <symbol id="sp-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
-      </defs>
-    </svg>
+{render_symbols()}
 
-    <header class="masthead">
-      <div class="sp-head sp-wrap">
-        <a class="sp-brand" href="/"><svg aria-hidden="true"><use href="#sp-mark"/></svg><span>IISER <b>SmartPrep</b></span></a>
-        <a class="sp-login sp-mobile" href="/login">Log in</a>
-        <button class="sp-icon sp-mobile" id="open-menu" type="button" hidden aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu" aria-haspopup="dialog">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
-        </button>
-        <nav class="sp-nav" aria-label="Main navigation">
-          <a class="sp-button sp-mobile" href="/onboarding">Start preparing <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
-          <details>
-            <summary>Learn <svg aria-hidden="true"><use href="#sp-chevron"/></svg></summary>
-            <div class="sp-list">
-              <a href="#chapters">Smart Notes</a>
-              <a href="/#dashboard">Dashboard preview</a>
-              <span>Subject formula sheets</span>
-              <a href="/news/iiser-iat-formula-sheet?subject=physics#physics-formulas">Physics</a>
-              <a href="/news/iiser-iat-formula-sheet?subject=chemistry#chemistry-formulas">Chemistry</a>
-              <a href="/news/iiser-iat-formula-sheet?subject=math#mathematics-formulas">Mathematics</a>
-              <a href="/news/iiser-iat-formula-sheet?subject=biology#biology-formulas">Biology</a>
-            </div>
-          </details>
-          <details>
-            <summary>Mock Tests <svg aria-hidden="true"><use href="#sp-chevron"/></svg></summary>
-            <div class="sp-list">
-              <a href="/#mock-tests">Exam preview</a>
-              <a href="/mock_test/full_mock_test_homepage">Full-length mock tests</a>
-              <a href="/mock_test/quick_mock_homepage?filter=misc#library-workspace">Quick mocks</a>
-              <a href="/mock_test/quick_mock_homepage#topicsList">Chapter-wise practice</a>
-              <a data-free-mock href="/login?mode=signup&amp;redirect=%2Fmock_test%2Ffull_mock_test_homepage%3FpendingMock%3D1">Free Mock Test 01 <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
-            </div>
-          </details>
-          <a href="/pyqs/pyq">PYQs</a>
-          <details>
-            <summary>Resources <svg aria-hidden="true"><use href="#sp-chevron"/></svg></summary>
-            <div class="sp-list">
-              <a href="/iiser-iat-college-predictor">College Predictor</a>
-              <a href="/news/iiser-iat-marks-vs-rank-2026">Marks vs Rank</a>
-              <a href="/news/iiser-iat-formula-sheet">Formula Sheet</a>
-              <a href="/news/iat-syllabus-2026-checklist">Syllabus Checklist</a>
-              <a href="/news/iiser-iat-2027-preparation-strategy">Preparation Strategy</a>
-              <a href="/#blog-announcements">Preparation guides</a>
-            </div>
-          </details>
-          <a href="/#pricing">Pricing</a>
-          <div class="sp-actions">
-            <button class="sp-icon" id="themeToggleBtn" type="button" aria-label="Switch to dark theme" hidden>
-              <svg class="sp-moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 14.2A8.8 8.8 0 0 1 9.8 3.2a9.1 9.1 0 1 0 11 11Z"/></svg>
-              <svg class="sp-sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
-              <span class="sp-mobile">Dark theme</span>
-            </button>
-            <a class="sp-login" href="/login">Log in</a>
-            <a class="sp-button sp-desktop" id="roadmap-btn" href="/onboarding">Get started <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
-          </div>
-        </nav>
-      </div>
-    </header>
-    <dialog id="mobile-menu" aria-labelledby="menu-title">
-      <div class="sp-menu-top">
-        <strong id="menu-title">Menu</strong>
-        <button type="button" class="sp-icon" aria-label="Close menu" autofocus><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
-      </div>
-    </dialog>
-    <dialog id="mock-notice" aria-labelledby="notice-title" aria-describedby="notice-reason">
-      <strong id="notice-title">Before you start Mock 01</strong>
-      <p id="notice-reason"></p>
-      <form method="dialog"><button class="sp-button" autofocus>Back to preparation</button></form>
-    </dialog>
+{render_header(context="hub")}
 
     <main id="main-content" tabindex="-1">
       <section class="sn-demo" aria-labelledby="sn-title">
@@ -1072,57 +999,7 @@ def main() -> int:
       </section>
     </main>
 
-    <footer class="sp-footer">
-      <div class="sp-wrap">
-        <div class="foot-links">
-          <div class="foot-brand">
-            <a class="sp-brand" href="/"><svg aria-hidden="true"><use href="#sp-mark"/></svg><span>IISER <b>SmartPrep</b></span></a>
-            <p>IISER SmartPrep is an independent learning platform built to help curious minds prepare for the IISER Aptitude Test through structured learning, revision and examination practice.</p>
-            <p><a href="/news/sciprep-nest-study-material-launch">Explore NEST resources</a> or visit <a href="https://sciprep.in">SciPrep.in ↗</a>.</p>
-          </div>
-          <nav aria-labelledby="foot-group-0">
-            <h2 id="foot-group-0">Learn</h2>
-            <a href="#chapters">Smart Notes</a>
-            <a href="/news/iiser-iat-formula-sheet?subject=physics#physics-formulas">Physics</a>
-            <a href="/news/iiser-iat-formula-sheet?subject=chemistry#chemistry-formulas">Chemistry</a>
-            <a href="/news/iiser-iat-formula-sheet?subject=math#mathematics-formulas">Mathematics</a>
-            <a href="/news/iiser-iat-formula-sheet?subject=biology#biology-formulas">Biology</a>
-          </nav>
-          <nav aria-labelledby="foot-group-1">
-            <h2 id="foot-group-1">Practise</h2>
-            <a href="/mock_test/full_mock_test_homepage">Full Mock Tests</a>
-            <a href="/mock_test/quick_mock_homepage">Quick Mock Tests</a>
-            <a href="/pyqs/pyq">Previous Year Questions</a>
-            <a href="/pyqs/pyq-download">Download Past Papers</a>
-            <a href="/#mock-tests">Exam Preview</a>
-            <a href="/news/iiser-iat-mock-test">Free IAT Mock Guide</a>
-          </nav>
-          <nav aria-labelledby="foot-group-2">
-            <h2 id="foot-group-2">Preparation Resources</h2>
-            <a href="/news/iiser-iat-formula-sheet">Master Formula Sheet</a>
-            <a href="/iiser-iat-college-predictor">IISER College Predictor</a>
-            <a href="/news/iiser-iat-marks-vs-rank-2026">Marks vs Rank</a>
-            <a href="/news/iat-syllabus-2026-checklist">Syllabus Checklist</a>
-            <a href="/news/iiser-iat-2027-preparation-strategy">Preparation Strategy</a>
-            <a href="/news-and-announcements">All Preparation Guides</a>
-          </nav>
-          <nav aria-labelledby="foot-group-3">
-            <h2 id="foot-group-3">Company &amp; Support</h2>
-            <a href="/#pricing">Pricing</a>
-            <a href="/about">About Us</a>
-            <a href="/contact-us">Contact</a>
-            <a href="/#faqs">Preparation FAQs</a>
-            <a href="/privacy">Privacy Policy</a>
-            <a href="/terms">Terms &amp; Refund Policy</a>
-          </nav>
-        </div>
-        <div class="foot-legal">
-          <p>&copy; <span id="copyright-year">2026</span> IISER SmartPrep. All rights reserved.</p>
-          <p>SmartPrep is an independent preparation platform and is not officially affiliated with IISER institutions or their admissions authorities.</p>
-          <a href="#top">Back to top &uarr;</a>
-        </div>
-      </div>
-    </footer>
+{render_footer(context="hub")}
   </body>
 </html>
 """

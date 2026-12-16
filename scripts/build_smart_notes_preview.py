@@ -23,6 +23,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SPEC_DIR = pathlib.Path(__file__).resolve().parent / "smart_notes_previews"
 sys.path.insert(0, str(SPEC_DIR))
 from diagrams import DIAGRAMS  # noqa: E402
+from shell import render_footer, render_header, render_symbols  # noqa: E402
 
 LESSONS_TS = ROOT / "frontend" / "src" / "data" / "lessons.ts"
 FORBIDDEN_MARKERS = (
@@ -443,41 +444,13 @@ def render_html(spec: dict) -> str:
     <link rel="stylesheet" href="/assets/css/smart-notes-shell.css" />
     <link rel="stylesheet" href="/assets/css/smart-notes.css" />
     <script defer src="/config.js"></script>
+    <script defer src="/assets/js/smart-notes-shell.js"></script>
   </head>
   <body id="top">
     <a class="skip-link" href="#main-content">Skip to content</a>
-    <svg class="sp-symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <symbol id="sp-mark" viewBox="0 0 32 32">
-          <path d="M14 1.6a4 4 0 0 1 4 0l10 5.7a4 4 0 0 1 2 3.5v10.4a4 4 0 0 1-2 3.5l-10 5.7a4 4 0 0 1-4 0l-10-5.7a4 4 0 0 1-2-3.5V10.8a4 4 0 0 1 2-3.5z" fill="currentColor" stroke="none"/>
-          <path d="M6 12q6-.4 10 3.3Q20 11.6 26 12v9q-6-.5-10 3-4-3.5-10-3Z" fill="#fff" stroke="none"/>
-          <path d="M16 16v7" stroke="currentColor" stroke-width="1.5"/>
-          <path d="M16 4q.7 4 4.5 4.5Q16.7 9 16 13q-.7-4-4.5-4.5Q15.3 8 16 4Z" stroke="none" fill="#fff"/>
-        </symbol>
-        <symbol id="sp-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
-        <symbol id="sp-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
-      </defs>
-    </svg>
+{render_symbols()}
 
-    <header class="masthead">
-      <div class="sp-head sp-wrap">
-        <a class="sp-brand" href="/"><svg aria-hidden="true"><use href="#sp-mark"/></svg><span>IISER <b>SmartPrep</b></span></a>
-        <a class="sp-login sp-mobile" href="/login">Log in</a>
-        <div class="sp-nav-simple">
-          <a href="/smart_notes/smart_notes_home">Smart Notes</a>
-          <a href="/mock_test/full_mock_test_homepage">Mock Tests</a>
-          <a href="/pyqs/pyq">PYQs</a>
-          <a href="/news/iiser-iat-formula-sheet">Formula Sheet</a>
-          <div class="sp-actions">
-            <button class="sp-icon" id="themeToggleBtn" type="button" aria-label="Switch to dark theme">
-              <svg class="sp-moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 14.2A8.8 8.8 0 0 1 9.8 3.2a9.1 9.1 0 1 0 11 11Z"/></svg>
-              <svg class="sp-sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
-            </button>
-            <a class="sp-login" href="/login">Log in</a>
-          </div>
-        </div>
-      </div>
-    </header>
+{render_header(context="chapter")}
 
     <main id="main-content" tabindex="-1">
       <section class="ch-hero" aria-labelledby="chapter-title">
@@ -570,46 +543,10 @@ def render_html(spec: dict) -> str:
       </div>
     </main>
 
-    <footer class="sp-footer">
-      <div class="sp-wrap">
-        <div class="foot-legal">
-          <p>&copy; 2026 IISER SmartPrep. Independent IAT preparation platform; not officially affiliated with any IISER.</p>
-          <p><a href="/smart_notes/smart_notes_home">Smart Notes library</a> &middot; <a href="/about">Editorial methodology</a> &middot; <a href="/contact-us">Report a correction</a></p>
-          <a href="#top">Back to top &uarr;</a>
-        </div>
-      </div>
-    </footer>
+{render_footer(context="chapter")}
 
     <script>
       (() => {{
-        const root = document.documentElement;
-        const theme = document.getElementById('themeToggleBtn');
-        if (theme) {{
-          const sync = () => theme.setAttribute('aria-label', 'Switch to ' + (root.classList.contains('dark') ? 'light' : 'dark') + ' theme');
-          sync();
-          theme.addEventListener('click', () => {{
-            const dark = root.classList.toggle('dark');
-            root.classList.toggle('light', !dark);
-            root.dataset.theme = dark ? 'dark_premium' : 'light_homepage';
-            sync();
-            try {{ localStorage.setItem('theme', dark ? 'dark' : 'light'); }} catch {{}}
-          }});
-        }}
-        let signedIn = false;
-        try {{
-          const token = localStorage.getItem('IAT_TOKEN')?.trim();
-          signedIn = Boolean(token && token !== 'null' && token !== 'undefined');
-        }} catch {{}}
-        if (signedIn) {{
-          document.querySelectorAll('[data-cta-dest]').forEach(a => {{
-            const d = a.dataset.ctaDest || '';
-            if (d.startsWith('/dashboard-react/')) a.href = d;
-          }});
-          document.querySelectorAll('.sp-login').forEach(a => {{
-            a.href = '/dashboard-react/';
-            a.textContent = 'Dashboard';
-          }});
-        }}
 {quiz_js}
       }})();
     </script>

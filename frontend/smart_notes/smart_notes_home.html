@@ -645,6 +645,7 @@
     <link rel="stylesheet" href="/assets/css/smart-notes-shell.css" />
     <link rel="stylesheet" href="/assets/css/smart-notes.css" />
     <script defer src="/config.js"></script>
+    <script defer src="/assets/js/smart-notes-shell.js"></script>
     <script defer src="/assets/js/smart-notes.js"></script>
   </head>
   <body id="top">
@@ -662,20 +663,16 @@
       </defs>
     </svg>
 
-    <header class="masthead">
+    <header class="masthead" id="site-header">
       <div class="sp-head sp-wrap">
         <a class="sp-brand" href="/"><svg aria-hidden="true"><use href="#sp-mark"/></svg><span>IISER <b>SmartPrep</b></span></a>
-        <a class="sp-login sp-mobile" href="/login">Log in</a>
-        <button class="sp-icon sp-mobile" id="open-menu" type="button" hidden aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu" aria-haspopup="dialog">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
-        </button>
         <nav class="sp-nav" aria-label="Main navigation">
-          <a class="sp-button sp-mobile" href="/onboarding">Start preparing <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+          <a class="sp-button sp-mobile sp-drawer-cta" href="/onboarding">Get started <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
           <details>
-            <summary>Learn <svg aria-hidden="true"><use href="#sp-chevron"/></svg></summary>
+            <summary class="is-current">Learn <svg aria-hidden="true"><use href="#sp-chevron"/></svg></summary>
             <div class="sp-list">
-              <a href="#chapters">Smart Notes</a>
-              <a href="/#dashboard">Dashboard preview</a>
+              <a href="#chapters" aria-current="page">Smart Notes</a>
+              <a href="#dashboard-notes">Dashboard preview</a>
               <span>Subject formula sheets</span>
               <a href="/news/iiser-iat-formula-sheet?subject=physics#physics-formulas">Physics</a>
               <a href="/news/iiser-iat-formula-sheet?subject=chemistry#chemistry-formulas">Chemistry</a>
@@ -702,26 +699,32 @@
               <a href="/news/iiser-iat-formula-sheet">Formula Sheet</a>
               <a href="/news/iat-syllabus-2026-checklist">Syllabus Checklist</a>
               <a href="/news/iiser-iat-2027-preparation-strategy">Preparation Strategy</a>
-              <a href="/#blog-announcements">Preparation guides</a>
+              <a href="/news-and-announcements">Preparation guides</a>
             </div>
           </details>
           <a href="/#pricing">Pricing</a>
-          <div class="sp-actions">
-            <button class="sp-icon" id="themeToggleBtn" type="button" aria-label="Switch to dark theme" hidden>
-              <svg class="sp-moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 14.2A8.8 8.8 0 0 1 9.8 3.2a9.1 9.1 0 1 0 11 11Z"/></svg>
-              <svg class="sp-sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
-              <span class="sp-mobile">Dark theme</span>
-            </button>
-            <a class="sp-login" href="/login">Log in</a>
-            <a class="sp-button sp-desktop" id="roadmap-btn" href="/onboarding">Get started <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
-          </div>
+          <a class="sp-login sp-mobile sp-drawer-login" href="/login">Log in</a>
         </nav>
+        <div class="sp-head-end">
+          <button class="sp-icon" id="themeToggleBtn" type="button" aria-label="Switch to dark theme">
+            <svg class="sp-moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 14.2A8.8 8.8 0 0 1 9.8 3.2a9.1 9.1 0 1 0 11 11Z"/></svg>
+            <svg class="sp-sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+          </button>
+          <a class="sp-login sp-desktop" href="/login">Log in</a>
+          <a class="sp-button sp-head-cta" href="/onboarding">Get started <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+          <button class="sp-icon sp-mobile" id="open-menu" type="button" hidden aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu" aria-haspopup="dialog">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+          </button>
+        </div>
       </div>
     </header>
     <dialog id="mobile-menu" aria-labelledby="menu-title">
       <div class="sp-menu-top">
-        <strong id="menu-title">Menu</strong>
-        <button type="button" class="sp-icon" aria-label="Close menu" autofocus><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+        <a class="sp-brand" href="/"><svg aria-hidden="true"><use href="#sp-mark"/></svg><span>IISER <b>SmartPrep</b></span></a>
+        <span class="sr-only" id="menu-title">Menu</span>
+        <button type="button" class="sp-icon" id="close-menu" aria-label="Close menu" autofocus>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg>
+        </button>
       </div>
     </dialog>
     <dialog id="mock-notice" aria-labelledby="notice-title" aria-describedby="notice-reason">
@@ -2138,44 +2141,51 @@
         <div class="foot-links">
           <div class="foot-brand">
             <a class="sp-brand" href="/"><svg aria-hidden="true"><use href="#sp-mark"/></svg><span>IISER <b>SmartPrep</b></span></a>
-            <p>IISER SmartPrep is an independent learning platform built to help curious minds prepare for the IISER Aptitude Test through structured learning, revision and examination practice.</p>
-            <p><a href="/news/sciprep-nest-study-material-launch">Explore NEST resources</a> or visit <a href="https://sciprep.in">SciPrep.in ↗</a>.</p>
+            <p>IISER SmartPrep helps science aspirants prepare for the IISER Aptitude Test through structured learning, revision, practice and examination preparation.</p>
+            <p><a href="/news/sciprep-nest-study-material-launch">Explore NEST resources</a> or visit <a class="foot-ext" href="https://sciprep.in">SciPrep.in&nbsp;&#8599;</a>.</p>
           </div>
-          <nav aria-labelledby="foot-group-0">
-            <h2 id="foot-group-0">Learn</h2>
-            <a href="#chapters">Smart Notes</a>
-            <a href="/news/iiser-iat-formula-sheet?subject=physics#physics-formulas">Physics</a>
-            <a href="/news/iiser-iat-formula-sheet?subject=chemistry#chemistry-formulas">Chemistry</a>
-            <a href="/news/iiser-iat-formula-sheet?subject=math#mathematics-formulas">Mathematics</a>
-            <a href="/news/iiser-iat-formula-sheet?subject=biology#biology-formulas">Biology</a>
-          </nav>
-          <nav aria-labelledby="foot-group-1">
-            <h2 id="foot-group-1">Practise</h2>
-            <a href="/mock_test/full_mock_test_homepage">Full Mock Tests</a>
-            <a href="/mock_test/quick_mock_homepage">Quick Mock Tests</a>
-            <a href="/pyqs/pyq">Previous Year Questions</a>
-            <a href="/pyqs/pyq-download">Download Past Papers</a>
-            <a href="/#mock-tests">Exam Preview</a>
-            <a href="/news/iiser-iat-mock-test">Free IAT Mock Guide</a>
-          </nav>
-          <nav aria-labelledby="foot-group-2">
-            <h2 id="foot-group-2">Preparation Resources</h2>
-            <a href="/news/iiser-iat-formula-sheet">Master Formula Sheet</a>
-            <a href="/iiser-iat-college-predictor">IISER College Predictor</a>
-            <a href="/news/iiser-iat-marks-vs-rank-2026">Marks vs Rank</a>
-            <a href="/news/iat-syllabus-2026-checklist">Syllabus Checklist</a>
-            <a href="/news/iiser-iat-2027-preparation-strategy">Preparation Strategy</a>
-            <a href="/news-and-announcements">All Preparation Guides</a>
-          </nav>
-          <nav aria-labelledby="foot-group-3">
-            <h2 id="foot-group-3">Company &amp; Support</h2>
-            <a href="/#pricing">Pricing</a>
-            <a href="/about">About Us</a>
-            <a href="/contact-us">Contact</a>
-            <a href="/#faqs">Preparation FAQs</a>
-            <a href="/privacy">Privacy Policy</a>
-            <a href="/terms">Terms &amp; Refund Policy</a>
-          </nav>
+          <details class="foot-group" open>
+            <summary class="foot-sum"><h2>Learn</h2><svg class="foot-chev" aria-hidden="true"><use href="#sp-chevron"/></svg></summary>
+            <nav aria-label="Learn links">
+              <a href="#chapters">Smart Notes</a>
+              <a href="/smart_notes/smart_notes_home#physics">Physics</a>
+              <a href="/smart_notes/smart_notes_home#chemistry">Chemistry</a>
+              <a href="/smart_notes/smart_notes_home#maths">Mathematics</a>
+              <a href="/smart_notes/smart_notes_home#biology">Biology</a>
+            </nav>
+          </details>
+          <details class="foot-group" open>
+            <summary class="foot-sum"><h2>Practise</h2><svg class="foot-chev" aria-hidden="true"><use href="#sp-chevron"/></svg></summary>
+            <nav aria-label="Practise links">
+              <a href="/mock_test/full_mock_test_homepage">Full Mock Tests</a>
+              <a href="/mock_test/quick_mock_homepage">Quick Mock Tests</a>
+              <a href="/pyqs/pyq">Previous Year Questions</a>
+              <a href="/pyqs/pyq-download">Download Past Papers</a>
+              <a href="/#mock-tests">Exam Preview</a>
+            </nav>
+          </details>
+          <details class="foot-group" open>
+            <summary class="foot-sum"><h2>Preparation Resources</h2><svg class="foot-chev" aria-hidden="true"><use href="#sp-chevron"/></svg></summary>
+            <nav aria-label="Preparation resources links">
+              <a href="/news/iiser-iat-formula-sheet">Master Formula Sheet</a>
+              <a href="/iiser-iat-college-predictor">IISER College Predictor</a>
+              <a href="/news/iiser-iat-marks-vs-rank-2026">Marks vs Rank</a>
+              <a href="/news/iat-syllabus-2026-checklist">Syllabus Checklist</a>
+              <a href="/news/iiser-iat-2027-preparation-strategy">Preparation Strategy</a>
+              <a href="/news-and-announcements">All Preparation Guides</a>
+            </nav>
+          </details>
+          <details class="foot-group" open>
+            <summary class="foot-sum"><h2>Company &amp; Support</h2><svg class="foot-chev" aria-hidden="true"><use href="#sp-chevron"/></svg></summary>
+            <nav aria-label="Company and support links">
+              <a href="/about">About Us</a>
+              <a href="/#pricing">Pricing</a>
+              <a href="/contact-us">Contact</a>
+              <a href="/#faqs">Preparation FAQs</a>
+              <a href="/privacy">Privacy Policy</a>
+              <a href="/terms">Terms &amp; Refund Policy</a>
+            </nav>
+          </details>
         </div>
         <div class="foot-legal">
           <p>&copy; <span id="copyright-year">2026</span> IISER SmartPrep. All rights reserved.</p>
