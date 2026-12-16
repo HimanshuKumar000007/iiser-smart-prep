@@ -157,7 +157,7 @@
           <h1 id="chapter-title">Units, Measurements <span><em>&amp; Error Analysis</em></span></h1>
           <p class="lead">Every measurement in physics compares a physical quantity with an agreed standard unit. For IISER IAT 2027, this foundational Class 11 chapter tests how cleanly you handle SI base units, significant figures, dimensional analysis, error propagation and precision instruments such as Vernier callipers and screw gauges.</p>
           <div class="sp-ctas">
-            <a class="sp-button" data-complete-lesson="phy_units" href="/login?redirect=%2Fdashboard-react%2Findex.html%3Fchapter%3Dphy_units" rel="nofollow">Open complete lesson <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+            <a class="sp-button" data-cta-dest="/dashboard-react/index.html?chapter=phy_units" href="/login?redirect=%2Fdashboard-react%2Findex.html%3Fchapter%3Dphy_units" rel="nofollow">Open complete lesson <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
             <a class="text-link" href="#practice-check">Try practice question <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
           </div>
           <p class="start-note"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12l6 6L21 6"/></svg>Free public revision preview. Sign in to unlock the full interactive chapter (first Physics lesson is free).</p>
@@ -168,7 +168,7 @@
         <aside class="ch-toc" aria-label="On this page">
           <p class="kicker">Chapter guide</p>
           <ol>
-            <li><a href="#outcomes">What you&rsquo;ll revise</a></li>
+            <li><a href="#outcomes">What you’ll revise</a></li>
             <li><a href="#core-concept">Dimensional homogeneity</a></li>
             <li><a href="#revision-notes">Key revision points</a></li>
             <li><a href="#formulas">Essential formulas</a></li>
@@ -231,7 +231,6 @@
               </svg>
               <figcaption>Base dimensions [M], [L] and [T] build every mechanical quantity. Check both sides of any formula term by term before substituting numbers.</figcaption>
             </figure>
-
             <div class="ch-callout">
               <h3>Principle of Homogeneity</h3>
               <p>Only quantities with identical dimensions can be added, subtracted or equated. In any valid physical equation A + B = C, all terms must satisfy [A] = [B] = [C].</p>
@@ -282,8 +281,8 @@
             </dl>
           </section>
 
-          <section id="dimensions-table" class="ch-section" aria-labelledby="dim-h">
-            <h2 id="dim-h">High-frequency dimensional formulae</h2>
+          <section id="dimensions-table" class="ch-section" aria-labelledby="ref-h">
+            <h2 id="ref-h">High-frequency dimensional formulae</h2>
             <div class="ch-table-wrap">
               <table class="ch-table">
                 <thead>
@@ -356,20 +355,21 @@
             <h2 id="quiz-h">Sample IAT concept check</h2>
             <p id="ch-q-prompt">Which pair of quantities have units in SI but are completely dimensionless?</p>
             <div class="sn-answers ch-answers" role="group" aria-labelledby="ch-q-prompt">
-              <button type="button" value="a">Frequency and angular velocity</button>
-              <button type="button" value="b">Plane angle and solid angle</button>
-              <button type="button" value="c">Strain and refractive index</button>
-              <button type="button" value="d">Relative density and dielectric constant</button>
+              <button type="button" value="a" aria-pressed="false">Frequency and angular velocity</button>
+              <button type="button" value="b" aria-pressed="false">Plane angle and solid angle</button>
+              <button type="button" value="c" aria-pressed="false">Strain and refractive index</button>
+              <button type="button" value="d" aria-pressed="false">Relative density and dielectric constant</button>
             </div>
+
             <p id="ch-q-feedback" role="status">Select an option to check your reasoning. No sign-in required.</p>
           </section>
 
           <section id="full-lesson" class="ch-section ch-cta-box" aria-labelledby="cta-h">
             <p class="kicker">Inside the SmartPrep Dashboard</p>
-            <h2 id="cta-h">Continue with the complete interactive lesson</h2>
+            <h2 id="cta-h">Continue with the complete learning experience</h2>
             <p>This public page is a concise revision preview. Inside your dashboard, <strong>Units and Measurements</strong> includes the full 5-module Detailed Read, interactive Vernier calliper and screw gauge simulators, the Formula Vault, a 30-branch Concept Map and a scored chapter quiz.</p>
             <div class="sp-ctas">
-              <a class="sp-button" data-complete-lesson="phy_units" href="/login?redirect=%2Fdashboard-react%2Findex.html%3Fchapter%3Dphy_units" rel="nofollow">Open complete lesson <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+              <a class="sp-button" data-cta-dest="/dashboard-react/index.html?chapter=phy_units" href="/login?redirect=%2Fdashboard-react%2Findex.html%3Fchapter%3Dphy_units" rel="nofollow">Open complete lesson <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
               <a class="text-link" href="/smart_notes/smart_notes_home#chapters">Browse all chapters <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
             </div>
             <p class="ch-note">Units and Measurements is the first Physics chapter, so it is free to open after signing in. Other chapters may require a Pro Pass.</p>
@@ -419,8 +419,9 @@
           signedIn = Boolean(token && token !== 'null' && token !== 'undefined');
         } catch {}
         if (signedIn) {
-          document.querySelectorAll('[data-complete-lesson]').forEach(a => {
-            a.href = '/dashboard-react/index.html?chapter=phy_units';
+          document.querySelectorAll('[data-cta-dest]').forEach(a => {
+            const d = a.dataset.ctaDest || '';
+            if (d.startsWith('/dashboard-react/')) a.href = d;
           });
           document.querySelectorAll('.sp-login').forEach(a => {
             a.href = '/dashboard-react/';

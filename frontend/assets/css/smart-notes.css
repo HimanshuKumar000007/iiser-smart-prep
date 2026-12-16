@@ -1,12 +1,18 @@
 /* Shared type, layout, masthead and footer come from smart-notes-shell.css. */
-.sn-demo {
+.sn-demo, .ch-body, .sn-showcase {
   --sn-green: #007352;
+  --sn-red: #c9522f;
+  --sn-red-bg: #fdecec;
+  --sn-red-ink: #9c2b36;
   --sn-spot: #fff0ad;
   --sn-rule: #2b81d514;
   --sn-edge: #bbd1e6;
 }
 .dark .sn-demo, .dark .ch-body, .dark .sn-showcase {
   --sn-green: #87e2bc;
+  --sn-red: #f59578;
+  --sn-red-bg: #3b1f24;
+  --sn-red-ink: #ffb4a2;
   --sn-spot: #6b4e19;
   --sn-rule: #71bfff15;
   --sn-edge: #45618a;
@@ -99,6 +105,9 @@
   transition: border-color .15s, background .15s, color .15s;
 }
 .sn-answers button:not([aria-pressed=true]):hover { border-color: var(--blue); color: var(--blue) }
+.sn-answers [aria-pressed=true][data-state=selected] { background: var(--soft); border-color: var(--blue); color: var(--blue) }
+.ch-quiz-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 4px 0 12px }
+.ch-quiz-controls button:disabled { opacity: .5; cursor: not-allowed }
 .sn-answers [aria-pressed=true][data-state=wrong] { background: #fdecec; border-color: #c93b4b; color: #7a1f28 }
 .sn-answers [aria-pressed=true][data-state=correct] { background: #dcf7ea; border-color: #167a54; color: #0c4d33 }
 .dark .sn-answers [aria-pressed=true][data-state=wrong] { background: #4a1e24; border-color: #f0808c; color: #ffd9dd }

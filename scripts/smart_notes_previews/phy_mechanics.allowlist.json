@@ -1,0 +1,200 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "phy_mechanics",
+  "subject": "Physics",
+  "classLevel": "Class 11",
+  "title": "Laws of Motion",
+  "heroHeadingHtml": "Laws of <span><em>Motion</em></span>",
+  "pageTitle": "Laws of Motion | IISER IAT 2027 Physics Notes",
+  "articleHeadline": "Laws of Motion – IAT Physics Notes",
+  "metaDescription": "Revise Newton's laws for IISER IAT 2027: inertia, momentum, free-body diagrams, static vs kinetic friction, circular dynamics, worked example and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/physics/iat-laws-of-motion-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/physics/iat-laws-of-motion-short-notes.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/chapter4/chapter4Data.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/chapter4/formulaVaultData.ts",
+    "sourceAnchors": [
+      "Laws of Motion",
+      "The Law of Inertia",
+      "FRICTION_COMPARISON_TABLE",
+      "CIRCULAR_DYNAMICS_TABLE",
+      "PRACTICE_QUESTIONS"
+    ],
+    "excludedFromPublic": [
+      "Complete Detailed Read tabs",
+      "Full Formula Vault dataset",
+      "Interactive forces & FBD visualiser",
+      "Full Concept Map & chapter question bank"
+    ]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3APhysics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253APhysics",
+    "ctaLabel": "Explore Physics in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers Newton's laws, free-body diagrams and friction. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for complete modules, the interactive forces visualiser, Formula Vault and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Dynamics links the forces acting on a body to its acceleration in an inertial frame. Master inertia, linear momentum, impulse, free-body diagrams (FBDs), static versus kinetic friction, and real forces that supply centripetal acceleration.",
+  "outcomes": [
+    "State Newton's three laws cleanly and identify inertial frames where F_net = ma holds.",
+    "Draw accurate free-body diagrams isolating a single body with real forces only.",
+    "Distinguish self-adjusting static friction (f_s ≤ μ_s N) from kinetic friction (f_k = μ_k N).",
+    "Apply impulse–momentum J = Δp and linear momentum conservation when external net force is zero.",
+    "Compute circular-motion force limits on flat and banked roads without inventing a phantom 'centripetal force'."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "Free-body diagrams & friction",
+      "heading": "Free-body diagrams on an inclined plane",
+      "summary": "Isolate the body of interest, mark every external force acting ON it (weight mg straight down, normal reaction N perpendicular to the contact surface, tension T along taut strings, and friction f tangent to the surface opposing relative slipping or its tendency), and resolve forces along the motion axis and its perpendicular. On a slope of angle θ with no lift-off, N = mg cos θ—strictly smaller than mg.",
+      "diagramId": "lom_fbd_incline",
+      "principleTitle": "Static friction is an inequality",
+      "principleText": "Static friction adjusts to balance the applied tendency to slip: 0 ≤ f_s ≤ μ_s N. It equals its limiting value f_max = μ_s N ONLY when the body is just on the verge of slipping.",
+      "limitation": "Once sliding starts, kinetic friction drops slightly to f_k = μ_k N (typically μ_k < μ_s) and opposes the direction of relative velocity across the interface."
+    },
+    {
+      "tocLabel": "Action–reaction pairs",
+      "heading": "Why action–reaction forces never cancel",
+      "summary": "Newton's third law states F_12 = −F_21: forces always arise in equal, opposite pairs acting on two different bodies. On a block resting on a table, weight (Earth → block) and normal force (table → block) balance each other on the SAME block by Newton's second law—they are NOT a third-law pair.",
+      "diagramId": "lom_action_reaction"
+    }
+  ],
+  "revisionHighlights": [
+    {
+      "label": "First law (Inertia)",
+      "text": "Defines inertial frames: with zero net external force, velocity (both magnitude and direction) stays constant. Mass measures translational inertia."
+    },
+    {
+      "label": "Momentum & impulse",
+      "text": "p = mv; net force F_net = dp/dt reduces to ma when mass is constant. Impulse J = ∫ F dt = Δp equals the area under the F–t curve."
+    },
+    {
+      "label": "Tension in massless strings",
+      "text": "In an ideal massless, frictionless string over a smooth pulley, tension T has the same magnitude throughout the continuous segment and always pulls along the string."
+    },
+    {
+      "label": "Apparent weight in a lift",
+      "text": "Normal scale reading is N = m(g + a) when accelerating upward, m(g − a) accelerating downward, and 0 in free fall (a = g downward)."
+    },
+    {
+      "label": "Centripetal force",
+      "text": "It is the NET radial inward force (e.g., friction on a flat turn, N sin θ on a banked turn, or tension on a whirling stone), never an extra arrow on an FBD."
+    }
+  ],
+  "commonMistakes": [
+    {
+      "title": "Writing f_s = μ_s N even when the block is comfortably at rest",
+      "detail": "Always check the required force for equilibrium first; only if it exceeds μ_s N does the block slip."
+    },
+    {
+      "title": "Setting N = mg on every surface",
+      "detail": "Any angled pull/push, incline, or vertical acceleration changes N immediately (e.g., N = mg cos θ on an incline, N = mg − F sin θ when pulled upward)."
+    },
+    {
+      "title": "Cancelling action–reaction pairs inside one FBD",
+      "detail": "A single body's FBD contains only forces acting ON that body; the reaction acts on its partner body."
+    },
+    {
+      "title": "Drawing both 'centripetal force' and real inward forces",
+      "detail": "That double-counts the force. Write ΣF_radial = m v²/r using only actual tensions, normals, gravity or friction."
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Newton's second law",
+      "expression": "F_net = dp/dt = ma (constant mass)",
+      "variables": "F_net in N, p = mv in kg·m/s, m in kg, a in m/s².",
+      "condition": "Valid strictly in inertial frames; add pseudo force −ma_frame in accelerating frames."
+    },
+    {
+      "name": "Impulse–momentum theorem",
+      "expression": "J = ∫ F_net dt = Δp = m(v − u)",
+      "variables": "J = impulse (N·s = kg·m/s); equals signed area under F–t graph.",
+      "condition": "Vector equation; assign signs along each axis."
+    },
+    {
+      "name": "Static & kinetic friction",
+      "expression": "f_s ≤ μ_s N ,   f_k = μ_k N",
+      "variables": "μ_s, μ_k = dimensionless coefficients; N = normal reaction (N).",
+      "condition": "Static equality holds only at impending slip; f_k opposes relative slipping."
+    },
+    {
+      "name": "Angle of repose",
+      "expression": "tan θ_max = μ_s",
+      "variables": "θ_max = steepest incline angle before a resting block starts slipping.",
+      "condition": "Pure gravity and friction on a flat rigid incline (no extra push)."
+    },
+    {
+      "name": "Maximum safe speed (flat turn)",
+      "expression": "v_max = √(μ_s r g)",
+      "variables": "r = turn radius (m), μ_s = static tyre–road friction coefficient.",
+      "condition": "Level circular road where static friction supplies centripetal force."
+    },
+    {
+      "name": "Optimum speed (frictionless banked turn)",
+      "expression": "v = √(r g tan θ)",
+      "variables": "θ = banking angle of road above horizontal.",
+      "condition": "Zero lateral friction needed at this speed; N cos θ = mg, N sin θ = mv²/r."
+    }
+  ],
+  "table": {
+    "heading": "Static vs kinetic friction at a glance",
+    "tocLabel": "Friction comparison",
+    "columns": ["Property", "Static friction (f_s)", "Kinetic friction (f_k)"],
+    "monoCol": 1,
+    "rows": [
+      ["When it acts", "No relative slipping (tends to slip)", "Surfaces actively slide past each other"],
+      ["Magnitude", "Self-adjusting: 0 ≤ f_s ≤ μ_s N", "Nearly constant: f_k = μ_k N"],
+      ["Coefficient relation", "Typically larger (μ_s > μ_k)", "Slightly smaller than μ_s"],
+      ["Direction", "Opposes impending relative motion", "Opposes actual relative velocity"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · Inclined plane with friction",
+      "title": "Does the block slip—and what is the friction force?",
+      "problem": "A 5.0 kg block is placed on a rough incline at θ = 30° with μ_s = 0.70 and μ_k = 0.50 (g = 10 m/s²). Determine whether it slips, and find the magnitude of the friction force acting on it.",
+      "steps": [
+        "Given: m = 5.0 kg, θ = 30° (sin 30° = 0.50, cos 30° = √3/2 ≈ 0.866), μ_s = 0.70, g = 10 m/s².",
+        "Normal reaction (⊥ incline): N = mg cos 30° = 50 × 0.866 = 43.3 N.",
+        "Down-slope gravity component: mg sin 30° = 50 × 0.50 = 25.0 N.",
+        "Limiting static friction: f_s,max = μ_s N = 0.70 × 43.3 ≈ 30.3 N.",
+        "Compare: Required force to hold at rest (25.0 N) < f_s,max (30.3 N), so the block remains at rest."
+      ],
+      "answer": "Block does NOT slip; static friction f_s = 25.0 N up the incline (NOT 30.3 N).",
+      "interpretation": "A classic trap is reporting μ_s N = 30.3 N. Static friction supplies only what is needed to prevent slipping."
+    }
+  ],
+  "practiceQuestion": {
+    "id": "lom_q1",
+    "requireCheckButton": true,
+    "prompt": "A 2.0 kg mass hangs from a light string fixed to the ceiling of an elevator accelerating downward at 3.0 m/s². Taking g = 9.8 m/s², what is the tension in the string?",
+    "options": [
+      { "value": "a", "label": "19.6 N" },
+      { "value": "b", "label": "25.6 N" },
+      { "value": "c", "label": "13.6 N" },
+      { "value": "d", "label": "6.0 N" }
+    ],
+    "correct": "c",
+    "feedback": {
+      "a": "19.6 N is mg, which applies only when acceleration is zero (at rest or constant velocity).",
+      "b": "25.6 N = m(g + a) corresponds to upward acceleration, not downward.",
+      "c": "Correct! With downward positive, mg − T = ma ⇒ T = m(g − a) = 2.0 × (9.8 − 3.0) = 13.6 N.",
+      "d": "6.0 N is only ma, omitting the gravitational force mg."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Motion in a Plane", "desc": "Vectors & circular kinematics", "href": "/smart_notes/subjects/short-notes/physics/iat-motion-in-plane-short-notes" },
+    { "label": "Work, Energy and Power", "desc": "Energy conservation & collisions", "href": "/smart_notes/subjects/short-notes/physics/iat-work-energy-and-power-short-notes" },
+    { "label": "Physics Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=physics#physics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise official past questions", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}
