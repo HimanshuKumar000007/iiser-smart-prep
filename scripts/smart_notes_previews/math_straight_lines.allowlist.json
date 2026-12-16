@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "math_straight_lines",
+  "subject": "Mathematics",
+  "classLevel": "Class 11",
+  "title": "Coordinate Geometry",
+  "heroHeadingHtml": "Coordinate Geometry <span><em>&amp; Conics</em></span>",
+  "pageTitle": "Lines & Conic Sections | IISER IAT 2027 Maths Notes",
+  "articleHeadline": "Coordinate Geometry – IAT Mathematics Notes",
+  "metaDescription": "Revise Coordinate Geometry for IISER IAT 2027: straight lines, point-to-line distance, circles, parabola, ellipse, hyperbola, foci, eccentricity and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/math/iat-mathematics-coordinate-geometry-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/math/iat-mathematics-coordinate-geometry-short-notes.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/math-coord/mathCoordData.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/math-coord/formulaVaultData.ts",
+    "sourceAnchors": ["MATH_COORD_MODULES", "Circle — Locus, Standard Equation and General Equation", "FORMULA_VAULT_CARDS", "MASTER_REFERENCE_TABLES"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive conic locus plotter", "Full Concept Map & chapter question bank"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3AMathematics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253AMathematics",
+    "ctaLabel": "Explore Maths in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers straight lines, circles and conic parameters (parabola, ellipse, hyperbola). Open the <strong>Smart Lessons catalog</strong> inside your dashboard for full modules and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Coordinate geometry converts shapes into algebraic equations—so intersections, tangents and shortest distances become clean calculations. Master straight-line forms, circles, parabolas, ellipses and hyperbolas without ever confusing c² = a² − b² vs c² = a² + b².",
+  "outcomes": [
+    "Write straight lines in slope–intercept, point–slope and intercept forms, and compute point-to-line distance.",
+    "Extract centre (−g, −f) and radius √(g² + f² − c) from general circle equations.",
+    "Compare eccentricity e, foci, latus rectum and directrix across parabola, ellipse and hyperbola.",
+    "Avoid confusing semi-major/minor parameters between vertical and horizontal ellipses."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "Parabola & ellipse geometry",
+      "heading": "Eccentricity unifies circles, parabolas, ellipses and hyperbolas",
+      "summary": "Every conic section is the locus of points P satisfying PS = e · PM (distance to focus divided by distance to directrix): e = 0 (circle limit), 0 < e < 1 (ellipse), e = 1 (parabola), and e > 1 (hyperbola). Crucially, on an ellipse with a > b, focal distance satisfies c² = a² − b² (so foci sit INSIDE the curve); on a hyperbola, c² = a² + b² (so foci sit OUTSIDE the vertices).",
+      "diagramId": "math_coord_conics",
+      "principleTitle": "Checking real circle condition first!",
+      "principleText": "x² + y² + 2gx + 2fy + c = 0 represents a REAL circle of positive radius only if g² + f² − c > 0. If it equals 0 it is a point; if negative it is an imaginary locus.",
+      "limitation": "Parallel-line distance d = |c₁ − c₂| / √(a² + b²) requires BOTH equations to have IDENTICAL coefficients (a, b) before subtracting c₁ and c₂!"
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "Angle between lines", "text": "tan θ = |(m₁ − m₂) / (1 + m₁ m₂)|. Perpendicular iff m₁ m₂ = −1 (for non-vertical lines)." },
+    { "label": "Point-to-line distance", "text": "d = |ax₁ + by₁ + c| / √(a² + b²) (always positive distance)." },
+    { "label": "Latus rectum lengths", "text": "Parabola y² = 4ax: 4a. Ellipse & hyperbola: 2b² / a (for transverse/major axis along x)." },
+    { "label": "Hyperbola asymptotes", "text": "x²/a² − y²/b² = 1 approaches y = ±(b/a)x; rectangular hyperbola (a = b) has e = √2." },
+    { "label": "Origin shift (h, k)", "text": "Replace x = X + h and y = Y + k to centre a shifted conic without changing its shape or eccentricity." }
+  ],
+  "commonMistakes": [
+    { "title": "Using c² = a² − b² for a hyperbola", "detail": "Ellipse: c² = a² − b² (e < 1). Hyperbola: c² = a² + b² (e > 1)." },
+    { "title": "Subtracting c₁ − c₂ in parallel-line distance before matching (a, b)", "detail": "For 3x + 4y = 5 and 6x + 8y = 20, divide the second by 2 first → 3x + 4y = 10, so d = |10 − 5|/5 = 1!" },
+    { "title": "Forgetting the factor of 2 in general circle formula 2gx + 2fy", "detail": "For x² + y² − 6x + 8y = 0, g = −3, f = 4, so centre is (−g, −f) = (3, −4), NOT (6, −8)." },
+    { "title": "Calling a = first denominator in an ellipse when b > a", "detail": "The major axis always belongs to the LARGER denominator!" }
+  ],
+  "formulas": [
+    { "name": "Point-to-line distance", "expression": "d = |a x₁ + b y₁ + c| / √(a² + b²)", "variables": "Line: ax + by + c = 0.", "condition": "a, b not both zero." },
+    { "name": "General circle", "expression": "x² + y² + 2gx + 2fy + c = 0  →  C(−g, −f) ,  r = √(g² + f² − c)", "variables": "Standard: (x − h)² + (y − k)² = r².", "condition": "Real circle iff g² + f² − c > 0." },
+    { "name": "Standard parabola", "expression": "y² = 4ax :  Focus (a, 0) ,  Directrix x = −a ,  LR = 4a", "variables": "Vertex at (0, 0), e = 1.", "condition": "Opens right when a > 0." },
+    { "name": "Ellipse vs hyperbola foci", "expression": "Ellipse: c² = a² − b² (e < 1)  |  Hyperbola: c² = a² + b² (e > 1)", "variables": "LR = 2b²/a for both (a on x-axis).", "condition": "Ellipse assumes a > b." }
+  ],
+  "table": {
+    "heading": "Conic section parameter comparison",
+    "tocLabel": "Conics table",
+    "columns": ["Conic", "Standard form", "Eccentricity e", "Latus rectum"],
+    "monoCol": 1,
+    "rows": [
+      ["Circle", "x² + y² = r²", "e = 0", "2r (diameter)"],
+      ["Parabola", "y² = 4ax", "e = 1", "4a"],
+      ["Ellipse (a > b)", "x²/a² + y²/b² = 1", "√(1 − b²/a²) < 1", "2b² / a"],
+      ["Hyperbola", "x²/a² − y²/b² = 1", "√(1 + b²/a²) > 1", "2b² / a"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · Ellipse foci & eccentricity",
+      "title": "Finding foci, eccentricity and latus rectum of 9x² + 25y² = 225",
+      "problem": "Convert 9x² + 25y² = 225 to standard ellipse form and find its semi-axes, foci, eccentricity and latus rectum.",
+      "steps": [
+        "Divide every term by 225: x²/25 + y²/9 = 1.",
+        "Larger denominator is under x² ⇒ horizontal major axis with a² = 25 (a = 5), b² = 9 (b = 3).",
+        "Focal offset: c = √(a² − b²) = √(25 − 9) = √16 = 4 ⇒ foci at (±4, 0).",
+        "Eccentricity: e = c / a = 4 / 5 = 0.80 (< 1). Latus rectum = 2b² / a = 18 / 5 = 3.6."
+      ],
+      "answer": "a = 5, b = 3; foci (±4, 0); e = 4/5; LR = 18/5.",
+      "interpretation": "Check e = √(1 − b²/a²) = √(1 − 9/25) = √(16/25) = 4/5 — exact match!"
+    }
+  ],
+  "practiceQuestion": {
+    "id": "m6_q1",
+    "requireCheckButton": true,
+    "prompt": "What is the perpendicular distance between the two parallel lines 3x − 4y + 5 = 0 and 6x − 8y − 10 = 0?",
+    "options": [
+      { "value": "a", "label": "1" },
+      { "value": "b", "label": "2" },
+      { "value": "c", "label": "3" },
+      { "value": "d", "label": "1.5" }
+    ],
+    "correct": "b",
+    "feedback": {
+      "a": "Check signs: c₁ = +5 and c₂ = −5 after dividing by 2, so |5 − (−5)| = 10, not 5.",
+      "b": "Correct! Divide the second line by 2: 3x − 4y − 5 = 0. Distance = |5 − (−5)| / √(3² + (−4)²) = 10 / 5 = 2.",
+      "c": "You subtracted raw constants |5 − (−10)| = 15 before matching coefficients (3, −4).",
+      "d": "Check division: |5 − (−5)| / 5 = 10 / 5 = 2."
+    }
+  },
+  "relatedLinks": [
+    { "label": "3D Geometry", "desc": "Extend lines & distances into three dimensions", "href": "/smart_notes/subjects/short-notes/math/iat-mathematics-three-dimensional-geometry-short-notes" },
+    { "label": "Differentiation & AoD", "desc": "Slopes of tangents & normals to curves", "href": "/smart_notes/subjects/short-notes/math/iat-mathematics-differentiation-short-notes" },
+    { "label": "Maths Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=math#mathematics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past mathematics questions", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

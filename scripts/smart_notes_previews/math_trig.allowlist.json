@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "math_trig",
+  "subject": "Mathematics",
+  "classLevel": "Class 11–12",
+  "title": "Trigonometry and Inverse Trigonometry",
+  "heroHeadingHtml": "Trigonometry <span><em>&amp; Inverse Functions</em></span>",
+  "pageTitle": "Trigonometry & ITF | IISER IAT 2027 Mathematics Notes",
+  "articleHeadline": "Trigonometry and Inverse Trigonometry – IAT Maths Notes",
+  "metaDescription": "Revise Trigonometry & ITF for IISER IAT 2027: unit circle, ASTC signs, compound/double-angle identities, periodicity, principal-value branches and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/math/iat-trignometric-function-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/math/iat-trignometric-function-short-notes.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/math-trig/mathTrigData.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/math-trig/formulaVaultData.ts",
+    "sourceAnchors": ["MATH_TRIG_MODULES", "Trigonometric Functions and the Unit Circle", "FORMULA_VAULT_CARDS", "MASTER_REFERENCE_TABLES"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive unit-circle & wave lab", "Full Concept Map & chapter question bank"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3AMathematics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253AMathematics",
+    "ctaLabel": "Explore Maths in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers the unit circle, identities, periods and inverse-trig principal branches. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for full modules and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Trigonometry powers calculus, complex numbers, vectors and physics waves alike. Master unit-circle definitions, ASTC quadrant signs, compound and double-angle identities, periodicity and strict inverse-trig principal-value branches.",
+  "outcomes": [
+    "Convert degrees ↔ radians (π rad = 180°) and read (cos θ, sin θ) directly off the unit circle.",
+    "Recall compound-angle, double-angle and sum-to-product identities accurately.",
+    "State domains, ranges and fundamental periods of all six trig functions.",
+    "Evaluate inverse trig expressions strictly inside principal branches without confusing sin⁻¹ x with 1/sin x."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "Unit circle & principal branches",
+      "heading": "Unit-circle coordinates and restricted inverse-trig branches",
+      "summary": "Any real angle θ wraps around the unit circle x² + y² = 1 to land at P(cos θ, sin θ). Because periodic waves fail the horizontal-line test across ℝ, defining inverse functions requires restricting each trig function to a monotonic principal branch: sin⁻¹x ∈ [−π/2, π/2], cos⁻¹x ∈ [0, π], and tan⁻¹x ∈ (−π/2, π/2). Never cancel sin⁻¹(sin θ) blindly when θ lies outside [−π/2, π/2]!",
+      "diagramId": "math_trig_circle",
+      "principleTitle": "Range bounds of a cos x + b sin x",
+      "principleText": "By rewriting a cos x + b sin x = √(a² + b²) cos(x − α), the expression ALWAYS lies inside [−√(a² + b²), +√(a² + b²)]—used constantly in IAT maxima/minima questions.",
+      "limitation": "tan⁻¹x + tan⁻¹y = tan⁻¹((x + y)/(1 − xy)) holds cleanly ONLY when xy < 1; if xy > 1 (x, y > 0), add π!"
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "Pythagorean identities", "text": "sin²θ + cos²θ = 1; 1 + tan²θ = sec²θ (cos θ ≠ 0); 1 + cot²θ = csc²θ (sin θ ≠ 0)." },
+    { "label": "Double-angle cosine", "text": "cos 2θ = cos²θ − sin²θ = 2cos²θ − 1 = 1 − 2sin²θ = (1 − tan²θ)/(1 + tan²θ)." },
+    { "label": "Complementary ITF sum", "text": "sin⁻¹x + cos⁻¹x = π/2 (|x| ≤ 1); tan⁻¹x + cot⁻¹x = π/2 (x ∈ ℝ); sec⁻¹x + csc⁻¹x = π/2 (|x| ≥ 1)." },
+    { "label": "Periods", "text": "sin, cos, sec, csc have period 2π; tan and cot have period π. Scaling f(kx) divides period by |k|." },
+    { "label": "Sign reflection of ITF", "text": "Odd: sin⁻¹(−x) = −sin⁻¹x, tan⁻¹(−x) = −tan⁻¹x. Even-shifted: cos⁻¹(−x) = π − cos⁻¹x." }
+  ],
+  "commonMistakes": [
+    { "title": "Writing sin⁻¹(sin(5π/6)) = 5π/6", "detail": "5π/6 lies outside [−π/2, π/2]! Since sin(5π/6) = sin(π/6) = 1/2, the principal value is π/6." },
+    { "title": "Confusing sin⁻¹ x with (sin x)⁻¹ = 1/sin x", "detail": "sin⁻¹ x is the INVERSE function returning an angle, never the reciprocal cosecant!" },
+    { "title": "Assuming cos⁻¹(−1/2) = −π/3", "detail": "Principal range of cos⁻¹ is [0, π]: cos⁻¹(−1/2) = π − π/3 = 2π/3." },
+    { "title": "Forgetting domain checks on tan θ / sec θ", "detail": "tan θ and sec θ are undefined at odd multiples of π/2 (where cos θ = 0)." }
+  ],
+  "formulas": [
+    { "name": "Compound-angle identities", "expression": "sin(A ± B) = sinA cosB ± cosA sinB ;  cos(A ± B) = cosA cosB ∓ sinA sinB", "variables": "All real A, B.", "condition": "Watch opposite ∓ sign in cosine!" },
+    { "name": "Power-reduction (half-angle)", "expression": "sin²θ = (1 − cos 2θ)/2 ,  cos²θ = (1 + cos 2θ)/2", "variables": "Essential for integrating sin²x and cos²x.", "condition": "All real θ." },
+    { "name": "Amplitude bound", "expression": "−√(a² + b²) ≤ a cos x + b sin x ≤ +√(a² + b²)", "variables": "e.g., 3 cos x + 4 sin x ∈ [−5, 5].", "condition": "Real a, b." },
+    { "name": "Sum-to-product (C–D)", "expression": "sin C + sin D = 2 sin[(C+D)/2] cos[(C−D)/2]", "variables": "Converts sums into factorable products.", "condition": "All real C, D." }
+  ],
+  "table": {
+    "heading": "Principal domains, ranges & periods",
+    "tocLabel": "Domains & ranges",
+    "columns": ["Function", "Domain", "Range / Principal branch", "Period"],
+    "monoCol": 2,
+    "rows": [
+      ["sin x / cos x", "ℝ", "[−1, 1]", "2π"],
+      ["tan x", "ℝ \\ {(2n+1)π/2}", "ℝ", "π"],
+      ["sin⁻¹ x", "[−1, 1]", "[−π/2, π/2]", "Not periodic"],
+      ["cos⁻¹ x", "[−1, 1]", "[0, π]", "Not periodic"],
+      ["tan⁻¹ x", "ℝ", "(−π/2, π/2)", "Not periodic"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · Principal-value ITF",
+      "title": "Evaluating cos⁻¹(cos(7π/6)) + sin⁻¹(sin(5π/6))",
+      "problem": "Find the exact principal value of cos⁻¹(cos(7π/6)) + sin⁻¹(sin(5π/6)).",
+      "steps": [
+        "7π/6 is outside [0, π]. Since cos(7π/6) = −√3/2 = cos(2π − 7π/6) = cos(5π/6), and 5π/6 ∈ [0, π] ⇒ cos⁻¹(cos(7π/6)) = 5π/6.",
+        "5π/6 is outside [−π/2, π/2]. Since sin(5π/6) = +1/2 = sin(π/6), and π/6 ∈ [−π/2, π/2] ⇒ sin⁻¹(sin(5π/6)) = π/6.",
+        "Add both principal values: 5π/6 + π/6 = 6π/6 = π."
+      ],
+      "answer": "π (NOT 7π/6 + 5π/6 = 2π!).",
+      "interpretation": "Blind cancellation gives 2π—always map angles back into [0, π] for cos⁻¹ and [−π/2, π/2] for sin⁻¹."
+    }
+  ],
+  "practiceQuestion": {
+    "id": "m2_q1",
+    "requireCheckButton": true,
+    "prompt": "What is the exact value of tan⁻¹(−1) + cos⁻¹(−1/2) in radians?",
+    "options": [
+      { "value": "a", "label": "π / 12" },
+      { "value": "b", "label": "5π / 12" },
+      { "value": "c", "label": "−7π / 12" },
+      { "value": "d", "label": "7π / 12" }
+    ],
+    "correct": "b",
+    "feedback": {
+      "a": "Check cos⁻¹(−1/2): it equals 2π/3, not π/3.",
+      "b": "Correct! tan⁻¹(−1) = −π/4 (inside (−π/2, π/2)) and cos⁻¹(−1/2) = 2π/3 (inside [0, π]). Sum = −3π/12 + 8π/12 = 5π/12.",
+      "c": "cos⁻¹(−1/2) is positive (+2π/3), never −π/3.",
+      "d": "−π/4 + 2π/3 = (−3 + 8)π/12 = 5π/12, not 7π/12."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Complex Numbers & Quadratics", "desc": "Polar form r(cos θ + i sin θ) & Argand plane", "href": "/smart_notes/subjects/short-notes/math/iat-matahematics-complex-numbers,-quadratic-equations-and-linear-inequalities-short-notes" },
+    { "label": "Limits & Continuity", "desc": "Standard trig limits sin x / x → 1", "href": "/smart_notes/subjects/short-notes/math/iat-mathematics-limit-&-continuity-short-notes" },
+    { "label": "Maths Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=math#mathematics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past mathematics questions", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

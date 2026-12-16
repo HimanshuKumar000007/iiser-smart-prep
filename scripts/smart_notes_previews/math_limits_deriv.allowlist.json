@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "math_limits_deriv",
+  "subject": "Mathematics",
+  "classLevel": "Class 11",
+  "title": "Limits and Continuity",
+  "heroHeadingHtml": "Limits &amp; <span><em>Continuity</em></span>",
+  "pageTitle": "Limits & Continuity | IISER IAT 2027 Maths Notes",
+  "articleHeadline": "Limits and Continuity – IAT Mathematics Notes",
+  "metaDescription": "Revise Limits and Continuity for IISER IAT 2027: LHL vs RHL, standard trig and exp limits, removable vs jump discontinuities, worked example and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/math/iat-mathematics-limit-&-continuity-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/math/iat-mathematics-limit-&-continuity-short-notes.html",
+  "datePublished": "2024-03-19",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/math-limits/mathLimitsData.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/math-limits/formulaVaultData.ts",
+    "sourceAnchors": ["MATH_LIMITS_MODULES", "Left-Hand, Right-Hand and Two-Sided Limits", "Standard Trigonometric Limits and Derivations", "Continuity at a Point and Over an Interval"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive epsilon-delta & piecewise plotter", "Full Concept Map & chapter question bank"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3AMathematics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253AMathematics",
+    "ctaLabel": "Explore Maths in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers one-sided limits, standard indeterminate forms and the three-point continuity test. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for full modules and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "A limit asks where a function is heading as x approaches a — regardless of what happens right at x = a. Master LHL vs RHL, standard trigonometric and exponential limits, and the exact three-step test that separates removable holes from jump discontinuities.",
+  "outcomes": [
+    "Check existence of a two-sided limit by verifying that finite LHL equals finite RHL.",
+    "Evaluate indeterminate 0/0 forms using factoring, rationalisation and standard trig/exp/log limits.",
+    "Apply the three-condition continuity test at a point and classify removable vs jump discontinuities.",
+    "Recognise why a function can have a finite limit even when f(a) is undefined or shifted."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "Removable vs jump discontinuity",
+      "heading": "Limit value versus function value: the geometry of discontinuities",
+      "summary": "The two-sided limit lim_{x→a} f(x) = L exists iff both one-sided limits exist as finite numbers and agree: LHL = RHL = L. On a graph, a removable discontinuity leaves an open hole at (a, L) while f(a) is undefined or plotted elsewhere (one point redefined restores continuity!). By contrast, a jump discontinuity occurs when LHL ≠ RHL, leaving a vertical gap that no single point value can patch.",
+      "diagramId": "math_limits_disc",
+      "principleTitle": "Three-point continuity criterion at x = a",
+      "principleText": "f is continuous at x = a iff (1) f(a) is defined, (2) lim_{x→a} f(x) exists and is finite (LHL = RHL), and (3) lim_{x→a} f(x) = f(a). Failure of (1) or (3) alone yields a removable discontinuity; failure of LHL = RHL gives a jump discontinuity.",
+      "limitation": "Standard limit lim_{x→0} (sin x)/x = 1 holds STRICTLY when x is measured in RADIANS (in degrees it equals π/180!)."
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "Algebraic power limit", "text": "lim_{x→a} (xⁿ − aⁿ) / (x − a) = n aⁿ⁻¹ (valid for rational n, with a > 0 when n is non-integer)." },
+    { "label": "Standard trig limits", "text": "lim_{x→0} (sin x)/x = 1, lim_{x→0} (tan x)/x = 1, and lim_{x→0} (1 − cos x)/x² = 1/2 (radians only)." },
+    { "label": "Exp & log limits", "text": "lim_{x→0} (eˣ − 1)/x = 1, lim_{x→0} (aˣ − 1)/x = ln a (a > 0), and lim_{x→0} ln(1 + x)/x = 1." },
+    { "label": "Squeeze (Sandwich) theorem", "text": "If g(x) ≤ f(x) ≤ h(x) near a and lim g = lim h = L, then lim_{x→a} f(x) = L (e.g. x² sin(1/x) → 0)." },
+    { "label": "Algebra of continuous functions", "text": "Sums, differences, products and compositions of continuous functions remain continuous; quotients require non-zero denominator." }
+  ],
+  "commonMistakes": [
+    { "title": "Plugging degrees into (sin x)/x", "detail": "lim_{x→0} (sin x°)/x = π/180 ≈ 0.01745, NOT 1!" },
+    { "title": "Assuming lim f(x) exists means f(a) is defined", "detail": "(x² − 9)/(x − 3) has limit 6 as x → 3 even though f(3) is undefined." },
+    { "title": "Checking only LHL = RHL for continuity", "detail": "Equality of LHL and RHL proves the LIMIT exists; continuity also demands f(a) = L!" },
+    { "title": "Writing lim_{x→0} sin(1/x) = 0", "detail": "sin(1/x) oscillates between −1 and +1 infinitely often near 0, so the limit does NOT exist." }
+  ],
+  "formulas": [
+    { "name": "Two-sided limit existence", "expression": "lim_{x→a} f(x) = L  ⟺  lim_{x→a⁻} f(x) = lim_{x→a⁺} f(x) = L", "variables": "L must be a finite real number.", "condition": "Both one-sided limits must exist." },
+    { "name": "Power & trig standard limits", "expression": "(xⁿ − aⁿ)/(x − a) → n aⁿ⁻¹  |  (sin x)/x → 1  |  (1 − cos x)/x² → 1/2", "variables": "Trig limits as x → 0 in radians.", "condition": "a > 0 if n ∉ ℤ." },
+    { "name": "Exp, log & 1^∞ limits", "expression": "(eˣ − 1)/x → 1  |  ln(1 + x)/x → 1  |  (1 + x)^(1/x) → e", "variables": "As x → 0.", "condition": "For f(x)^g(x) of 1^∞ form: exp(lim (f − 1)g)." },
+    { "name": "Continuity at x = a", "expression": "lim_{x→a⁻} f(x) = lim_{x→a⁺} f(x) = f(a)", "variables": "All three finite and equal.", "condition": "At closed endpoint [a, b], use one-sided limit." }
+  ],
+  "table": {
+    "heading": "Diagnostic guide to common discontinuities",
+    "tocLabel": "Discontinuity types",
+    "columns": ["Type", "LHL vs RHL", "f(a) condition", "Typical example"],
+    "monoCol": 3,
+    "rows": [
+      ["Removable", "LHL = RHL = L (finite)", "Undefined or ≠ L", "(x² − 1) / (x − 1) at x = 1"],
+      ["Jump", "LHL ≠ RHL (both finite)", "Any value", "sgn(x) or ⌊x⌋ at x = 0"],
+      ["Infinite", "At least one → ±∞", "Usually undefined", "1 / x or 1 / x² at x = 0"],
+      ["Oscillatory", "Does not settle", "Any value", "sin(1/x) at x = 0"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · Trigonometric 0/0 limit",
+      "title": "Evaluating lim_{x→0} (1 − cos 4x) / x²",
+      "problem": "Find the value of lim_{x→0} (1 − cos 4x) / x² without assuming L'Hôpital's rule.",
+      "steps": [
+        "Apply the half-angle identity 1 − cos θ = 2 sin²(θ/2) with θ = 4x: 1 − cos 4x = 2 sin²(2x).",
+        "Rewrite the quotient to match (sin u)/u: 2 sin²(2x) / x² = 2 · 4 · [sin(2x) / (2x)]².",
+        "As x → 0, u = 2x → 0, so sin(u)/u → 1 (radians).",
+        "Evaluate the limit: 8 · (1)² = 8."
+      ],
+      "answer": "lim_{x→0} (1 − cos 4x) / x² = 8.",
+      "interpretation": "Shortcut cross-check: (1 − cos kx)/x² → k²/2; for k = 4, 16/2 = 8 — exact match!"
+    }
+  ],
+  "practiceQuestion": {
+    "id": "m10_q1",
+    "requireCheckButton": true,
+    "prompt": "If f(x) = (x² − 9)/(x − 3) for x ≠ 3 and f(3) = k, what value of k makes f continuous at x = 3?",
+    "options": [
+      { "value": "a", "label": "3" },
+      { "value": "b", "label": "6" },
+      { "value": "c", "label": "9" },
+      { "value": "d", "label": "0" }
+    ],
+    "correct": "b",
+    "feedback": {
+      "a": "Factor x² − 9 as (x − 3)(x + 3) and cancel (x − 3) before substituting x = 3.",
+      "b": "Correct! For x ≠ 3, f(x) = x + 3, so lim_{x→3} f(x) = 3 + 3 = 6. Setting k = f(3) = 6 fills the removable hole.",
+      "c": "Remember 3 + 3 = 6, not 3² = 9.",
+      "d": "0/0 is indeterminate, NOT equal to 0; simplify the fraction first."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Differentiation & AoD", "desc": "Limits define the derivative and tangent slope", "href": "/smart_notes/subjects/short-notes/math/iat-mathematics-differentiation-short-notes" },
+    { "label": "Integration & Applications", "desc": "Limits of Riemann sums define definite integrals", "href": "/smart_notes/subjects/short-notes/math/iat-mathematics-integration-short-notes" },
+    { "label": "Maths Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=math#mathematics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past mathematics questions", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

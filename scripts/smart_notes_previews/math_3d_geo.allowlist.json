@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "math_3d_geo",
+  "subject": "Mathematics",
+  "classLevel": "Class 12",
+  "title": "Three-Dimensional Geometry",
+  "heroHeadingHtml": "Three-Dimensional <span><em>Geometry</em></span>",
+  "pageTitle": "3D Geometry, Lines & Planes | IISER IAT 2027 Maths",
+  "articleHeadline": "Three-Dimensional Geometry – IAT Mathematics Notes",
+  "metaDescription": "Revise 3D Geometry for IISER IAT 2027: direction cosines, lines, skew-line shortest distance, planes, dihedral angle, point-to-plane distance and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/math/iat-mathematics-three-dimensional-geometry-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/math/iat-mathematics-three-dimensional-geometry-short-notes.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/math-3d/math3dData.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/math-3d/formulaVaultData.ts",
+    "sourceAnchors": ["MATH_3D_MODULES", "Three-Dimensional Coordinate Axes and Planes", "FORMULA_VAULT_CARDS", "MASTER_REFERENCE_TABLES"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive 3D skew-line & plane lab", "Full Concept Map & chapter question bank"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3AMathematics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253AMathematics",
+    "ctaLabel": "Explore Maths in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers direction cosines, vector/Cartesian lines, skew-line shortest distance and planes. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for full modules and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Three-dimensional geometry puts vectors to work across lines, skew paths and planes in space. Master direction cosines (l² + m² + n² = 1), line and plane equations, shortest distance between skew lines, dihedral angles and point-to-plane distance.",
+  "outcomes": [
+    "Convert direction ratios (a, b, c) into direction cosines l, m, n satisfying l² + m² + n² = 1.",
+    "Write vector (r = a + λb) and Cartesian symmetric equations of 3D lines.",
+    "Compute shortest distance between skew lines and parallel lines accurately.",
+    "Write plane equations (r · n = d, Ax + By + Cz + D = 0) and compute point-to-plane distance & line–plane angle."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "3D coordinates & direction cosines",
+      "heading": "Right-handed axes, direction cosines and normal geometry",
+      "summary": "A line making angles α, β, γ with the positive x, y, z axes has direction cosines l = cos α, m = cos β, n = cos γ obeying l² + m² + n² = 1. Dividing any direction-ratio triple (a, b, c) by √(a² + b² + c²) normalises it into direction cosines. Planes are anchored by their perpendicular NORMAL vector n = (A, B, C), turning point-to-plane distance into a clean dot-product projection.",
+      "diagramId": "math_3d_axes",
+      "principleTitle": "Watch sin θ vs cos θ for line–plane angle!",
+      "principleText": "Between two lines OR two planes, cos θ uses dot product of their direction/normal vectors. Between a LINE (direction b) and a PLANE (normal n), the angle θ uses SIN θ = |b · n| / (|b||n|)—because θ is measured from the plane, complementary to the normal!",
+      "limitation": "Perspective sketches convey spatial structure only—never read angles directly from a 2D drawing; compute them algebraically via vector formulas."
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "Coordinate planes", "text": "xy-plane: z = 0; yz-plane: x = 0; xz-plane: y = 0. Image of (x, y, z) in xy-plane is (x, y, −z)." },
+    { "label": "Two parallel lines", "text": "Skew formula divides by |b₁ × b₂| = 0! For parallel lines (same b), use d = |(a₂ − a₁) × b| / |b|." },
+    { "label": "Intercept plane form", "text": "x/a + y/b + z/c = 1 cuts axes at (a, 0, 0), (0, b, 0), (0, 0, c)." },
+    { "label": "Parallel planes distance", "text": "Match (A, B, C) first, then d = |D₁ − D₂| / √(A² + B² + C²)." },
+    { "label": "Symmetric line standard check", "text": "Convert (2x − 4)/6 to (x − 2)/3 BEFORE reading the direction ratio!" }
+  ],
+  "commonMistakes": [
+    { "title": "Using cos θ = |b·n|/(|b||n|) for the angle between a line and a plane", "detail": "n is perpendicular to the plane, so |b·n|/(|b||n|) gives sin θ, NOT cos θ!" },
+    { "title": "Reading direction ratios from (1 − y)/2 as +2 instead of −2", "detail": "Rewrite as (y − 1)/(−2) first so the coefficient of y is +1." },
+    { "title": "Applying l² + m² + n² = 1 to arbitrary direction ratios (a, b, c)", "detail": "Only normalised direction COSINES sum in squares to 1; sin²α + sin²β + sin²γ = 2." },
+    { "title": "Thinking two non-intersecting 3D lines must be parallel", "detail": "In 3D space, non-intersecting non-parallel lines are SKEW lines (lying in no common plane)." }
+  ],
+  "formulas": [
+    { "name": "Direction cosines identity", "expression": "l² + m² + n² = 1 ,  l = ±a / √(a² + b² + c²)", "variables": "Also sin²α + sin²β + sin²γ = 2.", "condition": "a, b, c not all zero." },
+    { "name": "Shortest distance (skew lines)", "expression": "d = |(a₂ − a₁) · (b₁ × b₂)| / |b₁ × b₂|", "variables": "Lines r = a₁ + λb₁ and r = a₂ + μb₂.", "condition": "Requires non-parallel b₁ × b₂ ≠ 0 (d = 0 ⇒ coplanar)." },
+    { "name": "Point-to-plane distance", "expression": "d = |A x₁ + B y₁ + C z₁ + D| / √(A² + B² + C²)", "variables": "Plane: Ax + By + Cz + D = 0.", "condition": "Always non-negative." },
+    { "name": "Line–plane angle", "expression": "sin θ = |b · n| / (|b| |n|)", "variables": "Acute angle θ ∈ [0, π/2].", "condition": "Line ∥ plane iff b · n = 0." }
+  ],
+  "table": {
+    "heading": "Angle & distance formulas in 3D",
+    "tocLabel": "3D angle & distance",
+    "columns": ["Pair", "Formula", "Perpendicular / coplanar test"],
+    "monoCol": 1,
+    "rows": [
+      ["Line – Line", "cos θ = |b₁·b₂| / (|b₁||b₂|)", "⊥ iff b₁ · b₂ = 0"],
+      ["Plane – Plane", "cos θ = |n₁·n₂| / (|n₁||n₂|)", "⊥ iff n₁ · n₂ = 0"],
+      ["Line – Plane", "sin θ = |b·n| / (|b||n|)", "∥ iff b · n = 0"],
+      ["Point – Plane", "|Ax₁+By₁+Cz₁+D| / √(A²+B²+C²)", "On plane iff d = 0"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · Point-to-plane & parallel-plane distance",
+      "title": "Distance from P(2, −1, 3) to plane 2x − y + 2z − 9 = 0",
+      "problem": "(a) Compute the perpendicular distance from P(2, −1, 3) to 2x − y + 2z − 9 = 0. (b) Find the distance between 2x − y + 2z = 9 and 4x − 2y + 4z = 6.",
+      "steps": [
+        "(a) Normal length: √(2² + (−1)² + 2²) = √(4 + 1 + 4) = √9 = 3.",
+        "Numerator: |2(2) − (−1) + 2(3) − 9| = |4 + 1 + 6 − 9| = 2 ⇒ d = 2 / 3.",
+        "(b) Match coefficients first! Divide the second plane by 2 → 2x − y + 2z = 3.",
+        "Parallel distance: d = |9 − 3| / 3 = 6 / 3 = 2."
+      ],
+      "answer": "(a) d = 2/3 units; (b) distance between parallel planes = 2 units.",
+      "interpretation": "Notice how Pythagorean quadruples like (2, −1, 2) give exact integer norm √9 = 3."
+    }
+  ],
+  "practiceQuestion": {
+    "id": "m9_q1",
+    "requireCheckButton": true,
+    "prompt": "A line makes equal angles α with all three positive coordinate axes x, y and z. What is the value of cos α?",
+    "options": [
+      { "value": "a", "label": "1 / 3" },
+      { "value": "b", "label": "1 / √2" },
+      { "value": "c", "label": "1 / √3" },
+      { "value": "d", "label": "√3 / 2" }
+    ],
+    "correct": "c",
+    "feedback": {
+      "a": "1/3 equals cos²α, NOT cos α!",
+      "b": "1/√2 corresponds to 2D axes (l² + m² = 1).",
+      "c": "Correct! Using l² + m² + n² = 1 with l = m = n = cos α: 3 cos²α = 1 ⇒ cos α = 1/√3 (acute positive axes; ±1/√3 for an undirected line).",
+      "d": "Check: 3 × (3/4) = 9/4 ≠ 1."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Vectors", "desc": "Dot, cross & scalar triple product tools", "href": "/smart_notes/subjects/short-notes/math/iat-mathematics-vectors-short-notes" },
+    { "label": "Coordinate Geometry", "desc": "2D straight lines & distance formulas", "href": "/smart_notes/subjects/short-notes/math/iat-mathematics-coordinate-geometry-short-notes" },
+    { "label": "Maths Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=math#mathematics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past mathematics questions", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

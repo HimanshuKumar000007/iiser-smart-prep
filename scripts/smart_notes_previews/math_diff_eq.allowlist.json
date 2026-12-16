@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "math_diff_eq",
+  "subject": "Mathematics",
+  "classLevel": "Class 12",
+  "title": "Differential Equations",
+  "heroHeadingHtml": "Differential <span><em>Equations</em></span>",
+  "pageTitle": "Differential Equations | IISER IAT 2027 Maths Notes",
+  "articleHeadline": "Differential Equations – IAT Mathematics Notes",
+  "metaDescription": "Revise Differential Equations for IISER IAT 2027: order vs degree, variable separable, homogeneous and linear ODEs with integrating factor, example and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/math/iat-mathematics-differential-equations",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/math/iat-mathematics-differential-equations.html",
+  "datePublished": "2024-03-23",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/math-diff-eq/mathDiffEqData.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/math-diff-eq/formulaVaultData.ts",
+    "sourceAnchors": ["MATH_DIFF_EQ_MODULES", "Definition, Order and Degree of Differential Equations", "Solution by Separation of Variables", "First-Order Homogeneous Differential Equations", "Linear Differential Equations with y as the Dependent Variable"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive slope-field explorer", "Full Concept Map & chapter question bank"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3AMathematics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253AMathematics",
+    "ctaLabel": "Explore Maths in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers order/degree classification, separable, homogeneous and linear first-order ODEs with integrating factor. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for full modules and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Differential equations model change itself—from radioactive decay and Newton cooling to RC circuits. Recognise order vs undefined degree, pick quickly between separable, homogeneous and integrating-factor methods, and always verify your final solution by substitution.",
+  "outcomes": [
+    "Determine order and degree (including when degree is NOT defined) after clearing radicals.",
+    "Separate general solutions (containing arbitrary constants) from particular IVP solutions.",
+    "Solve variable-separable, homogeneous (y = vx) and first-order linear ODEs via integrating factor.",
+    "Verify every candidate solution directly by substituting back into the original ODE and initial condition."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "Solution family & slope field",
+      "heading": "One ODE gives a family of curves; an initial condition picks ONE curve",
+      "summary": "A first-order ODE like dy/dx = y specifies the slope at every point (x, y) in the plane. Integrating introduces one arbitrary constant C, yielding the general solution family y = C eˣ — infinitely many parallel-scaled curves matching the slope field everywhere. Supplying one initial condition, such as y(0) = 1, pins down C = 1 and selects the unique particular solution curve.",
+      "diagramId": "math_diffeq_curves",
+      "principleTitle": "Integrating factor turns dy/dx + P(x)y = Q(x) into a product rule!",
+      "principleText": "Multiply the normalised linear ODE (coefficient of dy/dx equal to 1!) by IF = exp(∫ P(x) dx). The left-hand side collapses identically to d/dx [y · IF] = Q(x) · IF, which integrates in one line!",
+      "limitation": "Order is ALWAYS defined (highest derivative present), whereas DEGREE is defined ONLY when the equation can be expressed as a polynomial in derivatives — sin(y′) or e^(y′) leaves degree UNDEFINED!"
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "Order vs degree", "text": "Order = highest derivative order. Degree = highest power of that derivative once polynomial & radical-free in derivatives." },
+    { "label": "Arbitrary constants count", "text": "A general solution of an nth-order ODE contains exactly n essential independent arbitrary constants." },
+    { "label": "Separable form", "text": "dy/dx = g(x) h(y) ⇒ ∫ dy/h(y) = ∫ g(x) dx + C (also check constant solutions where h(y) = 0!)." },
+    { "label": "Homogeneous form", "text": "If dy/dx = F(y/x), substitute y = vx so dy/dx = v + x(dv/dx), converting it into a separable equation." },
+    { "label": "Linear in x", "text": "If dy/dx fails, flip the equation: dx/dy + P(y) x = Q(y) with IF = exp(∫ P(y) dy)." }
+  ],
+  "commonMistakes": [
+    { "title": "Assigning degree to sin(y′) = 0 or ln(y′) = x", "detail": "Non-polynomial terms in derivatives make degree NOT defined (even though order is still 1!)." },
+    { "title": "Computing IF before dividing by the coefficient of dy/dx", "detail": "In x(dy/dx) + 2y = x², divide by x FIRST so P(x) = 2/x, NOT 2!" },
+    { "title": "Forgetting constant solutions when dividing by h(y)", "detail": "Solving dy/dx = y² by dividing by y² loses the equilibrium solution y = 0 unless checked separately." },
+    { "title": "Stopping at general solution on an IVP", "detail": "If y(1) = 1 is given, solve for C and plug it back in — AND test by substituting into the original ODE." }
+  ],
+  "formulas": [
+    { "name": "Variable separable", "expression": "dy / h(y) = g(x) dx  ⇒  ∫ dy / h(y) = ∫ g(x) dx + C", "variables": "Separates y and x completely.", "condition": "Check roots h(y) = 0 separately." },
+    { "name": "Homogeneous first-order", "expression": "dy/dx = F(y/x)  →  put y = vx,  v + x(dv/dx) = F(v)", "variables": "Separates as dv/[F(v) − v] = dx/x.", "condition": "x ≠ 0; every term has equal degree." },
+    { "name": "Linear ODE in y", "expression": "dy/dx + P(x) y = Q(x)  ⇒  y · IF = ∫ Q(x) · IF dx + C", "variables": "IF = exp(∫ P(x) dx).", "condition": "Coefficient of dy/dx must be 1 first." },
+    { "name": "Linear ODE in x", "expression": "dx/dy + P(y) x = Q(y)  ⇒  x · IF = ∫ Q(y) · IF dy + C", "variables": "IF = exp(∫ P(y) dy).", "condition": "Swap roles when linear in x only." }
+  ],
+  "table": {
+    "heading": "First-order ODE method selector",
+    "tocLabel": "ODE method table",
+    "columns": ["Standard form", "Method", "Key substitution / factor"],
+    "monoCol": 0,
+    "rows": [
+      ["dy/dx = g(x) h(y)", "Separation of variables", "∫ dy/h(y) = ∫ g(x) dx + C"],
+      ["dy/dx = F(y/x)", "Homogeneous substitution", "y = vx  (or x = vy)"],
+      ["dy/dx + P(x)y = Q(x)", "Linear in y", "IF = exp(∫ P(x) dx)"],
+      ["dx/dy + P(y)x = Q(y)", "Linear in x", "IF = exp(∫ P(y) dy)"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · First-order linear IVP",
+      "title": "Solving dy/dx + (2/x)y = x for x > 0 with y(1) = 1",
+      "problem": "Find the particular solution of the initial-value problem dy/dx + (2/x)y = x (x > 0) satisfying y(1) = 1.",
+      "steps": [
+        "Standard linear form already holds: P(x) = 2/x and Q(x) = x.",
+        "Integrating factor: IF = exp(∫ (2/x) dx) = exp(2 ln x) = x² (since x > 0).",
+        "Multiply through and integrate: d/dx(y x²) = x³ ⇒ y x² = x⁴/4 + C.",
+        "Apply y(1) = 1: 1(1) = 1/4 + C ⇒ C = 3/4. Divide by x²: y = x²/4 + 3/(4x²)."
+      ],
+      "answer": "y(x) = x²/4 + 3/(4x²)  (x > 0).",
+      "interpretation": "Substitution check: y′ = x/2 − 3/(2x³) and (2/x)y = x/2 + 3/(2x³); their sum equals x identically, and y(1) = 1/4 + 3/4 = 1!"
+    }
+  ],
+  "practiceQuestion": {
+    "id": "m13_q1",
+    "requireCheckButton": true,
+    "prompt": "What are the order and degree of the differential equation (d²y/dx²)² + sin(dy/dx) = 0?",
+    "options": [
+      { "value": "a", "label": "Order 2, degree 2" },
+      { "value": "b", "label": "Order 2, degree 1" },
+      { "value": "c", "label": "Order 2, degree not defined" },
+      { "value": "d", "label": "Order 1, degree not defined" }
+    ],
+    "correct": "c",
+    "feedback": {
+      "a": "The power 2 on y″ would give degree 2 ONLY if the entire equation were a polynomial in derivatives — sin(y′) violates that!",
+      "b": "Degree cannot be 1 because sin(dy/dx) is a transcendental function of a derivative.",
+      "c": "Correct! Highest derivative is d²y/dx² (order 2). Because sin(dy/dx) is not polynomial in derivatives, degree is NOT defined.",
+      "d": "Look closely at the first term: d²y/dx² is a second derivative, so order is 2."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Integration & Applications", "desc": "Antiderivatives & substitution used in every ODE", "href": "/smart_notes/subjects/short-notes/math/iat-mathematics-integration-short-notes" },
+    { "label": "Differentiation & AoD", "desc": "Check candidate solutions by differentiating back", "href": "/smart_notes/subjects/short-notes/math/iat-mathematics-differentiation-short-notes" },
+    { "label": "Maths Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=math#mathematics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past mathematics questions", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "math_perm_comb",
+  "subject": "Mathematics",
+  "classLevel": "Class 11",
+  "title": "Counting Techniques and Binomial Theorem",
+  "heroHeadingHtml": "Permutations <span><em>&amp; Binomial Theorem</em></span>",
+  "pageTitle": "P&C & Binomial Theorem | IISER IAT 2027 Maths Notes",
+  "articleHeadline": "Basic Counting Techniques & Binomial Theorem – IAT Maths Notes",
+  "metaDescription": "Revise P&C and Binomial Theorem for IISER IAT 2027: permutations vs combinations, identical objects, Pascal's triangle, general/middle terms and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/math/iat-mathematics-basic-counting-techniques-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/math/iat-mathematics-basic-counting-techniques-short-notes.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/math-counting/mathCountingData.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/math-counting/formulaVaultData.ts",
+    "sourceAnchors": ["MATH_COUNTING_MODULES", "Fundamental Principles of Counting", "FORMULA_VAULT_CARDS", "MASTER_REFERENCE_TABLES"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive permutation & expansion builder", "Full Concept Map & chapter question bank"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3AMathematics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253AMathematics",
+    "ctaLabel": "Explore Maths in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers ordered vs unordered counting, repeated objects, Pascal's triangle and binomial general/middle terms. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for full modules and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Combinatorics trains precise logical counting without missing cases or double-counting. Master addition vs multiplication principles, permutations vs combinations, identical-object arrangements, circular seating and the binomial expansion.",
+  "outcomes": [
+    "Choose addition (OR, mutually exclusive) vs multiplication (AND, sequential independent choices).",
+    "Distinguish ordered arrangements P(n, r) from unordered selections C(n, r) and divide out identical repeats.",
+    "Apply circular permutation ((n − 1)!; (n − 1)!/2 for necklaces/garlands) with symmetry assumptions stated.",
+    "Extract any general term T_(r+1), middle term(s), constant term and coefficient sums from (a + b)ⁿ."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "Pascal's triangle & binomial rules",
+      "heading": "Binomial coefficients and the order-matters test",
+      "summary": "Every term of (a + b)ⁿ counts the number of ways to pick r factors of b out of n identical parentheses—hence the coefficient is C(n, r), symmetric because C(n, r) = C(n, n − r). Stacking these coefficients row by row forms Pascal's triangle, where each row sums to 2ⁿ (set a = b = 1) and alternating sums equal 0 (set a = 1, b = −1 for n ≥ 1).",
+      "diagramId": "math_counting_pascal",
+      "principleTitle": "Golden rule: SELECT first, then ARRANGE",
+      "principleText": "Whenever a problem mixes restrictions (e.g., vowels never together, identical letters, committee roles), split into mutually exclusive cases, pick the required objects via C(n, r) first, and multiply by r! only if positions are distinct.",
+      "limitation": "C(n, r) = n! / [r!(n − r)!] assumes DISTINCT objects selected WITHOUT replacement. For non-negative integer solutions x₁ + … + x_k = n (stars and bars), use C(n + k − 1, k − 1)."
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "Repeated objects", "text": "Arrangements of n items with p, q, r identical copies = n! / (p! q! r!)." },
+    { "label": "Circular permutations", "text": "Distinct objects around a table: (n − 1)!. Flip-symmetric necklace/garland (n ≥ 3): (n − 1)! / 2." },
+    { "label": "General term (r-indexed)", "text": "T_(r+1) = C(n, r) a^(n−r) b^r — watch the index shift: the 4th term uses r = 3, NOT r = 4!" },
+    { "label": "Middle term(s) of (a + b)ⁿ", "text": "If n is EVEN: single middle term T_(n/2 + 1). If n is ODD: two middle terms T_((n+1)/2) and T_((n+3)/2)." },
+    { "label": "Alternating binomial sum", "text": "C(n,0) − C(n,1) + C(n,2) − … = 0 (n ≥ 1), so even-index sum = odd-index sum = 2^(n−1)." }
+  ],
+  "commonMistakes": [
+    { "title": "Using r = 5 to find the 5th term of (a + b)ⁿ", "detail": "Term numbering starts at r = 0 (T₁ uses r = 0), so the 5th term is T₅ = T_(4+1) with r = 4!" },
+    { "title": "Using (n − 1)! for identical beads on a flip-able necklace", "detail": "Clockwise and anticlockwise rotations look identical once flipped, so divide by 2: (n − 1)!/2 (for n ≥ 3)." },
+    { "title": "Using P(n, r) for forming a committee of equal members", "detail": "Committees ignore order → C(n, r). President/VP/Secretary roles are distinct → P(n, r)." },
+    { "title": "Forgetting 0! = 1", "detail": "C(n, 0) = C(n, n) = 1 requires 0! = 1 by definition." }
+  ],
+  "formulas": [
+    { "name": "Permutations & combinations", "expression": "P(n, r) = n! / (n − r)! ,  C(n, r) = n! / [r!(n − r)!]", "variables": "0 ≤ r ≤ n integers.", "condition": "Distinct items, no repetition." },
+    { "name": "Pascal's identity", "expression": "C(n, r) + C(n, r − 1) = C(n + 1, r)", "variables": "Also C(n, r) = C(n, n − r).", "condition": "1 ≤ r ≤ n." },
+    { "name": "Binomial general term", "expression": "T_(r+1) = C(n, r) a^(n−r) b^r", "variables": "Total terms in expansion = n + 1.", "condition": "Positive integer n." },
+    { "name": "Stars and bars (non-negative)", "expression": "x₁ + x₂ + … + x_k = n  ⇒  C(n + k − 1, k − 1)", "variables": "For strictly positive x_i ≥ 1: C(n − 1, k − 1).", "condition": "Identical items into distinct bins." }
+  ],
+  "table": {
+    "heading": "Choosing the right counting model",
+    "tocLabel": "Counting model guide",
+    "columns": ["Scenario", "Order matters?", "Repetition?", "Formula"],
+    "monoCol": 3,
+    "rows": [
+      ["Arrange n distinct people in a line", "Yes", "No", "n!"],
+      ["Arrange r of n distinct books on a shelf", "Yes", "No", "P(n, r)"],
+      ["Pick r members for an equal committee", "No", "No", "C(n, r)"],
+      ["n-digit PIN using digits 0–9", "Yes", "Yes", "10ⁿ"],
+      ["Arrange MISSISSIPPI (11 letters)", "Yes", "Identical sets", "11! / (4! 4! 2!)"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · Constant term (independent of x)",
+      "title": "Term independent of x in (x² + 1/x)⁶",
+      "problem": "Find the term independent of x (the coefficient of x⁰) in the binomial expansion of (x² + 1/x)⁶.",
+      "steps": [
+        "Write general term: T_(r+1) = C(6, r) · (x²)^(6−r) · (x⁻¹)^r = C(6, r) · x^(12 − 2r − r) = C(6, r) · x^(12 − 3r).",
+        "Set exponent of x equal to 0: 12 − 3r = 0 ⇒ r = 4 (valid integer with 0 ≤ 4 ≤ 6).",
+        "Compute coefficient: C(6, 4) = C(6, 2) = (6 × 5) / 2 = 15."
+      ],
+      "answer": "15 (which is the 5th term, T₅).",
+      "interpretation": "If solving for r gives a fraction or value outside [0, n], then NO constant term exists in the expansion."
+    }
+  ],
+  "practiceQuestion": {
+    "id": "m4_q1",
+    "requireCheckButton": true,
+    "prompt": "How many distinct words (with or without meaning) can be formed using ALL letters of the word 'BANANA'?",
+    "options": [
+      { "value": "a", "label": "720" },
+      { "value": "b", "label": "120" },
+      { "value": "c", "label": "60" },
+      { "value": "d", "label": "30" }
+    ],
+    "correct": "c",
+    "feedback": {
+      "a": "720 = 6! treats all three A's and both N's as distinct letters.",
+      "b": "120 = 6! / 3! divides out the three A's, forgetting the two identical N's.",
+      "c": "Correct! 'BANANA' has 6 letters: three A's, two N's, one B ⇒ 6! / (3! × 2!) = 720 / (6 × 2) = 60.",
+      "d": "Check arithmetic: 720 / 12 = 60, not 30."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Sets, Relations & Functions", "desc": "Counting subsets & functions between finite sets", "href": "/smart_notes/subjects/short-notes/math/iat-mathematics-sets-and-logic-short-notes" },
+    { "label": "Statistics & Probability", "desc": "Apply C(n, r) directly to probability events", "href": "/smart_notes/subjects/short-notes/math/iat-mathematics-statistics,-robability-&-Llnear-programming" },
+    { "label": "Maths Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=math#mathematics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past mathematics questions", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

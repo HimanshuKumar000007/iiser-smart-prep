@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "math_seq_series",
+  "subject": "Mathematics",
+  "classLevel": "Class 11",
+  "title": "Sequences and Series",
+  "heroHeadingHtml": "Sequences <span><em>&amp; Series</em></span>",
+  "pageTitle": "AP, GP & Series Sums | IISER IAT 2027 Mathematics Notes",
+  "articleHeadline": "Sequences and Series – IAT Mathematics Notes",
+  "metaDescription": "Revise Sequences and Series for IISER IAT 2027: AP, GP, infinite GP convergence (|r| < 1), AM-GM inequality, standard sigma sums, worked example and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/math/iat-mathematics-sequences-&-series-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/math/iat-mathematics-sequences-&-series-short-notes.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/math-seq/mathSeqData.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/math-seq/formulaVaultData.ts",
+    "sourceAnchors": ["MATH_SEQ_MODULES", "Fundamentals of Sequences and Series", "FORMULA_VAULT_CARDS", "MASTER_REFERENCE_TABLES"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive AP/GP convergence plotter", "Full Concept Map & chapter question bank"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3AMathematics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253AMathematics",
+    "ctaLabel": "Explore Maths in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers AP/GP terms and sums, infinite GP convergence, AM–GM inequality and sigma sums. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for full modules and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Progressions reveal hidden additive and multiplicative patterns across algebra, probability and calculus. Master arithmetic progressions (AP), geometric progressions (GP), convergence conditions for infinite GP series, AM–GM inequality and standard power sums.",
+  "outcomes": [
+    "Distinguish a sequence (ordered list of terms) from a series (sum of those terms).",
+    "Compute nth terms and finite sums of AP and GP accurately checking r ≠ 1.",
+    "Apply S_∞ = a/(1 − r) strictly when |r| < 1 (never for divergent series).",
+    "Use AM ≥ GM for positive reals (equality iff all numbers match) and Σk, Σk², Σk³."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "AP vs GP & infinite GP sum",
+      "heading": "Linear vs exponential terms and convergence of infinite GP",
+      "summary": "An arithmetic progression adds a constant difference d each step (linear growth: a_n = a + (n − 1)d), whereas a geometric progression multiplies by a constant ratio r (exponential growth or decay: a_n = a r^(n−1)). When |r| < 1, successive GP terms shrink rapidly toward zero and partial sums approach the exact finite limit S_∞ = a/(1 − r)—illustrated geometrically by 1 + ½ + ¼ + ⅛ + … = 2.",
+      "diagramId": "math_seq_gp",
+      "principleTitle": "AM ≥ GM strictly requires POSITIVE real numbers",
+      "principleText": "For any a, b > 0: (a + b)/2 ≥ √(ab), with equality if and only if a = b. For example, x + 1/x ≥ 2 holds ONLY for x > 0 (for x < 0, x + 1/x ≤ −2!).",
+      "limitation": "Finite GP sum S_n = a(1 − rⁿ)/(1 − r) divides by zero when r = 1; simply use S_n = n·a when r = 1."
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "AP difference from S_n", "text": "a_n = S_n − S_(n−1) (n ≥ 2) and a₁ = S₁. A quadratic S_n = An² + Bn always marks an AP with d = 2A!" },
+    { "label": "AP term count check", "text": "Terms in {a, a+d, …, l}: n = (l − a)/d + 1 (always add 1 after dividing!)." },
+    { "label": "Standard power sums", "text": "Σk = n(n+1)/2; Σk² = n(n+1)(2n+1)/6; Σk³ = [n(n+1)/2]² = (Σk)²." },
+    { "label": "Three convenient picks", "text": "AP (3 terms): a − d, a, a + d. GP (3 terms): a/r, a, ar (cancels unknown cleanly when sum/product given)." },
+    { "label": "HM connection", "text": "For positive a, b: AM = (a+b)/2, GM = √(ab), HM = 2ab/(a+b), satisfying GM² = AM · HM and AM ≥ GM ≥ HM." }
+  ],
+  "commonMistakes": [
+    { "title": "Applying S_∞ = a/(1 − r) when r = 2 or r = −1", "detail": "S_∞ exists ONLY for −1 < r < 1. For 1 + 2 + 4 + …, plugging r = 2 gives −1 (completely invalid!)." },
+    { "title": "Assuming x + 1/x ≥ 2 for all non-zero real x", "detail": "Plug x = −1: −1 + (−1) = −2! AM–GM requires strictly POSITIVE terms." },
+    { "title": "Forgetting the '+1' when counting terms between a and l", "detail": "From 10 to 20 inclusive has 20 − 10 + 1 = 11 terms, not 10." },
+    { "title": "Using d = A instead of d = 2A for S_n = An² + Bn", "detail": "S₁ = A + B, S₂ = 4A + 2B ⇒ a₂ = 3A + B ⇒ d = a₂ − a₁ = 2A." }
+  ],
+  "formulas": [
+    { "name": "Arithmetic progression", "expression": "a_n = a + (n − 1)d ,  S_n = (n/2)[2a + (n − 1)d] = (n/2)(a + l)", "variables": "a = first term, d = common difference.", "condition": "Linear sequence; constant d." },
+    { "name": "Geometric progression (finite)", "expression": "a_n = a r^(n−1) ,  S_n = a(1 − rⁿ) / (1 − r)", "variables": "If r = 1, S_n = n·a.", "condition": "r ≠ 1." },
+    { "name": "Infinite GP sum", "expression": "S_∞ = a / (1 − r)", "variables": "Partial sums converge monotonically/oscillating.", "condition": "Strictly |r| < 1." },
+    { "name": "AM–GM inequality", "expression": "(x₁ + … + x_n) / n ≥ (x₁ ··· x_n)^(1/n)", "variables": "Equality iff x₁ = x₂ = … = x_n.", "condition": "All x_i > 0." }
+  ],
+  "table": {
+    "heading": "Standard summation formulas (k = 1 to n)",
+    "tocLabel": "Sigma sums table",
+    "columns": ["Series", "Closed-form sum", "Value at n = 5"],
+    "monoCol": 1,
+    "rows": [
+      ["Σ k  (1 + 2 + … + n)", "n(n + 1) / 2", "15"],
+      ["Σ k²  (1² + 2² + … + n²)", "n(n + 1)(2n + 1) / 6", "55"],
+      ["Σ k³  (1³ + 2³ + … + n³)", "[n(n + 1) / 2]²", "225"],
+      ["Σ (2k − 1)  (first n odds)", "n²", "25"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · Infinite GP & AM–GM minimum",
+      "title": "Finding the sum of a decaying GP and minimum of 4x + 9/x",
+      "problem": "(a) Compute the sum of the infinite series 12 − 4 + 4/3 − 4/9 + …. (b) Find the minimum value of f(x) = 4x + 9/x for x > 0.",
+      "steps": [
+        "(a) Identify a = 12, r = −4 / 12 = −1/3. Check convergence: |−1/3| = 1/3 < 1 (valid!).",
+        "S_∞ = a / (1 − r) = 12 / (1 − (−1/3)) = 12 / (4/3) = 9.",
+        "(b) Since x > 0, both 4x > 0 and 9/x > 0. Apply AM ≥ GM: (4x + 9/x)/2 ≥ √(4x · 9/x) = √36 = 6.",
+        "Multiply by 2: 4x + 9/x ≥ 12 (achieved when 4x = 9/x ⇒ x = 3/2)."
+      ],
+      "answer": "(a) S_∞ = 9; (b) Minimum value = 12 at x = 3/2.",
+      "interpretation": "Watch the double-minus in 1 − (−1/3) = 4/3 — subtracting negative ratios adds them!"
+    }
+  ],
+  "practiceQuestion": {
+    "id": "m5_q1",
+    "requireCheckButton": true,
+    "prompt": "The sum of the first n terms of a sequence is S_n = 3n² + 5n. What is its 10th term, a₁₀?",
+    "options": [
+      { "value": "a", "label": "59" },
+      { "value": "b", "label": "62" },
+      { "value": "c", "label": "65" },
+      { "value": "d", "label": "350" }
+    ],
+    "correct": "b",
+    "feedback": {
+      "a": "59 = 6(10) − 1 misses the constant shift (+2).",
+      "b": "Correct! a₁₀ = S₁₀ − S₉ = [3(100) + 50] − [3(81) + 45] = 350 − 288 = 62 (equivalently, a₁ = 8, d = 6 ⇒ 8 + 9×6 = 62).",
+      "c": "Check S₉: 3(81) + 45 = 243 + 45 = 288, not 285.",
+      "d": "350 is the SUM S₁₀ of all ten terms, not the single 10th term a₁₀!"
+    }
+  },
+  "relatedLinks": [
+    { "label": "Counting & Binomial Theorem", "desc": "Binomial coefficient sums & Pascal's triangle", "href": "/smart_notes/subjects/short-notes/math/iat-mathematics-basic-counting-techniques-short-notes" },
+    { "label": "Limits & Continuity", "desc": "Infinite series sums connect directly to limits", "href": "/smart_notes/subjects/short-notes/math/iat-mathematics-limit-&-continuity-short-notes" },
+    { "label": "Maths Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=math#mathematics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past mathematics questions", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

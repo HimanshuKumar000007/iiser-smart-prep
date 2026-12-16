@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "math_diff",
+  "subject": "Mathematics",
+  "classLevel": "Class 11 & 12",
+  "title": "Differentiation and Applications of Derivatives",
+  "heroHeadingHtml": "Differentiation <span><em>&amp; AoD</em></span>",
+  "pageTitle": "Differentiation & AoD | IISER IAT 2027 Maths Notes",
+  "articleHeadline": "Differentiation and Applications of Derivatives – IAT Notes",
+  "metaDescription": "Revise Differentiation and Applications of Derivatives for IISER IAT 2027: chain, product, quotient rules, tangents, local extrema, worked example and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/math/iat-mathematics-differentiation-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/math/iat-mathematics-differentiation-short-notes.html",
+  "datePublished": "2024-03-21",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/math-diff/mathDiffData.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/math-diff/formulaVaultData.ts",
+    "sourceAnchors": ["MATH_DIFF_MODULES", "Product and Quotient Rules", "Composite Functions and Chain Rule", "Second-Order Derivatives", "Increasing and Decreasing Functions"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive derivative & curve-sketching lab", "Full Concept Map & chapter question bank"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3AMathematics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253AMathematics",
+    "ctaLabel": "Explore Maths in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers core differentiation rules, tangent interpretation, monotonicity and local vs boundary extrema. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for full modules and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Derivatives measure instantaneous rate of change and tangent slope at every point of a curve. Combine product, quotient and chain rules cleanly with second-derivative and boundary tests to solve IAT optimisation problems without missing endpoint maxima.",
+  "outcomes": [
+    "Apply product, quotient, chain and implicit differentiation rules accurately across algebraic and transcendental functions.",
+    "Interpret f′(x) as tangent slope and link f′(x) > 0 / < 0 to increasing and decreasing behaviour.",
+    "Distinguish stationary points (f′ = 0) from true local extrema using first- and second-derivative tests.",
+    "Check closed-interval endpoints [a, b] alongside critical points for absolute extrema."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "Tangent slope & extrema",
+      "heading": "Stationary points are NOT automatically local maxima or minima",
+      "summary": "At any smooth point x₀, the tangent line has slope m = f′(x₀). Setting f′(x) = 0 finds stationary points where the tangent is horizontal. If f′(x) changes sign from + to − across x₀ (or f″(x₀) < 0), it is a local maximum; from − to + (or f″(x₀) > 0), a local minimum. When f′ does NOT change sign — as in f(x) = x³ at x = 0 — the horizontal tangent is only a saddle/inflection point, NOT an extremum!",
+      "diagramId": "math_diff_tangent",
+      "principleTitle": "Always check boundary points on [a, b]",
+      "principleText": "For a continuous function on a closed interval [a, b], the absolute maximum and minimum occur either at interior critical points (f′ = 0 or undefined) OR at the endpoints x = a, b. Never stop at f′ = 0 alone!",
+      "limitation": "The second-derivative test is INCONCLUSIVE when f″(x₀) = 0 (e.g., x⁴ has a min at 0, −x⁴ a max, x³ neither); revert to the sign change of f′(x)!"
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "Differentiability ⇒ Continuity", "text": "Every differentiable function is continuous, but the converse fails at sharp corners like |x| at x = 0." },
+    { "label": "Product & Quotient rules", "text": "(uv)′ = u′v + u v′ and (u / v)′ = (u′v − u v′) / v² (for v ≠ 0 — numerator order matters!)." },
+    { "label": "Chain rule", "text": "d/dx [f(g(x))] = f′(g(x)) · g′(x). Differentiate outer function first, then multiply by inner derivative." },
+    { "label": "Standard trig / exp / log", "text": "(sin x)′ = cos x, (cos x)′ = −sin x, (tan x)′ = sec² x, (eˣ)′ = eˣ, (ln x)′ = 1/x (x > 0)." },
+    { "label": "Inverse trig note", "text": "(sin⁻¹ x)′ = 1/√(1 − x²) and (tan⁻¹ x)′ = 1/(1 + x²); (cos⁻¹ x)′ carries a minus sign." }
+  ],
+  "commonMistakes": [
+    { "title": "Treating d/dx(x^x) as x · x^(x−1) or x^x ln x alone", "detail": "Both base and exponent vary! Take ln y = x ln x first → y′ = x^x (1 + ln x)." },
+    { "title": "Flipping the subtraction in the quotient rule", "detail": "It is (u′v − u v′)/v², NOT (u v′ − u′v)/v² — verify with (1/x)′ = −1/x²." },
+    { "title": "Forgetting endpoint values in constrained optimisation", "detail": "On [0, 4], f(x) = x³ − 6x² + 9x + 2 reaches its max value 6 at BOTH x = 1 and the endpoint x = 4." },
+    { "title": "Assuming f′(x₀) = 0 guarantees an extremum", "detail": "f(x) = x³ has f′(0) = 0 yet strictly increases through 0." }
+  ],
+  "formulas": [
+    { "name": "Power & exponential rules", "expression": "d/dx(xⁿ) = n xⁿ⁻¹  |  d/dx(aˣ) = aˣ ln a  (a > 0)", "variables": "d/dx(eˣ) = eˣ.", "condition": "x > 0 for real fractional powers." },
+    { "name": "Product & quotient rules", "expression": "(uv)′ = u′v + u v′  |  (u / v)′ = (u′v − u v′) / v²", "variables": "u, v differentiable functions of x.", "condition": "v(x) ≠ 0 for quotient rule." },
+    { "name": "Chain & parametric rules", "expression": "dy/dx = (dy/du)(du/dx)  |  dy/dx = (dy/dt) / (dx/dt)", "variables": "d²y/dx² = [d/dt(dy/dx)] / (dx/dt).", "condition": "dx/dt ≠ 0 for parametric slope." },
+    { "name": "Second-derivative test", "expression": "f′(c) = 0, f″(c) < 0 ⇒ Local Max  |  f″(c) > 0 ⇒ Local Min", "variables": "Also check boundaries on [a, b].", "condition": "Inconclusive if f″(c) = 0." }
+  ],
+  "table": {
+    "heading": "Quick derivative reference table",
+    "tocLabel": "Derivative reference",
+    "columns": ["Function f(x)", "Derivative f′(x)", "Domain note"],
+    "monoCol": 1,
+    "rows": [
+      ["ln |x|", "1 / x", "x ≠ 0"],
+      ["tan x  /  sec x", "sec² x  /  sec x tan x", "cos x ≠ 0"],
+      ["sin⁻¹ x  /  tan⁻¹ x", "1/√(1 − x²)  /  1/(1 + x²)", "|x| < 1  /  x ∈ ℝ"],
+      ["xˣ", "xˣ (1 + ln x)", "x > 0"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · Extrema & closed-interval check",
+      "title": "Local and absolute extrema of f(x) = x³ − 6x² + 9x + 2 on [0, 4]",
+      "problem": "Find all stationary points, classify local extrema, and determine the absolute maximum and minimum of f(x) = x³ − 6x² + 9x + 2 on [0, 4].",
+      "steps": [
+        "Differentiate: f′(x) = 3x² − 12x + 9 = 3(x − 1)(x − 3). Setting f′(x) = 0 gives x = 1 and x = 3 (both inside [0, 4]).",
+        "Second derivative f″(x) = 6x − 12: f″(1) = −6 < 0 (local max); f″(3) = +6 > 0 (local min).",
+        "Evaluate f at critical points AND endpoints: f(0) = 2, f(1) = 6, f(3) = 2, f(4) = 64 − 96 + 36 + 2 = 6.",
+        "Compare all four values to find absolute extrema on [0, 4]."
+      ],
+      "answer": "Local max at x = 1 (6), local min at x = 3 (2); absolute max = 6 (at x = 1 and 4), absolute min = 2 (at x = 0 and 3).",
+      "interpretation": "Notice how endpoint x = 4 ties the interior peak value 6! Checking endpoints is essential in IAT optimisation."
+    }
+  ],
+  "practiceQuestion": {
+    "id": "m11_q1",
+    "requireCheckButton": true,
+    "prompt": "What is the slope of the tangent line to the curve y = x² e⁻ˣ at the point x = 1?",
+    "options": [
+      { "value": "a", "label": "0" },
+      { "value": "b", "label": "1 / e" },
+      { "value": "c", "label": "2 / e" },
+      { "value": "d", "label": "e" }
+    ],
+    "correct": "b",
+    "feedback": {
+      "a": "Stationary points of x² e⁻ˣ are x = 0 and x = 2, not x = 1.",
+      "b": "Correct! By the product rule, y′ = 2x e⁻ˣ + x²(−e⁻ˣ) = x(2 − x)e⁻ˣ. At x = 1, y′(1) = 1(2 − 1)e⁻¹ = 1/e.",
+      "c": "Remember to include the second term from differentiating e⁻ˣ: x²(−e⁻ˣ) subtracts 1/e from 2/e.",
+      "d": "Check the negative exponent: e⁻¹ = 1/e, not e."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Limits & Continuity", "desc": "First-principles definition of derivatives", "href": "/smart_notes/subjects/short-notes/math/iat-mathematics-limit-&-continuity-short-notes" },
+    { "label": "Integration & Applications", "desc": "Reverse process: antiderivatives & area", "href": "/smart_notes/subjects/short-notes/math/iat-mathematics-integration-short-notes" },
+    { "label": "Differential Equations", "desc": "Equations linking a function with its derivatives", "href": "/smart_notes/subjects/short-notes/math/iat-mathematics-differential-equations" },
+    { "label": "Maths Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=math#mathematics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past mathematics questions", "href": "/pyqs/pyq" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

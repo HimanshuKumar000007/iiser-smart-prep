@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "math_integ_basics",
+  "subject": "Mathematics",
+  "classLevel": "Class 12",
+  "title": "Integration and Applications",
+  "heroHeadingHtml": "Integration <span><em>&amp; Applications</em></span>",
+  "pageTitle": "Integration & Area | IISER IAT 2027 Maths Notes",
+  "articleHeadline": "Integration and Applications – IAT Mathematics Notes",
+  "metaDescription": "Revise Integration for IISER IAT 2027: substitution, by parts (ILATE), King's property, signed definite integral vs geometric area, worked example and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/math/iat-mathematics-integration-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/math/iat-mathematics-integration-short-notes.html",
+  "datePublished": "2024-03-22",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/math-integ/mathIntegData.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/math-integ/formulaVaultData.ts",
+    "sourceAnchors": ["MATH_INTEG_MODULES", "Integration by Substitution", "Integration by Parts", "Properties of Definite Integrals", "Geometrical Area Under Simple Curves"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive Riemann sum & area visualizer", "Full Concept Map & chapter question bank"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3AMathematics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253AMathematics",
+    "ctaLabel": "Explore Maths in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers antiderivatives, core integration methods, symmetry properties and signed vs geometric area. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for full modules and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Integration turns local rates back into accumulated quantities and exact enclosed areas. Master substitution, integration by parts, King's symmetry rule — and never confuse a signed definite integral with positive geometric area when a curve crosses the x-axis.",
+  "outcomes": [
+    "Verify indefinite integrals (including + C) by differentiating back to the integrand.",
+    "Choose cleanly between substitution, integration by parts (ILATE) and partial fractions.",
+    "Apply definite-integral symmetry properties such as King's rule and even/odd shortcuts.",
+    "Separate signed definite integral ∫ f(x) dx from geometric area ∫ |f(x)| dx."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "Signed integral vs geometric area",
+      "heading": "Why ∫₀²π sin x dx = 0 while enclosed area equals 4",
+      "summary": "A definite integral weights regions ABOVE the x-axis as positive and regions BELOW as negative. For y = sin x on [0, 2π], the arch on [0, π] contributes +2 and the trough on [π, 2π] contributes −2, so the signed integral cancels to 0. To compute physical GEOMETRIC AREA, you must split at every zero crossing and sum absolute values: ∫₀²π |sin x| dx = |+2| + |−2| = 4.",
+      "diagramId": "math_integ_area",
+      "principleTitle": "Always differentiate your indefinite integral to verify!",
+      "principleText": "Every indefinite integral includes the constant of integration + C (representing a whole family of vertical shifts) because d/dx[F(x) + C] = f(x). Omit + C only when evaluating definite integrals [F(x)]ₐᵇ.",
+      "limitation": "Fundamental Theorem of Calculus [F(b) − F(a)] requires f to be continuous on [a, b] — NEVER blindly apply [−1/x]₋₁¹ to ∫₋₁¹ (1/x²) dx across the blow-up at x = 0!"
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "Substitution rule", "text": "∫ f(g(x)) g′(x) dx = ∫ f(u) du. In definite integrals, ALWAYS update the limits to u(a) and u(b)!" },
+    { "label": "Integration by parts", "text": "∫ u dv = uv − ∫ v du. Pick u using ILATE (Inverse, Log, Algebraic, Trig, Exponential)." },
+    { "label": "King's property", "text": "∫ₐᵇ f(x) dx = ∫ₐᵇ f(a + b − x) dx. Adding original and reflected forms often cancels messy denominators." },
+    { "label": "Even / Odd symmetry", "text": "Over [−a, a]: even f(−x) = f(x) gives 2∫₀ᵃ f(x) dx; odd f(−x) = −f(x) gives 0 (if continuous)." },
+    { "label": "Area between two curves", "text": "Area = ∫ₐᵇ |y_top(x) − y_bottom(x)| dx; split at intersection points where curves cross." }
+  ],
+  "commonMistakes": [
+    { "title": "Reporting geometric area as 0 or negative", "detail": "Always integrate |f(x)| by splitting at roots where the curve crosses the x-axis." },
+    { "title": "Keeping old x-limits after substituting u = g(x)", "detail": "After substituting u, either change limits to u(a), u(b) immediately or convert back to x before plugging limits." },
+    { "title": "Applying FTC blindly across a discontinuity", "detail": "∫₋₁¹ (1/x²) dx diverges to +∞ because of x = 0; it is NOT [−1/x]₋₁¹ = −2!" },
+    { "title": "Dropping + C or absolute value in ln|x|", "detail": "∫ (1/x) dx = ln |x| + C (valid for negative x too, not just ln x!)." }
+  ],
+  "formulas": [
+    { "name": "Power & log antiderivatives", "expression": "∫ xⁿ dx = xⁿ⁺¹/(n + 1) + C  (n ≠ −1)  |  ∫ (1/x) dx = ln |x| + C", "variables": "d/dx checks both directly.", "condition": "x ≠ 0 for ln |x|." },
+    { "name": "Integration by parts", "expression": "∫ u v dx = u ∫ v dx − ∫ [u′ · ∫ v dx] dx", "variables": "Classic: ∫ eˣ[f(x) + f′(x)] dx = eˣ f(x) + C.", "condition": "Choose u via ILATE priority." },
+    { "name": "King's & symmetric limits", "expression": "∫ₐᵇ f(x) dx = ∫ₐᵇ f(a + b − x) dx", "variables": "On [−a, a]: even → 2∫₀ᵃ, odd → 0.", "condition": "f integrable & continuous on [a, b]." },
+    { "name": "Standard trig/quadratic forms", "expression": "∫ dx/(x² + a²) = (1/a) tan⁻¹(x/a) + C  |  ∫ dx/√(a² − x²) = sin⁻¹(x/a) + C", "variables": "a > 0.", "condition": "|x| < a for √(a² − x²)." }
+  ],
+  "table": {
+    "heading": "Choosing the fastest integration strategy",
+    "tocLabel": "Method selector",
+    "columns": ["Integrand pattern", "Primary technique", "First step"],
+    "monoCol": 0,
+    "rows": [
+      ["f(g(x)) · g′(x)", "Substitution", "Set u = g(x), du = g′(x) dx"],
+      ["xⁿ eˣ  or  ln x", "By parts (ILATE)", "Pick u = xⁿ or ln x"],
+      ["P(x) / [(x − α)(x − β)]", "Partial fractions", "Divide first if deg P ≥ deg Q"],
+      ["Symmetry on [0, π/2] or [−a, a]", "King / Even–Odd", "Replace x → a + b − x"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · King's symmetry property",
+      "title": "Evaluating I = ∫₀^(π/2) √(sin x) / [√(sin x) + √(cos x)] dx",
+      "problem": "Compute the exact value of I = ∫₀^(π/2) √(sin x) / [√(sin x) + √(cos x)] dx using definite integral symmetry.",
+      "steps": [
+        "Apply King's property ∫₀ᵃ f(x) dx = ∫₀ᵃ f(a − x) dx with a = π/2: sin(π/2 − x) = cos x and cos(π/2 − x) = sin x.",
+        "Obtain the reflected integral: I = ∫₀^(π/2) √(cos x) / [√(cos x) + √(sin x)] dx.",
+        "Add the original and reflected integrals (identical denominator!): 2I = ∫₀^(π/2) [√(sin x) + √(cos x)] / [√(sin x) + √(cos x)] dx = ∫₀^(π/2) 1 dx.",
+        "Evaluate 2I = π/2, then divide by 2: I = π/4."
+      ],
+      "answer": "I = π / 4.",
+      "interpretation": "The same 2-line trick solves any ∫₀^(π/2) sinⁿx / (sinⁿx + cosⁿx) dx = π/4 for every real n!"
+    }
+  ],
+  "practiceQuestion": {
+    "id": "m12_q1",
+    "requireCheckButton": true,
+    "prompt": "What is the total GEOMETRIC area enclosed between the curve y = sin x and the x-axis from x = 0 to x = 2π?",
+    "options": [
+      { "value": "a", "label": "0" },
+      { "value": "b", "label": "2" },
+      { "value": "c", "label": "4" },
+      { "value": "d", "label": "2π" }
+    ],
+    "correct": "c",
+    "feedback": {
+      "a": "0 is the SIGNED definite integral ∫₀²π sin x dx, because +2 above cancels −2 below.",
+      "b": "2 is the area of only one arch [0, π]; include the second arch [π, 2π] as well.",
+      "c": "Correct! Area = ∫₀π sin x dx + |∫π²π sin x dx| = [−cos x]₀π + |[−cos x]π²π| = 2 + |−2| = 4.",
+      "d": "Check [−cos x]₀π = −(−1) − (−1) = 2, so two arches give 4, not 2π."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Differentiation & AoD", "desc": "Check every antiderivative by differentiating", "href": "/smart_notes/subjects/short-notes/math/iat-mathematics-differentiation-short-notes" },
+    { "label": "Differential Equations", "desc": "Integrate separated variables and linear ODEs", "href": "/smart_notes/subjects/short-notes/math/iat-mathematics-differential-equations" },
+    { "label": "Limits & Continuity", "desc": "Discontinuities to check before applying FTC", "href": "/smart_notes/subjects/short-notes/math/iat-mathematics-limit-&-continuity-short-notes" },
+    { "label": "Maths Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=math#mathematics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past mathematics questions", "href": "/pyqs/pyq" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

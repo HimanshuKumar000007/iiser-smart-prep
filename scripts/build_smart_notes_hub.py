@@ -140,7 +140,7 @@ UNIT_GROUPS: dict[str, list[tuple[str, list[str]]]] = {
         ("Calculus & Differential Equations", [
             "math_limits_deriv", "math_diff", "math_integ_basics", "math_diff_eq",
         ]),
-        ("Matrices, Statistics, Probability & LPP", [
+        ("Matrices, Statistics & Probability", [
             "math_matrices", "math_prob",
         ]),
     ],
@@ -216,7 +216,7 @@ SEARCH_KEYWORDS: dict[str, str] = {
     "math_diff": "differentiation, chain rule, implicit, derivatives, maxima minima, monotonicity, tangent normal, rolle theorem, mvt, aod",
     "math_integ_basics": "integration, definite integral, indefinite integral, substitution, integration by parts, partial fractions, area under curve, king property",
     "math_diff_eq": "differential equations, variable separable, homogeneous, linear differential equation, integrating factor, order, degree",
-    "math_prob": "probability, bayes theorem, bayes, conditional probability, binomial distribution, variance, mean, standard deviation, statistics, linear programming, lpp",
+    "math_prob": "probability, bayes theorem, bayes, conditional probability, independent events, variance, mean, standard deviation, mean deviation, coefficient of variation, statistics",
     "bio_diversity": "taxonomy, binomial nomenclature, five kingdom, monera, protista, fungi, plant kingdom, animal kingdom, algae, bryophytes, chordata",
     "bio_struct_org": "morphology flowering plants, anatomy, tissues, root, stem, leaf, flower, frog anatomy, epithelial, connective, vascular bundle",
     "bio_cell": "cell organelle, mitochondria, chloroplast, ribosome, cell cycle, mitosis, meiosis, crossing over, pachytene, biomolecules",
@@ -342,8 +342,14 @@ def render_chapter_row(item: dict) -> str:
             kw = "root, stem, leaf, inflorescence, flower, fruit, seed, floral formula"
     kw_attr = f' data-keywords="{esc(kw)}"' if kw else ""
     cid_attr = f' data-chapter-id="{esc(cid)}"' if cid else ""
-    title_html = esc(item["title"])
-    desc_html = esc(item["desc"])
+    title_text = "Statistics & Probability" if cid == "math_prob" else item["title"]
+    desc_text = (
+        "Dispersion, variance, SD, conditional probability, total probability & Bayes' theorem"
+        if cid == "math_prob"
+        else item["desc"]
+    )
+    title_html = esc(title_text)
+    desc_html = esc(desc_text)
     href_html = esc(item["href"])
 
     actions = [
@@ -357,6 +363,10 @@ def render_chapter_row(item: dict) -> str:
         elif cid.startswith("chem_") and cid != "chem_basic_concepts":
             dash_dest = "/dashboard-react/index.html?returnTo=smart_lessons%3AChemistry"
             login_dest = "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253AChemistry"
+            dest_attr = f' data-cta-dest="{esc(dash_dest)}"'
+        elif cid.startswith("math_") and cid != "math_sets":
+            dash_dest = "/dashboard-react/index.html?returnTo=smart_lessons%3AMathematics"
+            login_dest = "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253AMathematics"
             dest_attr = f' data-cta-dest="{esc(dash_dest)}"'
         else:
             login_dest = f"/login?redirect=%2Fdashboard-react%2Findex.html%3Fchapter%3D{cid}"
