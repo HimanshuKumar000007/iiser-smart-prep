@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "chapterId": "phy_units",
+  "subject": "Physics",
+  "classLevel": "Class 11",
+  "title": "Units and Measurements",
+  "pageTitle": "Units & Measurements | IISER IAT 2027 Physics Notes",
+  "metaDescription": "Revise Units and Measurements for IISER IAT 2027: SI units, sig figs, dimensional analysis, error propagation, Vernier & screw gauge, worked example and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/physics/iat-units-and-measurements-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/physics/iat-units-and-measurements-short-notes.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/chapter1/chapter1Data.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/chapter1/formulaVaultData.ts",
+    "allowlistedFields": [
+      "CHAPTER_META.title",
+      "LEARNING_OUTCOMES[0..4]",
+      "CONCEPTS[2].solvedExamples[0] (van der Waals)",
+      "CONCEPTS[0].conceptChecks[0] (cc2_1)",
+      "SI_BASE_QUANTITIES (7 base units summary)",
+      "ROUNDING_RULES (rule4 summary)"
+    ],
+    "excludedFromPublic": [
+      "Full 30-branch ConceptMapData.ts",
+      "Full Formula Vault dataset (formulaVaultData.ts)",
+      "Interactive Vernier & Screw Gauge simulators",
+      "Full chapter question bank & mastery scoring"
+    ]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "free_after_login",
+    "dashboardChapterUrl": "/dashboard-react/index.html?chapter=phy_units",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3Fchapter%3Dphy_units"
+  },
+  "intro": "Every measurement in physics compares a physical quantity with an agreed standard unit. For IISER IAT 2027, this foundational Class 11 chapter tests how cleanly you handle SI base units, significant figures, dimensional analysis, error propagation and precision instruments such as Vernier callipers and screw gauges.",
+  "outcomes": [
+    "Identify the 7 SI base units, their 2019 constant-based definitions, and dimensionless supplementary units (radian, steradian).",
+    "Count significant figures accurately and apply round-half-to-even in numerical calculations.",
+    "Write dimensional formulae using [M], [L], [T], [A], [K], [mol], [cd] and check equation consistency.",
+    "Propagate absolute, relative and percentage errors through sums, products and powers.",
+    "Compute least count and zero-error corrections for Vernier callipers and micrometer screw gauges."
+  ],
+  "coreConcept": {
+    "eyebrow": "Detailed Read preview",
+    "heading": "Dimensions and the Principle of Homogeneity",
+    "summary": "Dimensions tell you how a physical quantity is built from base quantities—mass [M], length [L], time [T], electric current [I] (or [A]), temperature [Θ] (or [K]), amount of substance [N] and luminous intensity [J]. They are independent of the unit system: velocity has dimension [L T⁻¹] whether you quote it in m/s or km/h.",
+    "principleTitle": "Principle of Homogeneity",
+    "principleText": "Only quantities with identical dimensions can be added, subtracted or equated. In any valid physical equation A + B = C, all terms must satisfy [A] = [B] = [C].",
+    "limitation": "Dimensional consistency is necessary, not sufficient. It cannot fix dimensionless constants (like ½ or 2π), distinguish quantities sharing a dimension (such as work and torque), or handle sums of terms containing trigonometric, exponential or logarithmic arguments."
+  },
+  "revisionHighlights": [
+    {
+      "label": "SI 2019 anchor",
+      "text": "All 7 base units are defined by fixing exact values of fundamental constants: c (metre), h (kilogram), ΔνCs (second), e (ampere), kB (kelvin), NA (mole) and Kcd (candela)."
+    },
+    {
+      "label": "Units without dimensions",
+      "text": "Plane angle (radian) and solid angle (steradian) carry SI units yet have dimension [M⁰ L⁰ T⁰] because they are ratios of lengths and areas respectively."
+    },
+    {
+      "label": "Significant figures",
+      "text": "Trailing zeros after a decimal point are significant (2.40 has 3). In addition/subtraction keep the fewest decimal places; in multiplication/division keep the fewest significant figures."
+    },
+    {
+      "label": "Round-half-to-even",
+      "text": "When dropping an exact trailing 5 (no non-zero digits after it), leave the preceding digit unchanged if even (2.345 → 2.34) and raise it by 1 if odd (2.355 → 2.36)."
+    },
+    {
+      "label": "Accuracy vs. precision",
+      "text": "Accuracy measures closeness to the true value (limited by systematic errors). Precision measures repeatability and instrument resolution (governed by least count and random errors)."
+    }
+  ],
+  "commonMistakes": [
+    {
+      "title": "Forgetting that dimensionless arguments must be pure numbers",
+      "detail": "Inside sin(ωt − kx), exp(−t/τ) or ln(V₂/V₁), the entire argument must be dimensionless. That immediately gives [ω] = [T⁻¹] and [k] = [L⁻¹]."
+    },
+    {
+      "title": "Subtracting relative errors for a quotient",
+      "detail": "In Z = A / B, maximum relative errors always ADD: ΔZ/Z = ΔA/A + ΔB/B. Worst-case error bounds never cancel out."
+    },
+    {
+      "title": "Confusing identical dimensions with identical quantities",
+      "detail": "Work and torque both have [M L² T⁻²]; pressure, stress and Young's modulus share [M L⁻¹ T⁻²]; angular momentum and Planck's constant share [M L² T⁻¹]."
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Principle of Homogeneity",
+      "expression": "[LHS] = [RHS]",
+      "variables": "For A = B + C, each term satisfies [A] = [B] = [C].",
+      "condition": "Applies to every physically valid additive equation; does not determine pure numbers."
+    },
+    {
+      "name": "Error Propagation (Power Law)",
+      "expression": "ΔZ / Z = p(ΔA / A) + q(ΔB / B) + r(ΔC / C)",
+      "variables": "For Z = Aᵖ B^q / Cʳ, with positive exponents p, q, r and small uncertainties.",
+      "condition": "Gives maximum fractional error (multiply by 100 for percentage error). Exponents magnify error."
+    },
+    {
+      "name": "Vernier Calliper Least Count",
+      "expression": "LC = 1 MSD − 1 VSD = 1 MSD / n",
+      "variables": "MSD = main scale division; n = number of Vernier divisions matching (n − 1) MSDs.",
+      "condition": "Corrected reading = (MSR + VSR × LC) − zero error (keep sign of zero error)."
+    },
+    {
+      "name": "Screw Gauge Least Count",
+      "expression": "LC = Pitch / N",
+      "variables": "Pitch = linear distance advanced per full turn; N = circular scale divisions.",
+      "condition": "Corrected reading = (PSR + CSR × LC) − zero error."
+    }
+  ],
+  "dimensionTable": [
+    { "quantity": "Force (F = ma)", "dimension": "[M L T⁻²]", "unit": "N (kg·m·s⁻²)" },
+    { "quantity": "Work, Energy, Torque", "dimension": "[M L² T⁻²]", "unit": "J (N·m)" },
+    { "quantity": "Pressure, Stress, Modulus", "dimension": "[M L⁻¹ T⁻²]", "unit": "Pa (N·m⁻²)" },
+    { "quantity": "Planck's constant (h), Angular momentum (L)", "dimension": "[M L² T⁻¹]", "unit": "J·s" },
+    { "quantity": "Gravitational constant (G)", "dimension": "[M⁻¹ L³ T⁻²]", "unit": "N·m²·kg⁻²" },
+    { "quantity": "Universal gas constant (R)", "dimension": "[M L² T⁻² K⁻¹ mol⁻¹]", "unit": "J·mol⁻¹·K⁻¹" },
+    { "quantity": "Coefficient of viscosity (η)", "dimension": "[M L⁻¹ T⁻¹]", "unit": "Pa·s" },
+    { "quantity": "RC time constant & L/R", "dimension": "[T]", "unit": "s" }
+  ],
+  "workedExample": {
+    "tag": "Worked example · Dimensional Analysis",
+    "title": "Finding dimensions of van der Waals constants a and b",
+    "problem": "In the van der Waals real-gas equation (P + a/V²)(V − b) = RT (written for n = 1 mole, where P is pressure and V is volume), find the dimensional formulae of constants a and b.",
+    "steps": [
+      "Identify known mechanical dimensions: Pressure [P] = [M L⁻¹ T⁻²] and Volume [V] = [L³].",
+      "Apply homogeneity to (V − b): b is subtracted from V, so [b] = [V] = [L³] (on a per-mole basis, [L³ mol⁻¹]).",
+      "Apply homogeneity to (P + a/V²): [a/V²] = [P], hence [a] = [P][V]² = [M L⁻¹ T⁻²] × [L⁶] = [M L⁵ T⁻²] (per mol²: [M L⁵ T⁻² mol⁻²])."
+    ],
+    "answer": "[a] = [M L⁵ T⁻²] and [b] = [L³] for 1 mole (include mol⁻² and mol⁻¹ when n is kept explicit)."
+  },
+  "practiceQuestion": {
+    "id": "cc2_1",
+    "prompt": "Which pair of quantities have units in SI but are completely dimensionless?",
+    "options": [
+      { "value": "a", "label": "Frequency and angular velocity" },
+      { "value": "b", "label": "Plane angle and solid angle" },
+      { "value": "c", "label": "Strain and refractive index" },
+      { "value": "d", "label": "Relative density and dielectric constant" }
+    ],
+    "correct": "b",
+    "feedback": {
+      "a": "Frequency (s⁻¹) and angular velocity (rad·s⁻¹) both carry dimension [T⁻¹].",
+      "b": "Correct! Plane angle (radian) is arc length/radius and solid angle (steradian) is area/radius², so both have dimension [M⁰ L⁰ T⁰] while retaining designated SI units.",
+      "c": "Strain and refractive index are dimensionless, but they have no SI unit.",
+      "d": "Relative density and dielectric constant are dimensionless pure ratios without SI units."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Motion in a Straight Line", "desc": "1D kinematics, graphs & free fall", "href": "/smart_notes/subjects/short-notes/physics/iat-motion-in-straight-line-short-notes" },
+    { "label": "Motion in a Plane", "desc": "Vectors, projectile & circular motion", "href": "/smart_notes/subjects/short-notes/physics/iat-motion-in-plane-short-notes" },
+    { "label": "Physics Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=physics#physics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise real exam wording", "href": "/pyqs/pyq" }
+  ]
+}
