@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "phy_ac",
+  "subject": "Physics",
+  "classLevel": "Class 12",
+  "title": "Alternating Current",
+  "heroHeadingHtml": "Alternating <span><em>Current</em></span>",
+  "pageTitle": "Alternating Current | IISER IAT 2027 Physics Notes",
+  "articleHeadline": "Alternating Current – IAT Physics Notes",
+  "metaDescription": "Revise Alternating Current for IISER IAT 2027: RMS vs peak values, reactances, series LCR phasors, impedance, resonance, power factor, transformers and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/physics/iat-alternating-current-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/physics/iat-alternating-current-short-notes.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/chapter21/chapter21Data.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/chapter21/formulaVaultData.ts",
+    "sourceAnchors": ["Alternating Current", "TABLE_01_AC_FUNDAMENTALS", "TABLE_02_RLC_PHASE_RELATIONS", "Series LCR Circuit", "PRACTICE_QUESTIONS"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive LCR phasor lab", "Full Concept Map & chapter question bank"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3APhysics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253APhysics",
+    "ctaLabel": "Explore Physics in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers RMS values, reactance, LCR phasors, resonance, power factor and transformers. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for full modules, the Formula Vault and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Mains electricity alternates sinusoidally so transformers can step voltage efficiently. Master RMS vs peak values, capacitive and inductive reactances, phasor geometry for series LCR circuits, resonance, power factor and ideal transformers.",
+  "outcomes": [
+    "Convert cleanly between peak values (V₀, I₀) and RMS values (V_rms = V₀/√2, I_rms = I₀/√2).",
+    "Compute inductive reactance X_L = ωL and capacitive reactance X_C = 1/(ωC) with their 90° phase offsets.",
+    "Draw series LCR phasor diagrams to find impedance Z, phase angle φ and resonance frequency ω₀ = 1/√(LC).",
+    "Calculate true average AC power P = V_rms I_rms cos φ (zero for pure inductors and capacitors).",
+    "Apply ideal transformer ratios V_s/V_p = N_s/N_p = I_p/I_s."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "Series LCR phasor diagram",
+      "heading": "Phasors, impedance and electrical resonance",
+      "summary": "Because current I is identical through every element of a series LCR circuit, draw V_R along the horizontal current phasor. Inductor voltage V_L = IX_L leads I by +90° (pointing up), while capacitor voltage V_C = IX_C lags I by −90° (pointing down). Combining V_R and (V_L − V_C) via Pythagoras yields impedance Z = √[R² + (X_L − X_C)²] and phase tan φ = (X_L − X_C)/R. At resonance (X_L = X_C, ω₀ = 1/√(LC)), impedance drops to its minimum Z = R and current peaks.",
+      "diagramId": "ac_lcr_phasor",
+      "principleTitle": "RMS vs peak rating on Indian mains",
+      "principleText": "A '220 V, 50 Hz' domestic socket quotes the RMS value! Its instantaneous voltage swings up to peak V₀ = 220√2 ≈ 311 V (and down to −311 V) 50 times per second.",
+      "limitation": "Transformers work ONLY with changing currents (AC), NEVER with steady DC (dΦ/dt = 0 gives zero secondary EMF and can overheat the primary winding)."
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "Full-cycle averages", "text": "Average of sin(ωt) over one full cycle is 0; RMS value of a pure sinusoid is peak / √2 ≈ 0.707 × peak." },
+    { "label": "Phase memory trick", "text": "Pure inductor: Voltage leads I by 90° (X_L = ωL). Pure capacitor: Current leads V by 90° (X_C = 1/ωC)." },
+    { "label": "Wattless current", "text": "Pure L or C has φ = ±90° ⇒ power factor cos φ = 0 ⇒ average real power consumed is strictly zero." },
+    { "label": "Quality factor Q", "text": "Q = (ω₀ L) / R = (1/R)√(L/C) measures sharpness of the LCR resonance peak." },
+    { "label": "Ideal transformer", "text": "Input power equals output power (V_p I_p = V_s I_s): stepping voltage UP steps current DOWN proportionally." }
+  ],
+  "commonMistakes": [
+    { "title": "Adding V_R + V_L + V_C arithmetically in a series LCR circuit", "detail": "Voltages are out of phase! Use vector addition: V_net = √[V_R² + (V_L − V_C)²] (V_L or V_C alone can even exceed V_source!)." },
+    { "title": "Plugging V_rms into sin(ωt) directly as amplitude", "detail": "The sinusoidal amplitude is peak voltage V₀ = √2 · V_rms." },
+    { "title": "Using a transformer on a DC battery", "detail": "Steady DC produces constant flux (dΦ/dt = 0), inducing zero voltage in the secondary coil." },
+    { "title": "Thinking X_L and X_C dissipate heat like resistance R", "detail": "Ideal L and C store and return energy every quarter-cycle; only resistance R dissipates real Joule heat." }
+  ],
+  "formulas": [
+    { "name": "RMS vs peak (sinusoid)", "expression": "V_rms = V₀ / √2 ,   I_rms = I₀ / √2", "variables": "Meters (AC volt/ammeters) read RMS values.", "condition": "Pure sinusoidal AC waveform." },
+    { "name": "Reactances", "expression": "X_L = ω L = 2π f L ,   X_C = 1 / (ω C)", "variables": "Units: ohms (Ω); ω = 2πf (rad/s).", "condition": "Steady sinusoidal drive." },
+    { "name": "Series LCR impedance & phase", "expression": "Z = √[R² + (X_L − X_C)²] ,   tan φ = (X_L − X_C) / R", "variables": "I_rms = V_rms / Z; V leads I if X_L > X_C.", "condition": "Series R–L–C loop." },
+    { "name": "Resonance angular frequency", "expression": "ω₀ = 1 / √(L C) ,   f₀ = 1 / [2π √(L C)]", "variables": "At ω₀: X_L = X_C, Z = R, φ = 0°, cos φ = 1.", "condition": "Peak current resonance." },
+    { "name": "Average AC power", "expression": "P_avg = V_rms I_rms cos φ = I_rms² R", "variables": "cos φ = R / Z is the power factor.", "condition": "Over complete AC cycles." },
+    { "name": "Ideal transformer", "expression": "V_s / V_p = N_s / N_p = I_p / I_s", "variables": "N_s > N_p step-up; N_s < N_p step-down.", "condition": "100% flux coupling, zero core/copper loss, AC only." }
+  ],
+  "table": {
+    "heading": "AC phase offsets by element",
+    "tocLabel": "Element phases",
+    "columns": ["Element", "Opposition", "Phase of V relative to I", "Power factor cos φ"],
+    "monoCol": 1,
+    "rows": [
+      ["Resistor (R)", "R", "0° (in phase)", "1"],
+      ["Inductor (L)", "X_L = ωL", "+90° (V leads I)", "0"],
+      ["Capacitor (C)", "X_C = 1/(ωC)", "−90° (V lags I)", "0"],
+      ["Series LCR at resonance", "Z = R (min)", "0° (purely resistive)", "1"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · Series LCR circuit",
+      "title": "Impedance, RMS current, power factor and real power",
+      "problem": "A series LCR circuit with R = 30 Ω, X_L = 90 Ω and X_C = 50 Ω is connected to a 200 V (RMS) AC supply. Find impedance Z, RMS current I_rms, power factor cos φ and average power dissipated.",
+      "steps": [
+        "Net reactance: X_L − X_C = 90 − 50 = 40 Ω (inductive).",
+        "Impedance: Z = √(30² + 40²) = √(900 + 1,600) = √2,500 = 50 Ω.",
+        "RMS current: I_rms = V_rms / Z = 200 / 50 = 4.0 A.",
+        "Power factor: cos φ = R / Z = 30 / 50 = 0.60.",
+        "Average power: P = V_rms I_rms cos φ = 200 × 4.0 × 0.60 = 480 W (check: I²R = 16 × 30 = 480 W)."
+      ],
+      "answer": "Z = 50 Ω, I_rms = 4.0 A, cos φ = 0.60, P = 480 W.",
+      "interpretation": "Notice that V_L = 4 × 90 = 360 V actually exceeds the 200 V supply—entirely valid because V_L and V_C cancel partly out of phase!"
+    }
+  ],
+  "practiceQuestion": {
+    "id": "ac_q1",
+    "requireCheckButton": true,
+    "prompt": "If an AC mains voltmeter reads 220 V, approximately what is the peak voltage V₀ of the sinusoidal supply?",
+    "options": [
+      { "value": "a", "label": "156 V" },
+      { "value": "b", "label": "220 V" },
+      { "value": "c", "label": "311 V" },
+      { "value": "d", "label": "440 V" }
+    ],
+    "correct": "c",
+    "feedback": {
+      "a": "156 V = 220 / √2 divides instead of multiplying by √2.",
+      "b": "220 V is the RMS (effective) voltage, not the peak amplitude.",
+      "c": "Correct! V₀ = √2 × V_rms ≈ 1.414 × 220 ≈ 311 V.",
+      "d": "440 V doubles V_rms instead of multiplying by √2."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Electromagnetic Induction", "desc": "Faraday, Lenz & inductance", "href": "/smart_notes/subjects/short-notes/physics/iat-electromagnetic-induction-short-notes" },
+    { "label": "Electromagnetic Waves", "desc": "E ⊥ B ⊥ c, spectrum & speed of light", "href": "/smart_notes/subjects/short-notes/physics/iat-electromagnetic-waves-short-notes" },
+    { "label": "Physics Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=physics#physics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past physics problems", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

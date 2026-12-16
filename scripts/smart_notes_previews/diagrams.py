@@ -381,3 +381,16 @@ DIAGRAMS: dict[str, tuple[str, str]] = {
         "In pure rolling without slipping over stationary ground, translational speed v_cm equals ωR, so the contact point is momentarily at rest while the top moves at 2v_cm.",
     ),
 }
+
+# Merge modular Phase 3 batch diagrams (Batch A–D) cleanly when present.
+for _mod_name, _attr in (
+    ("diagrams_batch_a", "BATCH_A_DIAGRAMS"),
+    ("diagrams_batch_b", "BATCH_B_DIAGRAMS"),
+    ("diagrams_batch_c", "BATCH_C_DIAGRAMS"),
+    ("diagrams_batch_d", "BATCH_D_DIAGRAMS"),
+):
+    try:
+        _mod = __import__(_mod_name)
+        DIAGRAMS.update(getattr(_mod, _attr))
+    except ImportError:
+        pass

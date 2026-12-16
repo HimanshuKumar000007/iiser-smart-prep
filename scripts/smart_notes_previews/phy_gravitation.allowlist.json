@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "phy_gravitation",
+  "subject": "Physics",
+  "classLevel": "Class 11",
+  "title": "Gravitation",
+  "heroHeadingHtml": "Gravitational <span><em>Fields &amp; Orbits</em></span>",
+  "pageTitle": "Gravitation | IISER IAT 2027 Physics Notes",
+  "articleHeadline": "Gravitation – IAT Physics Notes",
+  "metaDescription": "Revise Gravitation for IISER IAT 2027: Newton's law, g variation with height and depth, Kepler's laws, escape and orbital speeds, satellite energy and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/physics/iat-gravitation-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/physics/iat-gravitation-short-notes.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/chapter7/chapter7Data.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/chapter7/formulaVaultData.ts",
+    "sourceAnchors": ["Gravitation", "KEPLER_LAWS_TABLE", "Escape Speed", "Earth Satellites", "PRACTICE_QUESTIONS"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive orbit visualiser", "Full Concept Map & chapter question bank"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3APhysics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253APhysics",
+    "ctaLabel": "Explore Physics in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers Newton's law, g-variation, Kepler's laws and orbital energy. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for complete modules, the Formula Vault and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Gravity governs falling objects near Earth and planetary orbits across the solar system. Revise inverse-square attraction, gravitational field and potential, variation of g with altitude and depth, Kepler's laws, escape speed and satellite energy.",
+  "outcomes": [
+    "Apply Newton's universal law F = Gm₁m₂/r² for point masses and spherically symmetric shells outside their surface.",
+    "Predict how g changes with altitude h (exact and h ≪ R approximations) and depth d inside a uniform Earth.",
+    "Use Kepler's three laws, especially constant areal velocity (angular momentum conservation) and T² ∝ a³.",
+    "Distinguish orbital speed v_o = √(GM/r) from escape speed v_e = √(2GM/R) = √2 · v_o (near surface).",
+    "Compute kinetic, gravitational potential and total binding energy of a satellite in circular orbit."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "Orbits & satellite energy",
+      "heading": "Circular orbits, escape speed and negative total energy",
+      "summary": "For a satellite of mass m moving at radius r = R + h around a planet of mass M (M ≫ m), gravity provides the inward centripetal force: GMm/r² = mv_o²/r, giving v_o = √(GM/r). Choosing potential energy U = 0 at infinity gives U = −GMm/r and K = +GMm/(2r), so total mechanical energy is E = K + U = −GMm/(2r). A negative total energy signals a gravitationally bound orbit; raising total energy to zero frees the object to escape to infinity.",
+      "diagramId": "grav_orbit_energy",
+      "principleTitle": "Virial ratio for circular orbits",
+      "principleText": "In any circular inverse-square orbit: E = −K = U/2. Paradoxically, weak atmospheric drag lowers total energy E, which shrinks the orbit radius r and INCREASES the satellite's orbital speed v_o.",
+      "limitation": "Orbital formulas with circular radius r assume negligible atmospheric drag, M ≫ m, and a spherical mass distribution (valid outside the planet by the shell theorem)."
+    },
+    {
+      "tocLabel": "Variation of g",
+      "heading": "How g varies with altitude and depth",
+      "summary": "On Earth's surface g₀ = GM/R². At altitude h above the surface, g(h) = g₀ R²/(R + h)², which simplifies to g₀(1 − 2h/R) only when h ≪ R. Inside a uniform spherical Earth at depth d, only the enclosed mass within radius (R − d) pulls inward (the outer spherical shell exerts zero net force inside), giving g(d) = g₀(1 − d/R). Thus g vanishes at Earth's centre and peaks at the surface.",
+      "diagramId": "grav_g_variation"
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "Kepler's 1st law", "text": "Planets trace elliptical orbits with the Sun at one focus (not the centre of the ellipse)." },
+    { "label": "Kepler's 2nd law", "text": "Equal areas are swept in equal times (dA/dt = L / 2m = const), a direct consequence of angular momentum conservation under a central force." },
+    { "label": "Kepler's 3rd law", "text": "T² ∝ a³, where a is the semi-major axis of the orbit (radius r for circular orbits)." },
+    { "label": "Independence of escape speed", "text": "Escape speed v_e = √(2gR) ≈ 11.2 km/s on Earth is independent of projectile mass AND launch angle (ignoring drag and rotation)." },
+    { "label": "Shell theorem", "text": "Inside a uniform hollow spherical shell, gravitational field is zero everywhere and potential is constant (equal to the surface value −GM/R)." }
+  ],
+  "commonMistakes": [
+    { "title": "Using g(h) = g₀(1 − 2h/R) when h is comparable to R", "detail": "At h = R, the exact formula gives g₀/4, whereas the linear approximation falsely predicts −g₀!" },
+    { "title": "Thinking astronauts float in orbit because gravity is zero", "detail": "At ISS altitude (~400 km), g is still ~88% of surface value. Weightlessness occurs because both station and astronaut are in continuous free fall." },
+    { "title": "Saying escape speed depends on launch direction or mass", "detail": "Energy conservation ½mv² − GMm/R = 0 cancels m and treats speed as a scalar (neglecting air drag and Earth's rotation)." },
+    { "title": "Forgetting the minus sign in gravitational potential", "detail": "With U(∞) = 0, potential V = −GM/r is always negative and INCREASES toward zero as r increases." }
+  ],
+  "formulas": [
+    { "name": "Newton's law of gravitation", "expression": "F = G m₁ m₂ / r²", "variables": "G = 6.67 × 10⁻¹¹ N·m²/kg², r = centre-to-centre distance (m).", "condition": "Exact for point masses or spherically symmetric bodies outside one another." },
+    { "name": "Gravity at altitude h", "expression": "g(h) = g₀ / (1 + h/R)²  ≈  g₀(1 − 2h/R)", "variables": "R = Earth's radius (≈ 6.4 × 10⁶ m), h = altitude (m).", "condition": "Linear approximation strictly requires h ≪ R." },
+    { "name": "Gravity at depth d", "expression": "g(d) = g₀ (1 − d/R)", "variables": "d = depth below surface (0 ≤ d ≤ R).", "condition": "Assumes uniform density spherical planet; zero at d = R." },
+    { "name": "Gravitational potential & energy", "expression": "V = −GM / r ,   U = −GMm / r", "variables": "V in J/kg, U in J, zero reference at r → ∞.", "condition": "External point of a spherically symmetric mass M." },
+    { "name": "Orbital & escape speeds", "expression": "v_o = √(GM / r) ,   v_e = √(2GM / R)", "variables": "Near surface (r ≈ R): v_e = √2 · v_o ≈ 11.2 km/s.", "condition": "Circular orbit (v_o); minimum radial-free launch ignoring drag (v_e)." },
+    { "name": "Kepler's third law", "expression": "T² = (4π² / GM) a³", "variables": "T = orbital period (s), a = semi-major axis (m).", "condition": "M ≫ m, orbiting the same central body of mass M." }
+  ],
+  "table": {
+    "heading": "Circular orbit vs escape speed at Earth (R ≈ 6,400 km)",
+    "tocLabel": "Orbital benchmarks",
+    "columns": ["Quantity", "Expression", "Value near surface"],
+    "monoCol": 1,
+    "rows": [
+      ["Low-Earth orbital speed", "v_o = √(gR)", "≈ 7.9 km/s"],
+      ["Surface escape speed", "v_e = √(2gR) = √2 · v_o", "≈ 11.2 km/s"],
+      ["Orbit total energy", "E = −GMm / (2r)", "−K = U / 2"],
+      ["Binding energy", "BE = +GMm / (2r)", "Energy needed to escape"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · Altitude vs depth",
+      "title": "Finding the height where g equals its value at depth d",
+      "problem": "Taking Earth as a uniform sphere of radius R = 6,400 km, at what small altitude h above the surface is the value of g equal to its value at a depth d = 160 km below the surface?",
+      "steps": [
+        "Given: d = 160 km ≪ R = 6,400 km, so check both expressions carefully.",
+        "At depth d: g(d) = g₀(1 − d/R).",
+        "At small altitude h (h ≪ R): g(h) ≈ g₀(1 − 2h/R).",
+        "Equate: 1 − 2h/R = 1 − d/R ⇒ 2h = d ⇒ h = d / 2 = 160 / 2 = 80 km.",
+        "Verify h ≪ R: 80 / 6400 = 0.0125 (1.25%), confirming the linear approximation is accurate."
+      ],
+      "answer": "h = 80 km above Earth's surface.",
+      "interpretation": "For small displacements, climbing upward drops g twice as fast as descending into a mine shaft (exact check gives g(80 km)/g₀ = (6400/6480)² = 0.9755 vs g(160 km)/g₀ = 0.9750)."
+    }
+  ],
+  "practiceQuestion": {
+    "id": "grav_q1",
+    "requireCheckButton": true,
+    "prompt": "A planet has twice the mass of Earth (2M) and twice the radius of Earth (2R). If Earth's escape speed is v_e, what is the escape speed on this planet?",
+    "options": [
+      { "value": "a", "label": "v_e / √2" },
+      { "value": "b", "label": "v_e" },
+      { "value": "c", "label": "√2 · v_e" },
+      { "value": "d", "label": "2 · v_e" }
+    ],
+    "correct": "b",
+    "feedback": {
+      "a": "Check the scaling: M/R becomes (2M)/(2R) = M/R, so the factor cancels cleanly.",
+      "b": "Correct! Since v_e = √(2GM/R), doubling both M and R leaves the ratio M/R unchanged, so escape speed stays exactly v_e.",
+      "c": "√2 · v_e would occur if mass doubled while radius stayed constant.",
+      "d": "2 · v_e would require M/R to quadruple (e.g., 4M at radius R)."
+    }
+  },
+  "relatedLinks": [
+    { "label": "System of Particles & Rotational Motion", "desc": "Angular momentum behind Kepler's 2nd law", "href": "/smart_notes/subjects/short-notes/physics/iat-system-of-particles-and-rotational-motion" },
+    { "label": "Mechanical Properties of Solids", "desc": "Stress, strain & elastic moduli", "href": "/smart_notes/subjects/short-notes/physics/iat-mechanical-properties-of-solids-short-notes" },
+    { "label": "Physics Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=physics#physics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past physics problems", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

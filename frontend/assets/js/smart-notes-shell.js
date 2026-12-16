@@ -173,6 +173,7 @@
       link.href = signedIn && dest.startsWith('/dashboard-react/') ? dest : link.dataset.loginHref;
     });
     document.querySelectorAll('[data-complete-lesson]').forEach(link => {
+      if (link.hasAttribute('data-cta-dest')) return;
       const cid = link.dataset.completeLesson || '';
       if (!/^(phy|chem|math|bio)_[a-z0-9_]+$/.test(cid)) return;
       const dest = '/dashboard-react/index.html?chapter=' + encodeURIComponent(cid);

@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "phy_oscillations",
+  "subject": "Physics",
+  "classLevel": "Class 11",
+  "title": "Oscillations",
+  "heroHeadingHtml": "Simple Harmonic <span><em>Oscillations</em></span>",
+  "pageTitle": "Oscillations (SHM) | IISER IAT 2027 Physics Notes",
+  "articleHeadline": "Oscillations – IAT Physics Notes",
+  "metaDescription": "Revise SHM for IISER IAT 2027: displacement, velocity, acceleration, phase, spring-mass systems, simple pendulum, energy curves, worked example and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/physics/iat-oscillations-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/physics/iat-oscillations-short-notes.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/chapter13/chapter13Data.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/chapter13/formulaVaultData.ts",
+    "sourceAnchors": ["Oscillations", "PERIODIC_MOTION_TABLE", "Simple Harmonic Motion", "The Simple Pendulum", "PRACTICE_QUESTIONS"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive SHM phase lab", "Full Concept Map & chapter question bank"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3APhysics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253APhysics",
+    "ctaLabel": "Explore Physics in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers SHM kinematics, phase, springs, pendulums and energy. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for full modules, the Formula Vault and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Simple harmonic motion (SHM) occurs whenever a restoring force pulls a system linearly back toward equilibrium (F = −kx). Master phase relationships, spring–mass periods, the small-angle simple pendulum and continuous kinetic–potential energy exchange.",
+  "outcomes": [
+    "Identify SHM from the defining equation a = −ω²x and distinguish oscillatory motion from general periodic motion.",
+    "Relate displacement x(t), velocity v(t) and acceleration a(t) using amplitude A, angular frequency ω and phase φ.",
+    "Compute periods of horizontal/vertical spring–mass oscillators and series/parallel spring combinations.",
+    "Apply T = 2π√(L/g) for a simple pendulum strictly under the small-angle approximation (sin θ ≈ θ).",
+    "Calculate K, U and total energy E = ½kA² at any position x."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "SHM phase & energy",
+      "heading": "Phase offsets and energy conservation in SHM",
+      "summary": "Writing x(t) = A sin(ωt + φ) yields v(t) = ωA cos(ωt + φ) = ωA sin(ωt + φ + π/2) and a(t) = −ω²A sin(ωt + φ) = −ω²x. Velocity therefore leads displacement by π/2 rad (90°), and acceleration is always π rad (180°) out of phase with displacement—pointing back toward equilibrium. Without damping, kinetic energy K = ½mω²(A² − x²) and potential energy U = ½mω²x² oscillate at frequency 2f while summing strictly to constant E = ½kA².",
+      "diagramId": "shm_phase_energy",
+      "principleTitle": "Small-angle pendulum approximation",
+      "principleText": "A simple pendulum obeys restoring torque τ = −mgL sin θ. Only when θ is small (typically ≲ 10° ≈ 0.17 rad) does sin θ ≈ θ hold, giving T = 2π√(L/g) independent of mass and small amplitude.",
+      "limitation": "At large swing angles (e.g., 60°), the true period is noticeably longer than 2π√(L/g). Also, the frequency of K and U oscillation is TWICE the frequency f of displacement x."
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "All SHM is periodic", "text": "Every SHM is oscillatory and periodic, but uniform circular motion is periodic without being oscillatory." },
+    { "label": "Mean vs extreme points", "text": "At x = 0: |v| = ωA (max), a = 0, U = 0, K = E. At x = ±A: v = 0, |a| = ω²A (max), K = 0, U = E." },
+    { "label": "Spring combinations", "text": "Parallel springs add stiffness: k_eq = k₁ + k₂. Series springs add compliance: 1/k_eq = 1/k₁ + 1/k₂." },
+    { "label": "Cutting a spring", "text": "Cutting a uniform spring of constant k into n equal parts gives each piece stiffness n·k (shorter = stiffer)." },
+    { "label": "Lift effect on pendulum", "text": "Replace g with g_eff: g + a (accelerating up), g − a (accelerating down), ∞ period in free fall." }
+  ],
+  "commonMistakes": [
+    { "title": "Saying pendulum period increases with bob mass", "detail": "In T = 2π√(L/g), mass cancels completely because inertia and gravitational restoring force both scale with m." },
+    { "title": "Equating the frequency of KE with the frequency of x(t)", "detail": "KE hits zero at both +A and −A every cycle, so KE and PE oscillate at frequency 2f." },
+    { "title": "Using k_eq = k₁ + k₂ for springs in series", "detail": "Series springs share the same force and add extensions, giving 1/k_eq = 1/k₁ + 1/k₂ (softer than either spring)." },
+    { "title": "Applying T = 2π√(L/g) to a 45° swing", "detail": "sin 45° = 0.707 differs from 45° = 0.785 rad by over 10%, violating the small-angle SHM condition." }
+  ],
+  "formulas": [
+    { "name": "Defining SHM equation", "expression": "a = d²x/dt² = −ω² x", "variables": "ω = 2πf = 2π/T (rad/s).", "condition": "Linear restoring force F = −kx." },
+    { "name": "Position, velocity & acceleration", "expression": "x = A sin(ωt + φ) ,   v = ±ω√(A² − x²)", "variables": "v_max = ωA at x = 0; a_max = ω²A at x = ±A.", "condition": "Amplitude A and phase φ fixed by initial conditions." },
+    { "name": "Spring–mass period", "expression": "T = 2π √(m / k)", "variables": "m = oscillating mass (kg), k = spring constant (N/m).", "condition": "Massless ideal Hookean spring (same period vertically and horizontally)." },
+    { "name": "Simple pendulum period", "expression": "T = 2π √(L / g)", "variables": "L = pivot to centre of mass of bob (m).", "condition": "Small angle (θ ≲ 10°), massless inextensible string." },
+    { "name": "Total SHM energy", "expression": "E = K + U = ½ k A² = ½ m ω² A²", "variables": "E ∝ A² and E ∝ f².", "condition": "Undamped ideal oscillator." },
+    { "name": "Equal K and U position", "expression": "x = ± A / √2", "variables": "K = U = E / 2.", "condition": "Measured from mean position x = 0." }
+  ],
+  "table": {
+    "heading": "SHM snapshot at key positions",
+    "tocLabel": "Position table",
+    "columns": ["Position", "Speed |v|", "|Acceleration|", "Kinetic K", "Potential U"],
+    "monoCol": 1,
+    "rows": [
+      ["Mean (x = 0)", "ωA (max)", "0", "E (max)", "0"],
+      ["Midpoint (x = ±A/2)", "(√3/2) ωA", "ω²A / 2", "(3/4) E", "(1/4) E"],
+      ["x = ±A/√2", "ωA / √2", "ω²A / √2", "E / 2", "E / 2"],
+      ["Extreme (x = ±A)", "0", "ω²A (max)", "0", "E (max)"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · Simple pendulum length",
+      "title": "Seconds pendulum and period scaling",
+      "problem": "A simple pendulum has a time period of T₁ = 2.0 s at a place where g = 9.8 m/s². What new length (as a ratio L₂ / L₁) gives a period of T₂ = 1.0 s, and at what displacement x (in terms of A) is its kinetic energy equal to 3/4 of its total energy?",
+      "steps": [
+        "Period scaling: T = 2π√(L/g) ⇒ L ∝ T². Thus L₂ / L₁ = (T₂ / T₁)² = (1.0 / 2.0)² = 1/4.",
+        "Energy condition: K = (3/4)E ⇒ U = E − K = (1/4)E.",
+        "Since U = ½k x² and E = ½k A²: x² / A² = 1/4 ⇒ x = ±A/2."
+      ],
+      "answer": "L₂ = L₁ / 4; K = (3/4)E at x = ±A/2.",
+      "interpretation": "Because E scales quadratically with x, moving halfway out to the extreme uses only one quarter of total energy as potential energy."
+    }
+  ],
+  "practiceQuestion": {
+    "id": "osc_q1",
+    "requireCheckButton": true,
+    "prompt": "A mass executes SHM with frequency f = 2.0 Hz. What is the frequency with which its kinetic energy oscillates?",
+    "options": [
+      { "value": "a", "label": "1.0 Hz" },
+      { "value": "b", "label": "2.0 Hz" },
+      { "value": "c", "label": "4.0 Hz" },
+      { "value": "d", "label": "8.0 Hz" }
+    ],
+    "correct": "c",
+    "feedback": {
+      "a": "Kinetic energy repeats faster than displacement, not slower.",
+      "b": "2.0 Hz is the frequency of displacement x(t), velocity v(t) and acceleration a(t).",
+      "c": "Correct! Since K = ½mv² ∝ cos²(2πft) = ½[1 + cos(4πft)], kinetic (and potential) energy oscillates at 2f = 4.0 Hz.",
+      "d": "Doubling frequency gives 2f = 4.0 Hz, not 4f."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Kinetic Theory of Gases", "desc": "Molecular speeds & equipartition", "href": "/smart_notes/subjects/short-notes/physics/iat-kinetic-theory-short-notes" },
+    { "label": "Waves", "desc": "Standing waves, pipes, beats & Doppler", "href": "/smart_notes/subjects/short-notes/physics/iat-waves-short-notes" },
+    { "label": "Physics Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=physics#physics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past physics problems", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "phy_electrostatics",
+  "subject": "Physics",
+  "classLevel": "Class 12",
+  "title": "Electric Charges and Fields",
+  "heroHeadingHtml": "Electric Charges <span><em>&amp; Fields</em></span>",
+  "pageTitle": "Electric Charges & Fields | IISER IAT 2027 Physics",
+  "articleHeadline": "Electric Charges and Fields – IAT Physics Notes",
+  "metaDescription": "Revise electrostatics for IISER IAT 2027: Coulomb's law, electric field lines, dipoles, torque, flux, Gauss's law applications, worked example and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/physics/iat-electric-charges-and-fields-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/physics/iat-electric-charges-and-fields-short-notes.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/chapter15/chapter15Data.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/chapter15/formulaVaultData.ts",
+    "sourceAnchors": ["Electric Charges and Fields", "COULOMBS_LAW_TABLE", "Electric Field", "Electric Flux", "PRACTICE_QUESTIONS"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive field-line explorer", "Full Concept Map & chapter question bank"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3APhysics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253APhysics",
+    "ctaLabel": "Explore Physics in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers Coulomb's law, field lines, electric dipoles and Gauss's law. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for full modules, the Formula Vault and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Electrostatics begins with charge quantization, conservation and Coulomb's inverse-square force. Build fluency with superposition, electric field line geometry, electric dipoles in uniform fields and symmetry-powered Gauss's law calculations.",
+  "outcomes": [
+    "Apply charge quantization (q = ne) and conservation of total charge in isolated systems.",
+    "Compute forces and electric fields using Coulomb's law and vector superposition.",
+    "Sketch field lines correctly (never crossing, starting on +, ending on −) and dipole moment p (−q → +q).",
+    "Evaluate torque τ = p × E and dipole potential energy U = −p · E in uniform external fields.",
+    "Apply Gauss's law Φ = ∮ E · dA = Q_in / ε₀ to spheres, infinite lines and infinite charged sheets."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "Dipoles & Gauss's law",
+      "heading": "Electric dipole geometry and Gauss's law",
+      "summary": "An electric dipole pairs +q and −q separated by 2a; its vector dipole moment p = q(2a) points FROM −q TO +q (opposite to the interior field direction). Outside the dipole at large distance r ≫ a, the field drops as 1/r³ (axial E = 2kp/r³, equatorial E = kp/r³ opposite p). For symmetric charge distributions, Gauss's law Φ = ∮ E · dA = Q_in / ε₀ turns surface integrals into simple products—remembering that external charges can distort E locally even though they contribute zero NET flux.",
+      "diagramId": "elec_dipole_gauss",
+      "principleTitle": "Gauss's law flux vs electric field",
+      "principleText": "Net flux through ANY closed surface depends strictly on Q_in enclosed inside it. However, the electric field E at a point on the surface depends on ALL charges (both inside and outside).",
+      "limitation": "Coulomb's law holds strictly for point charges at rest (or spherically symmetric charge distributions outside them). Gauss's law is always true, but yields E easily only under spherical, cylindrical or planar symmetry."
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "Coulomb constant", "text": "k = 1/(4πε₀) ≈ 9 × 10⁹ N·m²/C²; ε₀ ≈ 8.854 × 10⁻¹² C²/(N·m²)." },
+    { "label": "Field line rules", "text": "Electrostatic field lines never intersect and never form closed loops (conservative field)." },
+    { "label": "Uniform sheet field", "text": "Infinite non-conducting sheet: E = σ/(2ε₀) (independent of distance). Just outside a conductor: E = σ/ε₀." },
+    { "label": "Hollow spherical shell", "text": "Inside (r < R): E = 0 everywhere. Outside (r ≥ R): behaves as a point charge E = kQ/r²." },
+    { "label": "Dipole equilibrium", "text": "θ = 0° (p ∥ E) is stable equilibrium (U = −pE); θ = 180° is unstable (U = +pE)." }
+  ],
+  "commonMistakes": [
+    { "title": "Drawing dipole moment p from +q to −q", "detail": "Electric field lines go +q → −q, but physics defines p from −q → +q." },
+    { "title": "Forgetting the factor of 2 in axial vs equatorial dipole fields", "detail": "For r ≫ a, E_axial = 2kp/r³ is TWICE the magnitude of E_equatorial = kp/r³ and opposite in direction relative to it." },
+    { "title": "Thinking zero net flux means E = 0 everywhere on a Gaussian surface", "detail": "An external charge sends equal incoming and outgoing flux through a closed surface (Φ_net = 0), yet E ≠ 0 inside." },
+    { "title": "Mixing σ/(2ε₀) and σ/ε₀", "detail": "Thin sheet of surface density σ uses σ/(2ε₀); a conducting surface uses σ/ε₀." }
+  ],
+  "formulas": [
+    { "name": "Coulomb's law", "expression": "F = (1 / 4πε₀) · |q₁ q₂| / r²", "variables": "k ≈ 9 × 10⁹ N·m²/C², r in m, F in N.", "condition": "Point charges in vacuum (divide by κ in uniform dielectric)." },
+    { "name": "Electric field", "expression": "E = F / q₀ = k Q / r²", "variables": "E in N/C (= V/m); away from +Q, toward −Q.", "condition": "Small positive test charge q₀ → 0." },
+    { "name": "Dipole far-field (r ≫ a)", "expression": "E_axial = 2kp / r³ ,   E_eq = kp / r³", "variables": "p = q · 2a (C·m). E_axial ∥ p, E_eq ∥ −p.", "condition": "Distance r much greater than charge separation 2a." },
+    { "name": "Dipole torque & energy", "expression": "τ = p E sin θ ,   U = −p E cos θ", "variables": "θ = angle between p and uniform E.", "condition": "Uniform external electric field (net force = 0)." },
+    { "name": "Gauss's law", "expression": "Φ = ∮ E · dA = Q_in / ε₀", "variables": "Φ in N·m²/C (= V·m); Q_in = net enclosed charge.", "condition": "Always valid for closed surfaces in electrostatics." },
+    { "name": "Symmetric Gauss fields", "expression": "Line: λ/(2πε₀r) ,  Sheet: σ/(2ε₀) ,  Conductor: σ/ε₀", "variables": "λ (C/m), σ (C/m²).", "condition": "Infinite line/sheet symmetry; conductor in equilibrium." }
+  ],
+  "table": {
+    "heading": "Field distance scaling (electrostatics)",
+    "tocLabel": "Field scaling",
+    "columns": ["Charge geometry", "Electric field E", "Distance scaling"],
+    "monoCol": 1,
+    "rows": [
+      ["Infinite plane sheet (σ)", "σ / (2ε₀)", "Independent of r (r⁰)"],
+      ["Infinite line charge (λ)", "λ / (2πε₀r)", "1 / r"],
+      ["Point charge / outer shell", "kQ / r²", "1 / r²"],
+      ["Electric dipole (r ≫ a)", "2kp/r³ (axial), kp/r³ (eq.)", "1 / r³"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · Gauss's law & cube",
+      "title": "Electric flux through one face of a cube",
+      "problem": "A point charge q = +8.854 × 10⁻¹⁰ C is placed strictly at the centre of a closed cube of side L = 10 cm. Taking ε₀ = 8.854 × 10⁻¹² C²/(N·m²), find the total flux through the cube and the flux passing through a single face.",
+      "steps": [
+        "Total flux (Gauss's law): Φ_total = q / ε₀ = (8.854 × 10⁻¹⁰) / (8.854 × 10⁻¹²) = 100 N·m²/C.",
+        "Symmetry: All 6 faces are geometrically identical relative to the central charge.",
+        "Flux through one face: Φ_face = Φ_total / 6 = 100 / 6 ≈ 16.7 N·m²/C."
+      ],
+      "answer": "Φ_total = 100 N·m²/C; Φ_one face ≈ 16.7 N·m²/C.",
+      "interpretation": "Notice side length L = 10 cm does not affect the flux at all—Gauss's law depends strictly on enclosed charge q, not surface size."
+    }
+  ],
+  "practiceQuestion": {
+    "id": "elec_q1",
+    "requireCheckButton": true,
+    "prompt": "A hollow uncharged spherical conducting shell of radius R carries a point charge +Q at its centre. A second point charge +q sits outside at distance 2R from the centre. What is the net electric flux through the OUTER closed surface enclosing only the shell and +Q?",
+    "options": [
+      { "value": "a", "label": "0" },
+      { "value": "b", "label": "Q / ε₀" },
+      { "value": "c", "label": "(Q + q) / ε₀" },
+      { "value": "d", "label": "(Q − q) / ε₀" }
+    ],
+    "correct": "b",
+    "feedback": {
+      "a": "The inner charge +Q is enclosed inside the Gaussian surface, so net flux cannot be zero.",
+      "b": "Correct! By Gauss's law, net flux depends strictly on enclosed charge. Only +Q lies inside (the induced −Q and +Q on the shell sum to 0), so Φ = Q / ε₀.",
+      "c": "The external charge +q contributes zero net flux through a closed surface that does not enclose it.",
+      "d": "Subtracting q ignores Gauss's law—external charges cancel in net outward flux."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Waves", "desc": "Standing waves, pipes & beats", "href": "/smart_notes/subjects/short-notes/physics/iat-waves-short-notes" },
+    { "label": "Electrostatic Potential & Capacitance", "desc": "Equipotentials, capacitors & dielectrics", "href": "/smart_notes/subjects/short-notes/physics/iat-electrostatic-potential-and-capacitance-short-notes" },
+    { "label": "Physics Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=physics#physics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past physics problems", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

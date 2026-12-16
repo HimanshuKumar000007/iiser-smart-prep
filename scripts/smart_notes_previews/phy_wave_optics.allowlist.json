@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "phy_wave_optics",
+  "subject": "Physics",
+  "classLevel": "Class 12",
+  "title": "Wave Optics",
+  "heroHeadingHtml": "Wave Optics <span><em>&amp; Interference</em></span>",
+  "pageTitle": "Wave Optics (YDSE) | IISER IAT 2027 Physics Notes",
+  "articleHeadline": "Wave Optics – IAT Physics Notes",
+  "metaDescription": "Revise Wave Optics for IISER IAT 2027: Huygens' principle, coherent sources, YDSE fringe width, single-slit diffraction, polarisation, Malus' law and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/physics/iat-wave-optics-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/physics/iat-wave-optics-short-notes.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/chapter24/chapter24Data.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/chapter24/formulaVaultData.ts",
+    "sourceAnchors": ["Wave Optics", "TABLE_01_HUYGENS_WAVEFRONTS", "Interference of Light", "Diffraction of Light", "PRACTICE_QUESTIONS"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive YDSE & diffraction lab", "Full Concept Map & chapter question bank"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3APhysics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253APhysics",
+    "ctaLabel": "Explore Physics in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers Huygens' principle, YDSE interference, single-slit diffraction and Malus' law. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for full modules, the Formula Vault and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "When light passes through micron-scale slits or edges, its wave nature dominates. Master Huygens' wavefront construction, coherence, Young's double-slit experiment (YDSE), single-slit Fraunhofer diffraction and polarisation via Malus' law.",
+  "outcomes": [
+    "Identify spherical, cylindrical and plane wavefronts and explain Snell's law via Huygens' principle.",
+    "Calculate resultant intensity I = I₁ + I₂ + 2√(I₁I₂) cos φ and I_max/I_min ratios.",
+    "Apply YDSE conditions (Δx = nλ bright, (n + ½)λ dark) and fringe spacing β = λD/d.",
+    "Contrast YDSE (equal-width fringes) against single-slit diffraction (central max is 2λD/a wide).",
+    "Apply Malus' law I = I₀ cos² θ and understand why polarisation proves light is a transverse wave."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "Young's double-slit (YDSE)",
+      "heading": "Coherent superposition and fringe spacing in YDSE",
+      "summary": "Two independent bulbs never yield a stationary interference pattern because their phase difference fluctuates randomly in nanoseconds. Passing monochromatic light through a single narrow slit before splitting it into S₁ and S₂ produces coherent waves. On a distant screen (D ≫ d ≫ λ), path difference Δx = d sin θ ≈ yd/D gives bright maxima at y_n = nλD/d and dark minima at (n + ½)λD/d, creating uniformly spaced fringes of width β = λD/d.",
+      "diagramId": "wave_ydse",
+      "principleTitle": "Exact conditions behind β = λD/d",
+      "principleText": "Uniform fringe spacing β = λD/d holds strictly when: (1) sources are coherent & monochromatic, (2) screen distance D ≫ slit separation d (so sin θ ≈ tan θ ≈ y/D), and (3) entire apparatus sits in air (immersion in liquid of index n shrinks β to β/n).",
+      "limitation": "In single-slit diffraction (width a), the condition a sin θ = nλ gives MINIMA (dark fringes)—NOT maxima! The central bright fringe spans width 2λD/a, twice as wide as every secondary maximum."
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "Energy conservation", "text": "Interference redistributes energy from dark fringes (0) to bright fringes (4I₀), keeping average intensity 2I₀ unchanged." },
+    { "label": "Intensity ratio", "text": "If I₁/I₂ = r² (amplitude ratio r), then I_max / I_min = (r + 1)² / (r − 1)²." },
+    { "label": "Liquid immersion", "text": "Submerging YDSE in refractive index n reduces λ → λ/n, shrinking fringe spacing β → β/n." },
+    { "label": "Single-slit minima", "text": "a sin θ = nλ (n = ±1, ±2…) gives dark fringes; central max angular width is 2λ/a." },
+    { "label": "Polarisation & Malus", "text": "Unpolarised light through an ideal polariser drops to I₀/2; a second analyser at angle θ transmits I = (I₀/2) cos² θ." }
+  ],
+  "commonMistakes": [
+    { "title": "Confusing YDSE maxima with single-slit minima", "detail": "Both use d sin θ = nλ (or a sin θ = nλ), yet in YDSE it marks BRIGHT fringes while in single-slit diffraction it marks DARK fringes!" },
+    { "title": "Expecting unpolarised light through one polariser to remain I₀", "detail": "Averaging cos² θ over all orientations gives ½, so unpolarised intensity halves immediately to I₀/2." },
+    { "title": "Thinking interference destroys energy at dark fringes", "detail": "Total integrated power across the screen is conserved; energy moves from dark nodes into bright antinodes." },
+    { "title": "Assuming white light gives crisp black-and-white YDSE fringes", "detail": "Central fringe (Δx = 0) is white; outer fringes overlap in coloured spectra because β ∝ λ." }
+  ],
+  "formulas": [
+    { "name": "Coherent intensity sum", "expression": "I = I₁ + I₂ + 2 √(I₁ I₂) cos φ", "variables": "Equal sources: I = 4 I₀ cos²(φ/2).", "condition": "Same frequency and constant phase offset φ." },
+    { "name": "YDSE fringe width", "expression": "β = λ D / d ,   β_ang = λ / d", "variables": "D = slit–screen distance, d = slit spacing (m).", "condition": "Coherent light, D ≫ d ≫ λ." },
+    { "name": "Max / min intensity ratio", "expression": "I_max / I_min = (a₁ + a₂)² / (a₁ − a₂)²", "variables": "a₁, a₂ = wave amplitudes (I ∝ a²).", "condition": "Coherent sources." },
+    { "name": "Single-slit diffraction minima", "expression": "a sin θ = n λ   (n = ±1, ±2, …)", "variables": "a = slit width; central max width = 2 λ D / a.", "condition": "Fraunhofer far-field limit." },
+    { "name": "Malus' law", "expression": "I = I₀ cos² θ", "variables": "θ = angle between polarised E-field and analyser axis.", "condition": "Already plane-polarised incident beam of intensity I₀." },
+    { "name": "Medium wavelength shift", "expression": "λ_med = λ_air / n ,   β_med = β_air / n", "variables": "n = refractive index of liquid.", "condition": "Frequency remains unchanged." }
+  ],
+  "table": {
+    "heading": "YDSE interference vs single-slit diffraction",
+    "tocLabel": "YDSE vs diffraction",
+    "columns": ["Feature", "YDSE (two slits, spacing d)", "Single slit (width a)"],
+    "monoCol": 0,
+    "rows": [
+      ["Formula nλ corresponds to", "Bright maxima", "Dark minima"],
+      ["Central maximum width", "λD / d (same as all others)", "2λD / a (twice as wide)"],
+      ["Fringe intensities", "All maxima equal (4I₀)", "Fall sharply away from centre"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · YDSE fringe spacing",
+      "title": "Fringe width in air vs immersed in water",
+      "problem": "In a YDSE setup, monochromatic light of λ = 600 nm illuminates slits separated by d = 0.50 mm, with the screen at D = 1.5 m. Find the fringe width β in air and inside water (n = 4/3).",
+      "steps": [
+        "Convert to SI: λ = 6.0 × 10⁻⁷ m, d = 5.0 × 10⁻⁴ m, D = 1.5 m.",
+        "In air: β = λD / d = (6.0 × 10⁻⁷ × 1.5) / (5.0 × 10⁻⁴) = 1.8 × 10⁻³ m = 1.8 mm.",
+        "In water (n = 4/3): β_w = β / n = 1.8 / (4/3) = 1.35 mm."
+      ],
+      "answer": "β_air = 1.8 mm; β_water = 1.35 mm.",
+      "interpretation": "Because light slows and shortens its wavelength inside water (450 nm), the entire interference pattern compresses uniformly."
+    }
+  ],
+  "practiceQuestion": {
+    "id": "wo_q1",
+    "requireCheckButton": true,
+    "prompt": "Unpolarised light of intensity I₀ passes through two ideal polarising sheets whose transmission axes make an angle of 60° with each other. What is the transmitted intensity emerging from the second sheet?",
+    "options": [
+      { "value": "a", "label": "I₀ / 2" },
+      { "value": "b", "label": "I₀ / 4" },
+      { "value": "c", "label": "I₀ / 8" },
+      { "value": "d", "label": "3 I₀ / 8" }
+    ],
+    "correct": "c",
+    "feedback": {
+      "a": "I₀/2 is the intensity after the FIRST polariser only.",
+      "b": "I₀/4 would occur for polarised incident light (cos² 60° = 1/4) or if the first polariser weren't halving unpolarised light.",
+      "c": "Correct! Sheet 1 halves unpolarised light to I₀/2; Sheet 2 multiplies by cos² 60° = 1/4, giving (I₀/2) × (1/4) = I₀ / 8.",
+      "d": "Check cos 60° = 1/2 (not √3/2), so cos² 60° = 1/4."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Ray Optics & Instruments", "desc": "Snell's law, TIR, mirrors & lenses", "href": "/smart_notes/subjects/short-notes/physics/iat-ray-optics-and-optical-instruments-short-notes" },
+    { "label": "Dual Nature of Radiation & Matter", "desc": "Photoelectric effect & de Broglie waves", "href": "/smart_notes/subjects/short-notes/physics/iat-dual-nature-of-radiation-and-matter-short-notes" },
+    { "label": "Physics Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=physics#physics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past physics problems", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

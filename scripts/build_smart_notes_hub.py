@@ -183,7 +183,7 @@ SEARCH_KEYWORDS: dict[str, str] = {
     "phy_dual_nature": "photoelectric effect, work function, stopping potential, de broglie wavelength, einstein equation, photon, threshold frequency",
     "phy_atoms": "bohr model, hydrogen spectrum, lyman, balmer, paschen, rutherford scattering, energy levels, ionization energy, rydberg",
     "phy_nuclei": "binding energy, mass defect, nuclear fission, nuclear fusion, radioactivity, half life, decay law, nuclear density, q value",
-    "phy_semiconductor": "p n junction, diode, rectifier, zener diode, logic gates, band gap, n type, p type, intrinsic, extrinsic, truth table",
+    "phy_semiconductor": "p n junction, diode, rectifier, half wave rectifier, full wave rectifier, band gap, n type, p type, intrinsic, extrinsic, depletion region",
     "chem_basic_concepts": "mole concept, stoichiometry, limiting reagent, empirical formula, molarity, molality, significant figures, Avogadro",
     "chem_atom_struct": "quantum numbers, bohr atom, orbitals, aufbau, pauli, hund rule, electronic configuration, photoelectric, heisenberg",
     "chem_periodic": "atomic radius, ionization enthalpy, electron gain enthalpy, electronegativity, periodic trends, s p d f block",
@@ -350,11 +350,17 @@ def render_chapter_row(item: dict) -> str:
         f'<a class="sn-act-notes" href="{href_html}">Free revision notes</a>'
     ]
     if cid:
-        login_dest = f"/login?redirect=%2Fdashboard-react%2Findex.html%3Fchapter%3D{cid}"
+        if cid.startswith("phy_") and cid != "phy_units":
+            dash_dest = "/dashboard-react/index.html?returnTo=smart_lessons%3APhysics"
+            login_dest = "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253APhysics"
+            dest_attr = f' data-cta-dest="{esc(dash_dest)}"'
+        else:
+            login_dest = f"/login?redirect=%2Fdashboard-react%2Findex.html%3Fchapter%3D{cid}"
+            dest_attr = ""
         free_note = " · Free after login" if cid in ("phy_units", "chem_basic_concepts", "math_sets", "bio_diversity") else ""
         actions.insert(
             0,
-            f'<a class="sn-act-lesson" data-complete-lesson="{esc(cid)}" href="{login_dest}" rel="nofollow">Complete lesson <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>',
+            f'<a class="sn-act-lesson" data-complete-lesson="{esc(cid)}"{dest_attr} href="{login_dest}" rel="nofollow">Complete lesson <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>',
         )
         meta_line = f'<span class="sn-item-meta">Public preview + dashboard lesson{free_note}</span>'
     else:

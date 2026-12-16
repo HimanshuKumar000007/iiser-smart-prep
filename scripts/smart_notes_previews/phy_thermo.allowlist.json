@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "phy_thermo",
+  "subject": "Physics",
+  "classLevel": "Class 11",
+  "title": "Thermodynamics",
+  "heroHeadingHtml": "Laws of <span><em>Thermodynamics</em></span>",
+  "pageTitle": "Thermodynamics | IISER IAT 2027 Physics Notes",
+  "articleHeadline": "Thermodynamics – IAT Physics Notes",
+  "metaDescription": "Revise Thermodynamics for IISER IAT 2027: first law sign convention, P-V diagrams, isothermal vs adiabatic processes, Carnot efficiency, worked example and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/physics/iat-thermodynamics-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/physics/iat-thermodynamics-short-notes.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/chapter11/chapter11Data.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/chapter11/formulaVaultData.ts",
+    "sourceAnchors": ["Thermodynamics", "FIRST_LAW_SIGN_TABLE", "First Law of Thermodynamics", "Specific Heat Capacities of Gases", "PRACTICE_QUESTIONS"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive PV cycle simulator", "Full Concept Map & chapter question bank"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3APhysics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253APhysics",
+    "ctaLabel": "Explore Physics in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers the first law, P–V processes, specific heats and Carnot heat engines. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for full modules, the Formula Vault and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Thermodynamics links macroscopic heat, internal energy and mechanical work without tracking individual molecules. Master the Physics sign convention (Q = ΔU + W), P–V diagrams, ideal-gas processes, Mayer's relation and Carnot engine efficiency.",
+  "outcomes": [
+    "Apply Q = ΔU + W consistently (Q > 0 heat added to system, W > 0 work done BY the system).",
+    "Distinguish state functions (U, P, V, T) from path functions (Q, W).",
+    "Calculate work and heat across isochoric, isobaric, isothermal and adiabatic ideal-gas processes.",
+    "Compare slopes of isothermal (−P/V) and adiabatic (−γP/V) curves on P–V diagrams.",
+    "Evaluate heat engine efficiency η = W/Q_H = 1 − Q_C/Q_H and the Carnot limit η_max = 1 − T_C/T_H."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "P–V diagrams & cycles",
+      "heading": "Reading P–V curves and cyclic work",
+      "summary": "During a quasi-static process, work done BY the gas equals W = ∫ P dV—the signed area under the P–V curve (positive for expansion ΔV > 0, negative for compression ΔV < 0). Because an adiabatic expansion (PV^γ = const, Q = 0) cools the gas as it performs work, pressure drops faster than along an isotherm (PV = const): |slope|_adiabatic = γ |slope|_isothermal. Over a closed cycle, ΔU = 0 so W_net = Q_net equals the enclosed loop area (positive clockwise, negative counter-clockwise).",
+      "diagramId": "thermo_pv_cycle",
+      "principleTitle": "Physics vs Chemistry sign convention",
+      "principleText": "This Physics chapter defines W > 0 as work done BY the gas (expansion), giving Q = ΔU + W. Chemistry often defines w > 0 as work done ON the gas (compression), giving ΔU = q + w. Never mix the two mid-problem.",
+      "limitation": "Quasi-static P–V integrals require equilibrium states at every step. Rapid free expansion into vacuum does W = 0 even though ΔV > 0 (since external pressure P_ext = 0)."
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "Zeroth law", "text": "Thermal equilibrium is transitive (if A ~ C and B ~ C, then A ~ B), defining temperature as a state variable." },
+    { "label": "Internal energy of ideal gas", "text": "U depends ONLY on temperature T: ΔU = n C_v ΔT for EVERY process (isobaric, isothermal, adiabatic, etc.)." },
+    { "label": "Mayer's relation", "text": "For any ideal gas, C_p − C_v = R, with γ = C_p / C_v > 1." },
+    { "label": "Second law & Carnot limit", "text": "No heat engine can convert 100% of absorbed heat into work in a cycle. Between reservoirs T_H and T_C (in kelvins), η ≤ 1 − T_C / T_H." },
+    { "label": "Refrigerator COP", "text": "Coefficient of performance β = Q_C / W = Q_C / (Q_H − Q_C); Carnot limit β_max = T_C / (T_H − T_C)." }
+  ],
+  "commonMistakes": [
+    { "title": "Mixing Chemistry's ΔU = Q + W with Physics' Q = ΔU + W", "detail": "Verify the definition of W before substituting a sign—expansion is +W in Physics." },
+    { "title": "Writing ΔU = 0 for an isothermal process of a real gas vs ideal gas", "detail": "ΔU = nC_vΔT = 0 holds strictly for ideal gases (and monatomic/diatomic ideal models). For phase changes at constant T, ΔU ≠ 0." },
+    { "title": "Plugging Celsius into η = 1 − T_C/T_H", "detail": "Carnot efficiency uses absolute Kelvin temperatures ONLY (0 °C is 273 K, not 0)." },
+    { "title": "Saying Q = 0 means ΔT = 0", "detail": "Adiabatic (Q = 0) changes temperature! Isothermal (ΔT = 0) exchanges heat (Q = W ≠ 0)." }
+  ],
+  "formulas": [
+    { "name": "First law (Physics convention)", "expression": "Q = ΔU + W ,   W = ∫ P dV", "variables": "Q added to gas, ΔU = internal energy change, W done BY gas (all in J).", "condition": "Quasi-static boundary work for ∫ P dV." },
+    { "name": "Ideal-gas internal energy", "expression": "ΔU = n C_v ΔT", "variables": "n = moles, C_v = molar heat capacity at constant V.", "condition": "Ideal gas, ANY process." },
+    { "name": "Isothermal work (T = const)", "expression": "W = n R T ln(V₂ / V₁) = Q", "variables": "ln is natural log (base e); ΔU = 0 for ideal gas.", "condition": "Reversible isothermal ideal-gas process." },
+    { "name": "Adiabatic relations (Q = 0)", "expression": "P V^γ = const ,   T V^(γ−1) = const", "variables": "γ = C_p / C_v; W = (P₁V₁ − P₂V₂) / (γ − 1) = −ΔU.", "condition": "Reversible adiabatic process of an ideal gas." },
+    { "name": "Mayer's relation", "expression": "C_p − C_v = R", "variables": "R = 8.314 J/(mol·K).", "condition": "Ideal gas." },
+    { "name": "Carnot engine efficiency", "expression": "η_max = 1 − T_C / T_H", "variables": "T_C, T_H = sink and source temperatures in K.", "condition": "Upper theoretical bound for any cyclic engine." }
+  ],
+  "table": {
+    "heading": "Four standard ideal-gas processes (Physics convention)",
+    "tocLabel": "Process matrix",
+    "columns": ["Process", "Constraint", "Work W", "First law outcome"],
+    "monoCol": 2,
+    "rows": [
+      ["Isochoric", "V = const", "0", "Q = ΔU = nC_vΔT"],
+      ["Isobaric", "P = const", "PΔV = nRΔT", "Q = nC_pΔT"],
+      ["Isothermal", "T = const", "nRT ln(V₂/V₁)", "ΔU = 0, Q = W"],
+      ["Adiabatic", "Q = 0", "−ΔU = (P₁V₁−P₂V₂)/(γ−1)", "W = −nC_vΔT"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · Carnot engine",
+      "title": "Maximum efficiency and rejected heat of a heat engine",
+      "problem": "A reversible Carnot engine operates between a hot reservoir at 327 °C and a cold sink at 27 °C. If it absorbs Q_H = 1,200 J per cycle, find its efficiency η, net work output W, and heat rejected Q_C.",
+      "steps": [
+        "Convert to Kelvin: T_H = 327 + 273 = 600 K; T_C = 27 + 273 = 300 K.",
+        "Efficiency: η = 1 − T_C / T_H = 1 − 300 / 600 = 0.50 (50%).",
+        "Work done per cycle: W = η Q_H = 0.50 × 1,200 = 600 J.",
+        "Heat rejected: Q_C = Q_H − W = 1,200 − 600 = 600 J."
+      ],
+      "answer": "η = 50%, W = 600 J, Q_C = 600 J.",
+      "interpretation": "Using Celsius directly (1 − 27/327 = 91.7%) is a classic fatal error—absolute temperature is mandatory in thermodynamics."
+    }
+  ],
+  "practiceQuestion": {
+    "id": "thermo_q1",
+    "requireCheckButton": true,
+    "prompt": "During a cyclic process on a P–V diagram, an ideal gas traverses a loop in the clockwise direction, absorbing 450 J of heat and rejecting 290 J of heat per cycle. What are ΔU and W_net per cycle (Physics convention)?",
+    "options": [
+      { "value": "a", "label": "ΔU = +160 J, W_net = 0 J" },
+      { "value": "b", "label": "ΔU = 0 J, W_net = +160 J" },
+      { "value": "c", "label": "ΔU = 0 J, W_net = −160 J" },
+      { "value": "d", "label": "ΔU = −160 J, W_net = +450 J" }
+    ],
+    "correct": "b",
+    "feedback": {
+      "a": "Internal energy U is a state function, so over ANY closed cycle ΔU must be zero.",
+      "b": "Correct! Since U is a state function, ΔU = 0 for a closed loop. By Q_net = ΔU + W_net, W_net = 450 − 290 = +160 J (positive for clockwise loops).",
+      "c": "A clockwise P–V loop produces positive net work done BY the gas, not negative.",
+      "d": "Check Q_net = Q_in − Q_out = 450 − 290 = +160 J, and ΔU = 0."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Thermal Properties of Matter", "desc": "Calorimetry, expansion & latent heat", "href": "/smart_notes/subjects/short-notes/physics/iat-thermal-properties-of-matter-short-notes" },
+    { "label": "Kinetic Theory of Gases", "desc": "RMS speed, degrees of freedom & γ", "href": "/smart_notes/subjects/short-notes/physics/iat-kinetic-theory-short-notes" },
+    { "label": "Physics Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=physics#physics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past physics problems", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

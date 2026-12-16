@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "phy_current_elec",
+  "subject": "Physics",
+  "classLevel": "Class 12",
+  "title": "Current Electricity",
+  "heroHeadingHtml": "Current <span><em>Electricity</em></span>",
+  "pageTitle": "Current Electricity | IISER IAT 2027 Physics Notes",
+  "articleHeadline": "Current Electricity – IAT Physics Notes",
+  "metaDescription": "Revise Current Electricity for IISER IAT 2027: drift velocity, Ohm's law, resistivity, series/parallel circuits, Kirchhoff's rules, cells, power and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/physics/iat-current-electricity-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/physics/iat-current-electricity-short-notes.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/chapter17/chapter17Data.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/chapter17/formulaVaultData.ts",
+    "sourceAnchors": ["Current Electricity", "TABLE_02_CURRENT_DENSITY_DRIFT", "TABLE_03_RESISTANCE_RESISTIVITY", "Cells, EMF & Internal Resistance", "PRACTICE_QUESTIONS"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive circuit builder", "Full Concept Map & chapter question bank"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3APhysics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253APhysics",
+    "ctaLabel": "Explore Physics in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers drift velocity, resistivity, Kirchhoff's rules, real cells and power. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for full modules, the Formula Vault and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Steady currents flow whenever an electric field drives charge carriers through conductors and circuits. Revise drift velocity, resistivity and temperature dependence, Ohm's law, Kirchhoff's junction/loop laws, internal resistance, Wheatstone balance and power.",
+  "outcomes": [
+    "Connect microscopic drift velocity v_d to macroscopic current via I = n e A v_d.",
+    "Calculate resistance R = ρL/A (and stretch scaling R ∝ L²) and temperature shifts ρ(T) = ρ₀[1 + αΔT].",
+    "Apply Kirchhoff's Current Law (charge conservation) and Voltage Law (energy conservation).",
+    "Distinguish EMF ε from terminal voltage V = ε − Ir (discharging) and V = ε + Ir (charging).",
+    "Solve balanced Wheatstone bridge networks and compute electrical power P = VI = I²R = V²/R."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "Real cells & KVL",
+      "heading": "Kirchhoff's rules, EMF and terminal potential difference",
+      "summary": "A real battery maintains an internal chemical EMF ε alongside an internal resistance r. When connected across an external resistor R, Kirchhoff's loop law (sum of voltage rises and drops around a closed loop equals zero) gives ε − Ir − IR = 0, so I = ε / (R + r). Conventional current leaves the positive (+) terminal and re-enters the negative (−) terminal; terminal potential difference drops to V = ε − Ir while discharging. Power delivered to R peaks when load resistance matches internal resistance (R = r).",
+      "diagramId": "curr_kirchhoff_cell",
+      "principleTitle": "Conservation laws behind Kirchhoff's rules",
+      "principleText": "KCL (Σ I_in = Σ I_out at any node) expresses conservation of electric CHARGE. KVL (Σ ΔV = 0 around any closed loop) expresses conservation of ENERGY in a conservative loop.",
+      "limitation": "Ohm's law (V = IR with constant R) is NOT universal—diodes, transistors and heated filament lamps are non-ohmic. Also, stretching a wire at constant volume changes BOTH L and A, so R scales as L² (not L)."
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "Current is a scalar", "text": "Electric current carries a direction arrow along wires yet adds algebraically at junctions—it is a scalar." },
+    { "label": "Drift vs signal speed", "text": "Electrons drift slowly (~10⁻⁴ m/s), yet the electric field propagates near c (~10⁸ m/s), lighting bulbs almost instantaneously." },
+    { "label": "Temperature coefficient α", "text": "Metals have positive α (resistance rises with T); semiconductors (Si, Ge) have negative α (resistance drops with T)." },
+    { "label": "Balanced Wheatstone bridge", "text": "When R₁/R₂ = R₃/R₄, no current flows through the middle galvanometer branch, so you can delete it cleanly." },
+    { "label": "Power in series vs parallel", "text": "Same current (series): use P = I²R (higher R dissipates more). Same voltage (parallel): use P = V²/R (lower R dissipates more)." }
+  ],
+  "commonMistakes": [
+    { "title": "Scaling R ∝ L when a wire is stretched to double its length", "detail": "Volume V = AL stays constant, so doubling L halves A, quadrupling resistance: R' = 4R." },
+    { "title": "Always writing V = ε − Ir even while charging a battery", "detail": "When current is forced INTO the positive terminal (charging), terminal voltage rises above EMF: V = ε + Ir." },
+    { "title": "Saying electric current is a vector", "detail": "Kirchhoff's junction law adds currents as ordinary numbers independent of wire angles." },
+    { "title": "Applying P = V²/R with supply V to a series bulb directly", "detail": "Voltage divides across series bulbs—use current I and P = I²R instead." }
+  ],
+  "formulas": [
+    { "name": "Drift velocity & current", "expression": "I = n e A v_d ,   v_d = e E τ / m", "variables": "n = carrier density (m⁻³), τ = relaxation time (s).", "condition": "Steady metallic conduction." },
+    { "name": "Resistance & resistivity", "expression": "R = ρ L / A ,   ρ(T) = ρ₀ [1 + α(T − T₀)]", "variables": "ρ in Ω·m, α in °C⁻¹ (or K⁻¹).", "condition": "Uniform ohmic conductor; small ΔT." },
+    { "name": "Vector Ohm's law", "expression": "J = σ E ,   σ = 1 / ρ", "variables": "J = I/A (A/m²), σ = conductivity (S/m).", "condition": "Ohmic isotropic material." },
+    { "name": "Kirchhoff's rules", "expression": "Σ I_in = Σ I_out ,   Σ ΔV_loop = 0", "variables": "Charge and energy conservation.", "condition": "Lumped steady/quasi-steady circuits." },
+    { "name": "Real cell terminal voltage", "expression": "V = ε − I r (discharge) ,   I = ε / (R + r)", "variables": "Maximum power to R occurs at R = r: P_max = ε²/(4r).", "condition": "Constant internal resistance r." },
+    { "name": "Electric power", "expression": "P = V I = I² R = V² / R", "variables": "P in watts (1 W = 1 J/s).", "condition": "Ohmic resistor R." }
+  ],
+  "table": {
+    "heading": "Resistors vs capacitors (quick comparison)",
+    "tocLabel": "Series vs parallel",
+    "columns": ["Connection", "Resistors (R_eq)", "Capacitors (C_eq)", "Shared quantity"],
+    "monoCol": 1,
+    "rows": [
+      ["Series", "R₁ + R₂ + …", "(Σ 1/Cᵢ)⁻¹", "Same current I / charge Q"],
+      ["Parallel", "(Σ 1/Rᵢ)⁻¹", "C₁ + C₂ + …", "Same potential diff V"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · Real cell & terminal voltage",
+      "title": "Current, terminal voltage and dissipated powers",
+      "problem": "A battery of EMF ε = 12.0 V and internal resistance r = 1.0 Ω is connected across an external resistor R = 5.0 Ω. Find the current I, terminal voltage V, and power delivered to the external load.",
+      "steps": [
+        "Total resistance: R_total = R + r = 5.0 + 1.0 = 6.0 Ω.",
+        "Current: I = ε / R_total = 12.0 / 6.0 = 2.0 A.",
+        "Terminal voltage: V = ε − Ir = 12.0 − (2.0 × 1.0) = 10.0 V (check: IR = 2.0 × 5.0 = 10.0 V).",
+        "Load power: P_R = I²R = 4.0 × 5.0 = 20.0 W (internal heat loss I²r = 4.0 W)."
+      ],
+      "answer": "I = 2.0 A, V = 10.0 V, P_load = 20.0 W.",
+      "interpretation": "The battery supplies εI = 24.0 W total, of which 20.0 W reaches the load (83.3% efficiency) and 4.0 W heats the battery internally."
+    }
+  ],
+  "practiceQuestion": {
+    "id": "curr_q1",
+    "requireCheckButton": true,
+    "prompt": "A uniform cylindrical copper wire of resistance R is stretched uniformly (keeping volume constant) until its length triples (3L). What is its new resistance?",
+    "options": [
+      { "value": "a", "label": "3 R" },
+      { "value": "b", "label": "6 R" },
+      { "value": "c", "label": "9 R" },
+      { "value": "d", "label": "R / 3" }
+    ],
+    "correct": "c",
+    "feedback": {
+      "a": "3R ignores the decrease in cross-sectional area when volume stays constant.",
+      "b": "Resistance scales as n², not 2n, when length is stretched n times.",
+      "c": "Correct! Volume V = AL is constant, so L' = 3L implies A' = A/3. Thus R' = ρ(3L)/(A/3) = 9ρL/A = 9 R.",
+      "d": "Making a wire longer and thinner increases resistance rather than reducing it."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Electrostatic Potential & Capacitance", "desc": "Potential, capacitors & dielectrics", "href": "/smart_notes/subjects/short-notes/physics/iat-electrostatic-potential-and-capacitance-short-notes" },
+    { "label": "Moving Charges & Magnetism", "desc": "Lorentz force, Biot–Savart & Ampere", "href": "/smart_notes/subjects/short-notes/physics/iat-moving-charges-and-magnetism-short-notes" },
+    { "label": "Physics Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=physics#physics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past physics problems", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

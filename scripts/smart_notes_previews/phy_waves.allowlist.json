@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "phy_waves",
+  "subject": "Physics",
+  "classLevel": "Class 11",
+  "title": "Waves",
+  "heroHeadingHtml": "Mechanical Waves <span><em>&amp; Acoustics</em></span>",
+  "pageTitle": "Waves & Acoustics | IISER IAT 2027 Physics Notes",
+  "articleHeadline": "Waves – IAT Physics Notes",
+  "metaDescription": "Revise Waves for IISER IAT 2027: progressive waves, wave speed, superposition, standing waves, organ pipes, beats, Doppler overview, worked example and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/physics/iat-waves-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/physics/iat-waves-short-notes.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/chapter14/chapter14Data.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/chapter14/formulaVaultData.ts",
+    "sourceAnchors": ["WAVE_TYPES_TABLE", "PROGRESSIVE_WAVE_TABLE", "Speed of a Travelling Wave", "Principle of Superposition", "PRACTICE_QUESTIONS"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive wave superposition lab", "Full Concept Map & chapter question bank"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3APhysics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253APhysics",
+    "ctaLabel": "Explore Physics in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers travelling waves, standing waves, organ pipes, beats and Doppler basics. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for full modules, the Formula Vault and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Waves transport energy and momentum without transporting matter over long distances. Master progressive wave equations, wave speed on strings and in gases, superposition, standing waves, organ pipes, beats and an overview of the Doppler effect.",
+  "outcomes": [
+    "Distinguish transverse from longitudinal waves and particle velocity (∂y/∂t) from wave speed (ω/k).",
+    "Read propagation direction, wavelength λ, frequency f and phase difference Δφ = (2π/λ)Δx from y(x, t).",
+    "Compute speed on a stretched string v = √(T/μ) and Laplace sound speed v = √(γP/ρ).",
+    "Find harmonics of strings fixed at both ends, open organ pipes and closed organ pipes.",
+    "Calculate beat frequency f_beat = |f₁ − f₂| and basic Doppler frequency shifts."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "Standing waves & pipes",
+      "heading": "Superposition, nodes, antinodes and organ pipes",
+      "summary": "When two identical waves travel in opposite directions along a bounded medium, their superposition forms a stationary (standing) wave y = 2A sin(kx) cos(ωt). Adjacent nodes (zero displacement) sit λ/2 apart, and a node and neighbouring antinode sit λ/4 apart. On a string fixed at both ends—and in an open-open organ pipe—boundary symmetry permits ALL integer harmonics (1, 2, 3…). A pipe closed at one end forces a displacement node at the closed end and an antinode at the open end, allowing ONLY odd harmonics (1, 3, 5…).",
+      "diagramId": "waves_standing_pipes",
+      "principleTitle": "Particle motion vs wave propagation",
+      "principleText": "The wave profile advances steadily at phase speed v = ω/k = fλ (determined by the medium), whereas individual medium particles merely oscillate locally around equilibrium at speed v_p = ∂y/∂t (max ωA).",
+      "limitation": "End correction slightly increases effective pipe length (L_eff ≈ L + 0.6r for closed, L + 1.2r for open). Note: the Doppler effect for sound receives brief coverage in the standard NCERT Class 11 reduced-syllabus reference and is summarised below concisely."
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "Propagation sign rule", "text": "y = A sin(ωt − kx) travels along +x (opposite signs on ωt and kx); y = A sin(ωt + kx) travels along −x (same signs)." },
+    { "label": "Sound speed in gases", "text": "Laplace correction gives v = √(γP/ρ) = √(γRT/M), so v ∝ √T (independent of pressure at constant T!)." },
+    { "label": "Phase & path difference", "text": "Δφ = (2π / λ) Δx = (2π / T) Δt. Constructive interference needs Δφ = 2nπ; destructive needs (2n + 1)π." },
+    { "label": "Beats", "text": "Two close frequencies f₁, f₂ produce periodic loudness pulsations at beat frequency f_beat = |f₁ − f₂|." },
+    { "label": "Doppler shift (non-relativistic)", "text": "f' = f (v ± v_o) / (v ∓ v_s): pick top signs for motion moving TOWARD each other (higher pitch), bottom signs for moving APART." }
+  ],
+  "commonMistakes": [
+    { "title": "Confusing particle speed ωA with wave speed ω/k", "detail": "Wave speed v = √(T/μ) depends on medium properties, NOT on source amplitude or frequency." },
+    { "title": "Saying sound travels faster at higher air pressure (same T)", "detail": "Since P/ρ = RT/M, raising pressure at fixed temperature raises ρ proportionally, leaving speed unchanged." },
+    { "title": "Including even harmonics in a closed organ pipe", "detail": "A closed-open pipe cannot fit an integer number of half-wavelengths; only odd harmonics (1, 3, 5…) exist." },
+    { "title": "Mixing up phase speed direction from kx − ωt vs ωt + kx", "detail": "Same sign between t and x terms means −x propagation; opposite signs mean +x propagation." }
+  ],
+  "formulas": [
+    { "name": "Progressive sinusoidal wave", "expression": "y(x, t) = A sin(ωt ∓ kx + φ₀)", "variables": "k = 2π/λ (rad/m), ω = 2πf (rad/s); minus = +x, plus = −x.", "condition": "Linear non-dispersive harmonic wave." },
+    { "name": "Wave speed relation", "expression": "v = f λ = ω / k", "variables": "v in m/s, f in Hz, λ in m.", "condition": "Set by medium elasticity and inertia." },
+    { "name": "Speed on a stretched string", "expression": "v = √(T / μ)", "variables": "T = tension (N), μ = mass per unit length (kg/m).", "condition": "Small transverse amplitude." },
+    { "name": "Sound speed (Laplace)", "expression": "v = √(γ P / ρ) = √(γ R T / M)", "variables": "γ = C_p/C_v, T in K, M in kg/mol.", "condition": "Adiabatic ideal-gas compressions." },
+    { "name": "Standing harmonics (strings / pipes)", "expression": "f_open = n v / (2L) ,   f_closed = (2n − 1) v / (4L)", "variables": "n = 1, 2, 3…; L = effective length (m).", "condition": "Fixed-fixed string or open pipe vs one-end-closed pipe." },
+    { "name": "Beat frequency", "expression": "f_beat = |f₁ − f₂|", "variables": "In Hz (human ear distinguishes up to ~10 Hz).", "condition": "Two waves of nearly equal frequency and amplitude." }
+  ],
+  "table": {
+    "heading": "Harmonics summary (neglecting end correction)",
+    "tocLabel": "Harmonics table",
+    "columns": ["System", "Fundamental f₁", "Allowed harmonics", "Node–antinode spacing"],
+    "monoCol": 1,
+    "rows": [
+      ["String (fixed both ends)", "v / (2L)", "1, 2, 3, 4… (all)", "λ / 4"],
+      ["Open organ pipe", "v / (2L)", "1, 2, 3, 4… (all)", "λ / 4"],
+      ["Closed organ pipe (1 end)", "v / (4L)", "1, 3, 5, 7… (odd only)", "λ / 4"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · Reading a progressive wave",
+      "title": "Extracting wavelength, frequency, speed and direction",
+      "problem": "A transverse wave on a string is given by y(x, t) = 0.04 sin(20πt − 4πx) (x, y in m; t in s). Find its amplitude, wavelength, frequency, wave speed and direction of travel.",
+      "steps": [
+        "Match to y = A sin(ωt − kx): A = 0.04 m, ω = 20π rad/s, k = 4π rad/m.",
+        "Direction: opposite signs on t and x terms ⇒ travels along +x.",
+        "Wavelength: λ = 2π / k = 2π / (4π) = 0.50 m.",
+        "Frequency: f = ω / (2π) = 20π / (2π) = 10 Hz.",
+        "Wave speed: v = ω / k = 20π / (4π) = 5.0 m/s (check: fλ = 10 × 0.50 = 5.0 m/s)."
+      ],
+      "answer": "A = 0.04 m, λ = 0.50 m, f = 10 Hz, v = 5.0 m/s along +x.",
+      "interpretation": "By contrast, the peak transverse speed of a string element is v_p,max = ωA = 20π × 0.04 ≈ 2.51 m/s—distinct from the 5.0 m/s wave speed."
+    }
+  ],
+  "practiceQuestion": {
+    "id": "wav_q1",
+    "requireCheckButton": true,
+    "prompt": "A closed organ pipe (closed at one end) and an open organ pipe (open at both ends) have the same length L. What is the ratio of their fundamental frequencies f_closed / f_open?",
+    "options": [
+      { "value": "a", "label": "1 / 4" },
+      { "value": "b", "label": "1 / 2" },
+      { "value": "c", "label": "1" },
+      { "value": "d", "label": "2" }
+    ],
+    "correct": "b",
+    "feedback": {
+      "a": "Check: f_closed = v/(4L) and f_open = v/(2L), so their ratio is (1/4)/(1/2) = 1/2.",
+      "b": "Correct! f_closed = v/(4L) and f_open = v/(2L), giving f_closed / f_open = 1/2 (an octave lower).",
+      "c": "Same length does not give the same fundamental—boundary conditions double the wavelength in a closed pipe.",
+      "d": "That is the inverted ratio f_open / f_closed."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Oscillations", "desc": "SHM, phase, springs & pendulums", "href": "/smart_notes/subjects/short-notes/physics/iat-oscillations-short-notes" },
+    { "label": "Wave Optics", "desc": "Interference, YDSE & diffraction", "href": "/smart_notes/subjects/short-notes/physics/iat-wave-optics-short-notes" },
+    { "label": "Physics Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=physics#physics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past physics problems", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}
