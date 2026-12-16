@@ -82,6 +82,8 @@
         <path d="M16 4q.7 4 4.5 4.5Q16.7 9 16 13q-.7-4-4.5-4.5Q15.3 8 16 4Z" stroke="none" fill="#fff"/>
       </symbol>
       <symbol id="sp-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+      <symbol id="sp-book" viewBox="0 0 24 24"><path d="M12 6.5c-2.6-1.8-5.6-2-9-2v14c3.4 0 6.4.2 9 2 2.6-1.8 5.6-2 9-2v-14c-3.4 0-6.4.2-9 2Zm0 0v14"/></symbol>
+      <symbol id="sp-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
       <symbol id="sp-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
       <symbol id="sp-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.6 3.6-5.5 8-5.5s8 1.9 8 5.5"/></symbol>
       <symbol id="sp-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></symbol>
@@ -106,52 +108,30 @@
   <main id="main-content" class="auth-main" tabindex="-1">
     <div class="auth-container sp-wrap">
 
-      <!-- Left Editorial Context Panel (Homepage v3 Voice & Credibility) -->
+      <!-- Left Editorial Reassurance Panel -->
       <section class="auth-social-panel" aria-labelledby="auth-hero-title">
         <div>
           <p class="edition">IISER Aptitude Test <span>2027</span></p>
           <h1 id="auth-hero-title" class="social-title">
-            Continue your IAT prep
-            <span>with a <em><span>clear</span> <span>plan.</span><svg class="swash" aria-hidden="true" viewBox="0 0 360 28" preserveAspectRatio="none"><path d="M3 17Q84 2 192 4C246 4 333 9 357 21Q360 24 355 23C255 5 129 10 9 25C5 26 -1 20 3 17Z"/><path d="M45 24Q105 13 198 14Q144 15 48 26Z"/></svg></em></span>
+            You don&rsquo;t have to be perfectly prepared to <em>get started.<svg class="swash" aria-hidden="true" viewBox="0 0 360 28" preserveAspectRatio="none"><path d="M3 17Q84 2 192 4C246 4 333 9 357 21Q360 24 355 23C255 5 129 10 9 25C5 26 -1 20 3 17Z"/><path d="M45 24Q105 13 198 14Q144 15 48 26Z"/></svg></em>
           </h1>
-          <p class="social-lead">
-            One SmartPrep account connects interactive chapter lessons, IAT-style mock tests, past question papers and your subject readiness tracker.
+          <p class="social-lead" id="context-subcopy">
+            Your journey to IISER starts with your first step.
           </p>
         </div>
 
-        <div class="account-preview">
-          <div class="preview-head">
-            <span>IISER SmartPrep Student Workspace</span>
-            <span class="preview-badge">Free to start</span>
+        <div class="editorial-card">
+          <div class="editorial-icon" aria-hidden="true">
+            <svg><use href="#sp-book"/></svg>
           </div>
-          <div class="preview-stats" aria-label="Included study library coverage">
-            <div class="preview-stat">
-              <strong>45</strong>
-              <span>Full-length IAT mocks</span>
-            </div>
-            <div class="preview-stat">
-              <strong>319</strong>
-              <span>Quick &amp; chapter drills</span>
-            </div>
-            <div class="preview-stat">
-              <strong>4</strong>
-              <span>Science subjects (PCMB)</span>
-            </div>
+          <div class="editorial-prose">
+            <p>Preparing for IAT alongside school, boards, JEE or NEET can feel overwhelming. Take it one chapter, one question and one improvement at a time.</p>
+            <p>Wherever you are in your preparation, today is a good day to move forward.</p>
           </div>
-          <ul class="auth-benefits">
-            <li>
-              <span class="auth-check" aria-hidden="true"><svg><use href="#sp-check"/></svg></span>
-              <span><strong>Full Mock Test 01 included free</strong><small>180-minute computer-based IAT paper with instant score breakdown.</small></span>
-            </li>
-            <li>
-              <span class="auth-check" aria-hidden="true"><svg><use href="#sp-check"/></svg></span>
-              <span><strong>Starter interactive lessons across PCMB</strong><small>Unlock the first chapter in Physics, Chemistry, Mathematics and Biology.</small></span>
-            </li>
-            <li>
-              <span class="auth-check" aria-hidden="true"><svg><use href="#sp-check"/></svg></span>
-              <span><strong>Progress synced across devices</strong><small>Track completed chapters, mock accuracy and weak topics in one dashboard.</small></span>
-            </li>
-          </ul>
+          <p class="editorial-closing">
+            <strong>Your journey to IISER starts here.</strong>
+            <span>Start at your own pace with SmartPrep.</span>
+          </p>
         </div>
       </section>
 
@@ -286,6 +266,19 @@
         </p>
       </section>
 
+      <details class="mobile-editorial">
+        <summary>
+          <span><svg aria-hidden="true"><use href="#sp-book"/></svg> Start at your own pace with SmartPrep</span>
+          <svg aria-hidden="true"><use href="#sp-chevron"/></svg>
+        </summary>
+        <div class="mobile-editorial-body">
+          <p id="mobile-context-subcopy">Your journey to IISER starts with your first step.</p>
+          <p>Preparing for IAT alongside school, boards, JEE or NEET can feel overwhelming. Take it one chapter, one question and one improvement at a time.</p>
+          <p>Wherever you are in your preparation, today is a good day to move forward.</p>
+          <p><strong>Your journey to IISER starts here.</strong> <span>Start at your own pace with SmartPrep.</span></p>
+        </div>
+      </details>
+
     </div>
   </main>
 
@@ -320,11 +313,69 @@
           ? 'New to SmartPrep? <button type="button" onclick="switchTab(\'signup\')">Create free account</button>'
           : 'Already have an account? <button type="button" onclick="switchTab(\'login\')">Log in</button>';
       }
+      if (typeof updateContextCopy === 'function') updateContextCopy(tab);
       setTimeout(renderGoogleButtons, 50);
     }
 
     const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('mode') === 'signup') switchTab('signup');
+
+    function resolveSafeDestinationContext(tab) {
+      const rawRedirect = urlParams.get('redirect');
+      const safeTarget = rawRedirect ? safeRedirectTarget(rawRedirect) : '';
+      const isValidRedirect = Boolean(rawRedirect && safeTarget !== 'dashboard-react/index.html');
+      const isReturning = (() => {
+        try { return localStorage.getItem('smartprep_is_existing_user') === 'true'; } catch (_) { return false; }
+      })();
+
+      if (safeTarget.includes('/smart_notes') || safeTarget.includes('smart_lessons') || safeTarget.includes('chapter=')) {
+        return {
+          lead: "You've understood the basics. Now take your learning further.",
+          banner: safeTarget.includes('chapter=')
+            ? 'Continue below to open your SmartPrep chapter lesson.'
+            : 'Continue below to browse the Smart Lessons catalog.'
+        };
+      }
+      if (safeTarget.includes('mock_test') || safeTarget.includes('pendingMock=')) {
+        return {
+          lead: 'Every mock test is an opportunity to understand where you stand.',
+          banner: (safeTarget.includes('pendingMock=1') || safeTarget.includes('full_mock_test'))
+            ? 'Continue below to open Full Mock Test 01.'
+            : 'Continue below to open your mock test.'
+        };
+      }
+      if (isValidRedirect && safeTarget.includes('dashboard-react')) {
+        return {
+          lead: isReturning ? 'Pick up where you left off. Every study session counts.' : 'Your journey to IISER starts with your first step.',
+          banner: 'Continue below to open your SmartPrep student dashboard.'
+        };
+      }
+      if (tab === 'login' || (isReturning && tab !== 'signup')) {
+        return { lead: 'Pick up where you left off. Every study session counts.', banner: '' };
+      }
+      return { lead: 'Your journey to IISER starts with your first step.', banner: '' };
+    }
+
+    function updateContextCopy(activeTab) {
+      const ctx = resolveSafeDestinationContext(activeTab || (document.getElementById('tab-signup')?.classList.contains('active') ? 'signup' : 'login'));
+      const subcopy = document.getElementById('context-subcopy');
+      const mobileSubcopy = document.getElementById('mobile-context-subcopy');
+      const banner = document.getElementById('redirect-banner');
+      const label = document.getElementById('redirect-banner-text');
+      if (subcopy) subcopy.textContent = ctx.lead;
+      if (mobileSubcopy) mobileSubcopy.textContent = ctx.lead;
+      if (banner && label) {
+        if (ctx.banner) {
+          label.textContent = ctx.banner;
+          banner.hidden = false;
+        } else {
+          banner.hidden = true;
+        }
+      }
+    }
+
+    const initialMode = urlParams.get('mode') === 'signup' ? 'signup' : 'login';
+    if (initialMode === 'signup') switchTab('signup');
+    else updateContextCopy('login');
 
     document.querySelector('.tab-switcher')?.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
@@ -334,29 +385,6 @@
         document.getElementById(toSignup ? 'tab-signup' : 'tab-login')?.focus();
       }
     });
-
-    (function showRedirectContext() {
-      const rawRedirect = urlParams.get('redirect');
-      if (!rawRedirect) return;
-      const target = safeRedirectTarget(rawRedirect);
-      const banner = document.getElementById('redirect-banner');
-      const label = document.getElementById('redirect-banner-text');
-      if (!banner || !label) return;
-      let msg = '';
-      if (target.includes('pendingMock=1') || target.includes('full_mock_test')) {
-        msg = 'Continue below to open Full Mock Test 01.';
-      } else if (target.includes('chapter=')) {
-        msg = 'Continue below to open your SmartPrep dashboard chapter lesson.';
-      } else if (target.includes('smart_lessons')) {
-        msg = 'Continue below to browse the Smart Lessons catalog.';
-      } else if (target.includes('dashboard-react')) {
-        msg = 'Continue below to open your SmartPrep student dashboard.';
-      }
-      if (msg) {
-        label.textContent = msg;
-        banner.hidden = false;
-      }
-    })();
 
     function togglePwd(id, btn) {
       const inp = document.getElementById(id);

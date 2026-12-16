@@ -74,8 +74,11 @@ describe('Auth Pages Homepage UI Redesign & Functional Contracts', () => {
     assert.equal(fn(''), 'dashboard-react/index.html');
   });
 
-  test('avoids fabricated claims and resolves all internal navigation links on disk', () => {
-    assert.doesNotMatch(loginHtml, /Ananya Sharma|AIR 142|15,400\+|#1 IISER/i);
+  test('avoids fabricated claims or repeated workspace promo cards and resolves all internal navigation links on disk', () => {
+    assert.doesNotMatch(loginHtml, /Ananya Sharma|AIR 142|15,400\+|#1 IISER|Student Workspace|Free to start/i);
+    assert.match(loginHtml, /You don&rsquo;t have to be perfectly prepared to <em>get started\./);
+    assert.match(loginHtml, /Your journey to IISER starts here\./);
+    assert.doesNotMatch(loginCss, /\.preview-stats/);
     const hrefs = [...loginHtml.matchAll(/href="([^"]+)"/g)].map(m => m[1]);
     for (const h of hrefs) {
       if (!h.startsWith('/') || h.startsWith('//')) continue;

@@ -169,7 +169,7 @@ svg {
   align-items: center;
 }
 
-/* Left Editorial Panel (Homepage v3 Signature Typography + Verified Account Preview) */
+/* Left Editorial Panel (Restrained reassurance prose — form card stays dominant) */
 .auth-social-panel {
   display: grid;
   gap: 24px;
@@ -179,7 +179,7 @@ svg {
   display: flex;
   align-items: center;
   gap: 9px;
-  font-size: clamp(.72rem, .88vw, .8rem);
+  font-size: clamp(.72rem, .86vw, .78rem);
   font-weight: 600;
   letter-spacing: .11em;
   text-transform: uppercase;
@@ -188,7 +188,7 @@ svg {
 }
 .edition::before {
   content: "";
-  width: 27px;
+  width: 24px;
   height: 3px;
   background: currentColor;
   border-radius: 4px;
@@ -199,20 +199,19 @@ svg {
   line-height: 1.15;
 }
 .social-title {
-  font-size: clamp(2.2rem, 3.8vw, 3.2rem);
+  font-size: clamp(1.92rem, 3.05vw, 2.58rem);
   font-weight: 700;
-  line-height: 1.18;
-  letter-spacing: -.035em;
+  line-height: 1.2;
+  letter-spacing: -.032em;
   text-wrap: balance;
   color: var(--ink);
+  max-width: 19ch;
 }
-.social-title > span { display: block }
 .social-title em {
   display: inline-block;
   position: relative;
   white-space: nowrap;
-  margin-left: .025em;
-  font: italic 400 1.16em/.86 "Instrument Serif", Georgia, serif;
+  font: italic 400 1.16em/.88 "Instrument Serif", Georgia, serif;
   letter-spacing: -.006em;
   -webkit-text-stroke: .02em;
   color: var(--blue-serif);
@@ -222,115 +221,72 @@ svg {
   top: 112%;
   left: -.02em;
   width: 102%;
-  height: .26em;
+  height: .24em;
   fill: #ffac17;
   pointer-events: none;
 }
 .social-lead {
-  margin-top: 18px;
+  margin-top: 16px;
   max-width: 46ch;
   color: var(--muted);
-  font-size: clamp(.94rem, 1.1vw, 1.02rem);
-  line-height: 1.62;
+  font-size: clamp(.94rem, 1.06vw, 1rem);
+  font-weight: 500;
+  line-height: 1.58;
   text-wrap: pretty;
 }
 
-/* Included With Account Preview Card (Replaces old fake testimonial box) */
-.account-preview {
-  background: var(--surface);
+/* Restrained Editorial Reassurance Card */
+.editorial-card {
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
   border: 1px solid var(--line);
-  border-radius: 18px;
-  padding: clamp(18px, 2.2vw, 24px);
-  box-shadow: 0 20px 44px -26px rgba(16, 31, 54, .22), 0 4px 12px rgba(16, 31, 54, .04);
+  border-radius: 16px;
+  padding: clamp(20px, 2.5vw, 28px);
   display: grid;
   gap: 16px;
 }
-.preview-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--line);
-  font-size: .82rem;
-  font-weight: 600;
-  color: var(--ink);
-}
-.preview-badge {
-  padding: 3px 10px;
-  border-radius: 99px;
+.editorial-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
   background: var(--soft);
   color: var(--blue);
-  font-size: .74rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.preview-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-.preview-stat {
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 10px 12px;
-}
-.preview-stat strong {
-  display: block;
-  font-size: 1.24rem;
-  font-weight: 700;
-  letter-spacing: -.03em;
-  line-height: 1.15;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-.preview-stat span {
-  display: block;
-  margin-top: 2px;
-  font-size: .75rem;
-  color: var(--muted);
-  line-height: 1.35;
-}
-.auth-benefits {
-  list-style: none;
-  padding: 0;
-  display: grid;
-  gap: 10px;
-}
-.auth-benefits li {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  font-size: .875rem;
-  line-height: 1.48;
-  color: var(--ink);
-}
-.auth-check {
-  width: 20px;
-  height: 20px;
-  margin-top: 2px;
-  border-radius: 50%;
-  flex: none;
   display: grid;
   place-items: center;
-  background: var(--green-bg);
-  color: var(--green-ink);
 }
-.auth-check svg { width: 12px; height: 12px; stroke-width: 3 }
-.auth-benefits small {
-  display: block;
-  font-size: .8rem;
+.editorial-icon svg { width: 18px; height: 18px }
+.editorial-prose {
+  display: grid;
+  gap: 12px;
+  max-width: 48ch;
+  color: var(--muted);
+  font-size: .92rem;
+  line-height: 1.68;
+  text-wrap: pretty;
+}
+.editorial-closing {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 2px;
+}
+.editorial-closing strong {
+  font-size: .96rem;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -.015em;
+}
+.editorial-closing span {
+  font-size: .86rem;
   color: var(--muted);
 }
 
-/* Right Column Auth Card */
+/* Right Column Auth Card (Visually dominant surface) */
 .auth-card {
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: 1px solid color-mix(in srgb, var(--blue) 16%, var(--line));
   border-radius: 20px;
   padding: clamp(20px, 2.5vw, 28px);
-  box-shadow: 0 22px 48px -22px rgba(16, 31, 54, .14), 0 4px 12px rgba(16, 31, 54, .04);
+  box-shadow: 0 24px 54px -20px rgba(16, 31, 54, .16), 0 4px 12px rgba(16, 31, 54, .05);
 }
 .redirect-banner {
   display: flex;
@@ -618,12 +574,47 @@ label {
 .auth-foot-links a:hover { color: var(--blue); text-decoration: underline; text-underline-offset: 3px }
 
 /* Responsive Breakpoints (320px to 1440px) */
+.mobile-editorial { display: none }
 @media (max-width: 960px) {
   .auth-container {
     grid-template-columns: 1fr;
     max-width: 480px;
+    gap: 16px;
   }
   .auth-social-panel { display: none }
+  .mobile-editorial {
+    display: block;
+    background: color-mix(in srgb, var(--surface) 82%, transparent);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 0 16px;
+  }
+  .mobile-editorial summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 46px;
+    font-size: .84rem;
+    font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .mobile-editorial summary::-webkit-details-marker { display: none }
+  .mobile-editorial summary span { display: inline-flex; align-items: center; gap: 8px }
+  .mobile-editorial summary svg { width: 16px; height: 16px; color: var(--blue); transition: transform .16s ease }
+  .mobile-editorial[open] summary svg:last-child { transform: rotate(180deg) }
+  .mobile-editorial-body {
+    padding: 4px 0 16px;
+    border-top: 1px solid var(--line);
+    display: grid;
+    gap: 10px;
+    font-size: .85rem;
+    line-height: 1.62;
+    color: var(--muted);
+  }
+  .mobile-editorial-body strong { display: block; color: var(--ink); font-size: .88rem }
 }
 @media (max-width: 640px) {
   .sp-nav-links > a:not(.sp-head-back) { display: none }
