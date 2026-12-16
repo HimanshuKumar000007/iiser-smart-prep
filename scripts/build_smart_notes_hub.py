@@ -353,7 +353,7 @@ def render_chapter_row(item: dict) -> str:
     href_html = esc(item["href"])
 
     actions = [
-        f'<a class="sn-act-notes" href="{href_html}">Free revision notes</a>'
+        f'<a class="sn-act-notes" href="{href_html}"><svg aria-hidden="true"><use href="#sp-book"/></svg> Free revision notes</a>'
     ]
     if cid:
         if cid.startswith("phy_") and cid != "phy_units":
@@ -605,6 +605,11 @@ def main() -> int:
   <body id="top">
     <a class="skip-link" href="#main-content">Skip to content</a>
 {render_symbols()}
+    <svg class="sp-symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <symbol id="sp-book" viewBox="0 0 24 24"><path d="M12 6.5c-2.6-1.8-5.6-2-9-2v14c3.4 0 6.4.2 9 2 2.6-1.8 5.6-2 9-2v-14c-3.4 0-6.4.2-9 2Zm0 0v14"/></symbol>
+      </defs>
+    </svg>
 
 {render_header(context="hub")}
 

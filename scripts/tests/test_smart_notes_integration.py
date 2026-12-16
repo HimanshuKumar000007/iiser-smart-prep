@@ -130,6 +130,25 @@ class TestSmartNotesIntegration(unittest.TestCase):
         ]
         self.assertEqual(len(links), 79)
         self.assertEqual(len(set(links)), 79)
+        self.assertIn('id="sp-book"', self.hub_raw, "Hub missing #sp-book symbol")
+        rows = re.findall(r'<li class="sn-row".*?</li>', self.hub_raw, re.S)
+        self.assertEqual(len(rows), 79)
+        mapped_rows = 0
+        guide_rows = 0
+        for row in rows:
+            has_lesson = 'class="sn-act-lesson"' in row
+            has_notes = 'class="sn-act-notes"' in row
+            self.assertTrue(has_notes, "Every hub row must expose Free revision notes")
+            self.assertIn("#sp-book", row, "Hub secondary CTA missing book icon")
+            if 'data-chapter-id="' in row:
+                mapped_rows += 1
+                self.assertTrue(has_lesson, "Mapped chapter row missing Complete lesson")
+                self.assertIn("#sp-arrow", row)
+            else:
+                guide_rows += 1
+                self.assertFalse(has_lesson, "Standalone guide row must not expose Complete lesson")
+        self.assertEqual(mapped_rows, 71)
+        self.assertEqual(guide_rows, 8)
         for href in links:
             rel = href.lstrip("/")
             candidates = [

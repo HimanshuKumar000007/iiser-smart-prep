@@ -320,17 +320,31 @@
 .sn-row-desc { font-size: .86rem; color: var(--muted); line-height: 1.5 }
 .sn-match-topic { font-size: .8rem; font-weight: 600; color: var(--blue) }
 .sn-item-meta { font-size: .77rem; color: var(--muted) }
-.sn-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 2px }
+.sn-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 6px }
 .sn-act-lesson, .sn-act-notes {
-  display: inline-flex; align-items: center; gap: .38em; font-size: .84rem; font-weight: 600;
-  min-height: 36px; line-height: 1.2;
+  display: inline-flex; align-items: center; justify-content: center; gap: .45em;
+  font-size: .8rem; font-weight: 600; line-height: 1.2; letter-spacing: -.01em;
+  min-height: 36px; padding: 0 12px; border-radius: 8px;
+  border: 1px solid transparent; white-space: nowrap;
+  transition: background .16s ease, border-color .16s ease, color .16s ease, transform .14s ease;
 }
-.sn-act-lesson { color: var(--blue) }
-.sn-act-lesson:hover { text-decoration: underline; text-underline-offset: 3px }
-.sn-act-lesson svg { width: 1em; height: 1em; transition: transform .16s }
-.sn-act-lesson:hover svg { transform: translateX(3px) }
-.sn-act-notes { color: var(--muted); font-weight: 500; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px }
-.sn-act-notes:hover { color: var(--ink); text-decoration-color: var(--ink) }
+.sn-act-lesson svg, .sn-act-notes svg { width: 1.05em; height: 1.05em; flex: none; transition: transform .16s ease }
+.sn-act-lesson {
+  background: var(--blue); border-color: var(--blue); color: #fff;
+  box-shadow: 0 1px 2px rgba(16, 31, 54, .08);
+}
+.sn-act-lesson:hover { background: var(--ink); border-color: var(--ink); color: #fff }
+.sn-act-lesson:hover svg { transform: translateX(2.5px) }
+.sn-act-notes {
+  background: var(--surface);
+  border-color: color-mix(in srgb, var(--blue) 26%, var(--line));
+  color: var(--ink);
+}
+.sn-act-notes svg { color: var(--blue); opacity: .9 }
+.sn-act-notes:hover { background: var(--soft); border-color: var(--blue); color: var(--blue) }
+.sn-act-notes:hover svg { opacity: 1 }
+.sn-act-lesson:active, .sn-act-notes:active { transform: translateY(1px) }
+.sn-act-lesson:focus-visible, .sn-act-notes:focus-visible { outline: 2.5px solid var(--blue); outline-offset: 2px }
 
 /* ── Phase I: Dashboard showcase ─────────────────────────────────────────── */
 .sn-dashboard {
@@ -517,6 +531,18 @@
   .sn-answers { grid-template-columns: 1fr }
   .sn-prep-grid { grid-template-columns: 1fr }
 }
+@media (max-width: 799px), (pointer: coarse) {
+  .sn-act-lesson, .sn-act-notes { min-height: 44px; padding: 0 11px; font-size: .78rem; gap: .38em }
+  .sn-row-actions { gap: 8px }
+}
+@media (max-width: 420px) {
+  .sn-act-lesson, .sn-act-notes { padding: 0 9px; font-size: .745rem; gap: .32em }
+  .sn-row-actions { gap: 6px }
+}
+@media (max-width: 379px) {
+  .sn-row-actions { gap: 8px }
+  .sn-act-lesson, .sn-act-notes { width: 100%; font-size: .8rem; padding: 0 12px; gap: .45em }
+}
 @media (max-width: 390px) {
   .sn-end a { font-size: .72rem }
   .sn-pager button { width: 30px }
@@ -524,12 +550,12 @@
   .sn-subject { font-size: .88rem; padding: 12px }
   .sn-subject .subject-icon { width: 2.2em; height: 2.2em }
   .sn-mock-items div { grid-template-columns: 1fr; gap: 2px }
-  .sn-row-actions { gap: 10px }
   .ch-eq { font-size: 1.05rem; overflow-wrap: anywhere }
   .ch-steps li { overflow-wrap: anywhere }
 }
 @media (forced-colors: active) {
-  .sn-subject[aria-expanded=true], .sn-modes [aria-selected=true], .sn-answers [aria-pressed=true], .sn-cmap-nodes [aria-pressed=true] {
+  .sn-subject[aria-expanded=true], .sn-modes [aria-selected=true], .sn-answers [aria-pressed=true], .sn-cmap-nodes [aria-pressed=true],
+  .sn-act-lesson, .sn-act-notes {
     outline: 2px solid Highlight;
   }
 }
