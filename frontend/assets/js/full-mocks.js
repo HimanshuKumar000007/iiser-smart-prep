@@ -241,7 +241,7 @@
           Medium: 'Practise moving between subjects and leave time to revisit marked questions.',
           Hard: 'Decide which questions to tackle first and which to save for a second pass.' }[choice.dataset.difficulty];
     launch.querySelector('span').textContent = !allowed ? 'Unlock mock ' + number
-      : saved ? 'Resume mock ' + number : id === 1 ? 'Start free mock' : 'Start mock ' + number;
+      : saved ? 'Resume Mock ' + number : id === 1 ? 'Start Free Mock Test' : 'Start Mock ' + number;
     byId('fm-clock').textContent = !allowed ? 'Included in the IAT 2027 Pro Pass.'
       : saved ? 'The original timer keeps running.' : 'The timer starts when the test opens.';
   }
@@ -335,7 +335,7 @@
       link.textContent = signedIn ? 'Dashboard' : 'Log in';
     }
     const first = document.querySelector('.fm-copy [data-free-mock] span');
-    first.textContent = signedIn && hasAttempt(1) ? 'Resume mock 01' : 'Start free mock';
+    first.textContent = signedIn && hasAttempt(1) ? 'Resume Mock 01' : 'Start Free Mock Test';
     for (const paper of papers) paper.classList.toggle('has-save', signedIn && hasAttempt(paper.dataset.mockId));
   }
   async function init() {
