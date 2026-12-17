@@ -165,6 +165,7 @@ export function useDashboardData() {
 
       if (!cancelled) {
         setRawSummary(raw);
+        setError(null);
         if (raw.completed_lessons && Array.isArray(raw.completed_lessons)) {
           raw.completed_lessons.forEach(key => {
             if (localStorage.getItem(key) !== 'completed') {
@@ -178,7 +179,7 @@ export function useDashboardData() {
     } catch (err) {
       console.warn('[useDashboardData] notice (using fallback):', err);
       if (!cancelled) {
-        setError(null);
+        setError('Progress could not be synced.');
         setData(buildDerivedData(emptyRaw(), localStorage.getItem('currentUser') || 'Aspirant'));
       }
     } finally {

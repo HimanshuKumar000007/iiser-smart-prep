@@ -16,8 +16,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (saved === 'light' || saved === 'dark') return saved;
     // Check old dashboard preference for compatibility
     const oldSaved = localStorage.getItem('dashboard_theme');
-    if (oldSaved === 'light_homepage') return 'light';
-    return 'dark';
+    return oldSaved === 'dark_premium' ? 'dark' : 'light';
   });
 
   useEffect(() => {
