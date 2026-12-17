@@ -1,115 +1,131 @@
 import { Atom, Dna, FlaskConical, Pi } from 'lucide-react';
 import { LESSONS_DATA } from '../../data/lessons';
-import type { DashboardData } from '../../hooks/useDashboardData';
-import type { StudentActionPlan } from '../../hooks/useStudentActionPlan';
+import catalog from '../../data/mockTests/mockCatalog.json';
+import { count, percentage, requireData } from '../../hooks/useStudentResource';
+import type { MockResultAnalysisData } from '../../hooks/useMockResultAnalysis';
 import type { SlsDashboardData } from '../../types/sls';
 
 export const subjects = [
-  { name: 'Physics', tone: 'sky', icon: Atom, chapter: 'phy_units' },
-  { name: 'Chemistry', tone: 'mint', icon: FlaskConical, chapter: 'chem_basic_concepts' },
-  { name: 'Mathematics', tone: 'violet', icon: Pi, chapter: 'math_sets' },
-  { name: 'Biology', tone: 'peach', icon: Dna, chapter: 'bio_diversity' },
+  { name: 'Physics', tone: 'sky', icon: Atom },
+  { name: 'Chemistry', tone: 'mint', icon: FlaskConical },
+  { name: 'Mathematics', tone: 'violet', icon: Pi },
+  { name: 'Biology', tone: 'peach', icon: Dna },
 ];
 
-export type ReportRow = {
-  id: string;
-  subject: string;
-  title: string;
-  note: string;
-  metric: string;
-  progress?: number;
-  due?: boolean;
-  route: string;
+const chapters = new Map(LESSONS_DATA.map(item => [item.id, item]));
+const papers = new Map(catalog.filter(m => m.questions === 60).map(m => [m.id, m]));
+export const baseline = papers.get('IAT_FULL_01')!;
+export const diagnostic = 'mock_tests:mocks:' + baseline.id;
+export const reportDate = (date: string) => new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
+type Counts = { correct: number; wrong: number; skipped: number };
+export type Attempt = Counts & { id: string; mockId: string; completedAt: string; marks: number };
+function validCounts(row: Counts, questions: number) {
+  return count(row?.correct) && count(row.wrong) && count(row.skipped) &&
+    row.correct + row.wrong + row.skipped === questions;
+}
+
+// API score counts correct answers. These are display marks under the player's +4/−1 rule.
+const marks = (row: Counts) => 4 * row.correct - row.wrong;
+export function parseHistory(value: unknown): Attempt[] {
+  const response = value as { success: boolean; history: Attempt[] };
+  requireData(response?.success === true && Array.isArray(response.history));
+  const ids = new Set<string>();
+  const attempts: Attempt[] = [];
+  for (const row of response.history) {
+    requireData(typeof row?.mockId === 'string');
+    if (!papers.has(row.mockId)) continue;
+    const id = String(row.id ?? '');
+    requireData(/^[\w-]+$/.test(id) && !ids.has(id) && typeof row.completedAt === 'string' &&
+      Number.isFinite(Date.parse(row.completedAt)) && validCounts(row, 60));
+    ids.add(id);
+    attempts.push({ ...row, id, marks: marks(row) });
+  }
+  return attempts.sort((a, b) => Date.parse(a.completedAt) - Date.parse(b.completedAt) || a.id.localeCompare(b.id));
+}
+
+export function parseAnalysis(payload: unknown, paper: Attempt) {
+  const row = payload as MockResultAnalysisData;
+  const summary = row?.summary;
+  requireData(row?.success === true && row.hasData === true && String(row.result?.resultId) === paper.id &&
+    row.result.mockId === paper.mockId && summary?.totalQuestions === 60 && validCounts(summary, 60) &&
+    summary.correct === paper.correct && summary.wrong === paper.wrong && summary.skipped === paper.skipped);
+  const answered = paper.correct + paper.wrong;
+  const { state, requiredForReliableEvaluation: threshold, answeredQuestions } = row.evidence ?? {};
+  requireData(answeredQuestions === answered && count(threshold) && threshold > 0 && threshold <= 60 &&
+    state === (!answered ? 'NONE' : answered < threshold ? 'LIMITED' : 'SUFFICIENT'));
+  const readiness = row.iiserReadiness;
+  if (state === 'SUFFICIENT') {
+    requireData(percentage(readiness?.readinessScore) && typeof readiness?.readinessLevel === 'string');
+  }
+  requireData(Array.isArray(row.subjectBreakdown));
+  const parts = subjects.map(subject => {
+    const piece = row.subjectBreakdown?.find(s => s?.subject === subject.name);
+    if (!piece || piece.totalQuestions !== 15 || !validCounts(piece, 15)) return null;
+    return { ...subject, ...piece, marks: marks(piece) };
+  });
+  // Older attempts may not have question rows. Never spread an aggregate across subjects.
+  const breakdown = parts.every(p => p !== null) && row.subjectBreakdown.length === 4 &&
+    (['correct', 'wrong', 'skipped'] as const).every(key => parts.reduce((n, p) => n + p![key], 0) === paper[key])
+    ? parts.filter(p => p !== null) : null;
+  return { answered, threshold, breakdown, readiness: state === 'SUFFICIENT' ? readiness : null };
+}
+
+export type Analysis = ReturnType<typeof parseAnalysis>;
+export type Priority = {
+  id: string; chapter: string; title: string; subject: string; count: number; unit: string;
+  priority: string; accuracy: number; weight: number; due: boolean;
 };
 
-const chapters = new Map(LESSONS_DATA.map(item => [item.id, item]));
-const lesson = (id: string) => '/smart-lessons/' + id;
-const chapterName = (id: string, name?: string | null) =>
-  name || chapters.get(id)?.title || id.replaceAll('_', ' ');
-const percent = (n: number) => Number.isFinite(n) ? Math.round(n) + '%' : '—';
-const readable = (name = 'review') => name.charAt(0).toUpperCase() + name.slice(1).replaceAll('_', ' ').toLowerCase();
-
-export function reportDate(value: string | null) {
-  if (!value || !Number.isFinite(Date.parse(value))) return '';
-  return new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-}
-
-export function getReportRows(data: DashboardData | null, lessons: SlsDashboardData) {
+const labels = { critical: 'High priority', high: 'High priority', moderate: 'Needs practice', mild: 'Review' };
+export function getPriorities(lessons: SlsDashboardData) {
   const analysis = lessons.weaknesses?.weaknessAnalysis;
-  const weakChapters: ReportRow[] = (analysis?.weakChapters ?? []).map(item => ({
-    id: item.chapterId,
-    subject: item.subject || chapters.get(item.chapterId)?.subject || 'Chapter',
-    title: chapterName(item.chapterId, item.chapterTitle),
-    note: readable(item.severity) + ' priority · ' + item.attempts + (item.attempts === 1 ? '\u00a0attempt' : '\u00a0attempts'),
-    metric: percent(item.accuracy), progress: item.accuracy,
-    route: lesson(item.chapterId),
-  }));
-  const topics: ReportRow[] = (analysis?.weakTopics ?? []).map(item => ({
-    id: item.chapterId + '-' + item.topicId,
-    subject: chapters.get(item.chapterId)?.subject || 'Topic',
-    title: item.topicTitle || item.topicId?.replaceAll('_', ' ') || 'Review topic',
-    note: chapterName(item.chapterId, item.chapterTitle),
-    metric: percent(item.accuracy), progress: item.accuracy,
-    route: lesson(item.chapterId),
-  }));
-
-  // An unattempted subject has no measured accuracy. Never rank it as a weak area.
-  const mocks: ReportRow[] = (data?.subject_performance ?? [])
-    .filter(row => row.attempts > 0 && Number.isFinite(row.accuracy) && row.accuracy < 75)
-    .sort((a, b) => a.accuracy - b.accuracy)
-    .map(item => {
-      const subject = subjects.find(s => s.name.toLowerCase() === item.subject.toLowerCase());
-      return {
-        id: item.subject, subject: subject?.name || 'Mock test', title: subject?.name || item.subject,
-        note: item.attempts + (item.attempts === 1 ? ' mock attempt' : ' mock attempts'),
-        metric: percent(item.accuracy), progress: item.accuracy,
-        route: subject ? 'smart_lessons:' + subject.name : 'mock_tests:history',
-      };
-    });
-
-  const mastery: ReportRow[] = (lessons.mastery?.mastery ?? [])
-    .filter(chapter => chapter.attemptCount > 0)
-    .sort((a, b) => a.masteryScore - b.masteryScore)
-    .map(item => ({
-      id: item.chapterId, subject: item.subject,
-      title: chapterName(item.chapterId, item.chapterTitle),
-      note: readable(item.state) + ' · Latest quiz ' + percent(item.latestAttemptAccuracy),
-      metric: Math.round(item.masteryScore) + '/100', progress: item.masteryScore,
-      route: lesson(item.chapterId),
-    }));
-
-  const queue = lessons.revision?.revisionQueue ?? [];
-  const revision: ReportRow[] = queue
-    .map(item => ({
-      id: item.id, subject: item.subject, title: chapterName(item.chapterId, item.chapterTitle),
-      note: item.lastAttemptedAt ? 'Last practised ' + reportDate(item.lastAttemptedAt) : 'Chapter review',
-      due: item.isDue,
-      metric: item.isDue ? 'Due now' : reportDate(item.nextReviewAt) || 'Upcoming',
-      route: lesson(item.chapterId),
-    }));
-  return { weakChapters, topics, mocks, mastery, revision, due: queue.filter(item => item.isDue).length };
+  const due = new Set(lessons.revision?.revisionQueue.filter(item => item?.isDue).map(item => item.chapterId));
+  const entries: Priority[] = [];
+  let measured = false;
+  let invalid = false;
+  if (analysis) {
+    const seen = new Set<string>();
+    const ids = new Set<string>();
+    for (const item of [...analysis.weakTopics, ...analysis.weakChapters]) {
+      if (!item || typeof item !== 'object') { invalid = true; continue; }
+      const chapter = chapters.get(item.chapterId);
+      const topic = 'topicId' in item;
+      const samples = topic ? item.questionCount ?? item.questionsAttempted : item.attempts;
+      if (!count(samples) || !percentage(item.accuracy) || !percentage(item.weaknessScore)) {
+        invalid = true;
+        continue;
+      }
+      // Match slsWeaknessEngine. Its weak lists can also contain severity "none".
+      if (samples < (topic ? 3 : 1) || !['low', 'medium', 'high'].includes(item.evidenceLevel)) continue;
+      measured = true;
+      if (String(item.severity) === 'none') continue;
+      if (!chapter || !Object.hasOwn(labels, item.severity)) { invalid = true; continue; }
+      if (!topic && seen.has(chapter.id)) continue;
+      const title = topic && typeof item.topicTitle === 'string' && item.topicTitle.trim() ? item.topicTitle : chapter.title;
+      const id = chapter.id + '-' + title;
+      if (ids.has(id)) continue;
+      ids.add(id);
+      seen.add(chapter.id);
+      entries.push({
+        id, chapter: chapter.id, title, subject: chapter.subject, count: samples, unit: topic ? 'questions' : samples === 1 ? 'quiz' : 'quizzes',
+        accuracy: Math.round(item.accuracy), priority: labels[item.severity], weight: item.weaknessScore, due: due.has(chapter.id),
+      });
+    }
+  }
+  return { entries: entries.sort((a, b) => b.weight - a.weight), measured, invalid };
 }
 
-export function nextStep(lessons: SlsDashboardData, plan: StudentActionPlan | null) {
-  const due = lessons.revision?.revisionQueue?.find(item => item.isDue);
-  if (due) return {
-    text: chapterName(due.chapterId, due.chapterTitle) + ' is due for revision.',
-    label: 'Review chapter', route: lesson(due.chapterId),
-  };
-  const rec = lessons.recommendations?.recommendations?.[0];
-  if (rec?.chapterId) {
-    const quiz = rec.actionType === 'RETRY_CHAPTER_QUIZ';
-    const title = chapterName(rec.chapterId, rec.chapterTitle);
-    return {
-      text: rec.subject ? rec.subject + ' · ' + title : title,
-      label: quiz ? 'Retry quiz' : rec.actionType === 'CONTINUE_LEARNING' ? 'Continue lesson' : 'Review chapter',
-      route: lesson(rec.chapterId) + (quiz ? '::quiz' : ''),
-    };
-  }
-  const action = plan?.primaryAction;
-  if (action?.route && action.type !== 'NO_ACTION') return {
-    text: action.title, label: action.ctaLabel,
-    route: action.route === '/mock-tests' ? 'mock_tests' : action.route,
-  };
-  return { text: 'Choose a chapter to practise next.', label: 'Browse lessons', route: 'smart_lessons' };
+export function getReviews(lessons: SlsDashboardData) {
+  const reviews = (lessons.revision?.revisionQueue ?? []).flatMap(item => {
+    const chapter = chapters.get(item?.chapterId);
+    if (!chapter || typeof item.isDue !== 'boolean' || (!item.isDue && (!item.nextReviewAt || !Number.isFinite(Date.parse(item.nextReviewAt))))) return [];
+    return [{ ...chapter, detail: item.isDue ? 'Due now' : reportDate(item.nextReviewAt!) }];
+  });
+  const mastery = (lessons.mastery?.mastery ?? []).flatMap(item => {
+    const chapter = chapters.get(item?.chapterId);
+    if (!chapter || !count(item.attemptCount) || !item.attemptCount || !percentage(item.masteryScore)) return [];
+    return [{ ...chapter, detail: Math.round(item.masteryScore) + '/100' }];
+  });
+  return { reviews, mastery };
 }

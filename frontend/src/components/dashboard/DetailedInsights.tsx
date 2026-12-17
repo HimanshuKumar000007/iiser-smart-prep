@@ -1,345 +1,312 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight, ArrowUpRight, BookOpen, ChartNoAxesCombined, ChevronDown, ChevronRight,
-  CircleHelp, ClipboardCheck, RefreshCw, Target,
+  ArrowRight, ArrowUpRight, ChartNoAxesCombined, ChevronDown,
+  CircleHelp, ClipboardCheck, Clock3, Compass, Gauge, ListChecks, RefreshCw, Target,
 } from 'lucide-react';
-import type { DashboardData, RecentMockItem } from '../../hooks/useDashboardData';
+import type { DashboardData } from '../../hooks/useDashboardData';
 import type { StudentActionPlan } from '../../hooks/useStudentActionPlan';
+import { SESSION, useStudentResource } from '../../hooks/useStudentResource';
 import type { SlsDashboardData } from '../../types/sls';
-import { getReportRows, nextStep, reportDate, subjects, type ReportRow } from './insightData';
+import {
+  baseline, diagnostic, getPriorities, getReviews, parseAnalysis, parseHistory, reportDate,
+  subjects, type Analysis, type Attempt,
+} from './insightData';
 import './insights.css';
 
-const tabs = ['Overview', 'Weak areas', 'Mastery', 'Revision'] as const;
-type Tab = (typeof tabs)[number];
 type Navigate = (view: string) => void;
-
 type Props = {
   data: DashboardData | null;
   lessons: SlsDashboardData;
   plan: StudentActionPlan | null;
   loading: boolean;
   errors: Record<string, string>;
-  summaryError: boolean;
-  planError: boolean;
+  summaryError: string | null;
+  planError: string | null;
+  lessonsStale: boolean;
   onRefresh: () => void;
   onNavigate: Navigate;
   showWeakAreas: boolean;
   leaveWeakAreas: () => void;
 };
 
-function SubjectIcon({ subject }: { subject: string }) {
-  const info = subjects.find(s => s.name === subject);
-  const Icon = info?.icon ?? BookOpen;
-  return <span aria-hidden="true" className={'is-tile ' + (info?.tone || 'sky')}><Icon /></span>;
+function Start({ navigate }: { navigate: Navigate }) {
+  return <div className="ir-start is-card" id="weak-area-report" tabIndex={-1}>
+    <div>
+      <span className="ir-label"><Compass size={17}/> IAT readiness</span>
+      <h2>Discover your IAT readiness</h2>
+      <p>Use the first full mock as your diagnostic test. Your results will help SmartPrep identify topics to practise and plan your next lesson.</p>
+      <div className="ir-buttons">
+        <button className="ir-primary" onClick={() => navigate(diagnostic)}>Take diagnostic test <ArrowRight size={17}/></button>
+        <button className="is-link" onClick={() => navigate('smart_lessons')}>Explore Smart Lessons <ArrowUpRight size={16}/></button>
+      </div>
+    </div>
+    <div className="ir-paper">
+      <span className="is-tile sky"><ClipboardCheck/></span>
+      <strong>Full Mock 01</strong>
+      <span>Free with your account</span>
+      <span><ListChecks size={16}/>{baseline.questions} questions</span>
+      <span><Clock3 size={16}/>{baseline.duration} minutes</span>
+    </div>
+  </div>;
 }
 
-type Summary = Pick<DashboardData, 'subjectMap' | 'overallReadiness' | 'recentMocks'>;
-
-// The example is opt-in and confined to the two charts. No student state is written.
-const example: Summary = {
-  subjectMap: { Physics: 80, Chemistry: 64, Mathematics: 52, Biology: 84 },
-  overallReadiness: 70,
-  recentMocks: [112, 138, 125, 151, 168].map((score, i) => ({ score, date: '2026-06-' + (10 + 4 * i) })),
+const levels: Record<string, string> = {
+  FOUNDATION_REQUIRED: 'Building foundations', DEVELOPING: 'Developing readiness', PROGRESSING: 'Making progress',
+  COMPETITIVE_FOUNDATION: 'Competitive foundation', STRONG_PREPARATION: 'Strong preparation',
 };
 
-function Readiness({ summary }: { summary: Summary }) {
-  return (
-    <div className="ir-readiness">
-      <h3>Preparation readiness</h3>
-      <div className="ir-meter">
-        <div className="ir-gauge">
-          <svg viewBox="0 0 164 164" aria-hidden="true">
-            {subjects.map(({ name, tone }, i) => (
-              <g key={name} className={tone} fill="none" strokeWidth="7" transform="rotate(-90 82 82)">
-                <circle cx="82" cy="82" r={77 - 11 * i} stroke="var(--line)" opacity=".66" />
-                <circle cx="82" cy="82" r={77 - 11 * i} pathLength="100" stroke="var(--fill)" strokeLinecap="round"
-                  strokeDasharray={(summary.subjectMap[name] ?? 0) + ' 100'} opacity={summary.subjectMap[name] ? 1 : 0}/>
-              </g>
-            ))}
-          </svg>
-          <div><strong>{summary.overallReadiness}%</strong>Overall</div>
-        </div>
-        <dl>{subjects.map(({ name, tone }) => (
-          <div key={name} className={tone}><dt>{name}</dt><dd>{summary.subjectMap[name] ?? 0}%</dd></div>
-        ))}</dl>
+function Readiness({ analysis, paper, failed, pending, navigate }: {
+  analysis: Analysis | null; paper?: Attempt; failed: boolean; pending: boolean; navigate: Navigate;
+}) {
+  const score = analysis?.readiness?.readinessScore;
+  const level = analysis?.readiness?.readinessLevel;
+  return <section className="is-card ir-ready">
+    <h2><Gauge/> IAT readiness</h2>
+    {analysis ? <>
+      <p>Estimate from Full Mock {paper?.mockId.slice(-2)} · {paper && reportDate(paper.completedAt)}</p>
+      <div className="ir-measures">
+        {score != null ? <div className="ir-dial">
+          <div>
+            <svg viewBox="0 0 170 92" aria-hidden="true">
+              <path d="M10 84a75 75 0 0 1 150 0"/>
+              {score > 0 && <path d="M10 84a75 75 0 0 1 150 0" pathLength="100" strokeDasharray={score + ' 100'} />}
+            </svg>
+            <strong>{score}<small>/100</small></strong>
+          </div>
+          <b>{level && levels[level] || 'Readiness estimate'}</b>
+        </div> : <div className="ir-pending">
+          <strong>Building your baseline</strong>
+          <p>{analysis.answered} answered. Answer at least {analysis.threshold} questions in a full mock to see an estimate.</p>
+        </div>}
+        {analysis.breakdown ? <div className="ir-bars">
+          <b>Subject marks</b>
+          {analysis.breakdown.map(part => <div key={part.name} className={part.tone}>
+            <span>{part.name}</span><strong>{part.marks}<small>/60</small></strong>
+            <div aria-hidden="true"><i style={{
+              left: (15 + Math.min(0, part.marks)) / 75 * 100 + '%', width: Math.abs(part.marks) / 75 * 100 + '%',
+            }}/></div>
+          </div>)}
+        </div> : <p>Subject marks are unavailable for this attempt.</p>}
       </div>
       <details>
-        <summary><CircleHelp size={15}/> How is this calculated?</summary>
-        <p>Readiness averages the four subject scores. Each uses lesson completion alone until you have a subject mock. Then it combines mock accuracy (40%), lesson completion (30%), estimated past-paper accuracy (20%, based on mocks) and study streak (10%).</p>
+        <summary><CircleHelp size={16}/> How it’s calculated <ChevronDown size={16}/></summary>
+        <p>The estimate needs at least {analysis.threshold} answers. It weights questions correct (30%), accuracy on attempted questions (25%), subject balance (15%), difficulty (10%), pace (10%) and trend (10%). Available factors share the weight when evidence is missing.</p>
+        <p>Each subject has 15 questions. A correct answer earns 4 marks, a wrong answer loses 1 and a skip scores 0. The bars run from −15 to 60, with a line at zero. The four marks add up to {paper?.marks}/240. The estimate is separate from those marks.</p>
       </details>
-    </div>
-  );
+    </> : <div className="ir-empty">
+      <h3>{pending ? 'Checking your baseline…' : failed ? 'Readiness unavailable' : 'Discover your IAT readiness'}</h3>
+      <p>{pending ? 'Loading your latest full mock.' : failed ? 'Your assessment could not be verified. Try syncing again.' :
+        'Complete a diagnostic test to establish your preparation baseline.'}</p>
+      {!pending && !failed && <>
+        <small>Free Full Mock 01 · {baseline.questions} questions · {baseline.duration} min</small>
+        <button className="is-link" onClick={() => navigate(diagnostic)}>Take diagnostic test <ArrowRight size={16}/></button>
+      </>}
+    </div>}
+  </section>;
 }
 
-function MockTrend({ scores, onNavigate }: { scores: RecentMockItem[]; onNavigate?: Navigate }) {
-  const gradient = useId();
-  const [selected, setSelected] = useState<number | null>(null);
-  const last = scores.length - 1;
-  const index = Math.min(selected ?? last, last);
-  const points = scores.map(item => item.score);
-  const average = Math.round(points.reduce((sum, n) => sum + n, 0) / (scores.length || 1));
-  const min = Math.floor((Math.min(...points) - 10) / 10) * 10;
-  const max = Math.ceil((Math.max(...points) + 10) / 10) * 10;
-  const x = (i: number) => last ? 5 + i / last * 90 : 50;
-  const y = (score: number) => (max - score) / (max - min) * 100;
-  const path = points.map((value, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(value)).join(' ');
-  const delta = index > 0 ? points[index] - points[index - 1] : null;
-  return (
-    <div className="ir-trend">
-      <div className="ir-heading">
-        <h3>Mock scores</h3>
-        {onNavigate && <button className="is-link" onClick={() => onNavigate('mock_tests:history')}>History <ArrowRight size={15}/></button>}
-      </div>
-      {!scores.length ? (
-        <div className="ir-empty-chart">
-          <span className="is-tile violet"><ClipboardCheck/></span>
-          <p>Take a mock test to see your first score here.</p>
-          <button className="is-link" onClick={() => onNavigate?.('mock_tests')}>Explore mock tests <ArrowRight size={16}/></button>
-        </div>
-      ) : (
-        <>
-          <div className="ir-score" aria-live="polite">
-            <strong>{points[index]}</strong>
-            <span>{index === last ? 'Latest' : 'Score'} · {reportDate(scores[index].date) || 'Test ' + (index + 1)}</span>
-            {delta !== null && <b className={delta > 0 ? 'ir-up' : ''}>{delta > 0 ? '+' : ''}{delta} vs prior</b>}
-          </div>
-          <div className="ir-plot" role="group" aria-label="Select a mock to inspect its score">
-            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-              <defs>
-                <linearGradient id={gradient} x2="0" y2="1">
-                  <stop stopColor="var(--blue)" stopOpacity=".24"/><stop offset="1" stopColor="var(--blue)" stopOpacity=".01"/>
-                </linearGradient>
-              </defs>
-              {[0, 33, 66, 100].map(line => <path key={line} d={'M0 ' + line + 'h100'} stroke="var(--line)" vectorEffect="non-scaling-stroke" strokeDasharray="4 4"/>)}
-              {last > 0 && <>
-                <path d={path + ' L95 100 H5 Z'} fill={'url(#' + gradient + ')'}/>
-                <path d={path} stroke="var(--blue)" fill="none" vectorEffect="non-scaling-stroke" strokeWidth="2.6" strokeLinejoin="round"/>
-              </>}
-              <path d={'M' + x(index) + ' ' + y(points[index]) + 'V100'} stroke="var(--blue)" vectorEffect="non-scaling-stroke" strokeDasharray="3 3"/>
-            </svg>
-            {scores.map(({ date, score }, i) => (
-              <button key={i} style={{left: x(i) + '%'}} aria-pressed={index === i}
-                aria-label={'Mock ' + (i + 1) + ', ' + reportDate(date) + ', score ' + score}
-                onFocus={() => setSelected(i)} onClick={() => setSelected(i)}>
-                <i style={{top: y(score) + '%'}}><b>{score}</b></i><span>{reportDate(date) || 'Test ' + (i + 1)}</span>
-              </button>
-            ))}
-          </div>
-          <p className="ir-caption">{last ? <>Last {scores.length} mocks · Average <strong>{average}</strong> · Best <strong>{Math.max(...points)}</strong></> : 'One result so far. Take another mock to compare.'}</p>
-        </>
-      )}
-    </div>
-  );
-}
-
-function Overview({ data, onNavigate, sample }: { data: Summary; onNavigate: Navigate; sample: boolean }) {
-  return (
-    <div className="ir-overview">
-      <Readiness summary={data} />
-      <MockTrend scores={data.recentMocks?.filter(row => Number.isFinite(row.score)).slice(-5) ?? []}
-        onNavigate={sample ? undefined : onNavigate} />
-    </div>
-  );
-}
-
-function StartHere({ onNavigate, offline, tab, onExample }: {
-  onNavigate: Navigate; offline: boolean; tab: Tab; onExample?: () => void;
-}) {
-  const prompts = {
-    Overview: 'Finish a chapter quiz to spot mistakes, or take a mock to start tracking your scores.',
-    'Weak areas': 'Complete a chapter quiz to see which topics need another look.',
-    Mastery: 'Complete a chapter quiz to start measuring how well you know the material.',
-    Revision: 'Finish a chapter quiz to get a review date for that chapter.',
+function Coach({ plan, error, navigate }: { plan: StudentActionPlan | null; error: boolean; navigate: Navigate }) {
+  const action = plan?.hasData ? plan.primaryAction : null;
+  const timing = plan?.studyCoach?.plan?.actions;
+  const minutes = Array.isArray(timing) ? timing.find(item => item?.id === action?.id)?.estimatedMinutes : null;
+  const completed = plan?.dailyMissions.filter(item => item?.state === 'COMPLETED').length ?? 0;
+  const task = action && action.type !== 'NO_ACTION' && action.state !== 'COMPLETED' ? action : null;
+  const reason = task?.description?.includes('SLS recommendations')
+    ? task.reasons?.find(text => text && !text.includes('_')) || 'Your chapter quiz results suggested this topic for practice.'
+    : task?.description || task?.reasons?.find(text => text !== task.title);
+  const viewPlan = () => {
+    const planCard = document.getElementById('daily-plan');
+    planCard?.focus({ preventScroll: true });
+    planCard?.scrollIntoView({ block: 'center', behavior: 'instant' });
   };
-  return (
-    <div className="ir-start">
-      <div>
-        <h3>{offline ? 'Explore your study options' : 'Choose your first chapter'}</h3>
-        <p>{prompts[tab]}</p>
-        {onExample ? <button className="is-link" onClick={onExample}>See a sample report <ArrowRight size={16} /></button> :
-          <button className="is-link" onClick={() => onNavigate('smart_lessons')}>Browse lessons <ArrowRight size={16}/></button>}
+  return <section className="is-card ir-coach">
+    <h2><Compass/> Your Smart Coach</h2>
+    {completed > 0 && <p>{completed} {completed === 1 ? 'activity' : 'activities'} completed today</p>}
+    {task ? <>
+      <div className="ir-meta">
+        <span className="ir-label">Recommended next step</span>
+        {typeof minutes === 'number' && Number.isFinite(minutes) && minutes > 0 &&
+          <span><Clock3 size={15}/> About {minutes} min</span>}
       </div>
-      <div className="ir-start-links">{subjects.map(({ name, chapter }) => (
-        <button key={name} onClick={() => onNavigate('/smart-lessons/' + chapter)}>
-          <SubjectIcon subject={name} />{name}<ChevronRight size={15}/>
+      <h3>{task.title.replace(/^Resume: /, 'Continue ').replace(/^Revision: /, 'Revise ')}</h3>
+      {reason && reason !== task.title && <p>{reason}</p>}
+      <div className="ir-buttons">
+        <button className="ir-primary" onClick={() => navigate(task.route === '/mock-tests' ? 'mock_tests' : task.route)}>
+          {task.ctaLabel}<ArrowRight size={16}/>
         </button>
-      ))}</div>
-    </div>
-  );
+        <button className="is-link" onClick={viewPlan}>View study plan <ArrowUpRight size={16}/></button>
+      </div>
+    </> : <div className="ir-empty">
+      <h3>{error ? 'Your next step couldn’t sync' : 'No pending recommendation'}</h3>
+      <p>{error ? 'You can keep studying while your plan is unavailable.' : 'Choose a chapter or check your study path for your next activity.'}</p>
+      <button className="is-link" onClick={() => navigate('path')}>Open my study path <ArrowRight size={16}/></button>
+    </div>}
+  </section>;
 }
 
-function ReportList({ rows, metric, onNavigate }: { rows: ReportRow[]; metric: string; onNavigate: Navigate }) {
-  const [limit, setLimit] = useState(5);
-  return (
-    <div className="ir-list">
-      <div className="ir-labels"><span>Study material</span><span>{metric}</span></div>
-      {rows.slice(0, limit).map(row => (
-        <button key={row.id} className="ir-item" onClick={() => onNavigate(row.route)}>
-          <SubjectIcon subject={row.subject} />
-          <span><strong>{row.title}</strong><small>{row.title !== row.subject && row.subject ? row.subject + ' · ' : ''}{row.note}</small></span>
-          <b className={row.due ? 'ir-now' : undefined}>
-            {row.metric}
-            {row.progress != null && Number.isFinite(row.progress) && (
-              <span aria-hidden="true" className={'ir-bar ' + (subjects.find(s => s.name === row.subject)?.tone ?? '')}>
-                <i style={{ width: Math.min(100, Math.max(0, row.progress)) + '%' }} />
-              </span>
-            )}
-          </b>
-          <ChevronRight size={17} />
-        </button>
-      ))}
-      {limit < rows.length && <button className="is-link" onClick={() => setLimit(limit + 5)}>
-        Show {Math.min(rows.length - limit, 5)} more <ChevronDown size={16} />
-      </button>}
+function Topics({ lessons, failed, expanded, leave, navigate }: {
+  lessons: SlsDashboardData; failed: boolean; expanded: boolean; leave: () => void; navigate: Navigate;
+}) {
+  const { entries, measured, invalid } = useMemo(() => getPriorities(lessons), [lessons]);
+  const { reviews, mastery } = useMemo(() => getReviews(lessons), [lessons]);
+  const [more, setMore] = useState(false);
+  const all = expanded || more;
+  return <section id="weak-area-report" tabIndex={-1} className="is-card ir-topics">
+    <div className="ir-head">
+      <h2><Target/> Topics to strengthen</h2>
+      {entries.length > 3 && <button className="is-link" aria-expanded={all}
+        onClick={() => { if (expanded) leave(); setMore(!all); }}>{all ? 'Show less' : 'View all'}</button>}
     </div>
-  );
+    {entries.length > 0 ? <>
+      <p>Quiz accuracy · percentage of questions correct</p>
+      <ul>
+        {entries.slice(0, all ? undefined : 3).map(row => {
+          const subject = subjects.find(s => s.name === row.subject)!;
+          const route = '/smart-lessons/' + row.chapter;
+          return <li key={row.id}>
+            <span className={'is-tile ' + subject.tone}><subject.icon/></span>
+            <div>
+              <h3>{row.title}</h3>
+              <small>{row.subject} · {row.count} {row.unit}{row.due && ' · Due now'}</small>
+              <div className="ir-links">
+                <button aria-label={'Revise ' + row.title} onClick={() => navigate(route)}>Revise</button>
+                <button aria-label={'Practise ' + row.title + ' in chapter quiz'} onClick={() => navigate(route + '::quiz')}>Practise</button>
+              </div>
+            </div>
+            <div className="ir-priority"><strong>{row.accuracy}%</strong><small>{row.priority}</small></div>
+          </li>;
+        })}
+      </ul>
+    </> : <div className="ir-empty">
+      <h3>{failed || invalid ? 'Topic results unavailable' : measured ? 'You’re on track' : 'We’re still learning about your preparation.'}</h3>
+      <p>{failed || invalid ? 'Try syncing again to see your quiz results.' : measured ?
+        'Your assessed topics have no priority reviews right now.' : 'Complete a chapter quiz to identify the concepts that need more practice.'}</p>
+      <button className="is-link" onClick={() => navigate('smart_lessons')}>Explore Smart Lessons <ArrowRight size={16}/></button>
+    </div>}
+    {([['Revision', reviews], ['Mastery', mastery]] as const).map(([label, items]) => items.length > 0 &&
+      <details key={label}>
+        <summary>{label} <span>{items.length} {items.length === 1 ? 'chapter' : 'chapters'}</span><ChevronDown size={15}/></summary>
+        {items.map(item => <button key={item.id} className="ir-review" onClick={() => navigate('/smart-lessons/' + item.id)}>
+          {item.title} <span>{item.detail}</span></button>)}
+      </details>)}
+  </section>;
 }
 
-export function DetailedInsights({
-  data, lessons, plan, loading, summaryError, planError, errors, onRefresh, onNavigate, showWeakAreas, leaveWeakAreas,
-}: Props) {
-  const [expanded, setExpanded] = useState(true);
-  const [selectedTab, setTab] = useState<Tab>('Overview');
-  const tab = showWeakAreas ? 'Weak areas' : selectedTab;
-  const [sample, setSample] = useState(false);
-  const [source, setSource] = useState('');
-  const buttons = useRef<Array<HTMLButtonElement | null>>([]);
-  const rows = getReportRows(data, lessons);
-  const step = nextStep(lessons, plan);
-  const activity = !!(data?.completed_lessons_count || data?.total_attempts || data?.recentMocks?.length);
-  const hasQuizzes = !!(lessons.analytics?.hasData || rows.mastery.length || rows.revision.length ||
-    rows.topics.length || rows.weakChapters.length);
-  const partial = summaryError || planError || Object.keys(errors).length > 0;
-  const sources = [
-    { id: 'Chapters', entries: rows.weakChapters },
-    { id: 'Topics', entries: rows.topics },
-    { id: 'Mock subjects', entries: rows.mocks },
-  ].filter(group => group.entries.length);
-  const group = sources.find(item => item.id === source) ?? sources[0];
-  const activeRows = tab === 'Weak areas' ? group?.entries : tab === 'Mastery' ? rows.mastery : rows.revision;
-  const metric = tab === 'Weak areas' ? 'Accuracy' : tab === 'Mastery' ? 'Mastery' : 'Review date';
-  const missingReport = tab === 'Weak areas' ? !!errors.weaknesses : tab === 'Mastery' ? !!errors.mastery : !!errors.revision;
-  const showSample = sample && tab === 'Overview' && !activity;
+function Trend({ papers }: { papers: Attempt[] }) {
+  const [selected, select] = useState<string | null>(null);
+  const id = useId();
+  const last = papers.at(-1)!;
+  const active = papers.find(p => p.id === selected) ?? last;
+  const floor = papers.some(p => p.marks < 0) ? -60 : 0;
+  const x = (i: number) => (i + .5) / papers.length * 100;
+  const y = (value: number) => (240 - value) / (240 - floor) * 100;
+  return <div className="ir-trend" role="group" aria-label="Full mock marks by date">
+    <div className="ir-tip" role="tooltip" id={id}>
+      Full Mock {active.mockId.slice(-2)} · {reportDate(active.completedAt)} · <b>{active.marks}/240</b>
+    </div>
+    <div className="ir-plot">
+      {[240, 120, 0, ...(floor < 0 ? [-60] : [])].map(tick =>
+        <span key={tick} style={{ top: y(tick) + '%' }}><i>{tick}</i></span>)}
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <polyline points={papers.map((p, i) => x(i) + ',' + y(p.marks)).join(' ')} />
+      </svg>
+      {papers.map(p => <button key={p.id} aria-pressed={p === active} aria-describedby={p === active ? id : undefined}
+        aria-label={'Full mock ' + p.mockId.slice(-2) + ', ' + reportDate(p.completedAt) + ', ' + p.marks + ' marks out of 240'}
+        onFocus={() => select(p.id)} onPointerEnter={() => select(p.id)} onClick={() => select(p.id)}
+        onKeyDown={e => { if (e.key === 'Escape') select(null); }}>
+        <i style={{ top: y(p.marks) + '%' }}/><span>{reportDate(p.completedAt)}</span>
+      </button>)}
+    </div>
+  </div>;
+}
 
-  // The charts replace a shorter loading state. Scroll once the report has its final height.
-  const jumpToReport = useRef(window.location.hash === '#detailed-insights');
+function Performance({ papers, error, navigate }: { papers: Attempt[]; error: boolean; navigate: Navigate }) {
+  const recent = papers.slice(-5);
+  const latest = recent.at(-1);
+  const best = useMemo(() => papers.reduce((top, p) => Math.max(top, p.marks), -60), [papers]);
+  const change = latest ? latest.marks - recent[0].marks : 0;
+  return <section className="is-card ir-performance">
+    <h2><ChartNoAxesCombined/> Your performance journey</h2>
+    {latest ? <>
+      <p>Full-length marks · {recent.length > 1 ? 'Last ' + recent.length + ' mocks' : reportDate(latest.completedAt)}</p>
+      <dl>
+        <div><dt>Latest</dt><dd>{latest.marks}<small>/240</small></dd></div>
+        {recent.length > 1 && <>
+          <div><dt>Best ever</dt><dd>{best}<small>/240</small></dd></div>
+          <div><dt>Since {reportDate(recent[0].completedAt)}</dt><dd>{change > 0 && '+'}{change}</dd></div>
+        </>}
+      </dl>
+      {recent.length > 1 ? <Trend papers={recent}/> :
+        <p>{latest.correct} correct · {latest.wrong} incorrect · {latest.skipped} skipped</p>}
+      <button className="is-link" onClick={() => navigate('mock_tests:history:' + latest.mockId + ':' + latest.id)}>
+        Review latest attempt <ArrowUpRight size={16}/>
+      </button>
+    </> : <div className="ir-empty">
+      <h3>{error ? 'Mock history unavailable' : 'Your first full mock sets the baseline'}</h3>
+      <p>{error ? 'Your marks couldn’t be verified.' : 'After two full mocks you can compare your marks here. Quick tests and chapter quizzes stay separate.'}</p>
+      <button className="is-link" onClick={() => navigate('mock_tests')}>Browse mock tests <ArrowRight size={16}/></button>
+    </div>}
+    <button className="is-link ir-report" onClick={() => navigate('analytics')}>View detailed performance <ArrowRight size={16}/></button>
+  </section>;
+}
+
+
+export function DetailedInsights(props: Props) {
+  const {
+    data, lessons, plan, loading, errors, summaryError, planError, lessonsStale,
+    onRefresh, onNavigate, showWeakAreas, leaveWeakAreas,
+  } = props;
+  const section = useRef<HTMLElement>(null);
+  // recentMocks omits type and result IDs. Read typed history only for students with tests.
+  const history = useStudentResource(data?.total_attempts ? '/api/mock/history' : null, parseHistory);
+  const paper = history.data?.at(-1);
+  const analyse = useCallback((value: unknown) => parseAnalysis(value, paper!), [paper]);
+  const analysis = useStudentResource(paper ? '/api/mock/results/' + paper.id + '/analysis' : null, analyse);
+  const stale = !!(data && summaryError || plan && planError || lessonsStale || history.stale || analysis.stale);
+  const failures = [summaryError, planError, history.error, analysis.error, ...Object.values(errors)].filter(Boolean);
+  const expired = failures.includes(SESSION);
+  const partial = plan?.sources && [plan.sources.sls, plan.sources.weaknesses].includes('unavailable');
+  const fault = expired ? SESSION : failures[0] || (partial ? 'Some coaching inputs are unavailable.' : null);
+  const busy = loading || history.loading || analysis.loading;
+  const activity = !!(data?.total_attempts || data?.completed_lessons_count || plan?.hasData ||
+    lessons.analytics?.analytics.overall.totalAttempts || lessons.weaknesses?.hasData ||
+    lessons.mastery?.hasData || lessons.revision?.hasData);
+  const waiting = busy && !activity;
+  const unavailable = !!(summaryError || errors.analytics || planError);
+  const loadingHistory = !history.data && history.loading;
+
   useEffect(() => {
-    if (loading || (!jumpToReport.current && !showSample)) return;
-    jumpToReport.current = false;
-    document.getElementById('detailed-insights')?.scrollIntoView({ block: 'start' });
-  }, [loading, showSample]);
+    if (!showWeakAreas || waiting) return;
+    const weak = section.current?.querySelector<HTMLElement>('#weak-area-report') ?? section.current;
+    weak?.focus({ preventScroll: true });
+    weak?.scrollIntoView({ block: 'start' });
+  }, [showWeakAreas, waiting]);
 
-  // The sidebar can request this panel directly, even when the report was collapsed.
-  useEffect(() => {
-    if (showWeakAreas) {
-      setTab('Overview');
-      setExpanded(true);
-      setSample(false);
-    }
-  }, [showWeakAreas]);
-
-  function choose(next: Tab) {
-    if (showWeakAreas && next !== 'Weak areas') leaveWeakAreas();
-    setTab(next);
-    setSample(false);
+  function refresh() {
+    onRefresh();
+    void history.refresh();
+    void analysis.refresh();
   }
 
-  function handleKey(e: KeyboardEvent<HTMLButtonElement>, i: number) {
-    let next = i;
-    if (e.key === 'ArrowLeft') next = (i + tabs.length - 1) % tabs.length;
-    else if (e.key === 'ArrowRight') next = (i + 1) % tabs.length;
-    else if (e.key === 'Home') next = 0;
-    else if (e.key === 'End') next = tabs.length - 1;
-    else return;
-    e.preventDefault();
-    choose(tabs[next]);
-    buttons.current[next]?.focus();
-  }
-
-  function renderReport() {
-    if (loading && !activity && !hasQuizzes) return <p role="status" className="ir-status">Loading your reports…</p>;
-    if (showSample) return (
-      <>
-        <div className="ir-sample">
-          <span>Sample report · Example scores</span>
-          <button className="is-link" onClick={() => setSample(false)}>Close sample</button>
-        </div>
-        <Overview data={example} onNavigate={onNavigate} sample />
-      </>
-    );
-    if (tab === 'Overview' && data && activity) return <Overview data={data} onNavigate={onNavigate} sample={false}/>;
-    if (tab !== 'Overview' && activeRows?.length) return (
-      <>
-        <div className="ir-heading ir-subhead">
-          {tab === 'Weak areas' && <>
-            <h3>{group.id === 'Mock subjects' ? 'Subjects below 75% accuracy' : 'Where to focus next'}</h3>
-            {sources.length > 1 && <select aria-label="Weak area type" value={group.id} onChange={e => setSource(e.target.value)}>
-              {sources.map(item => <option key={item.id}>{item.id}</option>)}
-            </select>}
-          </>}
-          {tab === 'Mastery' && <h3>Chapter mastery</h3>}
-          {tab === 'Revision' && <h3>{rows.due ? rows.due + ' due for review' : 'Upcoming reviews'}</h3>}
-        </div>
-        <ReportList key={tab + group?.id} rows={activeRows} onNavigate={onNavigate} metric={metric}/>
-      </>
-    );
-    if (tab !== 'Overview' && hasQuizzes && !missingReport) {
-      return (
-        <div className="ir-clear">
-          <h3>{tab === 'Weak areas' ? 'No weak areas flagged' : tab === 'Revision' ? 'Your review queue is clear' : 'No chapters assessed yet'}</h3>
-          <p>Take another quiz to update your report.</p>
-          <button className="is-link" onClick={() => onNavigate('smart_lessons')}>Choose a chapter <ArrowRight size={15}/></button>
-        </div>
-      );
-    }
-    return (
-      <StartHere onNavigate={onNavigate} tab={tab} offline={tab === 'Overview' ? summaryError : missingReport}
-        onExample={activity ? undefined : () => { choose('Overview'); setSample(true); buttons.current[0]?.focus(); }}/>
-    );
-  }
-
-  return (
-    <section className="is-card ir" id="detailed-insights" aria-labelledby="ir-title">
-      <div className="ir-heading ir-top">
-        <h2 id="ir-title">
-          <button aria-expanded={expanded} aria-controls="study-insights" onClick={() => {
-            if (showWeakAreas) { leaveWeakAreas(); setTab('Overview'); }
-            setExpanded(!expanded);
-          }}>
-            <ChartNoAxesCombined size={22}/> Detailed insights <ChevronDown size={18}/>
-          </button>
-        </h2>
-        <button className="is-link" onClick={() => onNavigate('analytics')}>Performance <ArrowUpRight size={16}/></button>
-      </div>
-      <div id="study-insights" hidden={!expanded}>
-        <div className="ir-tabs" role="tablist" aria-label="Learning reports">
-          {tabs.map((label, i) => (
-            <button key={label} role="tab" id={i === 1 ? 'weak-area-report' : 'ir-tab-' + i}
-              aria-label={label === 'Revision' && rows.due > 0 ? 'Revision, ' + rows.due + ' due' : label}
-              aria-selected={tab === label}
-              ref={el => { buttons.current[i] = el; }} tabIndex={tab === label ? 0 : -1} aria-controls="ir-report"
-              onKeyDown={event => handleKey(event, i)} onClick={() => choose(label)}>
-              {label}{label === 'Revision' && rows.due > 0 && <span aria-hidden="true">{rows.due}</span>}
-            </button>
-          ))}
-        </div>
-        <div id="ir-report" role="tabpanel" aria-labelledby={tab === 'Weak areas' ? 'weak-area-report' : 'ir-tab-' + tabs.indexOf(tab)}
-          tabIndex={0} aria-busy={loading}>
-          {!showSample && partial && (
-            <div className="ir-status" role="status">
-              {loading ? 'Refreshing reports…' : 'Some results couldn’t be synced.'}
-              <button className="is-link" disabled={loading} onClick={onRefresh}><RefreshCw size={14}/> Retry</button>
-            </div>
-          )}
-          {renderReport()}
-          {!showSample && tab === 'Overview' && (activity || hasQuizzes) && (
-            <div className="ir-step">
-              <Target size={21}/><span><strong>Next step</strong>{step.text}</span>
-              <button className="is-link" onClick={() => onNavigate(step.route)}>{step.label}<ArrowRight size={16}/></button>
-            </div>
-          )}
-        </div>
-      </div>
-    </section>
-  );
+  return <section className="ir" id="detailed-insights" tabIndex={-1} aria-label="Study insights" ref={section}>
+    {waiting ? <div className="is-card ir-status" role="status"><Gauge size={21}/> Checking your preparation…</div> : <>
+      {(fault || activity) && <div className="ir-status" role="status">
+        {!fault && <strong>Study insights</strong>}
+        {fault && <span>{stale && !expired && 'Showing last synced results. '}{fault}</span>}
+        {expired ? <a className="is-link" href="/login.html?redirect=%2Fdashboard-react%2F">Sign in <ArrowRight size={16}/></a> :
+          <button className="is-link" disabled={busy} onClick={refresh}>
+            <RefreshCw size={15}/> {busy ? 'Syncing…' : fault ? 'Retry sync' : 'Refresh insights'}
+          </button>}
+      </div>}
+      {!expired && !activity && !unavailable && <Start navigate={onNavigate}/>}
+      {!expired && activity && <div className="ir-grid">
+        <Readiness analysis={analysis.data} paper={paper} pending={history.loading || analysis.loading}
+          failed={!!(summaryError || history.error || analysis.error)} navigate={onNavigate}/>
+        <Coach plan={plan} error={!!planError || !!partial} navigate={onNavigate}/>
+        <Topics lessons={lessons} failed={!!errors.weaknesses} expanded={showWeakAreas} leave={leaveWeakAreas} navigate={onNavigate}/>
+        {loadingHistory ? <div className="is-card ir-status" role="status">Loading full mock history…</div> :
+          <Performance papers={history.data ?? []} error={!!(history.error || summaryError)} navigate={onNavigate}/>}
+      </div>}
+    </>}
+  </section>;
 }

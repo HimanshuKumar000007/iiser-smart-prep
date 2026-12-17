@@ -31,6 +31,7 @@ function signOut() {
   Analytics.reset();
   localStorage.removeItem('currentUser');
   localStorage.removeItem('onboarding_completed');
+  sessionStorage.removeItem('smartprep_active_chat');
   localStorage.removeItem('IAT_TOKEN');
   window.location.href = '/index.html';
 }

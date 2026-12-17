@@ -1,123 +1,51 @@
-/**
- * useSlsDashboard
- * Fetches all 5 SLS intelligence endpoints in parallel using Promise.allSettled.
- * If one or more endpoints fail, the remaining valid sections still render.
- *
- * Zero-data state is determined exclusively from the SLS analytics response:
- *   - analyticsResponse.hasData === false, OR
- *   - analytics.overall.totalAttempts === 0
- *
- * This hook does NOT use /api/dashboard-summary attempt counts for SLS onboarding.
- */
+import { useCallback, useMemo } from 'react';
+import { count, requireData, useStudentResource } from './useStudentResource';
+import type { SlsDashboardData } from '../types/sls';
 
-import { useState, useEffect, useCallback } from 'react';
-import { getApiBase } from '../lib/utils';
-import type {
-  SlsAnalyticsResponse,
-  SlsWeaknessResponse,
-  SlsRecommendationsResponse,
-  SlsMasteryResponse,
-  SlsRevisionResponse,
-  SlsDashboardData,
-} from '../types/sls';
-
-const API_BASE = getApiBase();
-
-async function fetchJson<T>(url: string, headers: Record<string, string>): Promise<T> {
-  const res = await fetch(url, { headers });
-  if (!res.ok) throw new Error(`HTTP ${res.status} from ${url}`);
-  return res.json() as Promise<T>;
+function parser<K extends keyof SlsDashboardData>(key: K) {
+  return (payload: unknown) => {
+    const value = payload as NonNullable<SlsDashboardData[K]>;
+    requireData(value?.success === true && typeof value.hasData === 'boolean');
+    const response = { [key]: value } as Partial<SlsDashboardData>;
+    if (response.analytics) requireData(count(response.analytics.analytics?.overall?.totalAttempts));
+    if (response.weaknesses) {
+      const analysis = response.weaknesses.weaknessAnalysis;
+      requireData(Array.isArray(analysis?.weakTopics) && Array.isArray(analysis.weakChapters));
+    }
+    if (response.mastery) requireData(Array.isArray(response.mastery.mastery));
+    if (response.recommendations) requireData(Array.isArray(response.recommendations.recommendations));
+    if (response.revision) requireData(Array.isArray(response.revision.revisionQueue));
+    return value;
+  };
 }
 
+const analytics = parser('analytics');
+const weaknesses = parser('weaknesses');
+const recommendations = parser('recommendations');
+const mastery = parser('mastery');
+const revision = parser('revision');
+
+// These requests remain independent. A slow revision queue must not delay quiz results.
 export function useSlsDashboard() {
-  const [data, setData] = useState<SlsDashboardData>({
-    analytics: null,
-    weaknesses: null,
-    recommendations: null,
-    mastery: null,
-    revision: null,
-  });
-  const [loading, setLoading] = useState(true);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-
-  const fetchAll = useCallback(async () => {
-    setLoading(true);
-
-    const token = localStorage.getItem('IAT_TOKEN');
-    if (!token) {
-      setLoading(false);
-      return;
-    }
-
-    const headers = { Authorization: `Bearer ${token}` };
-
-    const [
-      analyticsResult,
-      weaknessesResult,
-      recommendationsResult,
-      masteryResult,
-      revisionResult,
-    ] = await Promise.allSettled([
-      fetchJson<SlsAnalyticsResponse>(`${API_BASE}/api/sls/analytics`, headers),
-      fetchJson<SlsWeaknessResponse>(`${API_BASE}/api/sls/weaknesses`, headers),
-      fetchJson<SlsRecommendationsResponse>(`${API_BASE}/api/sls/recommendations`, headers),
-      fetchJson<SlsMasteryResponse>(`${API_BASE}/api/sls/mastery`, headers),
-      fetchJson<SlsRevisionResponse>(`${API_BASE}/api/sls/revision-queue`, headers),
-    ]);
-
-    const newErrors: Record<string, string> = {};
-
-    const analytics =
-      analyticsResult.status === 'fulfilled' ? analyticsResult.value : null;
-    if (analyticsResult.status === 'rejected') {
-      newErrors.analytics = analyticsResult.reason?.message ?? 'analytics failed';
-      console.debug('[useSlsDashboard] analytics notice:', analyticsResult.reason);
-    }
-
-    const weaknesses =
-      weaknessesResult.status === 'fulfilled' ? weaknessesResult.value : null;
-    if (weaknessesResult.status === 'rejected') {
-      newErrors.weaknesses = weaknessesResult.reason?.message ?? 'weaknesses failed';
-      console.debug('[useSlsDashboard] weaknesses notice:', weaknessesResult.reason);
-    }
-
-    const recommendations =
-      recommendationsResult.status === 'fulfilled' ? recommendationsResult.value : null;
-    if (recommendationsResult.status === 'rejected') {
-      newErrors.recommendations = recommendationsResult.reason?.message ?? 'recommendations failed';
-      console.debug('[useSlsDashboard] recommendations notice:', recommendationsResult.reason);
-    }
-
-    const mastery =
-      masteryResult.status === 'fulfilled' ? masteryResult.value : null;
-    if (masteryResult.status === 'rejected') {
-      newErrors.mastery = masteryResult.reason?.message ?? 'mastery failed';
-      console.debug('[useSlsDashboard] mastery notice:', masteryResult.reason);
-    }
-
-    const revision =
-      revisionResult.status === 'fulfilled' ? revisionResult.value : null;
-    if (revisionResult.status === 'rejected') {
-      newErrors.revision = revisionResult.reason?.message ?? 'revision-queue failed';
-      console.debug('[useSlsDashboard] revision notice:', revisionResult.reason);
-    }
-
-    setData({ analytics, weaknesses, recommendations, mastery, revision });
-    setErrors(newErrors);
-    setLoading(false);
-  }, []);
-
-  useEffect(() => {
-    fetchAll();
-  }, [fetchAll]);
-
-  /** True if the SLS analytics says this user has zero Smart Lesson data. */
-  const slsHasNoData =
-    !data.analytics ||
-    !data.analytics.hasData ||
-    (data.analytics.analytics?.overall?.totalAttempts ?? 0) === 0;
-
-  return { data, loading, errors, slsHasNoData, refresh: fetchAll };
+  const a = useStudentResource('/api/sls/analytics', analytics);
+  const w = useStudentResource('/api/sls/weaknesses', weaknesses);
+  const r = useStudentResource('/api/sls/recommendations', recommendations);
+  const m = useStudentResource('/api/sls/mastery', mastery);
+  const q = useStudentResource('/api/sls/revision-queue', revision);
+  const data = useMemo<SlsDashboardData>(() => ({
+    analytics: a.data, weaknesses: w.data, recommendations: r.data, mastery: m.data, revision: q.data,
+  }), [a.data, w.data, r.data, m.data, q.data]);
+  const errors: Record<string, string> = {};
+  for (const [key, state] of Object.entries({ analytics: a, weaknesses: w, recommendations: r, mastery: m, revision: q })) {
+    if (state.error) errors[key] = state.error;
+  }
+  const refresh = useCallback(() => Promise.all([a.refresh(), w.refresh(), r.refresh(), m.refresh(), q.refresh()]),
+    [a.refresh, w.refresh, r.refresh, m.refresh, q.refresh]);
+  const slsHasNoData = !data.analytics?.hasData || data.analytics.analytics.overall.totalAttempts === 0;
+  return {
+    data, errors, slsHasNoData, refresh, loading: a.loading || w.loading || r.loading || m.loading || q.loading,
+    stale: a.stale || w.stale || r.stale || m.stale || q.stale,
+  };
 }
 
 // ── Client-side explanation builder ────────────────────────────────────

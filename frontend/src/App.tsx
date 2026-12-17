@@ -35,6 +35,24 @@ import { Analytics } from './lib/analytics';
 import { cn } from './lib/utils';
  
 function DashboardApp() {
+  // A student change invalidates every mounted result, including restored browser tabs.
+  useEffect(() => {
+    const owner = localStorage.getItem('IAT_TOKEN');
+    function checkAccount() {
+      const next = localStorage.getItem('IAT_TOKEN');
+      if (owner === next) return;
+      sessionStorage.removeItem('smartprep_active_chat');
+      window.location.replace(next ? '/dashboard-react/?returnTo=dashboard' : '/login.html?redirect=%2Fdashboard-react%2F');
+    }
+    window.addEventListener('storage', checkAccount);
+    window.addEventListener('pageshow', checkAccount);
+    window.addEventListener('focus', checkAccount);
+    return () => {
+      window.removeEventListener('storage', checkAccount);
+      window.removeEventListener('pageshow', checkAccount);
+      window.removeEventListener('focus', checkAccount);
+    };
+  }, []);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('study_sidebar') === 'collapsed');
   const entitlement = useEntitlement();
@@ -292,13 +310,14 @@ function DashboardApp() {
 
   // Legacy dashboard data (mock tests, lesson progress, readiness engine)
   const { data: dashboardData, loading: dashboardLoading, error: dashboardError, refresh: refreshDashboard } = useDashboardData();
-  const student = dashboardData?.name?.trim() || localStorage.getItem('currentUser')?.trim() || 'Student';
+  const student = dashboardData?.name?.trim() || 'Student';
 
   // SLS intelligence data — fetched independently with resilient Promise.allSettled
   const {
     data: slsData,
     loading: slsLoading,
     errors: slsErrors,
+    stale: slsStale,
     refresh: refreshSls,
   } = useSlsDashboard();
 
@@ -325,15 +344,18 @@ function DashboardApp() {
     localStorage.setItem('dashboard_current_view', view);
     Analytics.trackViewChanged(view);
 
-    refreshDashboard?.();
-    refreshSls?.();
-    refreshActionPlan?.();
+    // A completed lesson or test can change the plan. Local panel switches cannot.
+    if (!isHome && (view === 'dashboard' || view === 'weak_areas' || view === 'path' || view === 'analytics')) {
+      refreshDashboard();
+      refreshSls();
+      refreshActionPlan();
+    }
     
     setTimeout(() => {
       const scrollContainer = document.querySelector('main') || document.querySelector('.overflow-y-auto');
       if (view === 'weak_areas') {
         document.getElementById('weak-area-report')?.focus({ preventScroll: true });
-        document.getElementById('detailed-insights')?.scrollIntoView({ block: 'start' });
+        document.getElementById('weak-area-report')?.scrollIntoView({ block: 'start' });
         return;
       }
       if (scrollContainer) {
@@ -496,13 +518,14 @@ function DashboardApp() {
               plan={actionPlan} planning={actionPlanLoading} onNavigate={handleNavigate}
             >
               <DetailedInsights
-                data={dashboardError ? null : dashboardData}
+                data={dashboardData}
                 lessons={slsData}
                 plan={actionPlan}
-                loading={dashboardLoading || slsLoading}
+                loading={dashboardLoading || slsLoading || actionPlanLoading}
+                lessonsStale={slsStale}
                 errors={slsErrors}
-                summaryError={!!dashboardError}
-                planError={!!actionPlanError}
+                summaryError={dashboardError}
+                planError={actionPlanError}
                 onRefresh={() => { refreshDashboard(); refreshSls(); refreshActionPlan(); }}
                 onNavigate={handleNavigate}
                 showWeakAreas={currentView === 'weak_areas'}

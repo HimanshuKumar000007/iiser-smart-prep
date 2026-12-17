@@ -39,7 +39,7 @@ type Activity = {
 function activities(plan: StudentActionPlan | null): Activity[] {
   const result: Activity[] = [];
   for (const task of [plan?.primaryAction, ...(plan?.dailyMissions ?? []), ...(plan?.secondaryActions ?? [])]) {
-    if (!task?.route || task.type === 'NO_ACTION') continue;
+    if (!task?.route || task.type === 'NO_ACTION' || task.state === 'COMPLETED') continue;
     const route = task.route === '/mock-tests' ? 'mock_tests' : task.route;
     if (result.some(row => row.route === route || row.id === task.id)) continue;
     const test = route.startsWith('mock_tests') || route.endsWith('::quiz');
@@ -82,11 +82,7 @@ export function DashboardHome({ student, data, loading, unavailable, plan, plann
   ];
 
   function open(activity: Activity) {
-    if (activity.id) {
-      const completed = new Set((localStorage.getItem('completed_missions') || '').split(',').filter(Boolean));
-      completed.add(activity.id);
-      localStorage.setItem('completed_missions', [...completed].join(','));
-    }
+    // The orchestrator verifies completion after the student finishes the activity.
     onNavigate(activity.route);
   }
 
@@ -165,7 +161,7 @@ export function DashboardHome({ student, data, loading, unavailable, plan, plann
       </section>
 
       <div className="is-columns">
-        <section className="is-card is-plan">
+        <section className="is-card is-plan" id="daily-plan" tabIndex={-1}>
           <div className="is-section-heading">
             <h2>{next.id ? 'Today’s study plan' : 'Start studying'}</h2>
             <button className="is-link" onClick={() => onNavigate('path')}>View path <ArrowRight size={16}/></button>

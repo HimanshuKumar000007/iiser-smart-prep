@@ -102,7 +102,11 @@ export function MockTestCenter({ onNavigate, initialTab, initialResultId, initia
   };
 
   useEffect(() => {
-    if (initialResultId && initialMockId) {
+    // The diagnostic entry point may open only the free first mock's confirmation.
+    if (!initialResultId && initialTab === 'mocks' && initialMockId === 'IAT_FULL_01') {
+      const baseline = MOCK_TESTS.find(mock => mock.id === initialMockId);
+      if (baseline) handleStartMock(baseline);
+    } else if (initialResultId && initialMockId) {
       const realMock = MOCK_TESTS.find(m => m.id === initialMockId);
       if (realMock) {
         setCompletedMock(realMock);
@@ -121,11 +125,13 @@ export function MockTestCenter({ onNavigate, initialTab, initialResultId, initia
         });
       }
     }
-  }, [initialResultId, initialMockId]);
+  }, [initialResultId, initialMockId, initialTab]);
 
   useEffect(() => {
-    fetchStats();
-  }, []);
+    // A result deep link loads its protected analysis in MockTestResults.
+    // Closing that view already refreshes the test library.
+    if (!initialResultId) fetchStats();
+  }, [initialResultId]);
 
   // Lock body scroll and hide bottom floating navigation dock when modal is open
   useEffect(() => {
