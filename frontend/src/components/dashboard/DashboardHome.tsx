@@ -1,21 +1,14 @@
 import { useState, type ReactNode } from 'react';
 import {
-  ArrowRight, Atom, BookOpen, CalendarCheck, ChartNoAxesCombined, ChevronDown, ChevronRight,
-  ClipboardCheck, Dna, Files, Flame, FlaskConical, Pi, RotateCcw, Target, type LucideIcon,
+  ArrowRight, BookOpen, CalendarCheck, ChevronRight,
+  ClipboardCheck, Files, Flame, RotateCcw, Target, type LucideIcon,
 } from 'lucide-react';
 import type { DashboardData } from '../../hooks/useDashboardData';
 import type { StudentActionPlan } from '../../hooks/useStudentActionPlan';
 import { StudyAssistant } from './Hero';
-
-const subjects = [
-  { name: 'Physics', icon: Atom, tone: 'sky' },
-  { name: 'Chemistry', icon: FlaskConical, tone: 'mint' },
-  { name: 'Mathematics', icon: Pi, tone: 'violet' },
-  { name: 'Biology', icon: Dna, tone: 'peach' },
-];
+import { subjects } from './insightData';
 
 type HomeProps = {
-  showWeakAreas: boolean;
   student: string;
   data: DashboardData | null;
   loading: boolean;
@@ -66,9 +59,7 @@ function activities(plan: StudentActionPlan | null): Activity[] {
   return result.slice(0, 3);
 }
 
-export function DashboardHome({ showWeakAreas, student, data, loading, unavailable, plan, planning, onNavigate, onRetry, children }: HomeProps) {
-  const [expanded, setExpanded] = useState(false);
-  const details = expanded || showWeakAreas;
+export function DashboardHome({ student, data, loading, unavailable, plan, planning, onNavigate, onRetry, children }: HomeProps) {
   const [measure, setMeasure] = useState('lessons');
   const started = !!(data?.total_attempts || data?.completed_lessons_count || plan?.hasData);
   const tasks = activities(plan);
@@ -172,15 +163,7 @@ export function DashboardHome({ showWeakAreas, student, data, loading, unavailab
         </section>
       </div>
       <StudyAssistant data={data} topic={next.topic || 'projectile motion'} daysUntilExam={Math.max(0, days)} onNavigate={onNavigate} />
-      <section className="is-card is-insights" aria-label="Learning reports">
-        <button aria-expanded={details} aria-controls="study-insights" onClick={() => {
-          setExpanded(!details);
-          if (showWeakAreas) onNavigate('dashboard');
-        }}>
-          <ChartNoAxesCombined size={22}/> Detailed insights <ChevronDown size={18}/>
-        </button>
-        <div id="study-insights" hidden={!details}>{details && <div className="space-y-6">{children}</div>}</div>
-      </section>
+      {children}
       <footer className="is-home-foot">
         {days > 0 && <span><CalendarCheck size={16} />{days} days to your study target · 7 Jun 2027</span>}
         <nav aria-label="Student support">

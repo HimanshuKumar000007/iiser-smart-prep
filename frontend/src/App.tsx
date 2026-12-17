@@ -9,21 +9,7 @@ import { useSlsDashboard } from './hooks/useSlsDashboard';
 import { useStudentActionPlan } from './hooks/useStudentActionPlan';
 import { DashboardHeader, Sidebar, StudyNav } from './components/layout/Sidebar';
 import { DashboardHome } from './components/dashboard/DashboardHome';
-import { ReadinessEngine } from './components/dashboard/ReadinessEngine';
-import { WeakAreas } from './components/dashboard/WeakAreas';
-import { PredictedPerformance } from './components/dashboard/PredictedPerformance';
-
-import { SmartRevision } from './components/dashboard/SmartRevision';
-import { StudyCoach } from './components/dashboard/StudyCoach';
-import { LockedAISuite } from './components/dashboard/LockedAISuite';
-import { ProLockedCard } from './components/dashboard/ProLockedCard';
-
-// SLS Step 9 — Smart Dashboard
-import { SLSIntelligencePanel } from './components/dashboard/SLSIntelligencePanel';
-import { SLSWeakAreasPanel } from './components/dashboard/SLSWeakAreasPanel';
-import { SLSLearningJourneyHub } from './components/dashboard/SLSLearningJourneyHub';
-
-import { MockTestPerformance } from './components/dashboard/MockTestPerformance';
+import { DetailedInsights } from './components/dashboard/DetailedInsights';
 import { PathToIISER } from './components/dashboard/PathToIISER';
 import { MockTestCenter } from './components/dashboard/MockTestCenter';
 import { PYQHub } from './components/dashboard/PYQHub';
@@ -307,13 +293,12 @@ function DashboardApp() {
   // Legacy dashboard data (mock tests, lesson progress, readiness engine)
   const { data: dashboardData, loading: dashboardLoading, error: dashboardError, refresh: refreshDashboard } = useDashboardData();
   const student = dashboardData?.name?.trim() || localStorage.getItem('currentUser')?.trim() || 'Student';
-  const hasAttempts = (dashboardData?.total_attempts ?? 0) > 0;
 
   // SLS intelligence data — fetched independently with resilient Promise.allSettled
   const {
     data: slsData,
     loading: slsLoading,
-    slsHasNoData,
+    errors: slsErrors,
     refresh: refreshSls,
   } = useSlsDashboard();
 
@@ -348,7 +333,7 @@ function DashboardApp() {
       const scrollContainer = document.querySelector('main') || document.querySelector('.overflow-y-auto');
       if (view === 'weak_areas') {
         document.getElementById('weak-area-report')?.focus({ preventScroll: true });
-        document.getElementById('weak-area-report')?.scrollIntoView({ block: 'center' });
+        document.getElementById('detailed-insights')?.scrollIntoView({ block: 'start' });
         return;
       }
       if (scrollContainer) {
@@ -506,85 +491,26 @@ function DashboardApp() {
             <Privacy onNavigate={handleNavigate} />
           ) : (
             <DashboardHome
-              showWeakAreas={currentView === 'weak_areas'} student={student} data={dashboardData} loading={dashboardLoading}
+              student={student} data={dashboardData} loading={dashboardLoading}
               unavailable={!!dashboardError} onRetry={refreshDashboard}
               plan={actionPlan} planning={actionPlanLoading} onNavigate={handleNavigate}
             >
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 items-stretch">
-                <div className="col-span-1 flex flex-col h-full">
-                  <ReadinessEngine dashboardData={dashboardData} loading={dashboardLoading} onNavigate={handleNavigate} />
-                </div>
-                <div className="col-span-1 flex flex-col h-full">
-                  <StudyCoach
-                    dashboardData={dashboardData}
-                    loading={dashboardLoading || actionPlanLoading}
-                    onNavigate={handleNavigate}
-                    actionPlan={actionPlan}
-                    error={actionPlanError}
-                    onRetry={refreshActionPlan}
-                  />
-                </div>
-                {/* SLS Weak Areas Panel (real data) — falls back to legacy WeakAreas if no SLS data */}
-                <div id="weak-area-report" tabIndex={-1} className="col-span-1 flex flex-col h-full">
-                  {slsHasNoData
-                    ? <WeakAreas dashboardData={dashboardData} loading={dashboardLoading} onNavigate={handleNavigate} />
-                    : <SLSWeakAreasPanel
-                        weaknesses={slsData.weaknesses}
-                        loading={slsLoading}
-                        onNavigate={handleNavigate}
-                      />
-                  }
-                </div>
-              </div>
-
-              {/* SLS Intelligence Suite — unlocked for all users */}
-              {slsLoading || !slsHasNoData ? (
-                <>
-                  {/* SLS Intelligence Panel (recommendation + mastery + revision queue) */}
-                  <div className="w-full">
-                    {slsHasNoData
-                      ? <SmartRevision
-                          dashboardData={dashboardData}
-                          loading={dashboardLoading}
-                          onNavigate={handleNavigate}
-                        />
-                      : <SLSIntelligencePanel
-                          recommendations={slsData.recommendations}
-                          mastery={slsData.mastery}
-                          revision={slsData.revision}
-                          loading={slsLoading}
-                          onNavigate={handleNavigate}
-                        />
-                    }
-                  </div>
-
-                  {/* Predicted Performance (legacy mock test section) */}
-                  {(dashboardLoading || hasAttempts) && (
-                    <PredictedPerformance
-                      dashboardData={dashboardData}
-                      loading={dashboardLoading}
-                      onNavigate={handleNavigate}
-                    />
-                  )}
-
-                  {(dashboardLoading || hasAttempts) && (
-                    <div className="w-full">
-                      <MockTestPerformance
-                        dashboardData={dashboardData}
-                        loading={dashboardLoading}
-                        onNavigate={handleNavigate}
-                      />
-                    </div>
-                  )}
-                </>
-              ) : (
-                /* Zero-data: show SLS Journey Hub (subject selector) then legacy locked suite preview */
-                <>
-                  <SLSLearningJourneyHub onNavigate={handleNavigate} />
-                  <LockedAISuite onNavigate={handleNavigate} />
-                </>
-              )}
-
+              <DetailedInsights
+                data={dashboardError ? null : dashboardData}
+                lessons={slsData}
+                plan={actionPlan}
+                loading={dashboardLoading || slsLoading}
+                errors={slsErrors}
+                summaryError={!!dashboardError}
+                planError={!!actionPlanError}
+                onRefresh={() => { refreshDashboard(); refreshSls(); refreshActionPlan(); }}
+                onNavigate={handleNavigate}
+                showWeakAreas={currentView === 'weak_areas'}
+                leaveWeakAreas={() => {
+                  setCurrentView('dashboard');
+                  localStorage.setItem('dashboard_current_view', 'dashboard');
+                }}
+              />
             </DashboardHome>
           )}
           </div>
