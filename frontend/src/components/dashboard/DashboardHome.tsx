@@ -7,6 +7,11 @@ import type { DashboardData } from '../../hooks/useDashboardData';
 import type { StudentActionPlan } from '../../hooks/useStudentActionPlan';
 import { StudyAssistant } from './Hero';
 import { subjects } from './insightData';
+import { LESSONS_DATA } from '../../data/lessons';
+
+const subjectCards = subjects.map(({ name, tone }) => ({
+  name, tone, count: LESSONS_DATA.filter(lesson => lesson.subject === name).length,
+}));
 
 type HomeProps = {
   student: string;
@@ -48,9 +53,9 @@ function activities(plan: StudentActionPlan | null): Activity[] {
   }
   // Keep useful starting points available even before the first recommendation.
   const shortcuts = [
-    { title: 'Smart Lessons', detail: 'Choose a subject and chapter', route: 'smart_lessons', label: 'Explore lessons', icon: BookOpen, tone: 'sky' },
-    { title: 'Previous year questions', detail: 'Practise with past IAT papers', route: 'pyqs', label: 'Practise PYQs', icon: Files, tone: 'peach' },
-    { title: 'Mock tests', detail: 'Take a timed practice test', route: 'mock_tests', label: 'Explore tests', icon: ClipboardCheck, tone: 'violet' },
+    { title: 'Learn a new chapter', detail: 'Read a lesson and try its quiz', route: 'smart_lessons', label: 'Explore lessons', icon: BookOpen, tone: 'sky' },
+    { title: 'Practise past questions', detail: 'Work through previous IAT papers', route: 'pyqs', label: 'Practise PYQs', icon: Files, tone: 'peach' },
+    { title: 'Take a mock test', detail: 'Practise under timed conditions', route: 'mock_tests', label: 'Explore tests', icon: ClipboardCheck, tone: 'violet' },
   ];
   for (const item of shortcuts) {
     if (item.route === 'smart_lessons' && result.some(row => row.route.startsWith('/smart-lessons/'))) continue;
@@ -61,11 +66,12 @@ function activities(plan: StudentActionPlan | null): Activity[] {
 
 export function DashboardHome({ student, data, loading, unavailable, plan, planning, onNavigate, onRetry, children }: HomeProps) {
   const [measure, setMeasure] = useState('lessons');
-  const started = !!(data?.total_attempts || data?.completed_lessons_count || plan?.hasData);
+  const hasStats = !loading && !unavailable && !!(data?.total_attempts || data?.completed_lessons_count || data?.streak_days);
+  const started = hasStats || plan?.hasData;
   const tasks = activities(plan);
   const next = tasks[0];
-  const firstName = student.split(/\s+/)[0];
-  const showName = !['Student', 'Aspirant'].includes(firstName);
+  const firstName = student.trim().split(/\s+/)[0];
+  const showName = firstName.length > 0 && firstName.length <= 16 && !['Student', 'Aspirant'].includes(firstName);
   const accuracy = data?.total_attempts ? Math.round(data.accuracy) + '%' : '—';
   const days = Math.ceil((new Date(2027, 5, 7).getTime() - Date.now()) / 86400000);
   const stats = [
@@ -90,7 +96,7 @@ export function DashboardHome({ student, data, loading, unavailable, plan, plann
         <div className="is-banner">
           <div className="is-intro">
             <p className="is-kicker">IISER Aptitude Test <span>2027</span></p>
-            <h1 id="welcome">{started ? 'Welcome back' : 'Welcome'}{showName ? ', ' : ' to '}<em>{showName ? firstName : 'SmartPrep'}!
+            <h1 id="welcome">{started && showName ? 'Welcome back' : 'Welcome'}{showName ? ', ' : ' to '}<em>{showName ? firstName : 'SmartPrep'}!
               <svg viewBox="0 0 180 12" preserveAspectRatio="none" aria-hidden="true">
                 <path d="M2 8Q76 -6 178 7Q109 2 6 12Z M27 11Q125 -3 179 8Q123 2 27 11" fill="#ffb120"/>
               </svg>
@@ -106,22 +112,62 @@ export function DashboardHome({ student, data, loading, unavailable, plan, plann
               <button onClick={() => onNavigate('path')}>My study path <ChevronRight size={17}/></button>
             </div>
           </div>
-          <img className="is-art" alt="" width="416" height="238" src="/assets/dashboard/study.svg" />
+          <img className="is-art" alt="" width="760" height="292" src="/assets/dashboard/observatory.svg" />
         </div>
-        <div className="is-stats" aria-label="Study overview">
+        {hasStats && <div className="is-stats" aria-label="Study overview">
           {stats.map(({ label, value, icon: Icon, tone, route }) => (
             <button key={label} onClick={() => onNavigate(route)}>
               <span className={'is-tile ' + tone}><Icon/></span>
-              <span><strong>{loading || unavailable ? '—' : value ?? '—'}</strong>{label}</span>
+              <span><strong>{value ?? '—'}</strong>{label}</span>
             </button>
           ))}
+        </div>}
+      </section>
+
+      <section className="is-subjects" aria-labelledby="subjects-heading">
+        <div className="is-section-heading">
+          <h2 id="subjects-heading">My subjects</h2>
+          {unavailable ? (
+            <div role="status" className="is-sync">
+              Progress not synced
+              <button className="is-link" onClick={onRetry}><RotateCcw size={14}/> Retry</button>
+            </div>
+          ) : hasStats ? (
+            <select aria-label="Subject metric" value={measure} onChange={e => setMeasure(e.target.value)}>
+              <option value="lessons">Lessons</option><option value="accuracy">Accuracy</option>
+            </select>
+          ) : (
+            <button className="is-link" onClick={() => onNavigate('smart_lessons')}>All lessons <ArrowRight size={16}/></button>
+          )}
+        </div>
+        <div className="is-subject-grid">
+          {subjectCards.map(({ name, tone, count }) => {
+            const row = data?.subject_performance?.find(r => r.subject.toLowerCase() === name.toLowerCase());
+            const lessons = !hasStats || measure === 'lessons';
+            const percent = !hasStats ? null : lessons ? data?.lessonProgressMap[name] :
+              row?.attempts ? Math.round(row.accuracy) : null;
+            const detail = percent == null ? (lessons ? count + ' chapters' : 'No attempts') :
+              percent + (lessons ? '% complete' : '% accuracy');
+            return (
+              <button key={name} className={tone} onClick={() => onNavigate(lessons ? 'smart_lessons:' + name : 'analytics')}
+                aria-label={name + ', ' + detail + (lessons ? ', open lessons' : ', open performance')}>
+                <span>
+                  <strong>{name}</strong>
+                  <small>{detail}</small>
+                  {percent == null ? <ArrowRight size={18} aria-hidden="true" /> :
+                    <span className="is-track" aria-hidden="true"><i style={{ width: percent + '%' }} /></span>}
+                </span>
+                <img alt="" src={'/assets/dashboard/' + name.toLowerCase() + '.svg'} width="112" height="112" />
+              </button>
+            );
+          })}
         </div>
       </section>
-      {unavailable && <div role="status" className="is-notice">Progress could not be synced. <button className="is-link" onClick={onRetry}>Retry</button></div>}
+
       <div className="is-columns">
         <section className="is-card is-plan">
           <div className="is-section-heading">
-            <h2>{plan?.dailyMissions?.length ? 'Today’s study plan' : 'Study shortcuts'}</h2>
+            <h2>{next.id ? 'Today’s study plan' : 'Start studying'}</h2>
             <button className="is-link" onClick={() => onNavigate('path')}>View path <ArrowRight size={16}/></button>
           </div>
           <div className="is-tasks" aria-busy={planning}>
@@ -134,35 +180,8 @@ export function DashboardHome({ student, data, loading, unavailable, plan, plann
             ))}
           </div>
         </section>
-        <section className="is-card is-subjects">
-          <div className="is-section-heading">
-            <h2>Subject progress</h2>
-            <select aria-label="Subject metric" value={measure} onChange={e => setMeasure(e.target.value)}>
-              <option value="lessons">Lessons</option><option value="accuracy">Accuracy</option>
-            </select>
-          </div>
-          <div className="is-progress-list">
-            {subjects.map(({ name, icon: Icon, tone }) => {
-              const row = data?.subject_performance?.find(r => r.subject.toLowerCase() === name.toLowerCase());
-              const lessons = measure === 'lessons';
-              const percent = unavailable || loading ? null : lessons ? data?.lessonProgressMap[name] :
-                row?.attempts ? Math.round(row.accuracy) : null;
-              const value = percent == null ? '—' : percent + '%';
-              return (
-                <button key={name} className={tone} onClick={() => onNavigate(lessons ? 'smart_lessons:' + name : 'analytics')}
-                  aria-label={name + ', ' + (percent == null ? 'no data' : value) + (lessons ? ', open lessons' : ', open performance')}>
-                  <span className="is-tile"><Icon/></span>
-                  <span className="is-track">
-                    <span>{name}<b>{value}</b></span>
-                    <span aria-hidden="true"><i style={{ width: (percent ?? 0) + '%' }} /></span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
+        <StudyAssistant data={data} topic={next.topic || 'projectile motion'} daysUntilExam={Math.max(0, days)} onNavigate={onNavigate} />
       </div>
-      <StudyAssistant data={data} topic={next.topic || 'projectile motion'} daysUntilExam={Math.max(0, days)} onNavigate={onNavigate} />
       {children}
       <footer className="is-home-foot">
         {days > 0 && <span><CalendarCheck size={16} />{days} days to your study target · 7 Jun 2027</span>}

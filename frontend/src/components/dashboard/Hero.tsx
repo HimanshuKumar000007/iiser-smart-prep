@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUp, Maximize2, Sparkles, Trash2 } from 'lucide-react';
+import { ArrowUp, Lightbulb, ListChecks, Maximize2, Sparkles, Trash2 } from 'lucide-react';
 import type { DashboardData } from '../../hooks/useDashboardData';
 import { FormattedAnswer } from './AiTutorHub';
 
@@ -25,7 +25,7 @@ export function StudyAssistant({ data, topic, daysUntilExam, onNavigate }: Assis
   const [isStreaming, setIsStreaming] = useState<boolean>(false);
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const isChatNearBottomRef = useRef<boolean>(true);
-  const inlineInputRef = useRef<HTMLInputElement>(null);
+  const inlineInputRef = useRef<HTMLTextAreaElement>(null);
 
   const handleChatScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const el = e.currentTarget;
@@ -171,11 +171,14 @@ export function StudyAssistant({ data, topic, daysUntilExam, onNavigate }: Assis
   return (
     <section className="is-card is-assistant" aria-labelledby="is-assistant-name">
       <div className="is-section-heading">
-        <h2 id="is-assistant-name"><Sparkles size={21}/> AI Doubt Solver</h2>
+        <h2 id="is-assistant-name"><span className="is-stars"><Sparkles size={21}/></span> AI Doubt Solver</h2>
         {chatMessages.length > 0 &&
           <button className="is-icon" disabled={isStreaming} aria-label="Clear chat" title="Clear chat" onClick={reset}><Trash2 /></button>}
         <button className="is-icon" disabled={isStreaming} aria-label="Open full chat" title="Open full chat" onClick={handleOpenFullScreen}><Maximize2/></button>
       </div>
+      {!chatMessages.length && (
+        <p className="is-assistant-copy">Ask about a concept or get a step-by-step solution to an IAT question.</p>
+      )}
       {chatMessages.length > 0 && (
         <div className="is-messages" role="log" aria-label="Chat messages" aria-busy={isStreaming}
           ref={chatContainerRef} onScroll={handleChatScroll}>
@@ -189,13 +192,19 @@ export function StudyAssistant({ data, topic, daysUntilExam, onNavigate }: Assis
         handleSendInlineChat(draft);
         setDraft('');
       }}>
-        <input aria-label="Ask an IAT question" placeholder="Ask an IAT question…" value={draft}
+        <textarea rows={2} enterKeyHint="send" aria-label="Ask an IAT question" placeholder="Ask an IAT question…" value={draft}
+          onKeyDown={event => {
+            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              event.currentTarget.form?.requestSubmit();
+            }
+          }}
           onChange={event => setDraft(event.target.value)} ref={inlineInputRef} />
         <button type="submit" aria-label="Send question" disabled={isStreaming || !draft.trim()}><ArrowUp size={20} /></button>
       </form>
       {!chatMessages.length && <div className="is-prompts">
-        <button onClick={() => { setDraft('Explain ' + topic + ' with an example for the IAT.'); inlineInputRef.current?.focus(); }}>Explain a concept</button>
-        <button onClick={() => { setDraft('Give me a practice question on ' + topic + ' for the IAT.'); inlineInputRef.current?.focus(); }}>Quiz me</button>
+        <button onClick={() => { setDraft('Explain ' + topic + ' with an example for the IAT.'); inlineInputRef.current?.focus(); }}><Lightbulb size={16}/>Explain a concept</button>
+        <button onClick={() => { setDraft('Give me a practice question on ' + topic + ' for the IAT.'); inlineInputRef.current?.focus(); }}><ListChecks size={16}/>Quiz me</button>
       </div>}
     </section>
   );
