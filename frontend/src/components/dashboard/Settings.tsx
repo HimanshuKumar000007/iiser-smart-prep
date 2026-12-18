@@ -42,7 +42,7 @@ function formatExpiry(raw?: string | null): string | null {
 
 export function Settings({ onNavigate }: SettingsProps) {
   const { theme, setTheme } = useTheme();
-  const { isPro, plan, expiry: planExpiry } = useEntitlement();
+  const { isPro, planId, expiresAt } = useEntitlement();
 
   const [userName, setUserName] = useState<string>(() => {
     const saved = localStorage.getItem('currentUser');
@@ -218,14 +218,15 @@ export function Settings({ onNavigate }: SettingsProps) {
   const handleLogout = () => {
     Analytics.track('Logged Out');
     localStorage.removeItem('IAT_TOKEN');
+    localStorage.removeItem('IAT_PLAN');
     localStorage.removeItem('currentUser');
     localStorage.removeItem('currentUser_email');
     window.location.href = '/index.html';
   };
 
   const initials = (userName || 'S').trim().charAt(0).toUpperCase();
-  const formattedExpiry = formatExpiry(planExpiry);
-  const planTitle = isPro ? 'Pro Pass' : plan && plan !== 'free' ? plan.toUpperCase() : 'Free Plan';
+  const formattedExpiry = formatExpiry(expiresAt);
+  const planTitle = isPro ? 'Pro Pass' : planId && planId.toLowerCase() !== 'free' ? planId.toUpperCase() : 'Free Plan';
 
   return (
     <div className="is-home ac-page">

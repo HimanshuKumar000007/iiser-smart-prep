@@ -1,49 +1,154 @@
 import React, { useState } from 'react';
+import {
+  Check,
+  ShieldCheck,
+  AlertCircle,
+  Calendar,
+  CreditCard,
+  Loader2,
+  Crown,
+  BookOpen,
+  FileText,
+  Sparkles,
+  BarChart3,
+  Clock,
+  ChevronDown,
+  ArrowLeft,
+  ArrowRight,
+  Compass,
+} from 'lucide-react';
 import { useEntitlement } from '../../hooks/useEntitlement';
-import { Sparkles, Check, ShieldCheck, AlertCircle, Calendar, CreditCard, Loader2 } from 'lucide-react';
-import { cn, getApiBase } from '../../lib/utils';
-import { useTheme } from '../../context/ThemeContext';
+import { getApiBase } from '../../lib/utils';
 import { Analytics } from '../../lib/analytics';
+import './accountPages.css';
 
 interface SubscriptionProps {
   returnTo?: string;
   onNavigate?: (view: string) => void;
 }
 
+const PRO_PLAN = {
+  id: 'annual',
+  name: 'IAT 2027 Pro Pass',
+  price: 599,
+  period: 'One-time payment',
+  validityHeadline: '365 days of access, at least through 15 July 2027.',
+  validityNote: 'No monthly subscription. No automatic renewal.',
+  ctaLabel: 'Unlock Pro Pass — ₹599',
+  description: 'Complete access to mocks, past papers, Smart Notes, and AI study support.',
+};
+
+const STARTER_FEATURES = [
+  '1 free full-length IAT mock test (Full Mock 01)',
+  '18 quick and chapter practice tests',
+  'Selected past IAT questions for interactive practice',
+  'Master Formula Sheet across PCMB',
+  'Sample Smart Notes lessons',
+];
+
+const PRO_HIGHLIGHTS = [
+  'All 45 full-length IAT mock tests (180 min · 60 questions)',
+  'All 319 quick and chapter tests (40 quick + 279 chapter drills)',
+  '420 interactive IAT PYQs across 7 papers (2017–2024)',
+  'Detailed Smart Notes, revision notes & interactive concept maps',
+  'Exam Readiness Engine, weak-chapter flags & mock score trends',
+  'AI Doubt Solver & Smart Coach (30 requests/IP/day UTC shared pool)',
+];
+
+const PRO_PILLARS = [
+  {
+    title: 'Full & chapter mock suite',
+    desc: '45 full-length computer-based tests plus 319 quick and chapter drills with explained solutions.',
+    tone: 'sky',
+    Icon: FileText,
+  },
+  {
+    title: 'Past IAT papers (2017–2024)',
+    desc: '420 previous-year questions in a timed or chapter-focused practice mode with mark review.',
+    tone: 'violet',
+    Icon: Clock,
+  },
+  {
+    title: 'Smart Notes & Concept Maps',
+    desc: 'Detailed Read chapters, essential formulas, and concept maps (available formats vary by chapter).',
+    tone: 'mint',
+    Icon: BookOpen,
+  },
+  {
+    title: 'Readiness & accuracy trends',
+    desc: 'Track subject scores, identify weak chapters from mock history, and save revision check-ins.',
+    tone: 'peach',
+    Icon: BarChart3,
+  },
+  {
+    title: 'AI Doubt Solver & Coach',
+    desc: 'Step-by-step explanations and revision suggestions (Free & Pro share 30 requests/IP/day UTC).',
+    tone: 'sky',
+    Icon: Sparkles,
+  },
+  {
+    title: 'Clear historical context',
+    desc: 'Use historical rank ranges in the College Predictor as context while preparing for IAT 2027.',
+    tone: 'mint',
+    Icon: Compass,
+  },
+] as const;
+
+const PRICING_FAQS = [
+  {
+    q: 'How long is Pro Pass access valid for?',
+    a: 'Your Pro Pass includes 365 days of access and remains active at least through 15 July 2027, covering the IAT 2027 examination window without monthly renewals.',
+  },
+  {
+    q: 'Why is there a single ₹599 Pro Pass instead of monthly tiers?',
+    a: 'One transparent payment avoids mid-preparation expirations right before exam season. You pay ₹599 once and keep access until IAT 2027.',
+  },
+  {
+    q: 'What does Free Starter already include?',
+    a: 'Every registered student gets Full Mock 01, 18 quick and chapter tests, selected past IAT questions, the Master Formula Sheet, and sample Smart Notes before choosing to upgrade.',
+  },
+  {
+    q: 'What AI limits apply after upgrading?',
+    a: 'Both Free and Pro accounts include AI Doubt Solver, Smart Coach weakness analysis, and adaptive revision suggestions sharing a 30 AI requests per IP address per day (UTC) limit.',
+  },
+  {
+    q: 'Is payment one-time and processed securely?',
+    a: 'Yes. Payments are processed once via Razorpay with zero auto-debits or hidden renewal fees. Contact weborbitsolutions0@gmail.com for any billing help.',
+  },
+];
+
+function formatReturnLabel(raw?: string): string {
+  if (!raw) return 'Pro Pass features';
+  const clean = raw.replace(/^\/+/, '').split(':')[0].split('/')[0];
+  const map: Record<string, string> = {
+    smart_lessons: 'Smart Lessons',
+    mock_tests: 'Mock Tests',
+    pyqs: 'Previous Year Papers',
+    analytics: 'Performance Insights',
+    path: 'My Path to IISER',
+    ai_doubt_solver: 'AI Doubt Solver',
+  };
+  return map[clean] || clean.replace(/_/g, ' ');
+}
+
+function formatExpiryDate(expiresAt?: string | null): string | null {
+  if (!expiresAt) return null;
+  const parsed = new Date(expiresAt);
+  if (Number.isNaN(parsed.getTime())) return expiresAt;
+  return parsed.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
 export function Subscription({ returnTo, onNavigate }: SubscriptionProps) {
   const { isPro, planId, expiresAt, daysRemaining, refresh } = useEntitlement();
-  const { theme } = useTheme();
-  const isLight = theme === 'light';
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  const PLANS = [
-    {
-      id: 'annual',
-      name: 'IAT 2027 Pro All-Access',
-      price: 599,
-      originalPrice: 899,
-      period: 'until IAT 2027',
-      savings: '33% OFF',
-      savingsText: '🎉 Save ₹300 (Flat 33% Discount) — Complete Access Until IAT 2027 Exam Day!',
-      popular: true,
-      isSale: true,
-      ctaLabel: 'Unlock Full Access for ₹599',
-      description: 'The definitive all-in-one preparation ecosystem powered by Our Latest AI. One-time payment, zero recurring fees.',
-      features: [
-        '⚡ Our Latest AI: 24/7 AI Doubt Solver 2.0 (Step-by-step PCMB explanations)',
-        '🤖 Our Latest AI: Smart Coach V2 & Instant Weakness Diagnostic Engine',
-        '📅 Our Latest AI: Adaptive Spaced Revision & Daily Personalized Roadmap',
-        '45+ Full-Length IAT Pattern Mocks (Real TCS iON Interface simulation)',
-        'Unlimited Chapter-wise Quick Mocks with detailed explanations',
-        '15+ Years Real IAT Solved PYQ Simulator with deep analysis',
-        'Premium NCERT+ Concept Notes & Advanced High-Yield Practice Banks',
-        'Accurate All-India Rank Prediction & Chapter Accuracy Analytics',
-        'Priority Academic Support & Personal Study Schedule Audit',
-        'Valid Until IAT 2027 — No monthly renewals or surprise expirations'
-      ]
-    }
-  ];
+  const isCurrentPlan = isPro && (planId === PRO_PLAN.id || planId?.toUpperCase() === 'PRO' || !planId);
 
   const handleSubscribe = async (selectedPlanId: string) => {
     setLoadingPlan(selectedPlanId);
@@ -52,7 +157,7 @@ export function Subscription({ returnTo, onNavigate }: SubscriptionProps) {
     const token = localStorage.getItem('IAT_TOKEN');
 
     if (!token) {
-      setErrorMessage("Authentication session missing. Please log out and log back in.");
+      setErrorMessage('Authentication session missing. Please log out and sign back in before paying.');
       setLoadingPlan(null);
       return;
     }
@@ -60,20 +165,24 @@ export function Subscription({ returnTo, onNavigate }: SubscriptionProps) {
     try {
       const API_BASE = getApiBase();
 
-      // 1. Create order
+      // 1. Create Razorpay order
       const orderRes = await fetch(`${API_BASE}/api/create-order`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ planId: selectedPlanId })
+        body: JSON.stringify({ planId: selectedPlanId }),
       });
 
       const orderData = await orderRes.json();
-
       if (!orderRes.ok || orderData.error) {
-        throw new Error(orderData.error || "Failed to create order");
+        throw new Error(orderData.error || 'Failed to create payment order');
+      }
+
+      const RazorpayCtor = (window as any).Razorpay;
+      if (!RazorpayCtor) {
+        throw new Error('Razorpay checkout could not load. Please refresh the page and try again.');
       }
 
       // 2. Open Razorpay Checkout Modal
@@ -82,10 +191,10 @@ export function Subscription({ returnTo, onNavigate }: SubscriptionProps) {
         amount: orderData.amount,
         currency: orderData.currency,
         order_id: orderData.order_id,
-        name: "IISER Smart Prep",
+        name: 'IISER Smart Prep',
         description: `Pro Plan — ${selectedPlanId === 'annual' ? 'Valid Until IAT 2027' : selectedPlanId === 'monthly' ? '1 Month' : '6 Months'}`,
-        image: "https://iisersmartprep.space/apple-touch-icon.png",
-        
+        image: 'https://iisersmartprep.space/apple-touch-icon.png',
+
         handler: async function (response: any) {
           try {
             setLoadingPlan(selectedPlanId);
@@ -93,399 +202,390 @@ export function Subscription({ returnTo, onNavigate }: SubscriptionProps) {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
+                Authorization: `Bearer ${token}`,
               },
-              body: JSON.stringify(response)
+              body: JSON.stringify(response),
             });
 
             const verifyData = await verifyRes.json();
-
             if (verifyData.success) {
-              Analytics.trackPaymentSuccess(selectedPlanId, (orderData.amount || 0) / 100, response.razorpay_payment_id);
-              await refresh();
-              // Redirect back to intended page if one was saved
+              Analytics.trackPaymentSuccess(
+                selectedPlanId,
+                (orderData.amount || 0) / 100,
+                response.razorpay_payment_id
+              );
+              await refresh(true);
               if (returnTo && onNavigate) {
                 onNavigate(returnTo);
               } else if (onNavigate) {
                 onNavigate('dashboard');
               }
             } else {
-              setErrorMessage(verifyData.error || "Payment verification failed");
+              setErrorMessage(verifyData.error || 'Payment verification failed.');
             }
-          } catch (verifyErr: any) {
-            console.error("Payment verification error:", verifyErr);
-            setErrorMessage("Payment completed but verification failed. Please contact support with payment ID: " + response.razorpay_payment_id);
+          } catch (verifyErr) {
+            console.error('Payment verification error:', verifyErr);
+            setErrorMessage(
+              'Payment completed, but verification could not finish automatically. Please contact support with Payment ID: ' +
+                (response?.razorpay_payment_id || 'unavailable')
+            );
           } finally {
             setLoadingPlan(null);
           }
         },
         modal: {
           ondismiss: function () {
-            console.log("Razorpay checkout dismissed");
             Analytics.track('Checkout Dismissed', { plan: selectedPlanId });
             setLoadingPlan(null);
-          }
+          },
         },
-        theme: { color: "#2563eb" }
+        theme: { color: '#006dce' },
       };
 
-      const rzp = new (window as any).Razorpay(options);
+      const rzp = new RazorpayCtor(options);
       rzp.open();
-
     } catch (err: any) {
-      console.error("Subscription purchase error:", err);
-      setErrorMessage(err.message || "Failed to initialize payment process");
+      console.error('Subscription purchase error:', err);
+      setErrorMessage(err?.message || 'Unable to initialize payment process.');
       setLoadingPlan(null);
     }
   };
 
-  function renderCTAButton(plan: any, isCurrentPlan: boolean) {
-    return (
-      <div className="space-y-2 w-full mt-2">
-        <button
-          disabled={loadingPlan !== null || isCurrentPlan}
-          onClick={() => handleSubscribe(plan.id)}
-          className={cn(
-            "w-full h-12 rounded-xl text-sm font-semibold tracking-wide transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]",
-            isCurrentPlan
-              ? isLight
-                ? 'bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 cursor-default shadow-none'
-                : 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 cursor-default shadow-none'
-              : plan.popular
-              ? 'bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 text-white shadow-lg shadow-indigo-500/20'
-              : isLight
-              ? 'bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200'
-              : 'bg-white/5 hover:bg-white/10 text-white border border-white/10'
-          )}
-        >
-          {loadingPlan === plan.id ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin text-white" />
-              Processing Payment...
-            </>
-          ) : isCurrentPlan ? (
-            <>
-              <ShieldCheck className="w-4 h-4" />
-              Active Plan
-            </>
-          ) : isPro ? (
-            <>
-              <Calendar className="w-4 h-4" />
-              Extend Subscription
-            </>
-          ) : (
-            <>
-              <CreditCard className="w-4 h-4" />
-              {plan.ctaLabel}
-            </>
-          )}
-        </button>
-        <p className="text-[10px] text-center text-slate-500 font-medium">
-          🔒 Secure payment via Razorpay
-        </p>
-      </div>
-    );
-  }
-
-  function PricingCard({ plan, isMobile }: { plan: any; isMobile: boolean }) {
-    const isCurrentPlan = isPro && planId === plan.id;
-    return (
-      <div
-        className={cn(
-          "relative flex flex-col rounded-2xl border transition-all duration-300 p-5 sm:p-8 overflow-hidden backdrop-blur-sm",
-          plan.isSale
-            ? isLight
-              ? 'bg-white border-amber-500 shadow-[0_10px_35px_rgba(245,158,11,0.12)]'
-              : 'bg-slate-900/70 border-amber-500 shadow-[0_0_30px_rgba(245,158,11,0.15)]'
-            : isLight
-              ? plan.popular
-                ? 'bg-white border-indigo-500 shadow-[0_10px_30px_rgba(99,102,241,0.08)]'
-                : 'bg-white/80 border-slate-200/80 hover:border-slate-300 shadow-[0_4px_20px_rgba(15,23,42,0.02)]'
-              : plan.popular
-                ? 'bg-slate-900/60 border-indigo-500 shadow-[0_0_30px_rgba(99,102,241,0.15)]'
-                : 'bg-slate-900/60 border-white/5 hover:border-white/10'
-        )}
-      >
-        {plan.isSale ? (
-          <div className="absolute top-0 right-0">
-            <span className="inline-block bg-gradient-to-r from-amber-500 to-rose-500 text-white text-[10px] uppercase font-extrabold tracking-wider px-3.5 py-1.5 rounded-bl-xl shadow-sm">
-              🔥 33% OFF (Save ₹300)
-            </span>
-          </div>
-        ) : (
-          <div className="absolute top-0 right-0">
-            <span className="inline-block bg-indigo-500 text-white text-[10px] uppercase font-bold tracking-wider px-3 py-1 rounded-bl-xl">
-              Best Value
-            </span>
-          </div>
-        )}
-
-        <div className="space-y-4 mb-6">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className={cn("text-2xl sm:text-3xl font-bold font-display", isLight ? "text-slate-900" : "text-white")}>{plan.name}</h3>
-            {plan.savings && (
-              <span className="px-2.5 py-1 rounded-md text-[11px] font-extrabold uppercase tracking-wider border whitespace-nowrap bg-emerald-500/20 text-emerald-400 border-emerald-500/30">
-                {plan.savings}
-              </span>
-            )}
-          </div>
-          <p className={cn("text-xs sm:text-sm", isLight ? "text-slate-500" : "text-slate-400")}>{plan.description}</p>
-          
-          <div className="flex flex-wrap items-baseline gap-2 pt-1">
-            {plan.originalPrice && (
-              <span className="text-2xl line-through text-slate-400 dark:text-slate-500 font-mono">₹{plan.originalPrice}</span>
-            )}
-            <span className={cn(
-              "text-5xl sm:text-6xl font-extrabold tracking-tight font-mono",
-              isLight ? "text-indigo-600" : "text-cyan-400"
-            )}>
-              ₹{plan.price}
-            </span>
-            <span className={cn("text-xs sm:text-sm font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border", isLight ? "bg-slate-100 border-slate-200 text-slate-700" : "bg-white/10 border-white/15 text-cyan-300")}>
-              {plan.period}
-            </span>
-          </div>
-
-          {plan.savingsText && (
-            <p className={cn("text-xs font-semibold", isLight ? "text-emerald-600" : "text-emerald-400")}>{plan.savingsText}</p>
-          )}
-
-          {/* Micro-cost breakdown */}
-          <div className={cn("p-2.5 rounded-xl border flex items-center gap-2 text-xs font-medium", isLight ? "bg-amber-50 border-amber-200 text-amber-900" : "bg-amber-500/10 border-amber-500/20 text-amber-300")}>
-            <span>☕</span>
-            <span><strong>Just ₹1.64 / day:</strong> Less than half a cup of tea to secure your IISER seat!</span>
-          </div>
-
-          {/* American Sales Marketing Value Stack Box */}
-          <div className={cn("p-4 rounded-xl border space-y-2 text-xs", isLight ? "bg-indigo-50/70 border-indigo-200/80 text-slate-700" : "bg-indigo-950/30 border-indigo-500/25 text-slate-300")}>
-            <div className="flex justify-between items-center font-semibold">
-              <span>Total Standalone Real Value:</span>
-              <span className="line-through text-slate-400 font-mono font-bold">₹13,994</span>
-            </div>
-            <div className="flex justify-between items-center font-bold">
-              <span className="text-emerald-600 dark:text-emerald-400">Your Price Today (33% Discount):</span>
-              <span className="text-emerald-600 dark:text-emerald-400 font-mono font-extrabold text-sm">₹599</span>
-            </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 border-t border-indigo-500/20 pt-1.5">
-              🛡️ Complete access until IAT 2027 • Zero monthly renewals • Powered by Our Latest AI
-            </p>
-          </div>
-        </div>
-
-        {/* CTA Button */}
-        {renderCTAButton(plan, isCurrentPlan)}
-
-        <hr className={cn("my-6", isLight ? "border-slate-100" : "border-white/5")} />
-
-        {/* Features List */}
-        <div className="space-y-2 mb-4">
-          <h4 className={cn("text-xs font-bold uppercase tracking-wider", isLight ? "text-slate-500" : "text-white/50")}>
-            Everything Included in IAT 2027 Pro Pass:
-          </h4>
-          <ul className="space-y-3 flex-grow">
-            {plan.features.map((feature: string, idx: number) => {
-              const isAiFeature = feature.includes('Our Latest AI');
-              return (
-                <li key={idx} className={cn(
-                  "flex items-start gap-2.5 text-xs sm:text-sm leading-relaxed p-1.5 rounded-lg transition-colors",
-                  isAiFeature
-                    ? isLight ? "bg-indigo-50/80 font-semibold text-indigo-950 border border-indigo-100" : "bg-cyan-500/10 font-semibold text-cyan-200 border border-cyan-500/20"
-                    : isLight ? "text-slate-600" : "text-slate-300"
-                )}>
-                  <Check className={cn("w-4 h-4 shrink-0 mt-0.5", isAiFeature ? "text-cyan-500" : isLight ? "text-emerald-600" : "text-emerald-400")} />
-                  <span>{feature}</span>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-
-        {/* Bottom CTA on desktop */}
-        <div className="pt-2">
-          {renderCTAButton(plan, isCurrentPlan)}
-        </div>
-      </div>
-    );
-  }
+  const formattedExpiry = formatExpiryDate(expiresAt);
+  const backTarget = returnTo || 'dashboard';
+  const backLabel = returnTo ? `Back to ${formatReturnLabel(returnTo)}` : 'Back to home';
 
   return (
-    <div className="space-y-8 px-4 py-6 sm:p-6 max-w-7xl mx-auto pb-36 lg:pb-8 w-full box-sizing-border-box overflow-x-hidden min-w-0">
-      <div className={cn(
-        "flex items-center justify-center gap-2.5 px-5 py-3 rounded-2xl text-xs sm:text-sm font-semibold max-w-2xl mx-auto border transition-all shadow-sm text-center",
-        isLight
-          ? "bg-indigo-50/80 border-indigo-200 text-indigo-950 shadow-indigo-100/40"
-          : "bg-indigo-500/10 border-indigo-500/25 text-indigo-200 shadow-[0_0_20px_rgba(99,102,241,0.08)]"
-      )}>
-        <Sparkles className="w-4 h-4 shrink-0 text-indigo-500 dark:text-cyan-400" />
-        <span>
-          {returnTo ? (
-            <>
-              Upgrade to Pro to unlock <span className="text-indigo-600 dark:text-cyan-300 font-bold">{returnTo.replace(/_/g, ' ').replace(/\//g, '').toUpperCase()}</span> &amp; full access for IAT 2027.
-            </>
-          ) : (
-            <>
-              Upgrade to Pro to unlock complete preparation for IAT 2027.
-            </>
-          )}
-        </span>
-      </div>
-
-      {/* Subscription Status Block */}
-      {isPro && (
-        <div className={cn(
-          "p-6 rounded-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border transition-colors",
-          isLight
-            ? "bg-emerald-500/5 border-emerald-500/20"
-            : "bg-emerald-500/5 border-emerald-500/20"
-        )}>
-          <div className="flex items-center gap-3">
-            <div className={cn(
-              "w-10 h-10 rounded-xl flex items-center justify-center border",
-              isLight
-                ? "bg-emerald-50 border-emerald-500/25 text-emerald-600"
-                : "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
-            )}>
-              <ShieldCheck className="w-6 h-6" />
-            </div>
-            <div>
-              <p className={cn("text-sm font-semibold", isLight ? "text-slate-900" : "text-white")}>Your Pro Membership is ACTIVE</p>
-              <p className={cn("text-xs", isLight ? "text-slate-500" : "text-slate-400")}>
-                Plan: <span className={cn("font-semibold", isLight ? "text-emerald-600" : "text-emerald-400")}>{planId?.toUpperCase() || 'LIFETIME'}</span>
-                {expiresAt && ` · Expires on: ${new Date(expiresAt).toLocaleDateString()}`}
-              </p>
-            </div>
+    <div className="is-home ac-page">
+      {/* Header Banner */}
+      <section className="ac-hero" aria-labelledby="pricing-heading">
+        <div className="ac-hero-copy">
+          <div className="is-kicker">
+            Membership &amp; Pricing
+            <span>IISER IAT 2027</span>
           </div>
-          <div className="text-right">
-            <span className={cn(
-              "inline-block px-3 py-1 rounded-lg text-xs font-bold border",
-              isLight
-                ? "bg-emerald-50 text-emerald-700 border-emerald-500/20"
-                : "bg-emerald-500/15 text-emerald-400 border-emerald-500/20"
-            )}>
-              {daysRemaining === 9999 ? 'LIFETIME ACCESS' : `${daysRemaining} Days Left`}
+          <h1 id="pricing-heading">
+            {isPro ? (
+              <>
+                Your Pro Pass is <em>active.</em>
+              </>
+            ) : (
+              <>
+                One clear plan, <em>until exam day.</em>
+              </>
+            )}
+          </h1>
+          <p>
+            {returnTo && !isPro
+              ? `Upgrade to the IAT 2027 Pro Pass to continue to ${formatReturnLabel(returnTo)} and unlock all full mocks, PYQs, and Smart Lessons.`
+              : 'Explore SmartPrep free with starter tests and sample notes, or unlock the full IAT 2027 preparation library with a single ₹599 Pro Pass.'}
+          </p>
+        </div>
+
+        <div className="ac-hero-meta">
+          <span className={isPro ? 'ac-pill ac-pill--pro' : 'ac-pill ac-pill--free'}>
+            {isPro ? <Crown size={14} aria-hidden="true" /> : <Sparkles size={14} aria-hidden="true" />}
+            {isPro
+              ? daysRemaining === 9999
+                ? 'Pro Pass · Lifetime'
+                : daysRemaining != null
+                  ? `Pro Pass · ${daysRemaining} days left`
+                  : 'Pro Pass · Active'
+              : 'Free Starter'}
+          </span>
+          {onNavigate && (
+            <button
+              type="button"
+              className="ac-btn"
+              onClick={() => onNavigate(backTarget)}
+            >
+              <ArrowLeft size={15} aria-hidden="true" />
+              {backLabel}
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* Active Membership Banner */}
+      {isPro && (
+        <section className="ac-alert ac-alert--ok" role="status" aria-live="polite" style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <ShieldCheck size={18} aria-hidden="true" style={{ flexShrink: 0 }} />
+            <span>
+              <strong>Active Membership:</strong> {(planId || 'annual').toUpperCase()} Pro Pass
+              {formattedExpiry ? ` · Valid through ${formattedExpiry}` : ''}
             </span>
           </div>
-        </div>
+          <span className="ac-pill ac-pill--ok">
+            {daysRemaining === 9999 ? 'Lifetime access' : `${daysRemaining ?? 365} days remaining`}
+          </span>
+        </section>
       )}
 
+      {/* Payment Error Banner */}
       {errorMessage && (
-        <div className={cn(
-          "p-4 rounded-xl text-sm flex items-center gap-3 border transition-colors",
-          isLight
-            ? "bg-rose-50 border-rose-500/25 text-rose-700"
-            : "bg-rose-500/10 border-rose-500/20 text-rose-300"
-        )}>
-          <AlertCircle className={cn("w-5 h-5 shrink-0", isLight ? "text-rose-600" : "text-rose-400")} />
+        <div className="ac-alert ac-alert--err" role="alert">
+          <AlertCircle size={18} aria-hidden="true" style={{ flexShrink: 0, marginTop: 1 }} />
           <span>{errorMessage}</span>
         </div>
       )}
 
-      {/* Single All-Access Hero Pricing Card */}
-      <div className="max-w-2xl mx-auto w-full">
-        {PLANS.map((plan) => (
-          <PricingCard key={plan.id} plan={plan} isMobile={false} />
-        ))}
+      {/* Two-Plan Comparison: Free Starter vs IAT 2027 Pro Pass */}
+      <div className="ac-plans-grid" aria-label="SmartPrep plans comparison">
+        {/* Free Starter Plan */}
+        <article className="is-card ac-plan" aria-labelledby="plan-starter-title">
+          <div className="ac-plan-top">
+            <div>
+              <h2 id="plan-starter-title">Free Starter</h2>
+              <p>Experience SmartPrep before you decide.</p>
+            </div>
+            <span className={!isPro ? 'ac-pill ac-pill--free' : 'ac-pill'}>
+              {!isPro ? 'Current plan' : 'Included'}
+            </span>
+          </div>
+
+          <div className="ac-price-row">
+            <span className="ac-price-amount">₹0</span>
+            <span className="ac-price-period">No payment required</span>
+          </div>
+
+          <div>
+            <p className="ac-subhead">What is included</p>
+            <ul className="ac-feature-list">
+              {STARTER_FEATURES.map((item) => (
+                <li key={item}>
+                  <Check size={16} aria-hidden="true" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div style={{ marginTop: 'auto', paddingTop: 8 }}>
+            {onNavigate ? (
+              <button
+                type="button"
+                className="ac-btn ac-btn--ghost"
+                style={{ width: '100%' }}
+                onClick={() => onNavigate('mock_tests')}
+              >
+                Explore starter mock tests
+                <ArrowRight size={15} aria-hidden="true" />
+              </button>
+            ) : (
+              <div className="ac-alert">Included on every registered account.</div>
+            )}
+          </div>
+        </article>
+
+        {/* IAT 2027 Pro Pass */}
+        <article className="is-card ac-plan ac-plan--pro" aria-labelledby="plan-pro-title">
+          <div className="ac-plan-top">
+            <div>
+              <h2 id="plan-pro-title">{PRO_PLAN.name}</h2>
+              <p>{PRO_PLAN.description}</p>
+            </div>
+            <span className={isCurrentPlan ? 'ac-pill ac-pill--ok' : 'ac-pill ac-pill--pro'}>
+              <Crown size={13} aria-hidden="true" />
+              {isCurrentPlan ? 'Active' : 'Recommended'}
+            </span>
+          </div>
+
+          <div className="ac-price-row">
+            <span className="ac-price-amount">₹{PRO_PLAN.price}</span>
+            <span className="ac-price-period">{PRO_PLAN.period}</span>
+          </div>
+
+          <div className="ac-plan-validity">
+            <Calendar size={17} aria-hidden="true" />
+            <span>
+              <strong>{PRO_PLAN.validityHeadline}</strong>
+              <small>{PRO_PLAN.validityNote}</small>
+            </span>
+          </div>
+
+          <div>
+            <button
+              type="button"
+              disabled={loadingPlan !== null || isCurrentPlan}
+              onClick={() => handleSubscribe(PRO_PLAN.id)}
+              className={
+                isCurrentPlan
+                  ? 'ac-btn ac-btn--ghost'
+                  : 'ac-btn ac-btn--primary'
+              }
+              style={{ width: '100%' }}
+            >
+              {loadingPlan === PRO_PLAN.id ? (
+                <>
+                  <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                  Opening Checkout...
+                </>
+              ) : isCurrentPlan ? (
+                <>
+                  <ShieldCheck size={16} aria-hidden="true" />
+                  Pro Pass Active
+                </>
+              ) : isPro ? (
+                <>
+                  <Calendar size={16} aria-hidden="true" />
+                  Extend Pro Pass — ₹{PRO_PLAN.price}
+                </>
+              ) : (
+                <>
+                  <CreditCard size={16} aria-hidden="true" />
+                  {PRO_PLAN.ctaLabel}
+                </>
+              )}
+            </button>
+            <p className="ac-secure-note">
+              <ShieldCheck size={14} aria-hidden="true" />
+              <span>Secure checkout via Razorpay · Zero auto-renewals</span>
+            </p>
+          </div>
+
+          <div>
+            <p className="ac-subhead">Everything included in Pro Pass</p>
+            <ul className="ac-feature-list">
+              {PRO_HIGHLIGHTS.map((item) => (
+                <li key={item}>
+                  <Check size={16} aria-hidden="true" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <details className="ac-details">
+            <summary>
+              <span>See complete breakdown &amp; study limits</span>
+              <ChevronDown size={16} aria-hidden="true" />
+            </summary>
+            <div className="ac-details-body">
+              <div>
+                <h4>Examination practice</h4>
+                <ul className="ac-feature-list">
+                  <li><Check size={15} aria-hidden="true" /><span>45 full-length IAT mocks (60 questions in 180 minutes)</span></li>
+                  <li><Check size={15} aria-hidden="true" /><span>40 quick mocks and 279 chapter-wise practice tests</span></li>
+                  <li><Check size={15} aria-hidden="true" /><span>420 interactive PYQs across 7 past IAT papers</span></li>
+                </ul>
+              </div>
+              <div>
+                <h4>Smart Notes &amp; Performance Tracking</h4>
+                <ul className="ac-feature-list">
+                  <li><Check size={15} aria-hidden="true" /><span>Detailed Read lessons, revision notes, formulas, and concept maps</span></li>
+                  <li><Check size={15} aria-hidden="true" /><span>Readiness Engine, weak-chapter tracking, and attempt history</span></li>
+                </ul>
+                <p className="ac-details-note">
+                  Smart Notes formats vary by chapter. Rank estimates in the College Predictor use historical data and cannot guarantee an exam result or admission.
+                </p>
+              </div>
+            </div>
+          </details>
+        </article>
       </div>
 
-      {/* Shared Pro Value Section */}
-      <div className={cn("space-y-6 pt-8 border-t transition-colors", isLight ? "border-slate-200/80" : "border-white/5")}>
-        <div className="text-center space-y-2">
-          <h2 className={cn("text-xl sm:text-2xl font-bold font-display", isLight ? "text-slate-900" : "text-white")}>Everything you need to prepare smarter</h2>
-          <p className={cn("text-xs sm:text-sm max-w-lg mx-auto", isLight ? "text-slate-600" : "text-slate-400")}>
-            Genuine tools and resources engineered to help you master the IAT.
-          </p>
+      {/* Included Study Modules Overview */}
+      <section className="is-card" aria-labelledby="pillars-heading">
+        <div className="ac-card-head">
+          <div>
+            <h2 id="pillars-heading">Built around the full IAT preparation loop</h2>
+            <p>Combine structured chapter reading, timed practice, PYQs, and revision review in one workspace.</p>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[
-            { title: '45+ Full-Length IAT Mocks', desc: 'Simulate the real exam with complete full-length test patterns.' },
-            { title: 'Unlimited Chapter Quick Mocks', desc: 'Focus practice on specific chapters with rapid 16-question mocks.' },
-            { title: 'Premium Concept Notes', desc: 'Master core topics with clear notes and advanced practice questions.' },
-            { title: 'Real IAT PYQ Simulation', desc: 'Practice actual past year questions in a realistic exam player.' },
-            { title: 'Smart Coach V2 Guidance', desc: 'Get AI-driven tips and direction tailored to your daily study progress.' },
-            { title: 'Advanced Performance & Readiness Analytics', desc: 'Track chapter accuracies, identify weak areas, and predict performance.' },
-            { title: 'Adaptive Spaced Revision', desc: 'Intelligently schedules concepts for review based on your retention.' }
-          ].map((feat, i) => (
-            <div key={i} className={cn(
-              "p-4 rounded-xl border flex items-start gap-3 transition-colors",
-              isLight
-                ? "border-slate-200/85 bg-white/80 shadow-[0_4px_16px_rgba(15,23,42,0.015)]"
-                : "border-white/5 bg-slate-900/30"
-            )}>
-              <div className={cn(
-                "w-8 h-8 rounded-lg flex items-center justify-center border shrink-0",
-                isLight
-                  ? "bg-indigo-50 border-indigo-100 text-indigo-600"
-                  : "bg-indigo-500/10 border-indigo-500/25 text-indigo-400"
-              )}>
-                <Check className="w-4.5 h-4.5" />
-              </div>
-              <div className="space-y-1">
-                <h4 className={cn("text-xs sm:text-sm font-semibold", isLight ? "text-slate-800" : "text-white")}>{feat.title}</h4>
-                <p className={cn("text-[11px] sm:text-xs leading-relaxed", isLight ? "text-slate-500" : "text-slate-400")}>{feat.desc}</p>
+        <div className="ac-value-grid">
+          {PRO_PILLARS.map(({ title, desc, tone, Icon }) => (
+            <div key={title} className="ac-value-item">
+              <span className={`is-tile ${tone}`} aria-hidden="true">
+                <Icon size={20} />
+              </span>
+              <div>
+                <h3>{title}</h3>
+                <p>{desc}</p>
               </div>
             </div>
           ))}
         </div>
-      </div>
+      </section>
 
-      {/* FAQ Section */}
-      <div className={cn("space-y-6 pt-8 border-t transition-colors", isLight ? "border-slate-200/80" : "border-white/5")}>
-        <h2 className={cn("text-lg sm:text-xl font-bold text-center font-display", isLight ? "text-slate-950" : "text-white")}>Frequently Asked Questions</h2>
-        <div className="max-w-3xl mx-auto space-y-4">
-          {[
-            {
-              q: "How long is my access valid for?",
-              a: "Your access is valid through the entire IAT 2027 admission cycle (until exam day in July 2027). You get complete, continuous preparation without any monthly renewals or unexpected lockouts."
-            },
-            {
-              q: "Why is there only one unified plan now?",
-              a: "We removed short-term 1-month and 6-month plans to eliminate choice paralysis and prevent subscriptions from expiring right before exam season. One investment of ₹599 covers your entire journey until IAT 2027."
-            },
-            {
-              q: "What is included with 'Our Latest AI'?",
-              a: "You get 24/7 access to our Latest AI Doubt Solver 2.0 (instant step-by-step PCMB explanations), Smart Coach V2 for automated weakness detection, and an adaptive daily study roadmap that schedules spaced revisions."
-            },
-            {
-              q: "Is my payment secure and are there recurring fees?",
-              a: "This is a strictly one-time payment of ₹599. There are zero hidden fees, zero recurring auto-debits, and all transactions are processed via Razorpay with bank-grade 256-bit encryption."
-            }
-          ].map((faq, i) => (
-            <div key={i} className={cn(
-              "p-4 rounded-xl border space-y-1.5 transition-colors",
-              isLight
-                ? "bg-white/80 border-slate-200/85 shadow-[0_4px_16px_rgba(15,23,42,0.015)]"
-                : "bg-slate-900/20 border-white/5"
-            )}>
-              <h4 className={cn("text-xs sm:text-sm font-bold", isLight ? "text-slate-800" : "text-white")}>{faq.q}</h4>
-              <p className={cn("text-[11px] sm:text-xs leading-relaxed", isLight ? "text-slate-500" : "text-slate-400")}>{faq.a}</p>
-            </div>
+      {/* Pricing FAQ Accordion */}
+      <section className="is-card" aria-labelledby="pricing-faq-heading">
+        <div className="ac-card-head">
+          <div>
+            <h2 id="pricing-faq-heading">Membership &amp; billing questions</h2>
+            <p>Clear answers on validity, Starter vs Pro Pass, AI quotas, and checkout safety.</p>
+          </div>
+        </div>
+
+        <div className="ac-faq-list">
+          {PRICING_FAQS.map((item, idx) => {
+            const isOpen = openFaq === idx;
+            return (
+              <div key={item.q} className="ac-faq-item">
+                <button
+                  type="button"
+                  className="ac-faq-trigger"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpenFaq(isOpen ? null : idx)}
+                >
+                  <span>{item.q}</span>
+                  <ChevronDown size={18} aria-hidden="true" />
+                </button>
+                {isOpen && <div className="ac-faq-answer">{item.a}</div>}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Security & Support Trust Bar */}
+      <section className="is-card ac-trust-card" aria-labelledby="checkout-trust-heading">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0, flex: '1 1 320px' }}>
+          <span className="is-tile mint" aria-hidden="true">
+            <ShieldCheck size={21} />
+          </span>
+          <div>
+            <h2 id="checkout-trust-heading" style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>
+              Protected checkout via Razorpay
+            </h2>
+            <p style={{ margin: '2px 0 0', fontSize: 13, color: 'var(--muted)' }}>
+              Card and UPI details are handled by Razorpay and never stored on SmartPrep servers. Need payment help? Email{' '}
+              <a href="mailto:weborbitsolutions0@gmail.com" style={{ color: 'var(--blue)', fontWeight: 600 }}>
+                weborbitsolutions0@gmail.com
+              </a>.
+            </p>
+          </div>
+        </div>
+
+        {onNavigate && (
+          <div className="ac-trust-links">
+            <button type="button" className="ac-btn" onClick={() => onNavigate('support')}>
+              Help &amp; support
+            </button>
+            <button type="button" className="ac-btn ac-btn--ghost" onClick={() => onNavigate('terms')}>
+              Terms &amp; refund policy
+            </button>
+          </div>
+        )}
+      </section>
+
+      <footer className="is-home-foot">
+        <span>IISER SmartPrep · IAT 2027 Pro Pass</span>
+        <nav aria-label="Student support">
+          {Object.entries({
+            dashboard: 'Home',
+            support: 'Help',
+            feedback_full: 'Feedback',
+            terms: 'Terms',
+            privacy: 'Privacy',
+          }).map(([route, label]) => (
+            <button key={route} type="button" onClick={() => onNavigate?.(route)}>
+              {label}
+            </button>
           ))}
-        </div>
-      </div>
-
-      {/* Safety Shield */}
-      <div className={cn(
-        "flex flex-col sm:flex-row items-center justify-center gap-6 p-6 rounded-2xl border text-center sm:text-left transition-colors",
-        isLight
-          ? "bg-white/80 border-slate-200/85 shadow-[0_8px_30px_rgba(15,23,42,0.02)]"
-          : "bg-white/5 border-white/5"
-      )}>
-        <div className={cn(
-          "w-12 h-12 rounded-xl flex items-center justify-center border shrink-0",
-          isLight
-            ? "bg-indigo-50 border-indigo-100 text-indigo-600"
-            : "bg-indigo-500/10 border-indigo-500/20 text-indigo-400"
-        )}>
-          <ShieldCheck className="w-6 h-6" />
-        </div>
-        <div className="space-y-1 max-w-xl">
-          <h4 className={cn("text-sm font-semibold", isLight ? "text-slate-800" : "text-white")}>Secure Payments via Razorpay</h4>
-          <p className={cn("text-xs leading-relaxed", isLight ? "text-slate-500" : "text-slate-400")}>
-            All transactions are encrypted and processed securely. Your card/banking credentials are never stored. Contact support at <a href="mailto:support@iisersmartprep.space" className="text-indigo-600 dark:text-indigo-400 font-semibold">support@iisersmartprep.space</a> if you have any questions.
-          </p>
-        </div>
-      </div>
+        </nav>
+      </footer>
     </div>
   );
 }
