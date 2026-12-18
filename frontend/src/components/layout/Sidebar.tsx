@@ -137,11 +137,11 @@ export function Sidebar({ currentView, onNavigate, isOpen, onClose, student, isP
   );
 }
 
-export function DashboardHeader({ onOpen, onNavigate, studyLayout, isLibrary, isAi }: {
+export function DashboardHeader({ onOpen, onNavigate, studyLayout, studyTitle, isAi }: {
   onOpen: () => void;
   onNavigate: Navigation['onNavigate'];
   studyLayout: boolean;
-  isLibrary: boolean;
+  studyTitle?: string;
   isAi: boolean;
 }) {
   const { theme, toggleTheme } = useTheme();
@@ -154,7 +154,7 @@ export function DashboardHeader({ onOpen, onNavigate, studyLayout, isLibrary, is
           {isAi ? <ArrowLeft/> : <Menu/>}
         </button>
         {isAi ? <strong>AI Doubt Solver</strong> : <Wordmark />}
-        {isLibrary ? <h1 className="is-title">Smart Lessons</h1> : <strong className="is-title">Dashboard</strong>}
+        {studyTitle ? <h1 className="is-title">{studyTitle}</h1> : <strong className="is-title">Dashboard</strong>}
         <span className="is-date"><CalendarDays size={17} aria-hidden="true"/>
           {new Date().toLocaleDateString('en-IN', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'})}
         </span>

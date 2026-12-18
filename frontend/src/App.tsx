@@ -6,6 +6,7 @@
 import { useState, useEffect } from 'react';
 import { useDashboardData } from './hooks/useDashboardData';
 import { useSlsDashboard } from './hooks/useSlsDashboard';
+import { useSlsMyPath } from './hooks/useSlsMyPath';
 import { useStudentActionPlan } from './hooks/useStudentActionPlan';
 import { DashboardHeader, Sidebar, StudyNav } from './components/layout/Sidebar';
 import { DashboardHome } from './components/dashboard/DashboardHome';
@@ -60,6 +61,7 @@ function DashboardApp() {
     if (typeof window !== 'undefined') {
       // A direct library link should not mount a previously open reader or load mock history.
       const requested = new URLSearchParams(window.location.search).get('returnTo');
+      if (requested === 'path') return requested;
       if (requested && /^smart_lessons(?::(?:Physics|Chemistry|Biology|Mathematics|Maths?|All))?$/.test(requested)) {
         return requested;
       }
@@ -271,7 +273,9 @@ function DashboardApp() {
 
   const isHome = currentView === 'dashboard' || currentView === 'weak_areas';
   const isLibrary = currentView.startsWith('smart_lessons');
-  const studyLayout = isHome || isLibrary;
+  const isPath = currentView === 'path';
+  const path = useSlsMyPath(isPath);
+  const studyLayout = isHome || isLibrary || isPath;
   const isAiView = currentView === 'ai_doubt_solver' || currentView === 'ai_tutor';
 
   // Lock document scroll and hide mobile navigation when AI Tutor is active
@@ -354,7 +358,7 @@ function DashboardApp() {
     // A completed lesson or test can change the plan. Local panel switches cannot.
     const backToLessons = view.startsWith('smart_lessons') &&
       (currentView.startsWith('/smart-lessons/') || currentView.startsWith('lesson_reader'));
-    if (backToLessons || (!isHome && ['dashboard', 'weak_areas', 'path', 'analytics'].includes(view))) {
+    if (backToLessons || (!isHome && view !== currentView && ['dashboard', 'weak_areas', 'path', 'analytics'].includes(view))) {
       refreshDashboard();
       refreshSls();
       refreshActionPlan();
@@ -410,7 +414,7 @@ function DashboardApp() {
         "flex-1 min-w-0 is-body flex flex-col",
         isAiView ? "h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none" : "min-h-screen overflow-x-clip"
       )}>
-        <DashboardHeader studyLayout={studyLayout} isLibrary={isLibrary} isAi={isAiView} onOpen={() => setIsSidebarOpen(true)} onNavigate={handleNavigate} />
+        <DashboardHeader studyLayout={studyLayout} studyTitle={isLibrary ? 'Smart Lessons' : isPath ? 'My Path to IISER' : undefined} isAi={isAiView} onOpen={() => setIsSidebarOpen(true)} onNavigate={handleNavigate} />
 
         {/* Full-bleed AI Study Assistant Workspace */}
         {isAiView ? (
@@ -451,13 +455,15 @@ function DashboardApp() {
         })() : (
         <div className={studyLayout ? "is-content" : "p-3 sm:p-4 lg:p-8 overflow-y-auto w-full flex-1 flex flex-col justify-between"}>
           <div className="flex-1 w-full">
-            {currentView === 'path' ? (
-            <PathToIISER 
-              onNavigate={handleNavigate} 
+            {isPath ? (
+            <PathToIISER
+              onNavigate={handleNavigate}
+              planner={path}
               dashboardData={dashboardData}
-              dashboardLoading={dashboardLoading}
+              slsData={slsData}
               actionPlan={actionPlan}
-              actionPlanLoading={actionPlanLoading}
+              entitlement={entitlement}
+              loading={dashboardLoading || slsLoading || actionPlanLoading}
             />
           ) : currentView.startsWith('mock_tests') ? (() => {
             const parts = currentView.split(':');
