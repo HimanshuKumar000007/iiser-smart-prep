@@ -8,12 +8,12 @@ interface QuickMockPlayerProps {
   chapterTitle: string;
   onClose: () => void;
   onSubmitSuccess: (results: any) => void;
-  initialQuestions?: any[];
+  practiceOnly?: boolean;
 }
 
 const API_BASE = getApiBase();
 
-export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSuccess, initialQuestions }: QuickMockPlayerProps) {
+export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSuccess, practiceOnly }: QuickMockPlayerProps) {
   const [questions, setQuestions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -29,24 +29,20 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
   const [showExitModal, setShowExitModal] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
+  const [finished, setFinished] = useState(false);
   const startTimeRef = useRef<number | null>(null);
 
   // Manage body class to hide MobileNav during mock test
   useEffect(() => {
+    if (finished || submitError) return;
     document.body.classList.add('mock-test-active');
     return () => {
       document.body.classList.remove('mock-test-active');
     };
-  }, []);
+  }, [finished, submitError]);
 
   // Load questions on mount
   useEffect(() => {
-    if (initialQuestions && initialQuestions.length > 0) {
-      setQuestions(initialQuestions);
-      setLoading(false);
-      return;
-    }
-
     async function startSession() {
       setLoading(true);
       setError(null);
@@ -65,7 +61,7 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
           throw new Error(errData.error || 'Failed to start Quick Mock session.');
         }
         const data = await res.json();
-        if (data.success && data.questions) {
+        if (data.success && data.quickMockId === quickMockId && Array.isArray(data.questions) && data.questions.length === 16 && data.questions.every((q: any) => q?.id != null && Array.isArray(q.options))) {
           setQuestions(data.questions);
         } else {
           throw new Error('No questions returned for this session.');
@@ -79,11 +75,14 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
     }
 
     startSession();
-  }, [quickMockId, initialQuestions]);
+  }, [quickMockId]);
+
+  const autoSubmit = useRef<() => void>(() => {});
+  useEffect(() => { autoSubmit.current = () => { void submitSession(); }; });
 
   // Active question timer & global countdown
   useEffect(() => {
-    if (loading || error || questions.length === 0 || isSubmitting) return;
+    if (loading || error || questions.length === 0 || isSubmitting || submitError || finished) return;
 
     if (!startTimeRef.current) {
       startTimeRef.current = Date.now();
@@ -109,17 +108,17 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
 
       if (diffSeconds <= 0) {
         clearInterval(timer);
-        handleAutoSubmit();
+        autoSubmit.current();
       }
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [currentIndex, loading, error, questions, isSubmitting]);
+  }, [currentIndex, loading, error, questions, isSubmitting, submitError, finished]);
 
   // Prevent back navigation/unload during active mock
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (!isSubmitting && questions.length > 0) {
+      if (!isSubmitting && questions.length > 0 && !finished && !submitError) {
         e.preventDefault();
         e.returnValue = 'You are currently in an active Quick Mock session. Leaving will discard your progress.';
         return e.returnValue;
@@ -127,7 +126,7 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [isSubmitting, questions]);
+  }, [isSubmitting, questions, finished, submitError]);
 
   const handleSelectOption = (optionIndex: number) => {
     if (isSubmitting) return;
@@ -163,10 +162,6 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const handleAutoSubmit = () => {
-    submitSession();
-  };
-
   const submitSession = async () => {
     if (isSubmitting) return; // Prevent duplicate submissions
     setIsSubmitting(true);
@@ -180,117 +175,44 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
       selectedAnswer: selectedAnswers[q.id] !== undefined ? selectedAnswers[q.id] : -1
     }));
 
-    const timeTaken = 1800 - timeLeft;
+    const timeTaken = Math.min(1800, Math.round((Date.now() - (startTimeRef.current ?? Date.now())) / 1000));
 
-    // Calculate local fallback results
-    let correctCount = 0;
-    let wrongCount = 0;
-    let unansweredCount = 0;
-
-    const formattedResults = questions.map(q => {
-      const ans = selectedAnswers[q.id];
-      const isSkipped = ans === undefined || ans === -1;
-      const isCorrect = ans === q.correct;
-      if (isSkipped) unansweredCount++;
-      else if (isCorrect) correctCount++;
-      else wrongCount++;
-
-      return {
-        id: String(q.id),
-        question: q.question,
-        options: q.options || [],
-        studentAnswer: ans !== undefined ? ans : -1,
-        correctAnswer: q.correct,
-        explanation: q.explanation || 'Review concept formulas and rules.',
-        isCorrect,
-        isSkipped
-      };
-    });
-
-    const totalQs = questions.length;
-    const score = correctCount * 4 - wrongCount * 1;
-    const accuracy = (correctCount + wrongCount) > 0 ? Math.round((correctCount / (correctCount + wrongCount)) * 100) : 0;
-
-    const fallbackPayload = {
-      success: true,
-      quickMockId,
-      chapterTitle,
-      score,
-      totalQuestions: totalQs,
-      questionCount: totalQs,
-      correct: correctCount,
-      wrong: wrongCount,
-      skipped: unansweredCount,
-      correctCount,
-      wrongCount,
-      unansweredCount,
-      accuracy,
-      totalTimeSeconds: timeTaken,
-      timeTaken,
-      results: formattedResults,
-      submittedAt: new Date().toISOString()
-    };
-
-    try {
-      if (token) {
-        const res = await fetch(`${API_BASE}/api/quick-mock/session/submit`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          },
-          body: JSON.stringify({
-            quickMockId,
-            answers: formattedAnswers,
-            timeTaken
-          })
-        });
-
-        if (res.ok) {
-          const data = await res.json();
-          if (data.success) {
-            onSubmitSuccess(data);
-            return;
-          }
-        }
-      }
-    } catch (err: any) {
-      console.warn("Quick Mock submission API notice, using local calculated result:", err);
+    if (practiceOnly) {
+      setFinished(true);
+      return;
     }
-
-    // Persist quick mock attempt locally
     try {
-      const existingHistoryStr = localStorage.getItem('iiser_mock_attempts_history') || '[]';
-      let existingHistory = JSON.parse(existingHistoryStr);
-      if (!Array.isArray(existingHistory)) existingHistory = [];
-      const attemptRecord = {
-        resultId: fallbackPayload.quickMockId || `local_qm_${Date.now()}`,
-        mockId: quickMockId,
-        mockTitle: chapterTitle ? `Quick Mock - ${chapterTitle}` : 'Quick Mock',
-        score,
-        totalQuestions: totalQs,
-        accuracy,
-        correct: correctCount,
-        wrong: wrongCount,
-        skipped: unansweredCount,
-        totalTimeSeconds: timeTaken,
-        completedAt: new Date().toISOString(),
-        selectedAnswers,
-        questionTimes: {}
-      };
-      existingHistory = [attemptRecord, ...existingHistory.filter((a: any) => a.resultId !== attemptRecord.resultId)];
-      localStorage.setItem('iiser_mock_attempts_history', JSON.stringify(existingHistory));
-    } catch (e) {
-      console.warn("Failed to persist quick mock attempt history locally:", e);
+      const res = await fetch(API_BASE + '/api/quick-mock/session/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ quickMockId, answers: formattedAnswers, timeTaken }),
+      });
+      const data = res.ok && await res.json();
+      if (!data?.success || data.quickMockId !== quickMockId || data.questionCount !== questions.length ||
+          !Array.isArray(data.results) || data.results.length !== questions.length) throw new Error();
+      onSubmitSuccess({ ...data, chapterTitle });
+    } catch {
+      setSubmitError('Couldn’t grade this set. Your answers are still here.');
+      setIsSubmitting(false);
     }
-
-    // Always succeed using local result calculation if API network or DB fails
-    onSubmitSuccess(fallbackPayload);
   };
 
+  if (finished || submitError) {
+    return (
+      <div className="is-home mc-page">
+        <section className="is-card mc-empty" role="status">
+          <h2>{finished ? 'Practice complete' : 'Submission unavailable'}</h2>
+          <p>{chapterTitle} · {Object.keys(selectedAnswers).length} of {questions.length} attempted</p>
+          <p>{submitError || 'This free practice set is ungraded.'}</p>
+          {submitError && <button className="mc-link" onClick={submitSession}>Retry submission</button>}
+          <button className="mc-link" onClick={onClose}>{submitError ? 'Leave without submitting' : 'Back to quick mocks'}</button>
+        </section>
+      </div>
+    );
+  }
   if (loading) {
     return (
-      <div className="fixed inset-0 z-50 bg-[#04060E] flex flex-col items-center justify-center gap-4">
+      <div className="mc-player fixed inset-0 z-50 bg-[#04060E] flex flex-col items-center justify-center gap-4">
         <div className="w-12 h-12 rounded-full border-4 border-purple-500/20 border-t-purple-400 animate-spin" />
         <div className="text-center space-y-1">
           <h3 className="text-sm font-semibold text-white">Preparing Quick Mock</h3>
@@ -302,7 +224,7 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
 
   if (error || questions.length === 0) {
     return (
-      <div className="fixed inset-0 z-50 bg-[#04060E] flex flex-col items-center justify-center p-4">
+      <div className="mc-player fixed inset-0 z-50 bg-[#04060E] flex flex-col items-center justify-center p-4">
         <div className="max-w-md w-full p-8 rounded-3xl bg-[#0A0C16] border border-rose-500/20 text-center space-y-4 shadow-2xl">
           <div className="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mx-auto">
             <AlertTriangle className="w-6 h-6 text-rose-400" />
@@ -327,7 +249,7 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
   const isMarked = !!markedForReview[currentQuestion.id];
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#04060E] flex flex-col overflow-hidden text-white select-none">
+    <div className="mc-player fixed inset-0 z-50 bg-[#04060E] flex flex-col overflow-hidden text-white select-none">
       
       {/* HEADER */}
       <header className="h-16 border-b border-white/5 px-6 flex items-center justify-between bg-black/40 shrink-0">
@@ -346,11 +268,7 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
         </div>
 
         <div className="flex items-center gap-4">
-          {submitError && (
-            <span className="text-xs text-rose-400 flex items-center gap-1 animate-pulse">
-              <AlertTriangle className="w-3.5 h-3.5" /> Submit Failed
-            </span>
-          )}
+
           <div className={cn(
             "flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-mono font-bold",
             timeLeft < 120 
@@ -364,7 +282,7 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
             disabled={isSubmitting}
             className="px-4 py-2 bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-400 hover:to-indigo-500 text-xs font-bold rounded-lg transition-all"
           >
-            Submit Mock
+            {practiceOnly ? 'Finish' : 'Submit Mock'}
           </button>
         </div>
       </header>
@@ -452,6 +370,7 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
                 return (
                   <button
                     key={optIdx}
+                      aria-pressed={selected}
                     onClick={() => handleSelectOption(optIdx)}
                     className={cn(
                       "w-full p-4 rounded-xl border text-left flex items-start gap-4 transition-all hover:scale-[1.002] select-none",
@@ -598,7 +517,7 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
                 <CheckCircle2 className="w-5 h-5 text-purple-400" />
               </div>
               <div>
-                <h3 className="font-bold text-white text-base">Submit Quick Mock?</h3>
+                <h3 className="font-bold text-white text-base">{practiceOnly ? 'Finish practice?' : 'Submit quick mock?'}</h3>
                 <p className="text-xs text-white/50 mt-1">
                   Are you ready to submit your answers? You have completed {Object.keys(selectedAnswers).length} out of {questions.length} questions.
                 </p>
@@ -618,7 +537,7 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
                   {isSubmitting ? (
                     <div className="w-4 h-4 rounded-full border border-white/20 border-t-white animate-spin" />
                   ) : (
-                    'Confirm & Submit'
+                    practiceOnly ? 'Finish practice' : 'Confirm & Submit'
                   )}
                 </button>
               </div>

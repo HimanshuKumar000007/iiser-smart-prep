@@ -61,7 +61,7 @@ function DashboardApp() {
     if (typeof window !== 'undefined') {
       // A direct library link should not mount a previously open reader or load mock history.
       const requested = new URLSearchParams(window.location.search).get('returnTo');
-      if (requested === 'path') return requested;
+      if (requested === 'path' || (requested && /^mock_tests(?::(?:mocks|history|analytics|quick|results)(?::IAT_FULL_\d{2}(?::[\w-]+)?)?)?$/.test(requested))) return requested;
       if (requested && /^smart_lessons(?::(?:Physics|Chemistry|Biology|Mathematics|Maths?|All))?$/.test(requested)) {
         return requested;
       }
@@ -275,7 +275,8 @@ function DashboardApp() {
   const isLibrary = currentView.startsWith('smart_lessons');
   const isPath = currentView === 'path';
   const path = useSlsMyPath(isPath);
-  const studyLayout = isHome || isLibrary || isPath;
+  const isMocks = currentView === 'mock_tests' || currentView.startsWith('mock_tests:');
+  const studyLayout = isHome || isLibrary || isPath || isMocks;
   const isAiView = currentView === 'ai_doubt_solver' || currentView === 'ai_tutor';
 
   // Lock document scroll and hide mobile navigation when AI Tutor is active
@@ -414,7 +415,7 @@ function DashboardApp() {
         "flex-1 min-w-0 is-body flex flex-col",
         isAiView ? "h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none" : "min-h-screen overflow-x-clip"
       )}>
-        <DashboardHeader studyLayout={studyLayout} studyTitle={isLibrary ? 'Smart Lessons' : isPath ? 'My Path to IISER' : undefined} isAi={isAiView} onOpen={() => setIsSidebarOpen(true)} onNavigate={handleNavigate} />
+        <DashboardHeader studyLayout={studyLayout} studyTitle={isLibrary ? 'Smart Lessons' : isPath ? 'My Path to IISER' : isMocks ? 'Mock Tests' : undefined} isAi={isAiView} onOpen={() => setIsSidebarOpen(true)} onNavigate={handleNavigate} />
 
         {/* Full-bleed AI Study Assistant Workspace */}
         {isAiView ? (
@@ -465,20 +466,9 @@ function DashboardApp() {
               entitlement={entitlement}
               loading={dashboardLoading || slsLoading || actionPlanLoading}
             />
-          ) : currentView.startsWith('mock_tests') ? (() => {
-            const parts = currentView.split(':');
-            const initialTab = parts[1] as any;
-            const initialMockId = parts[2];
-            const initialResultId = parts[3];
-            return (
-              <MockTestCenter 
-                onNavigate={handleNavigate} 
-                initialTab={initialTab} 
-                initialMockId={initialMockId} 
-                initialResultId={initialResultId} 
-              />
-            );
-          })() : (currentView === 'pyqs' || currentView.startsWith('pyqs:')) ? (() => {
+          ) : isMocks ? (
+            <MockTestCenter key={currentView} route={currentView} onNavigate={handleNavigate} entitlement={entitlement}/>
+          ) : (currentView === 'pyqs' || currentView.startsWith('pyqs:')) ? (() => {
             const parts = currentView.split(':');
             const initialTab = parts[1] as any;
             const initialSessionId = parts[2];

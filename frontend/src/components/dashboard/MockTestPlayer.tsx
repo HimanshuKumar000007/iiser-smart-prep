@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Clock, CheckCircle2, ChevronLeft, ChevronRight, Bookmark, ArrowRight, RotateCcw, AlertCircle, Loader, LayoutGrid } from 'lucide-react';
+import { deviceKey, draftKey, readDraft, storageOwner } from './mockLibrary';
 import { cn, getApiBase } from '../../lib/utils';
 import { MockTestIndex, MockQuestion } from '../../data/mockTests';
 
@@ -20,19 +21,9 @@ export function MockTestPlayer({
   isReviewMode = false, 
   reviewAnswers = {} 
 }: MockTestPlayerProps) {
-  const userId = (() => {
-    const token = localStorage.getItem('IAT_TOKEN');
-    if (!token) return 'anonymous';
-    try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      return payload.id || payload.userId || 'anonymous';
-    } catch (e) {
-      return 'anonymous';
-    }
-  })();
-
-  const storageKey = `mock_attempt_${userId}_${mockTest.id}`;
-
+  const [owner] = useState(storageOwner);
+  const [saved] = useState(() => isReviewMode ? null : readDraft(mockTest));
+  const storageKey = owner && draftKey(owner, mockTest.id);
   const { questions } = mockTest.data;
 
   // ─── All hooks must be called unconditionally before any early return ───────
@@ -44,80 +35,13 @@ export function MockTestPlayer({
     };
   }, []);
 
-  const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>(() => {
-    if (isReviewMode) return reviewAnswers;
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.selectedAnswers) return parsed.selectedAnswers;
-      }
-    } catch (e) {
-      console.error("Failed to load saved answers", e);
-    }
-    return {};
-  });
-
-  const [visited, setVisited] = useState<Record<string, boolean>>(() => {
-    if (isReviewMode) {
-      const allVisited: Record<string, boolean> = {};
-      questions.forEach(q => { allVisited[q.id] = true; });
-      return allVisited;
-    }
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.visited) return parsed.visited;
-      }
-    } catch (e) {
-      console.error("Failed to load saved visited state", e);
-    }
-    // Guard: only access questions[0] if questions is non-empty
-    return questions.length > 0 ? { [questions[0].id]: true } : {};
-  });
-
-  const [markedForReview, setMarkedForReview] = useState<Record<string, boolean>>(() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.markedForReview) return parsed.markedForReview;
-      }
-    } catch (e) {
-      console.error("Failed to load saved review marks", e);
-    }
-    return {};
-  });
-
-  const [questionTimes, setQuestionTimes] = useState<Record<string, number>>(() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.questionTimes) return parsed.questionTimes;
-      }
-    } catch (e) {
-      console.error("Failed to load saved question times", e);
-    }
-    return {};
-  });
-
-  const [timeLeft, setTimeLeft] = useState<number>(() => {
-    if (isReviewMode) return 0;
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved && typeof saved === "string") {
-        const parsed = JSON.parse(saved);
-        if (typeof parsed.timeLeft === "number") return parsed.timeLeft;
-      }
-    } catch (e) {
-      console.error("Failed to load saved time left", e);
-    }
-    return mockTest.duration * 60;
-  });
-
-  const [currentIndex, setCurrentIndex] = useState<number>(0);
+  const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>(isReviewMode ? reviewAnswers : saved?.selectedAnswers ?? {});
+  const [visited, setVisited] = useState<Record<string, boolean>>(() => isReviewMode
+    ? Object.fromEntries(questions.map(q => [q.id, true])) : saved?.visited ?? {});
+  const [markedForReview, setMarkedForReview] = useState<Record<string, boolean>>(saved?.markedForReview ?? {});
+  const [questionTimes, setQuestionTimes] = useState<Record<string, number>>(saved?.questionTimes ?? {});
+  const [timeLeft, setTimeLeft] = useState(isReviewMode ? 0 : saved?.timeLeft ?? mockTest.duration * 60);
+  const [currentIndex, setCurrentIndex] = useState(saved?.currentIndex ?? 0);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -131,23 +55,23 @@ export function MockTestPlayer({
 
   // ─── Optimized localStorage persistence ─────────────────────────────────────
   // Ref always holds the latest state values so event handlers always save fresh data
-  const stateRef = useRef({ selectedAnswers, visited, markedForReview, questionTimes, timeLeft });
+  const stateRef = useRef({ selectedAnswers, visited, markedForReview, questionTimes, timeLeft, currentIndex });
   useEffect(() => {
-    stateRef.current = { selectedAnswers, visited, markedForReview, questionTimes, timeLeft };
+    stateRef.current = { selectedAnswers, visited, markedForReview, questionTimes, timeLeft, currentIndex };
   });
 
   const saveToStorage = useCallback(() => {
-    if (isReviewMode) return;
+    if (isReviewMode || !storageKey || owner !== storageOwner()) return;
     try {
-      localStorage.setItem(storageKey, JSON.stringify(stateRef.current));
+      localStorage.setItem(storageKey, JSON.stringify({ ...stateRef.current, savedAt: Date.now() }));
     } catch (e) {
       console.error("Failed to save state to localStorage", e);
     }
-  }, [isReviewMode, storageKey]);
+  }, [isReviewMode, storageKey, owner]);
 
   // Save on meaningful changes (answers, navigation) — NOT on every 1-second timer tick
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (!isReviewMode) saveToStorage(); }, [selectedAnswers, visited, markedForReview, questionTimes]);
+  useEffect(() => { if (!isReviewMode) saveToStorage(); }, [selectedAnswers, visited, markedForReview, currentIndex]);
 
   // Periodic save every 15 seconds for timer recovery
   useEffect(() => {
@@ -178,29 +102,32 @@ export function MockTestPlayer({
     });
   }, [currentIndex, activeQuestionId]);
 
-  // Handle countdown timer & question time accumulation
+  const autoSubmit = useRef<() => void>(() => {});
+  useEffect(() => { autoSubmit.current = () => { void handleAutoSubmit(); }; });
+
+  // Use one deadline across question changes and throttled background tabs.
+  const expired = timeLeft === 0;
+  const submittedOnExpiry = useRef(false);
   useEffect(() => {
-    if (isReviewMode) return;
-    const timer = setInterval(() => {
-      setTimeLeft(prev => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          handleAutoSubmit();
-          return 0;
-        }
-        return prev - 1;
-      });
-
-      if (activeQuestionId) {
-        setQuestionTimes(prev => ({
-          ...prev,
-          [activeQuestionId]: (prev[activeQuestionId] || 0) + 1
-        }));
+    if (isReviewMode || submitting || !questions.length) return;
+    if (expired) {
+      if (!submittedOnExpiry.current) {
+        submittedOnExpiry.current = true;
+        autoSubmit.current();
       }
+      return;
+    }
+    const deadline = Date.now() + stateRef.current.timeLeft * 1000;
+    const timer = setInterval(() => {
+      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      const elapsed = stateRef.current.timeLeft - left;
+      const id = questions[stateRef.current.currentIndex]?.id;
+      if (elapsed <= 0) return;
+      setTimeLeft(left);
+      if (id) setQuestionTimes(prev => ({ ...prev, [id]: (prev[id] || 0) + elapsed }));
     }, 1000);
-
     return () => clearInterval(timer);
-  }, [activeQuestionId, isReviewMode]);
+  }, [questions, isReviewMode, submitting, expired]);
 
   // ─── Guard: no questions available (placed after all hooks) ─────────────────
   if (!questions.length) {
@@ -335,8 +262,10 @@ export function MockTestPlayer({
           if (res.ok) {
             data = await res.json();
             isSuccess = true;
-          } else if (res.status === 401) {
-            localStorage.removeItem('IAT_TOKEN');
+          } else if (res.status < 500) {
+            setError(res.status === 401 ? "Please sign in again to submit this paper." :
+              "Submission declined. Your answers are still here. Check your access and retry.");
+            return;
           }
         } catch (e) {
           console.warn("Network submission failed, generating local result fallback:", e);
@@ -376,32 +305,16 @@ export function MockTestPlayer({
       }
 
       // Clear saved attempt only after a confirmed or fallback submission
-      localStorage.removeItem(storageKey);
+      try { if (storageKey) localStorage.removeItem(storageKey); } catch { /* Storage may have been disabled. */ }
 
-      // Persist attempt to local history for offline/instant review and analytics
-      try {
-        const existingHistoryStr = localStorage.getItem('iiser_mock_attempts_history') || '[]';
-        let existingHistory = JSON.parse(existingHistoryStr);
-        if (!Array.isArray(existingHistory)) existingHistory = [];
-        const attemptRecord = {
-          resultId: data.mockResultId || `local_${Date.now()}`,
-          mockId: mockTest.id,
-          mockTitle: mockTest.title,
-          score: data.score,
-          totalQuestions: data.totalQuestions || questions.length,
-          accuracy: data.accuracy,
-          correct: data.correct,
-          wrong: data.wrong,
-          skipped: data.skipped,
-          totalTimeSeconds: data.totalTimeSeconds || elapsed,
-          completedAt: data.submittedAt || new Date().toISOString(),
-          selectedAnswers: frozenAnswers,
-          questionTimes: frozenTimes
-        };
-        existingHistory = [attemptRecord, ...existingHistory.filter((a: any) => a.resultId !== attemptRecord.resultId)];
-        localStorage.setItem('iiser_mock_attempts_history', JSON.stringify(existingHistory));
-      } catch (e) {
-        console.warn("Failed to save attempt history locally:", e);
+      if (owner && data.mockResultId?.toString().startsWith('local_')) {
+        try {
+          const key = deviceKey(owner);
+          const previous = JSON.parse(localStorage.getItem(key) || '[]');
+          const item = { ...data, id: data.mockResultId, completedAt: data.submittedAt, mockId: mockTest.id,
+            selectedAnswers: frozenAnswers, questionTimes: frozenTimes };
+          localStorage.setItem(key, JSON.stringify([item, ...(Array.isArray(previous) ? previous : [])]));
+        } catch { /* The current report can still be viewed without device storage. */ }
       }
 
       // Pass the frozen snapshot to results screen — NOT mutable state refs
@@ -428,15 +341,17 @@ export function MockTestPlayer({
   const skippedCount = totalQuestions - answeredCount;
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#05060F] flex flex-col text-white">
+    <div className="mc-exam fixed inset-0 z-50 bg-[#05060F] flex flex-col text-white">
       {/* HEADER NAVBAR */}
       <header className="px-4 md:px-6 py-4 bg-[#0A0C16] border-b border-white/10 flex items-center justify-between">
         <div className="flex items-center gap-3 md:gap-4 min-w-0">
           <button 
+            aria-label={isReviewMode ? "Back to report" : "Exit mock"}
             onClick={() => {
               if (isReviewMode) {
                 onClose();
-              } else if (window.confirm("Are you sure you want to exit? Your progress will be saved, but the timer will continue.")) {
+              } else if (window.confirm(storageKey ? "Exit this mock? You can resume on this device." : "Exit this mock? Your progress cannot be saved on this device.")) {
+                saveToStorage();
                 onClose();
               }
             }}
@@ -502,6 +417,7 @@ export function MockTestPlayer({
         {subjectsList.map(subj => (
           <button
             key={subj}
+              aria-pressed={activeSubject === subj}
             onClick={() => handleSubjectTabClick(subj)}
             className={cn(
               "px-4 py-2 text-xs font-bold rounded-lg border transition-all shrink-0",
@@ -608,6 +524,7 @@ export function MockTestPlayer({
                 return (
                   <button
                     key={oIdx}
+                          aria-pressed={isSelected}
                     disabled={isReviewMode}
                     onClick={() => handleSelectOption(oIdx)}
                     className={cn(
@@ -662,7 +579,7 @@ export function MockTestPlayer({
           </div>
 
           {/* BOTTOM ACTIONS BAR */}
-          <div className="border-t border-white/5 pt-6 mt-8 flex flex-wrap items-center justify-between gap-4">
+          <div className="mc-actions border-t border-white/5 pt-6 mt-8 flex flex-wrap items-center justify-between gap-4">
             <div className="flex gap-3">
               {!isReviewMode && (
                 <>

@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { MockTestIndex } from '../../data/mockTests';
+import { titleOf } from './mockLibrary';
 import { useMockResultAnalysis } from '../../hooks/useMockResultAnalysis';
 
 interface MockTestResultsProps {
@@ -51,7 +52,7 @@ function buildFallbackAnalysisData(
   const wrong = submissionResult.wrong || 0;
   const skipped = submissionResult.skipped || Math.max(0, total - correct - wrong);
   const answered = correct + wrong;
-  const score = submissionResult.score ?? (correct * 4 - wrong * 1);
+  const score = correct * 4 - wrong;
   const accuracy = submissionResult.accuracy ?? (answered > 0 ? Math.round((correct / answered) * 100) : 0);
   const totalTimeSeconds = submissionResult.totalTimeSeconds || 10800;
   const averageAnsweredTimeSeconds = answered > 0 ? Math.round(totalTimeSeconds / answered) : 0;
@@ -291,7 +292,9 @@ export function MockTestResults({
     return buildFallbackAnalysisData(mockTest, submissionResult, selectedAnswers, questionTimes);
   }, [mockTest, submissionResult, selectedAnswers, questionTimes]);
 
-  const data = serverData || fallbackData;
+  const data = serverData?.success && serverData.hasData && serverData.result?.mockId === mockTest.id &&
+    String(serverData.result.resultId) === String(resultId) && Array.isArray(serverData.questionAnalysis)
+    ? serverData : fallbackData;
 
   // ─── Loading Skeleton Screen ───────────────────────────────────────────────
   if (loading && !serverData) {
@@ -381,7 +384,7 @@ export function MockTestResults({
         <div className="space-y-3 relative z-10 text-center md:text-left">
           <div className="flex flex-wrap justify-center md:justify-start items-center gap-3">
             <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
-              Submission Successful
+              Full mock report
             </span>
             <span className="text-xs text-white/40">
               Completed on {new Date(data.result.completedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
@@ -390,16 +393,16 @@ export function MockTestResults({
               {summary.answeredQuestions} / {summary.totalQuestions} attempted
             </span>
           </div>
-          <h2 className="text-2xl md:text-3xl font-display font-black text-white">{data.result.mockTitle}</h2>
+          <h2 className="text-2xl md:text-3xl font-display font-black text-white">{titleOf(mockTest.id)}</h2>
           <p className="text-sm text-white/70 font-sans max-w-xl leading-relaxed">
             {data.dynamicSummary || "Readiness evaluated under baseline standards. Scroll to explore performance trends."}
           </p>
         </div>
         
         {/* Core summary metrics grid */}
-        <div className="grid grid-cols-3 gap-3 w-full md:w-auto relative z-10 shrink-0">
+        <div className="mc-stats grid grid-cols-3 gap-3 w-full md:w-auto relative z-10 shrink-0">
           <div className="p-3.5 rounded-2xl bg-white/5 border border-white/5 flex flex-col items-center justify-center text-center min-w-[90px]">
-            <span className="text-xl font-bold text-white mb-0.5">{summary.score} / {summary.totalQuestions}</span>
+            <span className="text-xl font-bold text-white mb-0.5">{summary.correct * 4 - summary.wrong}<small> / {summary.totalQuestions * 4}</small></span>
             <span className="text-[9px] uppercase font-bold tracking-wider text-white/40">Score</span>
           </div>
           <div className="p-3.5 rounded-2xl bg-white/5 border border-white/5 flex flex-col items-center justify-center text-center min-w-[90px] relative group cursor-help">
