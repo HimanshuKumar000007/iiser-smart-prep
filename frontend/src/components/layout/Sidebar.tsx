@@ -1,26 +1,26 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import {
   ArrowLeft, ArrowRight, BookOpen, CalendarDays, ChartNoAxesCombined, ChevronRight,
-  CircleHelp, Crosshair, ClipboardCheck, Crown, Files, House, LogOut, Menu, Moon, Route,
+  CircleHelp, ClipboardCheck, Crown, Files, House, LogOut, Menu, Moon, Route,
   Settings, Sparkles, Sun, X,
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { Analytics } from '../../lib/analytics';
 
 const pages = [
-  { id: 'dashboard', label: 'Dashboard', icon: House, short: 'Home' },
-  { id: 'path', label: 'My Path to IISER', icon: Route, short: 'My path' },
-  { id: 'smart_lessons', label: 'Smart Lessons', icon: BookOpen, short: 'Lessons' },
-  { id: 'mock_tests', label: 'Mock Tests', icon: ClipboardCheck, short: 'Mocks' },
-  { id: 'pyqs', label: 'Previous papers', icon: Files, short: 'PYQs' },
-  { id: 'analytics', label: 'Performance', icon: ChartNoAxesCombined },
-  { id: 'weak_areas', label: 'Weak areas', icon: Crosshair },
-  { id: 'ai_doubt_solver', label: 'AI Doubt Solver', icon: Sparkles },
-  { id: 'settings', label: 'Settings', icon: Settings },
-  { id: 'support', label: 'Help & support', icon: CircleHelp },
+  { id: 'dashboard', label: 'Dashboard', icon: House, short: 'Home', group: 'Study' },
+  { id: 'path', label: 'My Path to IISER', icon: Route, short: 'My path', group: 'Study' },
+  { id: 'smart_lessons', label: 'Smart Lessons', icon: BookOpen, short: 'Lessons', group: 'Study' },
+  { id: 'mock_tests', label: 'Mock Tests', icon: ClipboardCheck, short: 'Mocks', group: 'Study' },
+  { id: 'pyqs', label: 'Previous papers', icon: Files, short: 'PYQs', group: 'Study' },
+  { id: 'analytics', label: 'Performance', icon: ChartNoAxesCombined, group: 'Tools' },
+  { id: 'ai_doubt_solver', label: 'AI Doubt Solver', icon: Sparkles, group: 'Tools' },
+  { id: 'settings', label: 'Settings', icon: Settings, group: 'Account' },
+  { id: 'support', label: 'Help & support', icon: CircleHelp, group: 'Account' },
 ];
 
 function activePage(view: string) {
+  if (view === 'weak_areas') return 'dashboard';
   if (view.startsWith('/smart-lessons/') || view.startsWith('lesson_reader')) return 'smart_lessons';
   if (view === 'ai_tutor') return 'ai_doubt_solver';
   return view.split(':')[0];
@@ -81,8 +81,8 @@ export function Sidebar({ currentView, onNavigate, isOpen, onClose, student, isP
     onNavigate(view);
   }
 
-  function links(from: number, to: number) {
-    return pages.slice(from, to).map(({ id, label, icon: Icon }) => (
+  function links(group: string) {
+    return pages.filter(item => item.group === group).map(({ id, label, icon: Icon }) => (
       <button key={id} onClick={() => go(id)} aria-label={label} title={label}
         aria-current={active === id ? 'page' : undefined}>
         <Icon size={20} aria-hidden="true"/><span>{label}</span>
@@ -99,9 +99,9 @@ export function Sidebar({ currentView, onNavigate, isOpen, onClose, student, isP
       </div>
       <div className="is-menu-scroll">
         <nav aria-label="Student navigation">
-          <div className="is-group"><p>Study</p>{links(0, 5)}</div>
-          <div className="is-group"><p>Tools</p>{links(5, 8)}</div>
-          <div className="is-group"><p>Account</p>{links(8, 10)}</div>
+          <div className="is-group"><p>Study</p>{links('Study')}</div>
+          <div className="is-group"><p>Tools</p>{links('Tools')}</div>
+          <div className="is-group"><p>Account</p>{links('Account')}</div>
         </nav>
         <button className="is-upgrade" onClick={() => go('subscription')} title={planLabel} aria-label={planLabel}
           aria-current={active === 'subscription' ? 'page' : undefined}>
@@ -172,7 +172,7 @@ export function DashboardHeader({ onOpen, onNavigate, studyLayout, studyTitle, a
 }
 
 export function StudyNav({ currentView, onNavigate }: Navigation) {
-  const active = currentView === 'weak_areas' ? 'dashboard' : activePage(currentView);
+  const active = activePage(currentView);
   return (
     <nav className="is-bottom mobile-nav-container" aria-label="Study shortcuts">
       {pages.filter(item => item.short).map(({ id, short, icon: Icon }) => (

@@ -270,7 +270,8 @@ function DashboardApp() {
         return 'lesson_reader:phy_units';
       }
     }
-    return localStorage.getItem('dashboard_current_view') || 'dashboard';
+    const savedView = localStorage.getItem('dashboard_current_view');
+    return !savedView || savedView === 'weak_areas' ? 'dashboard' : savedView;
   });
 
   const isHome = currentView === 'dashboard' || currentView === 'weak_areas';
@@ -362,7 +363,7 @@ function DashboardApp() {
     }
 
     setCurrentView(view);
-    localStorage.setItem('dashboard_current_view', view);
+    localStorage.setItem('dashboard_current_view', view === 'weak_areas' ? 'dashboard' : view);
     Analytics.trackViewChanged(view);
 
     // A completed lesson or test can change the plan. Local panel switches cannot.
