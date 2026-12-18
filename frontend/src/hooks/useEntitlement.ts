@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { getApiBase } from '../lib/utils';
+import { clearStudentSession } from '../lib/studentSession';
 
 export interface Entitlement {
   isPro: boolean;
@@ -15,7 +16,7 @@ const API_BASE = getApiBase();
 
 let lastFetchTime = 0;
 let lastFetchFailed = false;
-let inFlightPromise: Promise<any> | null = null;
+let inFlightPromise: Promise<void> | null = null;
 let sharedEntitlement: Entitlement | null = null;
 const listeners = new Set<(next: Entitlement) => void>();
 
@@ -67,24 +68,22 @@ export function useEntitlement() {
       return;
     }
 
-    try {
-      if (!inFlightPromise || force) {
-        lastFetchTime = Date.now();
-        const controller = new AbortController();
-        const timeoutId = window.setTimeout(() => controller.abort(), 10000);
-        inFlightPromise = fetch(`${API_BASE}/api/check-pro-status`, {
-          headers: { Authorization: `Bearer ${token}` },
-          signal: controller.signal,
-          cache: 'no-store',
-        }).finally(() => {
-          window.clearTimeout(timeoutId);
-          inFlightPromise = null;
-        });
-      }
-      const res = await inFlightPromise;
+    // Settings and Subscription may mount alongside App. Read each response body once.
+    if (inFlightPromise && !force) return inFlightPromise;
+    lastFetchTime = Date.now();
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 10000);
+    const current = () => inFlightPromise === request && localStorage.getItem('IAT_TOKEN') === token;
+    const request: Promise<void> = fetch(`${API_BASE}/api/check-pro-status`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: controller.signal,
+      cache: 'no-store',
+    }).then(async res => {
+      if (!current()) return;
       if (res.ok) {
-        lastFetchFailed = false;
         const data = await res.json();
+        if (!current()) return;
+        lastFetchFailed = false;
         const mappedPro = Boolean(data.isPro ?? (data.plan === 'PRO' || data.is_pro));
         const mappedStatus = data.status ?? (mappedPro ? 'ACTIVE' : 'FREE');
 
@@ -104,7 +103,9 @@ export function useEntitlement() {
       } else {
         lastFetchFailed = true;
         if (res.status === 401) {
-          localStorage.removeItem('IAT_TOKEN');
+          clearStudentSession();
+          window.location.replace('/login.html?redirect=' + encodeURIComponent(window.location.pathname + window.location.search));
+          return;
         }
         publishEntitlement({
           isPro: false,
@@ -116,14 +117,20 @@ export function useEntitlement() {
           loading: false,
         });
       }
-    } catch (err) {
+    }).catch(() => {
+      if (!current()) return;
       lastFetchFailed = true;
       const fallback = getInitialEntitlement();
       publishEntitlement({
         ...fallback,
         loading: false,
       });
-    }
+    }).finally(() => {
+      window.clearTimeout(timeoutId);
+      if (inFlightPromise === request) inFlightPromise = null;
+    });
+    inFlightPromise = request;
+    return request;
   }, []);
 
   useEffect(() => {

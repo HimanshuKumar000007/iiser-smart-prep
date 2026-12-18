@@ -92,6 +92,7 @@ export function StudentImprovementModal({
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [submitFailed, setSubmitFailed] = useState(false);
 
   // Lock body scroll and hide bottom floating navigation dock when modal is open
   useEffect(() => {
@@ -120,6 +121,7 @@ export function StudentImprovementModal({
   useEffect(() => {
     if (isOpen) {
       setIsSubmitted(false);
+      setSubmitFailed(false);
     }
   }, [isOpen]);
 
@@ -150,9 +152,8 @@ export function StudentImprovementModal({
     );
   };
 
-  // Permanent dismissal: sets all flags so it NEVER appears again automatically
-  const handleDismiss = () => {
-    localStorage.setItem('smartprep_improvement_feedback_v1', 'dismissed');
+  const rememberFeedback = (state: 'dismissed' | 'submitted') => {
+    localStorage.setItem('smartprep_improvement_feedback_v1', state);
     localStorage.setItem('smartprep_feedback_shown_v2', 'true');
     localStorage.setItem('smartprep_feedback_dismissed', 'true');
     const email = userEmail || localStorage.getItem('currentUserEmail') || '';
@@ -160,6 +161,10 @@ export function StudentImprovementModal({
       localStorage.setItem(`smartprep_feedback_shown_v2_${email}`, 'true');
       localStorage.setItem(`smartprep_feedback_dismissed_${email}`, 'true');
     }
+  };
+
+  const handleDismiss = () => {
+    rememberFeedback('dismissed');
     onClose();
   };
 
@@ -174,16 +179,7 @@ export function StudentImprovementModal({
     }
 
     setIsSubmitting(true);
-
-    // Immediately mark as submitted so it never triggers again
-    localStorage.setItem('smartprep_improvement_feedback_v1', 'submitted');
-    localStorage.setItem('smartprep_feedback_shown_v2', 'true');
-    localStorage.setItem('smartprep_feedback_dismissed', 'true');
-    const email = userEmail || localStorage.getItem('currentUserEmail') || '';
-    if (email) {
-      localStorage.setItem(`smartprep_feedback_shown_v2_${email}`, 'true');
-      localStorage.setItem(`smartprep_feedback_dismissed_${email}`, 'true');
-    }
+    setSubmitFailed(false);
 
     const token = localStorage.getItem('IAT_TOKEN');
     const API_BASE = getApiBase();
@@ -200,7 +196,7 @@ export function StudentImprovementModal({
     }
 
     try {
-      await fetch(`${API_BASE}/api/user-feedback`, {
+      const response = await fetch(`${API_BASE}/api/user-feedback`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -214,6 +210,11 @@ export function StudentImprovementModal({
           notes: compiledNotes
         })
       });
+      if (!response.ok || !(await response.json()).success) {
+        setSubmitFailed(true);
+        return;
+      }
+      rememberFeedback('submitted');
 
       try {
         Analytics.track('Submitted Improvement Wishlist', {
@@ -227,13 +228,8 @@ export function StudentImprovementModal({
       setTimeout(() => {
         onClose();
       }, 1200);
-    } catch (err) {
-      console.warn('Feedback submission error:', err);
-      // Still show success to user & close gracefully
-      setIsSubmitted(true);
-      setTimeout(() => {
-        onClose();
-      }, 1200);
+    } catch {
+      setSubmitFailed(true);
     } finally {
       setIsSubmitting(false);
     }
@@ -354,6 +350,11 @@ export function StudentImprovementModal({
                   style={{ minHeight: 74 }}
                 />
               </div>
+              {submitFailed && (
+                <div className="ac-alert ac-alert--err" role="alert">
+                  We couldn’t send your feedback. Your message is still here. Please try again.
+                </div>
+              )}
             </div>
 
             <div className="ac-modal-foot" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
@@ -385,7 +386,7 @@ export function StudentImprovementModal({
                 disabled={isSubmitting}
                 className="ac-btn ac-btn--primary"
               >
-                <span>{isSubmitting ? 'Saving...' : 'Submit feedback'}</span>
+                <span>{isSubmitting ? 'Saving...' : submitFailed ? 'Try again' : 'Submit feedback'}</span>
                 {!isSubmitting && <ArrowRight size={15} aria-hidden="true" />}
               </button>
             </div>

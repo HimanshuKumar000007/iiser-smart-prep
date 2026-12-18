@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { clearStudentSession } from '../../lib/studentSession';
 import {
   User,
   Lock,
@@ -217,10 +218,8 @@ export function Settings({ onNavigate }: SettingsProps) {
 
   const handleLogout = () => {
     Analytics.track('Logged Out');
-    localStorage.removeItem('IAT_TOKEN');
-    localStorage.removeItem('IAT_PLAN');
-    localStorage.removeItem('currentUser');
-    localStorage.removeItem('currentUser_email');
+    Analytics.reset();
+    clearStudentSession();
     window.location.href = '/index.html';
   };
 

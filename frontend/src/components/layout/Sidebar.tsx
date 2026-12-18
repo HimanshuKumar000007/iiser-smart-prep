@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { Analytics } from '../../lib/analytics';
+import { clearStudentSession } from '../../lib/studentSession';
 
 const pages = [
   { id: 'dashboard', label: 'Dashboard', icon: House, short: 'Home', group: 'Study' },
@@ -29,10 +30,7 @@ function activePage(view: string) {
 function signOut() {
   Analytics.track('User Logged Out');
   Analytics.reset();
-  localStorage.removeItem('currentUser');
-  localStorage.removeItem('onboarding_completed');
-  sessionStorage.removeItem('smartprep_active_chat');
-  localStorage.removeItem('IAT_TOKEN');
+  clearStudentSession();
   window.location.href = '/index.html';
 }
 
