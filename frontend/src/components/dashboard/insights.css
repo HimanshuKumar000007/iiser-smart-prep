@@ -40,21 +40,24 @@
 .ir-empty {margin-block:auto;padding:18px 0 10px}
 .ir-empty p,.ir-empty small {display:block;margin:6px 0}
 .ir-empty .is-link {margin-top:6px}
-.ir-measures {display:grid;grid-template-columns:42% 1fr;align-items:center;gap:7%;padding:16px 0;margin:auto 0}
-.ir-dial {text-align:center}
-.ir-dial>div {position:relative;max-width:178px;margin:0 auto 9px}
-.ir-dial strong {position:absolute;bottom:0;left:0;right:0;line-height:1;font-size:clamp(30px,3.6cqw,42px);letter-spacing:-.055em}
-.ir-dial small,.ir-performance dd small {letter-spacing:-.01em;font-weight:500;font-size:13px;margin-left:2px}
-.ir-dial path {stroke:var(--line);fill:none;stroke-width:13;stroke-linecap:round}
-.ir-dial path+path {stroke:var(--blue)}
-.ir-dial b {font-size:13px;color:var(--blue)}
-.ir-bars {display:grid;gap:7px;font-size:12px}
-.ir-bars>b {color:var(--muted);font-weight:500}
-.ir-bars>div {display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:3px}
-.ir-bars small {font-weight:400;font-size:11px}
-.ir-bars>div>div {grid-column:1/-1;position:relative;background:var(--wash);height:6px;border-radius:6px}
-.ir-bars i {display:block;position:absolute;height:100%;background:var(--fill);border-radius:5px}
-.ir-bars>div>div:after {content:"";position:absolute;left:20%;top:-1px;height:8px;width:1px;background:var(--muted)}
+.ir-performance dd small {letter-spacing:-.01em;font-weight:500;font-size:13px;margin-left:2px}
+.ir-measures {display:grid;grid-template-columns:min(40%,196px) 1fr;align-items:center;gap:9%;padding:16px 0 18px;margin:auto 0}
+.ir-dial {container-type:inline-size;display:grid;place-items:center;text-align:center;aspect-ratio:1;width:100%}
+.ir-dial>* {grid-area:1/1}
+.ir-dial svg {width:100%;height:100%;fill:none;stroke:color-mix(in srgb,var(--line) 72%,var(--panel));stroke-width:8.5}
+.ir-dial circle+circle {stroke:var(--fill)}
+.ir-dial strong,.ir-dial small {display:block}
+.ir-dial strong {font-size:15.5cqw;line-height:1.15;letter-spacing:-.04em}
+.ir-dial small {font-size:clamp(10px,6.4cqw,13px);line-height:1.4;margin-top:2px}
+.ir-legend {display:grid;gap:clamp(13px,1.8cqw,21px);font-size:clamp(13px,1.35cqw,15px)}
+.ir-legend>div,.ir-marks>div {display:flex;align-items:center;justify-content:space-between;gap:4px 8px;flex-wrap:wrap}
+.ir-legend dt {display:flex;align-items:center;gap:.72em;font-size:inherit;font-weight:500;color:var(--ink)}
+.ir-legend dt:before {content:"";width:.7em;aspect-ratio:1;background:var(--fill);border-radius:50%}
+.ir-legend dd {font-weight:600;margin-left:auto}
+.ir-marks {display:grid;gap:4px;margin-bottom:10px}
+.ir .ir-ready details {border-top:none}
+.ir .ir-ready summary {color:var(--blue);width:fit-content}
+.ir-ready summary:hover {text-decoration:underline;text-underline-offset:3px}
 .ir details {border-top:1px solid var(--line)}
 .ir summary {cursor:pointer;list-style:none;font-size:13px;font-weight:500;min-height:42px;color:var(--ink)}
 .ir summary::-webkit-details-marker {display:none}
@@ -113,8 +116,6 @@
 }
 @container (max-width:690px) {
   .ir-grid {grid-template-columns:minmax(0,1fr)}
-  .ir-measures {grid-template-columns:42% 1fr}
-  .ir-dial strong {font-size:34px}
   .ir-buttons {padding-top:14px}
   .ir .is-link,.ir-links button,.ir summary,.ir-review {min-height:44px}
   .ir-plot {min-height:125px}
@@ -142,16 +143,15 @@
   .ir-topics li .is-tile {grid-row:span 3}
   .ir-topics li>div:nth-child(2)>small {grid-column:2;grid-row:3;margin-top:-5px}
   .ir-links {grid-column:2;grid-row:4;margin-top:-9px}
-  .ir-dial strong {font-size:27px}
-  .ir-dial b,.ir-bars {font-size:11px}
-  .ir-dial small,.ir-performance dd small {font-size:11px}
+  .ir-performance dd small {font-size:11px}
   .ir-meta {margin-top:12px}
 }
 @container (max-width:314px) {
   .ir h2 {font-size:16px}
   .ir h2 svg {width:18px}
-  .ir-measures {grid-template-columns:1fr;gap:14px}
-  .ir-dial>div {width:135px}
+  .ir-measures {grid-template-columns:1fr;gap:16px}
+  .ir-dial {width:158px;justify-self:center}
+  .ir-legend {gap:10px}
   .ir-performance dt,.ir-plot button span {font-size:10px}
   .ir-performance dd {font-size:18px}
   .ir-plot {margin-right:0;margin-left:25px}

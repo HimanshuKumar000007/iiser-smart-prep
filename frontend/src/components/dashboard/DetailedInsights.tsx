@@ -60,38 +60,50 @@ function Readiness({ analysis, paper, failed, pending, navigate }: {
 }) {
   const score = analysis?.readiness?.readinessScore;
   const level = analysis?.readiness?.readinessLevel;
+  // Use the same verified counts as the mark breakdown. No attempts means unknown accuracy.
+  const rows = analysis?.breakdown?.map(part => {
+    const attempts = part.correct + part.wrong;
+    return { ...part, percent: attempts ? Math.round(100 * part.correct / attempts) : null };
+  });
   return <section className="is-card ir-ready">
-    <h2><Gauge/> IAT readiness</h2>
+    <h2>Preparation readiness</h2>
     {analysis ? <>
-      <p>Estimate from Full Mock {paper?.mockId.slice(-2)} · {paper && reportDate(paper.completedAt)}</p>
       <div className="ir-measures">
         {score != null ? <div className="ir-dial">
-          <div>
-            <svg viewBox="0 0 170 92" aria-hidden="true">
-              <path d="M10 84a75 75 0 0 1 150 0"/>
-              {score > 0 && <path d="M10 84a75 75 0 0 1 150 0" pathLength="100" strokeDasharray={score + ' 100'} />}
-            </svg>
-            <strong>{score}<small>/100</small></strong>
-          </div>
-          <b>{level && levels[level] || 'Readiness estimate'}</b>
+          {rows && <svg viewBox="0 0 200 200" aria-hidden="true">
+            {rows.map(({ name, tone, percent }, i) => {
+              const radius = 95 - i * 13.5;
+              return <g key={name} className={tone} transform="rotate(-90 100 100)">
+                <circle cx="100" cy="100" r={radius}/>
+                {percent != null && percent > 0 && <circle cx="100" cy="100" r={radius}
+                  pathLength="100" strokeDasharray={percent + ' 100'} strokeLinecap="round"/>}
+              </g>;
+            })}
+          </svg>}
+          <div><strong>{score}%</strong><small>Overall</small></div>
         </div> : <div className="ir-pending">
           <strong>Building your baseline</strong>
           <p>{analysis.answered} answered. Answer at least {analysis.threshold} questions in a full mock to see an estimate.</p>
         </div>}
-        {analysis.breakdown ? <div className="ir-bars">
-          <b>Subject marks</b>
-          {analysis.breakdown.map(part => <div key={part.name} className={part.tone}>
-            <span>{part.name}</span><strong>{part.marks}<small>/60</small></strong>
-            <div aria-hidden="true"><i style={{
-              left: (15 + Math.min(0, part.marks)) / 75 * 100 + '%', width: Math.abs(part.marks) / 75 * 100 + '%',
-            }}/></div>
+        {rows ? <dl className="ir-legend" aria-label="Subject accuracy">
+          {rows.map(({ name, tone, percent }) => <div key={name} className={tone}>
+            <dt>{name}</dt>
+            <dd>{percent == null ? <span aria-label="Unattempted" title="Unattempted">—</span> : percent + '%'}</dd>
           </div>)}
-        </div> : <p>Subject marks are unavailable for this attempt.</p>}
+        </dl> : <p>Subject marks are unavailable for this attempt.</p>}
       </div>
       <details>
-        <summary><CircleHelp size={16}/> How it’s calculated <ChevronDown size={16}/></summary>
-        <p>The estimate needs at least {analysis.threshold} answers. It weights questions correct (30%), accuracy on attempted questions (25%), subject balance (15%), difficulty (10%), pace (10%) and trend (10%). Available factors share the weight when evidence is missing.</p>
-        <p>Each subject has 15 questions. A correct answer earns 4 marks, a wrong answer loses 1 and a skip scores 0. The bars run from −15 to 60, with a line at zero. The four marks add up to {paper?.marks}/240. The estimate is separate from those marks.</p>
+        <summary><CircleHelp size={16}/> How is this calculated?</summary>
+        <p>Full Mock {paper?.mockId.slice(-2)} · {paper && reportDate(paper.completedAt)}
+          {level && levels[level] && <> · {levels[level]}</>}</p>
+        <p>Overall readiness uses your score out of 100 and needs at least {analysis.threshold} answers. It weights questions correct (30%), accuracy on attempted questions (25%), subject balance (15%), difficulty (10%), pace (10%) and trend (10%). Available factors share the weight when evidence is missing.</p>
+        {rows && <>
+          <p>Subject percentages show how many of your attempted questions you answered correctly. Skipped questions don’t count towards accuracy.</p>
+          <dl className="ir-marks" aria-label="Subject marks">
+            {rows.map(part => <div key={part.name}><dt>{part.name}</dt><dd><strong>{part.marks}</strong>/60</dd></div>)}
+          </dl>
+          <p>Your total is {paper?.marks}/240. Each correct answer earns 4 marks, a wrong answer loses 1 and a skip scores 0.</p>
+        </>}
       </details>
     </> : <div className="ir-empty">
       <h3>{pending ? 'Checking your baseline…' : failed ? 'Readiness unavailable' : 'Discover your IAT readiness'}</h3>
