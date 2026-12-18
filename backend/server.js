@@ -38,6 +38,7 @@ const learningCatalog = require("./data/learningCatalog.json");
 const slsMasteryEngine = require("./services/slsMasteryEngine");
 const slsRevisionEngine = require("./services/slsRevisionEngine");
 const mockSubmission = require("./services/mockSubmission");
+const { isFreeMock } = require("./services/mockAccess");
 const mockHistory = require("./services/mockHistory");
 const mockAnalytics = require("./services/mockAnalytics");
 const mockLearningActions = require("./services/mockLearningActions");
@@ -201,10 +202,7 @@ async function requirePro(req, res, next) {
 }
 
 function mockAccessMiddleware(req, res, next) {
-  const mockId = req.body.mockId || req.body.mock_id || req.query.mockId || req.query.mock_id;
-  const FREE_MOCK_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 41, 42, 43, 44, 45, 46, 47, 48];
-  
-  if (mockId && FREE_MOCK_IDS.includes(Number(mockId))) {
+  if (isFreeMock(req.body?.mockId)) {
     return next();
   }
   return requirePro(req, res, next);
@@ -270,9 +268,7 @@ app.post("/api/check-mock-access", authMiddleware, async (req, res) => {
       return res.status(400).json({ error: "mockId required" });
     }
 
-    // FREE MOCKS — Quick Mocks 1-10, and Physics Topic 1 & 2 (IDs 41-48)
-    const FREE_MOCK_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 41, 42, 43, 44, 45, 46, 47, 48];
-    if (FREE_MOCK_IDS.includes(Number(mockId))) {
+    if (isFreeMock(mockId)) {
       return res.json({ access: true });
     }
 
@@ -1064,9 +1060,10 @@ app.post('/api/user-feedback', async (req, res) => {
     const priorityList = Array.isArray(priorities) ? priorities.join(', ') : String(priorities || 'None selected');
     console.log(`💬 User feedback received from ${userName || 'Student'} <${userEmail || 'unknown'}>: [${priorityList}] | Confidence: ${confidence}`);
 
-    // Log to Supabase user_feedback table (graceful if table doesn't exist)
+    // Accept feedback if either the database or the team inbox receives it.
+    let recorded = false;
     try {
-      await supabase.from('user_feedback').insert([{
+      const { error } = await supabase.from('user_feedback').insert([{
         user_email: userEmail || 'anonymous',
         user_name: userName || 'Student',
         priorities: Array.isArray(priorities) ? priorities : [priorities],
@@ -1074,11 +1071,14 @@ app.post('/api/user-feedback', async (req, res) => {
         notes,
         created_at: new Date().toISOString()
       }]);
-    } catch (_) {}
+      recorded = !error;
+    } catch {
+      console.warn('Could not store feedback in the database');
+    }
 
     // Notify team inbox via Resend
     try {
-      await resend.emails.send({
+      const { data, error } = await resend.emails.send({
         from: 'IISER Smart Prep Feedback <noreply@iisersmartprep.space>',
         to: 'weborbitsolutions0@gmail.com',
         replyTo: userEmail || undefined,
@@ -1108,8 +1108,13 @@ app.post('/api/user-feedback', async (req, res) => {
           </div>
         `
       });
-    } catch (emailErr) {
-      console.warn('Feedback email failed (non-critical):', emailErr.message);
+      if (!error && data?.id) recorded = true;
+    } catch {
+      console.warn('Could not send feedback notification');
+    }
+
+    if (!recorded) {
+      return res.status(503).json({ success: false, error: 'Could not save feedback. Please try again.' });
     }
 
     res.json({ success: true, message: 'Thank you for your feedback!' });
@@ -2571,6 +2576,19 @@ app.post("/api/chapter-quiz/submit", authMiddleware, quizSubmitRateLimiter, asyn
 const attemptDataCache = new Map();
 const CACHE_DURATION = 1500; // 1.5 seconds
 
+function chapterQuizQueries(userId) {
+  return [
+    supabase
+      .from("chapter_quiz_attempts")
+      .select("id, chapter_id, subject, total_questions, correct_answers, wrong_answers, unanswered_answers, accuracy, total_time_seconds, average_time_seconds, started_at, completed_at, created_at")
+      .eq("user_id", userId),
+    supabase
+      .from("question_attempts")
+      .select("id, quiz_attempt_id, chapter_id, question_id, topic_id, difficulty, selected_answer, correct_answer, is_correct, time_taken_seconds, estimated_time_seconds, question_order, answered_at")
+      .eq("user_id", userId)
+  ];
+}
+
 async function fetchUserAttemptData(user_id) {
   const cached = attemptDataCache.get(user_id);
   const now = Date.now();
@@ -2587,14 +2605,7 @@ async function fetchUserAttemptData(user_id) {
   const fetchPromise = (async () => {
     try {
       const [slsParentRes, slsQuestionRes, mockResultsRes, mockQuestionRes] = await Promise.all([
-        supabase
-          .from("chapter_quiz_attempts")
-          .select("id, chapter_id, subject, total_questions, correct_answers, wrong_answers, unanswered_answers, accuracy, total_time_seconds, average_time_seconds, started_at, completed_at, created_at")
-          .eq("user_id", user_id),
-        supabase
-          .from("question_attempts")
-          .select("id, quiz_attempt_id, chapter_id, question_id, topic_id, difficulty, selected_answer, correct_answer, is_correct, time_taken_seconds, estimated_time_seconds, question_order, answered_at")
-          .eq("user_id", user_id),
+        ...chapterQuizQueries(user_id),
         supabase
           .from("mock_results")
           .select("id, mock_id, mock_title, score, total_questions, correct, wrong, skipped, time_taken, subject, difficulty, created_at")
@@ -3398,7 +3409,9 @@ app.get("/api/student/performance-insights", authMiddleware, async (req, res) =>
         .select("name, email")
         .eq("id", userId)
         .single(),
-      fetchUserAttemptData(userId),
+      // Performance loads full mocks separately and merges PYQs below.
+      // Using the combined lesson feed here would count both a second time.
+      Promise.all(chapterQuizQueries(userId)),
       supabase
         .from("mock_results")
         .select("*")
