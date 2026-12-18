@@ -62,6 +62,7 @@ function DashboardApp() {
       // A direct library link should not mount a previously open reader or load mock history.
       const requested = new URLSearchParams(window.location.search).get('returnTo');
       if (requested === 'ai_doubt_solver' || requested === 'ai_tutor') return requested;
+      if (requested === 'analytics' || requested && /^pyqs(?::(?:history|subjects|chapters|results)(?::[\w-]+){0,2})?$/.test(requested)) return requested;
       if (requested === 'path' || (requested && /^mock_tests(?::(?:mocks|history|analytics|quick|results)(?::IAT_FULL_\d{2}(?::[\w-]+)?)?)?$/.test(requested))) return requested;
       if (requested && /^smart_lessons(?::(?:Physics|Chemistry|Biology|Mathematics|Maths?|All))?$/.test(requested)) {
         return requested;
@@ -277,7 +278,9 @@ function DashboardApp() {
   const isPath = currentView === 'path';
   const path = useSlsMyPath(isPath);
   const isMocks = currentView === 'mock_tests' || currentView.startsWith('mock_tests:');
-  const studyLayout = isHome || isLibrary || isPath || isMocks;
+  const isPapers = currentView === 'pyqs' || currentView.startsWith('pyqs:');
+  const isPerformance = currentView === 'analytics';
+  const studyLayout = isHome || isLibrary || isPath || isMocks || isPapers || isPerformance;
   const isAiView = currentView === 'ai_doubt_solver' || currentView === 'ai_tutor';
 
   // Lock document scroll and hide mobile navigation when AI Tutor is active
@@ -318,6 +321,9 @@ function DashboardApp() {
         url.searchParams.delete('returnTo');
         window.history.replaceState({}, '', url.toString());
 
+        if (returnToParam === 'analytics' || returnToParam.split(':')[0] === 'pyqs') {
+          localStorage.setItem('dashboard_current_view', returnToParam);
+        }
         setCurrentView(returnToParam);
       }
     }
@@ -418,7 +424,7 @@ function DashboardApp() {
         "flex-1 min-w-0 is-body flex flex-col",
         isAiView ? "h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none" : "min-h-screen overflow-x-clip"
       )}>
-        {!isAiView && <DashboardHeader studyLayout={studyLayout} studyTitle={isLibrary ? 'Smart Lessons' : isPath ? 'My Path to IISER' : isMocks ? 'Mock Tests' : undefined} onOpen={() => setIsSidebarOpen(true)} onNavigate={handleNavigate} />}
+        {!isAiView && <DashboardHeader studyLayout={studyLayout} studyTitle={isLibrary ? 'Smart Lessons' : isPath ? 'My Path to IISER' : isMocks ? 'Mock Tests' : isPapers ? 'Previous papers' : isPerformance ? 'Performance' : undefined} onOpen={() => setIsSidebarOpen(true)} onNavigate={handleNavigate} />}
 
         {/* Full-bleed AI Study Assistant Workspace */}
         {isAiView ? (
@@ -469,26 +475,10 @@ function DashboardApp() {
             />
           ) : isMocks ? (
             <MockTestCenter key={currentView} route={currentView} onNavigate={handleNavigate} entitlement={entitlement}/>
-          ) : (currentView === 'pyqs' || currentView.startsWith('pyqs:')) ? (() => {
-            const parts = currentView.split(':');
-            const initialTab = parts[1] as any;
-            const initialSessionId = parts[2];
-            const initialResultId = parts[3];
-            return (
-              <PYQHub 
-                onNavigate={handleNavigate} 
-                initialTab={initialTab}
-                initialSessionId={initialSessionId}
-                initialResultId={initialResultId}
-              />
-            );
-          })() : currentView === 'analytics' ? (
-            <PerformanceInsights 
-              onNavigate={handleNavigate} 
-              dashboardData={dashboardData}
-              slsData={slsData}
-              actionPlan={actionPlan}
-            />
+          ) : isPapers ? (
+            <PYQHub key={currentView} route={currentView} entitlement={entitlement} onNavigate={handleNavigate}/>
+          ) : isPerformance ? (
+            <PerformanceInsights onNavigate={handleNavigate} dashboardData={dashboardData}/>
           ) : isLibrary ? (
             <SmartLessonsHub
               key={currentView}
