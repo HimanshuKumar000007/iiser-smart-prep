@@ -1,24 +1,24 @@
 import React, { useState } from 'react';
-import { Mail, Send, ArrowLeft, CheckCircle2, Globe, Clock } from 'lucide-react';
-import { cn, getApiBase } from '../../lib/utils';
-import { useTheme } from '../../context/ThemeContext';
+import { Mail, Send, ArrowLeft, CheckCircle2, Globe, Clock, AlertCircle, HelpCircle, ChevronRight } from 'lucide-react';
+import { getApiBase } from '../../lib/utils';
 import { currentUser } from '../../data/mockData';
+import './accountPages.css';
 
 interface ContactProps {
   onNavigate?: (view: string) => void;
 }
 
 export function Contact({ onNavigate }: ContactProps) {
-  const { theme } = useTheme();
-  const isLight = theme === 'light';
-
-  // Form states
-  const [name, setName] = useState(currentUser.name);
-  const [email, setEmail] = useState(currentUser.email);
+  const [name, setName] = useState<string>(() => {
+    const saved = localStorage.getItem('currentUser') || '';
+    if (saved && saved !== 'Student') return saved;
+    return currentUser.name && currentUser.name !== 'Aditya' ? currentUser.name : '';
+  });
+  const [email, setEmail] = useState<string>(() => {
+    return localStorage.getItem('currentUser_email') || currentUser.email || '';
+  });
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
-
-  // Submit states
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -28,7 +28,7 @@ export function Contact({ onNavigate }: ContactProps) {
     setErrorMsg('');
 
     if (!name.trim() || !email.trim() || !subject.trim() || !message.trim()) {
-      setErrorMsg('All fields are required.');
+      setErrorMsg('Please fill in your name, email address, subject, and message.');
       return;
     }
 
@@ -39,21 +39,14 @@ export function Contact({ onNavigate }: ContactProps) {
 
     setIsSubmitting(true);
     try {
-      const API_BASE = getApiBase();
-
-      const fullMessage = `[Contact Form Submission]
-[Subject: ${subject}]
-
-Message:
-${message}`;
-
-      const res = await fetch(`${API_BASE}/api/contact`, {
+      const fullMessage = `[Contact Form Submission]\n[Subject: ${subject.trim()}]\n\nMessage:\n${message.trim()}`;
+      const res = await fetch(`${getApiBase()}/api/contact`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, message: fullMessage })
+        body: JSON.stringify({ name: name.trim(), email: email.trim(), message: fullMessage }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(data.error || 'Failed to send message.');
       }
@@ -63,225 +56,249 @@ ${message}`;
       setMessage('');
     } catch (err: any) {
       console.error('Contact submission error:', err);
-      setErrorMsg(err.message || 'Server error. Please try again.');
+      setErrorMsg(err?.message || 'Unable to reach server. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="max-w-5xl mx-auto w-full space-y-6 mt-2 lg:mt-4 pb-24">
-      {/* Header Banner */}
-      <div className={cn(
-        "relative overflow-hidden p-6 sm:p-8 rounded-3xl border shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-6",
-        isLight
-          ? "bg-white/80 border-slate-200/80 shadow-[0_8px_32px_rgba(15,23,42,0.06)]"
-          : "bg-gradient-to-br from-[#0B0D1B] via-[#0D0F22] to-[#12142E] border-white/10"
-      )}>
-        <div className="absolute -top-12 -right-12 w-64 h-64 bg-indigo-500/10 rounded-full blur-[80px] pointer-events-none" />
-        
-        <div className="space-y-2 z-10 relative">
-          <button
-            onClick={() => onNavigate?.('dashboard')}
-            className="flex items-center gap-1.5 text-xs text-indigo-500 hover:text-indigo-600 transition-colors font-medium mb-3 cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Back to Dashboard
-          </button>
-          <h1 className={cn(
-            "text-2xl sm:text-3xl font-extrabold tracking-tight",
-            isLight ? "text-slate-900" : "text-white"
-          )}>
+    <div className="is-home ac-page">
+      <section className="ac-hero" aria-labelledby="contact-heading">
+        <div className="ac-hero-copy">
+          <div className="is-kicker">
             Contact Us
+            <span>IISER IAT 2027</span>
+          </div>
+          <h1 id="contact-heading">
+            Get in <em>touch.</em>
           </h1>
-          <p className={cn("text-xs sm:text-sm max-w-xl", isLight ? "text-slate-500" : "text-white/60")}>
-            Have questions about subscriptions or mock tests? Get in touch with our team.
+          <p>
+            Have questions about subscriptions, mock tests, or platform access? Send a note to our team and we will follow up by email.
           </p>
         </div>
 
-        <div className="flex items-center justify-center p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 z-10">
-          <Mail className="w-10 h-10 text-indigo-500" />
-        </div>
-      </div>
+        {onNavigate && (
+          <div className="ac-hero-meta">
+            <button type="button" className="ac-btn" onClick={() => onNavigate('dashboard')}>
+              <ArrowLeft size={15} aria-hidden="true" />
+              Back to home
+            </button>
+          </div>
+        )}
+      </section>
 
-      {/* Main Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Form */}
-        <div className="lg:col-span-7 space-y-6">
-          <div className={cn(
-            "rounded-3xl border p-5 sm:p-7 relative overflow-hidden transition-all duration-300",
-            isLight
-              ? "bg-white/80 border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.03)]"
-              : "bg-[#0A0B16] border-white/5"
-          )}>
-            {isSubmitted ? (
-              <div className="py-10 text-center space-y-5">
-                <div className="inline-flex items-center justify-center p-4 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 mb-2">
-                  <CheckCircle2 className="w-12 h-12" />
-                </div>
-                <h3 className={cn("text-xl font-bold", isLight ? "text-slate-900" : "text-white")}>
-                  Message Sent Successfully!
-                </h3>
-                <p className={cn("text-xs max-w-md mx-auto leading-relaxed", isLight ? "text-slate-500" : "text-white/60")}>
-                  Thank you for contacting SmartPrep. We have received your message and will respond to your email address shortly.
-                </p>
-                <div className="pt-4">
-                  <button
-                    onClick={() => setIsSubmitted(false)}
-                    className="px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors shadow-lg cursor-pointer"
-                  >
-                    Send Another Message
-                  </button>
-                </div>
+      <div className="ac-grid">
+        <section className="is-card" aria-labelledby="contact-form-title">
+          <div className="ac-card-head">
+            <div>
+              <h2 id="contact-form-title">Send us a message</h2>
+              <p>Replies are sent to your email address.</p>
+            </div>
+          </div>
+
+          {isSubmitted ? (
+            <div className="ac-success" role="status">
+              <div className="ac-success-badge" aria-hidden="true">
+                <CheckCircle2 size={24} />
               </div>
-            ) : (
-              <form onSubmit={handleFormSubmit} className="space-y-4">
-                <div>
-                  <label className={cn("block text-xs font-semibold mb-2", isLight ? "text-slate-700" : "text-white/80")}>
-                    Your Name
+              <h3>Message sent</h3>
+              <p>
+                Thank you for contacting SmartPrep. We have received your message and will reply to <strong>{email}</strong>.
+              </p>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center', marginTop: 6 }}>
+                <button type="button" className="ac-btn" onClick={() => setIsSubmitted(false)}>
+                  Send another message
+                </button>
+                {onNavigate && (
+                  <button type="button" className="ac-btn ac-btn--primary" onClick={() => onNavigate('dashboard')}>
+                    Return to dashboard
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={handleFormSubmit} noValidate>
+              {errorMsg && (
+                <div className="ac-alert ac-alert--err" role="alert" style={{ marginBottom: 16 }}>
+                  <AlertCircle size={17} aria-hidden="true" style={{ marginTop: 2, flexShrink: 0 }} />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
+
+              <div className="ac-field-row">
+                <div className="ac-field">
+                  <label className="ac-label" htmlFor="contact-name">
+                    Your name
                   </label>
                   <input
+                    id="contact-name"
                     type="text"
+                    className="ac-input"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Enter your name"
-                    className={cn(
-                      "w-full rounded-xl p-3 text-xs outline-none border transition-colors",
-                      isLight
-                        ? "bg-slate-50 border-slate-200 text-slate-800 focus:border-indigo-500"
-                        : "bg-[#05060F] border-white/10 text-white focus:border-indigo-500/50"
-                    )}
+                    placeholder="Full name"
+                    required
                   />
                 </div>
 
-                <div>
-                  <label className={cn("block text-xs font-semibold mb-2", isLight ? "text-slate-700" : "text-white/80")}>
-                    Your Email Address
+                <div className="ac-field">
+                  <label className="ac-label" htmlFor="contact-email">
+                    Email address
                   </label>
                   <input
+                    id="contact-email"
                     type="email"
+                    className="ac-input"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Enter your email"
-                    className={cn(
-                      "w-full rounded-xl p-3 text-xs outline-none border transition-colors",
-                      isLight
-                        ? "bg-slate-50 border-slate-200 text-slate-800 focus:border-indigo-500"
-                        : "bg-[#05060F] border-white/10 text-white focus:border-indigo-500/50"
-                    )}
+                    placeholder="you@example.com"
+                    required
                   />
                 </div>
+              </div>
 
-                <div>
-                  <label className={cn("block text-xs font-semibold mb-2", isLight ? "text-slate-700" : "text-white/80")}>
-                    Subject
-                  </label>
-                  <input
-                    type="text"
-                    value={subject}
-                    onChange={(e) => setSubject(e.target.value)}
-                    placeholder="Enter message subject"
-                    className={cn(
-                      "w-full rounded-xl p-3 text-xs outline-none border transition-colors",
-                      isLight
-                        ? "bg-slate-50 border-slate-200 text-slate-800 focus:border-indigo-500"
-                        : "bg-[#05060F] border-white/10 text-white focus:border-indigo-500/50"
-                    )}
-                  />
-                </div>
+              <div className="ac-field">
+                <label className="ac-label" htmlFor="contact-subject">
+                  Subject
+                </label>
+                <input
+                  id="contact-subject"
+                  type="text"
+                  className="ac-input"
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  placeholder="Enter message subject"
+                  required
+                />
+              </div>
 
-                <div>
-                  <label className={cn("block text-xs font-semibold mb-2", isLight ? "text-slate-700" : "text-white/80")}>
-                    Message
-                  </label>
-                  <textarea
-                    rows={5}
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Type your message..."
-                    className={cn(
-                      "w-full rounded-xl p-3 text-xs outline-none border transition-colors resize-none",
-                      isLight
-                        ? "bg-slate-50 border-slate-200 text-slate-800 focus:border-indigo-500"
-                        : "bg-[#05060F] border-white/10 text-white focus:border-indigo-500/50"
-                    )}
-                  />
-                </div>
+              <div className="ac-field">
+                <label className="ac-label" htmlFor="contact-message">
+                  Message
+                </label>
+                <textarea
+                  id="contact-message"
+                  rows={5}
+                  className="ac-textarea"
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder="Write your question or request..."
+                  required
+                />
+              </div>
 
-                {errorMsg && (
-                  <div className="p-3 text-xs rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-500 font-semibold">
-                    ⚠️ {errorMsg}
-                  </div>
-                )}
-
+              <div style={{ marginTop: 18 }}>
                 <button
                   type="submit"
+                  className="ac-btn ac-btn--primary"
+                  style={{ width: '100%' }}
                   disabled={isSubmitting}
-                  className={cn(
-                    "w-full rounded-xl p-3 text-xs font-bold text-white flex items-center justify-center gap-2 transition-all shadow-lg hover:shadow-indigo-500/10 cursor-pointer",
-                    isSubmitting ? "bg-indigo-500/50 cursor-not-allowed" : "bg-indigo-600 hover:bg-indigo-700"
-                  )}
                 >
-                  <Send className="w-3.5 h-3.5" />
-                  {isSubmitting ? 'Sending...' : 'Send Message'}
+                  <Send size={15} aria-hidden="true" />
+                  {isSubmitting ? 'Sending...' : 'Send message'}
                 </button>
-              </form>
-            )}
-          </div>
-        </div>
+              </div>
+            </form>
+          )}
+        </section>
 
-        {/* Right Info */}
-        <div className="lg:col-span-5 space-y-6">
-          <div className={cn(
-            "rounded-3xl border p-5 sm:p-6 transition-all duration-300 space-y-6",
-            isLight
-              ? "bg-white/80 border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.03)]"
-              : "bg-[#0A0B16] border-white/5"
-          )}>
-            <h3 className={cn("text-sm font-extrabold tracking-tight", isLight ? "text-slate-800" : "text-white")}>
-              Contact Information
-            </h3>
+        <div className="ac-stack">
+          <section className="is-card" aria-labelledby="contact-info-title">
+            <div className="ac-card-head">
+              <div>
+                <h2 id="contact-info-title">Contact details</h2>
+                <p>Official SmartPrep communication channels.</p>
+              </div>
+            </div>
 
-            <div className="space-y-4">
-              <div className="flex gap-3">
-                <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-500 h-10 w-10 flex items-center justify-center shrink-0">
-                  <Mail className="w-5 h-5" />
-                </div>
-                <div className="space-y-1">
-                  <span className={cn("text-[10px] font-bold block", isLight ? "text-slate-400" : "text-white/40")}>EMAIL INBOX</span>
-                  <a href="mailto:weborbitsolutions0@gmail.com" className="text-xs font-semibold text-indigo-500 hover:underline">
-                    weborbitsolutions0@gmail.com
-                  </a>
+            <div className="ac-action-list">
+              <div className="ac-action-row">
+                <div className="ac-action-main">
+                  <span className="is-tile sky" aria-hidden="true">
+                    <Mail size={19} />
+                  </span>
+                  <div>
+                    <small>Email inbox</small>
+                    <strong>
+                      <a href="mailto:weborbitsolutions0@gmail.com" style={{ color: 'var(--blue)' }}>
+                        weborbitsolutions0@gmail.com
+                      </a>
+                    </strong>
+                  </div>
                 </div>
               </div>
 
-              <div className="flex gap-3">
-                <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-500 h-10 w-10 flex items-center justify-center shrink-0">
-                  <Clock className="w-5 h-5" />
-                </div>
-                <div className="space-y-1">
-                  <span className={cn("text-[10px] font-bold block", isLight ? "text-slate-400" : "text-white/40")}>RESPONSE TIME</span>
-                  <p className={cn("text-xs font-semibold", isLight ? "text-slate-700" : "text-white/85")}>
-                    Within 24 Hours (Mon - Fri)
-                  </p>
+              <div className="ac-action-row">
+                <div className="ac-action-main">
+                  <span className="is-tile mint" aria-hidden="true">
+                    <Clock size={19} />
+                  </span>
+                  <div>
+                    <small>Typical response window</small>
+                    <strong>Within 24 hours (Mon – Fri)</strong>
+                  </div>
                 </div>
               </div>
 
-              <div className="flex gap-3">
-                <div className="p-2.5 rounded-xl bg-cyan-500/10 text-cyan-500 h-10 w-10 flex items-center justify-center shrink-0">
-                  <Globe className="w-5 h-5" />
-                </div>
-                <div className="space-y-1">
-                  <span className={cn("text-[10px] font-bold block", isLight ? "text-slate-400" : "text-white/40")}>PLATFORM ORIGIN</span>
-                  <p className={cn("text-xs font-semibold", isLight ? "text-slate-700" : "text-white/85")}>
-                    IISER SmartPrep Space
-                  </p>
+              <div className="ac-action-row">
+                <div className="ac-action-main">
+                  <span className="is-tile violet" aria-hidden="true">
+                    <Globe size={19} />
+                  </span>
+                  <div>
+                    <small>Platform</small>
+                    <strong>IISER SmartPrep (iisersmartprep.space)</strong>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
+          </section>
+
+          {onNavigate && (
+            <section className="is-card" aria-labelledby="contact-support-shortcut">
+              <div className="ac-card-head">
+                <div>
+                  <h2 id="contact-support-shortcut">Need quick answers?</h2>
+                  <p>Browse mock test, billing, and workspace FAQs.</p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="ac-action-row ac-action-row--interactive"
+                onClick={() => onNavigate('support')}
+              >
+                <span className="ac-action-main">
+                  <HelpCircle size={18} aria-hidden="true" />
+                  <span>
+                    <strong>Open Help &amp; support</strong>
+                    <small>Read FAQs or submit a categorized ticket</small>
+                  </span>
+                </span>
+                <ChevronRight size={18} className="ac-chevron" aria-hidden="true" />
+              </button>
+            </section>
+          )}
         </div>
       </div>
+
+      <footer className="is-home-foot">
+        <span>IISER SmartPrep · Contact</span>
+        <nav aria-label="Student support">
+          {Object.entries({
+            dashboard: 'Home',
+            support: 'Help',
+            feedback_full: 'Feedback',
+            terms: 'Terms',
+            privacy: 'Privacy',
+          }).map(([route, label]) => (
+            <button key={route} type="button" onClick={() => onNavigate?.(route)}>
+              {label}
+            </button>
+          ))}
+        </nav>
+      </footer>
     </div>
   );
 }

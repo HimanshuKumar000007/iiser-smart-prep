@@ -285,7 +285,10 @@ function DashboardApp() {
   const isSupport = currentView === 'support';
   const isFeedback = currentView === 'feedback' || currentView === 'feedback_full';
   const isPricing = currentView === 'subscription' || currentView.startsWith('subscription:');
-  const studyLayout = isHome || isLibrary || isPath || isMocks || isPapers || isPerformance || isSettings || isSupport || isFeedback || isPricing;
+  const isContact = currentView === 'contact';
+  const isTerms = currentView === 'terms';
+  const isPrivacy = currentView === 'privacy';
+  const studyLayout = isHome || isLibrary || isPath || isMocks || isPapers || isPerformance || isSettings || isSupport || isFeedback || isPricing || isContact || isTerms || isPrivacy;
   const isAiView = currentView === 'ai_doubt_solver' || currentView === 'ai_tutor';
 
   // Lock document scroll and hide mobile navigation when AI Tutor is active
@@ -429,7 +432,7 @@ function DashboardApp() {
         "flex-1 min-w-0 is-body flex flex-col",
         isAiView ? "h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none" : "min-h-screen overflow-x-clip"
       )}>
-        {!isAiView && <DashboardHeader studyLayout={studyLayout} studyTitle={isLibrary ? 'Smart Lessons' : isPath ? 'My Path to IISER' : isMocks ? 'Mock Tests' : isPapers ? 'Previous papers' : isPerformance ? 'Performance' : isSettings ? 'Settings' : isSupport ? 'Help & support' : isFeedback ? 'Feedback' : isPricing ? 'Pro Pass' : undefined} onOpen={() => setIsSidebarOpen(true)} onNavigate={handleNavigate} />}
+        {!isAiView && <DashboardHeader studyLayout={studyLayout} studyTitle={isLibrary ? 'Smart Lessons' : isPath ? 'My Path to IISER' : isMocks ? 'Mock Tests' : isPapers ? 'Previous papers' : isPerformance ? 'Performance' : isSettings ? 'Settings' : isSupport ? 'Help & support' : isFeedback ? 'Feedback' : isPricing ? 'Pro Pass' : isContact ? 'Contact' : isTerms ? 'Terms & Conditions' : isPrivacy ? 'Privacy Policy' : undefined} onOpen={() => setIsSidebarOpen(true)} onNavigate={handleNavigate} />}
 
         {/* Full-bleed AI Study Assistant Workspace */}
         {isAiView ? (
