@@ -48,7 +48,7 @@ function report(mockTest: MockTestIndex, { row, selectedAnswers, questionTimes }
   };
 }
 
-function Summary({ rows, history, known }: { rows: Paper[]; history: Entry[]; known: boolean }) {
+function Summary({ rows, history, known, syncing }: { rows: Paper[]; history: Entry[]; known: boolean; syncing: boolean }) {
   const count = rows.filter(row => row.attempts.length).length;
   const percent = Math.round(count / rows.length * 100);
   const marks = history.map(row => row.marks);
@@ -63,7 +63,7 @@ function Summary({ rows, history, known }: { rows: Paper[]; history: Entry[]; kn
           </svg>
           <strong>{known ? percent + '%' : '—'}</strong>
         </div>
-        <div><h2>Mock progress</h2><p>{known ? count + ' / ' + rows.length + ' completed' : 'History unavailable'}</p></div>
+        <div><h2>Mock progress</h2><p>{known ? count + ' / ' + rows.length + ' completed' : syncing ? 'Syncing test history…' : 'History unavailable'}</p></div>
       </div>
       <dl>
         <div><dt>Best marks</dt><dd>{marks.length ? Math.max(...marks) : '—'}<small> / 240</small></dd></div>
@@ -114,7 +114,7 @@ export function MockTestCenter({ route, onNavigate, entitlement }: Props) {
   const next = featured(rows);
   const confirm = rows.find(row => row.mock.id === selected);
   const known = cloud.data !== null || history.length > 0;
-  const waiting = busy || (cloud.loading && !cloud.data);
+  const syncing = busy || (cloud.loading && !cloud.data);
 
   useEffect(() => {
     if (!attempt.data || !pending) return;
@@ -202,7 +202,6 @@ export function MockTestCenter({ route, onNavigate, entitlement }: Props) {
         <span>{cloud.stale ? 'Showing earlier results. ' : 'Couldn’t load test history. '}{cloud.error}</span>
         <button className="mc-link" onClick={cloud.refresh} disabled={cloud.loading}><RefreshCw size={16}/>Retry</button>
       </div>}
-      {waiting ? <section role="status" className="is-card mc-empty">Loading your mocks…</section> : <>
         <div className="mc-grid">
           <section className="is-overview mc-hero">
             <img className="is-art" src="/assets/dashboard/mocks.svg" width="360" height="250" alt=""/>
@@ -216,12 +215,12 @@ export function MockTestCenter({ route, onNavigate, entitlement }: Props) {
                 <span>240 marks</span>
               </div>
               <div className="is-actions">
-                <button className="is-primary" onClick={() => choose(next)}>{label}<ArrowRight size={16}/></button>
+                <button className="is-primary" disabled={busy} onClick={() => choose(next)}>{busy ? 'Checking plan…' : label}<ArrowRight size={16}/></button>
                 <button onClick={() => switchTo('quick')}><Zap size={15}/>Quick mock</button>
               </div>
             </div>
           </section>
-          <Summary rows={rows} history={history} known={known}/>
+          <Summary rows={rows} history={history} known={known} syncing={syncing}/>
         </div>
         <nav className="mc-tabs" id="mc-tabs" aria-label="Mock test sections">
           {tabs.map(({ id, label, icon: Icon }) => <button key={id} aria-current={tab === id ? 'page' : undefined}
@@ -250,7 +249,6 @@ export function MockTestCenter({ route, onNavigate, entitlement }: Props) {
             </section>
           </div>
         </div>
-      </>}
       {confirm && !busy && !confirm.locked && <Confirm paper={confirm} close={() => setSelected(null)} begin={begin}/>}
       <footer className="is-home-foot">
         <span>IISER SmartPrep</span>

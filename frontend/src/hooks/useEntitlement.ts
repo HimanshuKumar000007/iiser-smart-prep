@@ -70,9 +70,14 @@ export function useEntitlement() {
     try {
       if (!inFlightPromise || force) {
         lastFetchTime = Date.now();
+        const controller = new AbortController();
+        const timeoutId = window.setTimeout(() => controller.abort(), 10000);
         inFlightPromise = fetch(`${API_BASE}/api/check-pro-status`, {
           headers: { Authorization: `Bearer ${token}` },
+          signal: controller.signal,
+          cache: 'no-store',
         }).finally(() => {
+          window.clearTimeout(timeoutId);
           inFlightPromise = null;
         });
       }
@@ -113,10 +118,9 @@ export function useEntitlement() {
       }
     } catch (err) {
       lastFetchFailed = true;
+      const fallback = getInitialEntitlement();
       publishEntitlement({
-        ...getInitialEntitlement(),
-        isPro: false,
-        status: 'FREE',
+        ...fallback,
         loading: false,
       });
     }
