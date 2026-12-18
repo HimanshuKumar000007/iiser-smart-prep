@@ -137,23 +137,24 @@ export function Sidebar({ currentView, onNavigate, isOpen, onClose, student, isP
   );
 }
 
-export function DashboardHeader({ onOpen, onNavigate, isHome, isAi }: {
+export function DashboardHeader({ onOpen, onNavigate, studyLayout, isLibrary, isAi }: {
   onOpen: () => void;
   onNavigate: Navigation['onNavigate'];
-  isHome: boolean;
+  studyLayout: boolean;
+  isLibrary: boolean;
   isAi: boolean;
 }) {
   const { theme, toggleTheme } = useTheme();
   const themeLabel = theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode';
   return (
-    <header className={'is-top' + (isHome ? ' is-home-header' : '')}>
+    <header className={'is-top' + (studyLayout ? ' is-home-header' : '')}>
       <div>
         <button className="is-icon is-open" onClick={isAi ? () => onNavigate('dashboard') : onOpen}
           aria-label={isAi ? 'Back to dashboard' : 'Open navigation'}>
           {isAi ? <ArrowLeft/> : <Menu/>}
         </button>
         {isAi ? <strong>AI Doubt Solver</strong> : <Wordmark />}
-        <strong className="is-title">Dashboard</strong>
+        {isLibrary ? <h1 className="is-title">Smart Lessons</h1> : <strong className="is-title">Dashboard</strong>}
         <span className="is-date"><CalendarDays size={17} aria-hidden="true"/>
           {new Date().toLocaleDateString('en-IN', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'})}
         </span>

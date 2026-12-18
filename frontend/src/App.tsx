@@ -58,6 +58,11 @@ function DashboardApp() {
   const entitlement = useEntitlement();
   const [currentView, setCurrentView] = useState<string>(() => {
     if (typeof window !== 'undefined') {
+      // A direct library link should not mount a previously open reader or load mock history.
+      const requested = new URLSearchParams(window.location.search).get('returnTo');
+      if (requested && /^smart_lessons(?::(?:Physics|Chemistry|Biology|Mathematics|Maths?|All))?$/.test(requested)) {
+        return requested;
+      }
       const pathname = window.location.pathname;
       if (/\/sets(\.html|\/|$)/.test(pathname) || window.location.search.includes('math_sets')) {
         return 'lesson_reader:math_sets';
@@ -265,6 +270,8 @@ function DashboardApp() {
   });
 
   const isHome = currentView === 'dashboard' || currentView === 'weak_areas';
+  const isLibrary = currentView.startsWith('smart_lessons');
+  const studyLayout = isHome || isLibrary;
   const isAiView = currentView === 'ai_doubt_solver' || currentView === 'ai_tutor';
 
   // Lock document scroll and hide mobile navigation when AI Tutor is active
@@ -345,7 +352,9 @@ function DashboardApp() {
     Analytics.trackViewChanged(view);
 
     // A completed lesson or test can change the plan. Local panel switches cannot.
-    if (!isHome && (view === 'dashboard' || view === 'weak_areas' || view === 'path' || view === 'analytics')) {
+    const backToLessons = view.startsWith('smart_lessons') &&
+      (currentView.startsWith('/smart-lessons/') || currentView.startsWith('lesson_reader'));
+    if (backToLessons || (!isHome && ['dashboard', 'weak_areas', 'path', 'analytics'].includes(view))) {
       refreshDashboard();
       refreshSls();
       refreshActionPlan();
@@ -380,7 +389,7 @@ function DashboardApp() {
     <div className={cn(
       "is-shell flex bg-background text-foreground selection:bg-cyan-500/30",
       collapsed && "is-folded",
-      isHome && "is-home-view",
+      studyLayout && "is-home-view",
       isAiView ? "h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none" : "min-h-screen"
     )}>
       <Sidebar
@@ -401,7 +410,7 @@ function DashboardApp() {
         "flex-1 min-w-0 is-body flex flex-col",
         isAiView ? "h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none" : "min-h-screen overflow-x-clip"
       )}>
-        <DashboardHeader isHome={isHome} isAi={isAiView} onOpen={() => setIsSidebarOpen(true)} onNavigate={handleNavigate} />
+        <DashboardHeader studyLayout={studyLayout} isLibrary={isLibrary} isAi={isAiView} onOpen={() => setIsSidebarOpen(true)} onNavigate={handleNavigate} />
 
         {/* Full-bleed AI Study Assistant Workspace */}
         {isAiView ? (
@@ -432,6 +441,7 @@ function DashboardApp() {
               )}
             >
               <SmartLesson
+                entitlement={entitlement}
                 onNavigate={handleNavigate}
                 lessonId={lessonId}
                 startAtQuiz={startAtQuiz}
@@ -439,7 +449,7 @@ function DashboardApp() {
             </div>
           );
         })() : (
-        <div className={isHome ? "is-content" : "p-3 sm:p-4 lg:p-8 overflow-y-auto w-full flex-1 flex flex-col justify-between"}>
+        <div className={studyLayout ? "is-content" : "p-3 sm:p-4 lg:p-8 overflow-y-auto w-full flex-1 flex flex-col justify-between"}>
           <div className="flex-1 w-full">
             {currentView === 'path' ? (
             <PathToIISER 
@@ -482,13 +492,19 @@ function DashboardApp() {
               slsData={slsData}
               actionPlan={actionPlan}
             />
-          ) : currentView.startsWith('smart_lessons') ? (
+          ) : isLibrary ? (
             <SmartLessonsHub
+              key={currentView}
+              entitlement={entitlement}
+              actionPlan={actionPlan}
+              summaryError={!!dashboardError}
+              lessonErrors={slsErrors}
+              onRetry={() => { refreshDashboard(); refreshSls(); refreshActionPlan(); }}
               onNavigate={handleNavigate}
               initialSubject={currentView.includes(':') ? currentView.split(':').pop() : 'All'}
               dashboardData={dashboardData}
               slsData={slsData}
-              slsLoading={slsLoading}
+              slsLoading={slsLoading || dashboardLoading}
             />
           ) : currentView.startsWith('subscription') ? (() => {
             const target = currentView.split(':').slice(1).join(':');
@@ -537,13 +553,13 @@ function DashboardApp() {
             </DashboardHome>
           )}
           </div>
-          {!isHome && <div className="w-full max-w-6xl mx-auto mt-12 shrink-0">
+          {!studyLayout && <div className="w-full max-w-6xl mx-auto mt-12 shrink-0">
             <SupportBar onNavigate={handleNavigate} />
           </div>}
         </div>
         )}
         
-        {isHome ? <StudyNav currentView={currentView} onNavigate={handleNavigate} /> : !isAiView && <MobileNav currentView={currentView} onNavigate={handleNavigate} />}
+        {studyLayout ? <StudyNav currentView={currentView} onNavigate={handleNavigate} /> : !isAiView && <MobileNav currentView={currentView} onNavigate={handleNavigate} />}
 
         <StudentImprovementModal
           isOpen={isImprovementModalOpen}
