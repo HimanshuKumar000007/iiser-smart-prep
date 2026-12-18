@@ -61,6 +61,7 @@ function DashboardApp() {
     if (typeof window !== 'undefined') {
       // A direct library link should not mount a previously open reader or load mock history.
       const requested = new URLSearchParams(window.location.search).get('returnTo');
+      if (requested === 'ai_doubt_solver' || requested === 'ai_tutor') return requested;
       if (requested === 'path' || (requested && /^mock_tests(?::(?:mocks|history|analytics|quick|results)(?::IAT_FULL_\d{2}(?::[\w-]+)?)?)?$/.test(requested))) return requested;
       if (requested && /^smart_lessons(?::(?:Physics|Chemistry|Biology|Mathematics|Maths?|All))?$/.test(requested)) {
         return requested;
@@ -282,6 +283,7 @@ function DashboardApp() {
   // Lock document scroll and hide mobile navigation when AI Tutor is active
   useEffect(() => {
     if (isAiView) {
+      localStorage.setItem('dashboard_current_view', 'ai_doubt_solver');
       document.body.classList.add('ai-tutor-active');
       return () => {
         document.body.classList.remove('ai-tutor-active');
@@ -308,7 +310,8 @@ function DashboardApp() {
     const returnToParam = params.get('returnTo');
     if (returnToParam && !entitlement.loading) {
       const allowedViews = ['dashboard', 'path', 'smart_lessons', 'mock_tests', 'pyqs', 'analytics', 'subscription', 'settings', 'support', 'feedback', 'contact', 'terms', 'privacy'];
-      const isValid = allowedViews.some(v => returnToParam === v || returnToParam.startsWith(v + ':') || returnToParam.startsWith(v + '/'));
+      const isValid = returnToParam === 'ai_doubt_solver' || returnToParam === 'ai_tutor' ||
+        allowedViews.some(v => returnToParam === v || returnToParam.startsWith(v + ':') || returnToParam.startsWith(v + '/'));
       
       if (isValid) {
         const url = new URL(window.location.href);
@@ -394,7 +397,7 @@ function DashboardApp() {
     <div className={cn(
       "is-shell flex bg-background text-foreground selection:bg-cyan-500/30",
       collapsed && "is-folded",
-      studyLayout && "is-home-view",
+      (studyLayout || isAiView) && "is-home-view",
       isAiView ? "h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none" : "min-h-screen"
     )}>
       <Sidebar
@@ -415,13 +418,11 @@ function DashboardApp() {
         "flex-1 min-w-0 is-body flex flex-col",
         isAiView ? "h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none" : "min-h-screen overflow-x-clip"
       )}>
-        <DashboardHeader studyLayout={studyLayout} studyTitle={isLibrary ? 'Smart Lessons' : isPath ? 'My Path to IISER' : isMocks ? 'Mock Tests' : undefined} isAi={isAiView} onOpen={() => setIsSidebarOpen(true)} onNavigate={handleNavigate} />
+        {!isAiView && <DashboardHeader studyLayout={studyLayout} studyTitle={isLibrary ? 'Smart Lessons' : isPath ? 'My Path to IISER' : isMocks ? 'Mock Tests' : undefined} onOpen={() => setIsSidebarOpen(true)} onNavigate={handleNavigate} />}
 
         {/* Full-bleed AI Study Assistant Workspace */}
         {isAiView ? (
-          <div className="w-full flex-1 min-h-0 flex flex-col overflow-hidden">
-            <AiTutorHub onNavigate={handleNavigate} dashboardData={dashboardData} />
-          </div>
+          <AiTutorHub onNavigate={handleNavigate} dashboardData={dashboardData} />
         ) : (currentView === 'lesson_reader' || currentView.startsWith('/smart-lessons/') || currentView.startsWith('lesson_reader:')) ? (() => {
           // Parse optional ::quiz suffix: "/smart-lessons/phy_thermo::quiz"
           const rawId = currentView

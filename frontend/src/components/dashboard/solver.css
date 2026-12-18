@@ -1,0 +1,226 @@
+/* AI Doubt Solver. The conversation owns scrolling, keeping the answer and composer separate. */
+.ai-tutor-active .is-body { position:relative }
+.ds-workspace,.ds-history {
+  font:400 14px/1.55 "Study Poppins",sans-serif;letter-spacing:-.01em;color:var(--ink);
+  --ds-width: min(804px,100% - 2 * var(--gutter));
+  --ds-shadow:0 12px 30px -14px #10549127,0 2px 6px #11417306;
+  --ds-green:#007455;--ds-orange:#ab4b04;--ds-math:#6742c7;
+}
+.dark :is(.ds-workspace,.ds-history) { --ds-green:#58dcb4;--ds-orange:#ffb375;--ds-math:#c6adff;--ds-shadow:none }
+.ds-workspace {
+  background:radial-gradient(ellipse 65% 52% at 50% 18%,var(--soft),transparent 95%),var(--paper);
+  display:flex;flex-direction:column;min-height:0;flex:1;isolation:isolate;
+}
+.ds-live { background:var(--paper) }
+.ds-scroll { flex:auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-padding-block:20px }
+.ds-start,.ds-thread,.ds-bottom { width:var(--ds-width);margin-inline:auto }
+.ds-start { display:flex;flex-direction:column;justify-content:center;min-height:100%;padding-block:28px 42px }
+.ds-workspace :is(button,select) { cursor:pointer;transition:background-color .16s,border-color .16s,color .16s,transform .16s,box-shadow .16s }
+.ds-workspace :is(button,select):disabled,.ds-tools button:disabled { cursor:default;opacity:.56 }
+.ds-workspace :focus-visible:not(textarea,select),.ds-controls label:has(select:focus-visible) { outline:3px solid var(--blue);outline-offset:2px }
+.ds-workspace button:active:enabled,.ds-tools button:active:enabled { transform:scale(.98) }
+.ds-workspace svg { flex-shrink:0 }
+.ds-title { font-size:21px;font-weight:600;letter-spacing:-.035em;line-height:1.25 }
+.ds-tools,.ds-tools button,.ds-example-head,.ds-example-head button,.ds-controls,.ds-controls label,.ds-study,.ds-study button,
+.ds-author,.ds-author button,.ds-follow,.ds-follow button,.ds-error,.ds-error button,.ds-history header,.ds-history li,.ds-reopen {
+  display:flex;align-items:center;gap:8px
+}
+.ds-tools { margin-left:auto;padding-right:16px;margin-right:8px;position:relative }
+.ds-tools:after { content:"";position:absolute;right:0;height:22px;border-right:1px solid var(--line) }
+.ds-tools button { justify-content:center;min-height:40px;padding:0 14px;border-radius:11px;font-size:13px;font-weight:500;color:var(--muted) }
+.ds-tools button:last-child { color:var(--blue);background:var(--soft) }
+.ds-tools button:hover:enabled { color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue) }
+.ds-intro { text-align:center;margin-bottom:26px }
+.ds-intro img { margin:0 auto 12px;height:clamp(106px,15dvh,150px);width:auto }
+.ds-intro h2 { font-size:clamp(29px,2.55vw,38px);font-weight:650;line-height:1.22;letter-spacing:-.047em;text-wrap:balance }
+.ds-intro em { font-style:normal;color:var(--blue) }
+.ds-intro p { margin-top:9px;color:var(--muted);font-size:15px;text-wrap:balance }
+.ds-form {
+  padding:20px 16px 14px;background:var(--panel);border-radius:23px;
+  border:1px solid color-mix(in srgb,var(--blue) 26%,var(--line));
+  box-shadow:var(--ds-shadow);position:relative;transition:border-color .2s,box-shadow .2s;
+}
+.ds-form:focus-within { border-color:var(--blue);box-shadow:0 0 0 3px var(--soft),var(--ds-shadow) }
+.is-shell .ds-form textarea {
+  background:none!important;color:var(--ink)!important;border:none!important;box-shadow:none!important;
+  font:inherit;font-size:16px;line-height:1.65;display:block;width:100%;max-height:min(178px,24dvh);
+  outline:0;padding:0 6px;margin-bottom:17px;resize:none;border-radius:0;scrollbar-width:thin
+}
+.is-shell .ds-form textarea::placeholder { color:var(--muted)!important;opacity:1 }
+.ds-short { display:none }
+.ds-controls { gap:9px }
+.ds-controls label,.ds-symbols>button {
+  min-height:40px;color:var(--ink);border-radius:11px;border:1px solid var(--line);position:relative;
+  padding:0 12px;font-size:13px;white-space:nowrap;font-weight:500
+}
+.ds-controls label svg:first-child { color:var(--subject,var(--blue)) }
+.ds-controls label svg:last-of-type { color:var(--muted) }
+.is-shell .ds-controls select {
+  opacity:0;position:absolute;inset:0;width:100%;height:100%;font-size:16px;color:var(--ink)!important;background:var(--panel)!important
+}
+.ds-controls label:hover,.ds-symbols>button:hover:enabled,.ds-follow button:hover,.ds-error button:hover { background:var(--soft);border-color:var(--blue) }
+.ds-symbols>button,.ds-send,.ds-down,.ds-icon,.ds-stars,.ds-symbols div button { display:grid;place-items:center;flex:none }
+.ds-symbols>button { width:40px;padding:0;color:var(--muted) }
+.ds-symbols { position:relative }
+.ds-symbols div {
+  position:absolute;z-index:4;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);display:grid;
+  grid-template-columns:repeat(6,1fr);width:min(306px,100vw - 44px);padding:8px;background:var(--panel);
+  border:1px solid var(--line);border-radius:16px;box-shadow:0 15px 40px #102d5633;max-height:42dvh;overflow:auto;
+}
+.ds-symbols div button { font:500 19px/1.2 system-ui,sans-serif;min-height:44px;border-radius:10px }
+.ds-symbols div button:hover { color:var(--blue);background:var(--soft) }
+.ds-send,.ds-down { margin-left:auto;border-radius:14px;width:44px;height:44px;background:#006bcf;color:white;box-shadow:0 4px 12px #0868bf24 }
+.ds-send:hover:enabled,.ds-down:hover { background:#0054ae;transform:translateY(-1px) }
+.ds-form .ds-send:disabled { opacity:.82 }
+.ds-example-head { justify-content:space-between;margin:23px 0 8px }
+.ds-example-head h3 { font-size:16px;font-weight:600;letter-spacing:-.025em }
+.ds-example-head button,.ds-study button,.ds-author button { min-height:42px;font-weight:500;color:var(--blue);font-size:13px }
+.ds-example-head button:hover,.ds-study button:hover,.ds-author button:hover { text-decoration:underline;text-underline-offset:4px }
+.ds-questions { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px }
+.ds-questions button {
+  display:flex;align-items:flex-start;gap:14px;padding:17px 18px;border:1px solid var(--line);border-radius:17px;
+  text-align:left;background:var(--panel);box-shadow:var(--shadow);color:var(--muted);line-height:1.5;text-wrap:pretty;
+}
+.ds-questions button>svg { margin:2px 0 0 auto;color:var(--muted);transition:transform .17s }
+.ds-questions button:hover { border-color:color-mix(in srgb,var(--subject) 55%,var(--line));box-shadow:var(--ds-shadow);transform:translateY(-2px) }
+.ds-questions button:hover>svg { color:var(--subject);transform:translate(1px,-1px) }
+.ds-questions strong { display:block;margin-bottom:3px;color:var(--ink);font-size:14px;font-weight:600 }
+.ds-workspace [data-subject=Physics] { --subject:var(--blue) }
+.ds-workspace [data-subject=Chemistry] { --subject:var(--ds-green) }
+.ds-workspace [data-subject=Mathematics] { --subject:var(--ds-math) }
+.ds-workspace [data-subject=Biology] { --subject:var(--ds-orange) }
+.ds-icon { width:42px;height:42px;border-radius:13px;color:var(--subject);background:color-mix(in srgb,var(--subject) 11%,var(--panel)) }
+.ds-study { justify-content:center;flex-wrap:wrap;column-gap:28px;row-gap:0;margin-top:16px }
+.ds-study button { color:var(--muted) }
+.ds-study button:hover { color:var(--blue) }
+.ds-study button svg { color:var(--blue) }
+.ds-history {
+  margin:auto;width:min(480px,100% - 26px);max-height:80dvh;border:1px solid var(--line);border-radius:22px;
+  background:var(--panel);box-shadow:0 20px 70px #07132836;padding:0;overscroll-behavior:contain;
+}
+.ds-history::backdrop { background:#091c3966;backdrop-filter:blur(3px) }
+.ds-history>div { padding:15px 22px 20px }
+.ds-history h2 { font-weight:600;font-size:19px;letter-spacing:-.04em }
+.ds-history header { justify-content:space-between }
+.ds-history p { color:var(--muted);font-size:13px;margin:6px 0 16px }
+.ds-history li { border-top:1px solid var(--line);padding:9px 0;min-height:74px }
+.ds-history button { min-height:44px }
+.ds-history li strong { margin-right:auto;font-weight:500 }
+.ds-history .ds-delete { color:#bc3232;font-weight:600 }
+.dark .ds-history .ds-delete { color:#ffa99e }
+.ds-reopen { flex:1;min-width:0;gap:14px;text-align:left;padding:4px 0 }
+.ds-reopen[aria-current],.ds-reopen:hover { color:var(--blue) }
+.ds-reopen span { min-width:0 }
+.ds-reopen b { display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500 }
+.ds-reopen small { font-size:12px;color:var(--muted) }
+.ds-thread { padding-block:28px 16px;overflow-wrap:anywhere }
+.ds-question { max-width:86%;width:fit-content;margin-left:auto }
+.ds-question small { font-size:12px;text-align:right;display:block;margin-bottom:6px;color:var(--muted) }
+.ds-question p { background:var(--soft);padding:14px 19px;border-radius:18px 18px 5px 18px;font-size:15px;white-space:pre-wrap }
+.ds-response { margin:22px 0;padding:14px 23px 21px;background:var(--panel);border-radius:19px;border:1px solid var(--line);box-shadow:var(--shadow);min-width:0 }
+.ds-author { gap:10px;font-weight:600;margin-bottom:12px;border-bottom:1px solid var(--line);padding-bottom:10px }
+.ds-author h2 { font-weight:600 }
+.ds-author button { margin-left:auto;color:var(--muted) }
+.ds-stars { color:var(--blue);background:var(--soft);border-radius:10px;width:32px;height:32px }
+.ds-response .select-text { font:inherit;font-size:15px;line-height:1.75 }
+.ds-response .select-text :is(div,span,p,em,strong,td,th)[class*="text-white"],.is-shell .ds-response .ds-math { color:var(--ink)!important }
+.ds-response .select-text :is(h2,h3,h4) { color:var(--ink)!important;font-weight:600;text-transform:none;letter-spacing:-.025em;font-size:17px }
+.ds-response .select-text :is(.flex,.flex-1) { min-width:0 }
+.ds-response .ds-math { max-width:100%;overflow-x:auto;vertical-align:middle }
+.ds-response .select-text > div:empty:not(.border-t) { display:none }
+.ds-response .ds-math.block { background:var(--wash)!important;border-color:var(--line)!important;box-shadow:none }
+.ds-response .katex-display { margin:.35rem 0 }
+.ds-response .ds-code,.ds-response .ds-code>div { background:var(--wash)!important;border-color:var(--line)!important;box-shadow:none }
+.ds-response .ds-code pre { color:var(--ink)!important }
+.ds-response table { font-size:14px }
+.ds-response table :is(th,td) { padding:9px 12px;text-transform:none;letter-spacing:0;background:var(--wash);border-color:var(--line) }
+.ds-thinking { color:var(--muted) }
+.ds-follow,.ds-error { flex-wrap:wrap }
+.ds-follow button,.ds-error button,.is-messages [role=alert] button {
+  border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:13px;min-height:42px;
+  color:var(--blue);font-weight:500;padding:0 14px
+}
+.ds-error { margin-top:18px;color:var(--muted) }
+.ds-error p { flex-basis:100% }
+.ds-bottom { flex:none;position:relative;padding-top:10px;padding-bottom:max(12px,env(safe-area-inset-bottom)) }
+.ds-bottom>p { font-size:12px;text-align:center;color:var(--muted);margin-top:10px;text-wrap:balance }
+.ds-down { position:absolute;bottom:calc(100% + 4px);right:6px;border-radius:50%;z-index:2;border:1px solid var(--line);background:var(--panel);color:var(--blue);box-shadow:0 2px 12px #13396924 }
+.ds-down:hover { color:white }
+@media (prefers-reduced-motion:no-preference) {
+  .ds-intro img { animation:ds-arrive .5s cubic-bezier(.2,.75,.3,1) }
+  .ds-questions button { animation:ds-show .32s ease-out }
+  .ds-example-head button:hover svg { transform:rotate(40deg);transition:transform .25s }
+}
+@keyframes ds-arrive { from { transform:translateY(9px) scale(.94);opacity:0 } }
+@keyframes ds-show { from { opacity:.35 } }
+@media (max-width:1023px) {
+  .ds-title { font-size:18px }
+  .ds-intro img { height:122px }
+}
+@media (max-width:780px) {
+  .ds-questions button { padding:14px;gap:11px;font-size:13px }
+  .ds-icon { width:36px;height:36px;border-radius:11px }
+  .ds-tools button { padding:0 9px }
+  .ds-controls label,.ds-symbols>button { min-height:44px }
+  .ds-send { border-radius:13px }
+  .ds-start { padding:24px 0 }
+}
+@media (max-width:680px) {
+  .ds-tools { gap:4px;margin:0;padding:0 }
+  .ds-tools button { padding:0;width:40px;min-height:42px }
+  .ds-tools button span,.ds-tools:after { display:none }
+  .ds-intro img { height:97px;margin-bottom:8px }
+  .ds-intro { margin-bottom:20px }
+  .ds-intro h2 { font-size:clamp(20px,5.65vw,28px) }
+  .ds-intro p { font-size:13px;line-height:1.6;margin-top:7px }
+  .ds-form { padding:14px 11px 10px;border-radius:18px }
+  .is-shell .ds-form textarea { padding-inline:3px;margin-bottom:12px;font-size:16px }
+  .ds-controls { gap:6px }
+  .ds-controls label { gap:5px;font-size:12px;padding:0 9px }
+  .ds-short { display:inline }
+  .ds-long { display:none }
+  .ds-controls label:first-child { max-width:36% }
+  .ds-controls label span { overflow:hidden;text-overflow:ellipsis }
+  .ds-controls label svg:last-of-type { width:12px }
+  .ds-controls label:nth-child(2) { max-width:36% }
+  .ds-symbols { position:static }
+  .ds-symbols>button { width:38px }
+  .ds-symbols div { bottom:62px;max-width:calc(100% - 12px) }
+  .ds-example-head { margin:13px 0 3px }
+  .ds-example-head h3 { font-size:14px }
+  .ds-example-head button,.ds-study button { font-size:12px;min-height:44px }
+  .ds-questions { grid-template-columns:1fr;gap:9px }
+  .ds-questions button { padding:13px 14px;border-radius:15px;align-items:center;gap:12px }
+  .ds-questions strong { font-size:13px;margin-bottom:2px }
+  .ds-study { margin-top:10px }
+  .ds-thread { padding:18px 0 12px }
+  .ds-response { padding:10px 14px 16px;border-radius:16px;margin:14px 0 }
+  .ds-question p,.ds-response .select-text { font-size:14px }
+  .ds-question p { padding:12px 15px }
+  .ds-follow button { padding:0 10px;font-size:12px;min-height:44px }
+  .ds-bottom>p { font-size:11px;margin-top:8px }
+  .ds-bottom { padding-top:6px }
+  .ds-history>div { padding-inline:15px }
+  .ds-history li { font-size:13px }
+}
+@media (max-width:420px) {
+  .ds-title { font-size:16px }
+  .ds-controls label { padding:0 7px;gap:4px }
+  .ds-controls label:first-child svg:first-child { display:none }
+  .ds-controls label:nth-child(2) svg:first-child { display:none }
+}
+@media (max-width:374px) {
+  .ds-title { font-size:15px }
+  .ds-tools~button:last-child { display:none }
+  .ds-controls label { padding:0 4px;font-size:11px;gap:1px }
+  .ds-controls { gap:4px }
+  .ds-controls .ds-symbols>button { width:36px }
+  .ds-study { column-gap:10px }
+}
+@media (max-height:560px) {
+  .ds-intro img { height:76px }
+  .ds-intro p,.ds-bottom>p { display:none }
+  .ds-form { padding:9px }
+  .is-shell .ds-form textarea { margin-bottom:6px;max-height:18dvh }
+  .ds-bottom { padding-block:4px }
+}

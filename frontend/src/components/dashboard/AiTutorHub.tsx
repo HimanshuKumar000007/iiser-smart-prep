@@ -1,64 +1,18 @@
-import React, { useState, useEffect, useRef, memo, useCallback } from 'react';
-import { 
-  Sparkles, 
-  Send, 
-  ArrowLeft, 
-  Trash2, 
-  Copy, 
-  Check, 
-  Plus,
-  Atom,
-  FlaskConical,
-  Calculator,
-  Dna,
-  Brain,
-  ArrowUp,
-  ArrowRight,
-  ChevronDown,
-  Zap,
-  BookOpen,
-  HelpCircle,
-  Lightbulb,
-  CheckCircle2,
-  Target
+import React, { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, Atom, BookOpen, Check, CheckCircle2,
+  ChevronDown, ClipboardCheck, Copy, Dna, FlaskConical, History, Lightbulb, ListChecks, MessageSquare,
+  PencilLine, Pi, Plus, RefreshCw, RotateCcw, Sigma, Sparkles, Square, Trash2, X, Zap,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { useTheme } from '../../context/ThemeContext';
-import { DashboardData } from '../../hooks/useDashboardData';
+import { DashboardHeader } from '../layout/Sidebar';
+import type { DashboardData } from '../../hooks/useDashboardData';
+import { historyLimit, styles, subjects, type Subject, type Style, type Turn } from './solverChat';
+import { useSolver } from './useSolver';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
+import './solver.css';
 
-interface Message {
-  role: 'user' | 'assistant';
-  content: string;
-}
-
-type SubjectFocus = 'ALL' | 'PHYSICS' | 'CHEMISTRY' | 'MATHEMATICS' | 'BIOLOGY';
-
-const TRY_ASKING_PROMPTS = [
-  {
-    label: "Why does the electric field inside a conductor become zero?",
-    subject: 'PHYSICS' as SubjectFocus
-  },
-  {
-    label: "How can I identify the rate-determining step in a reaction?",
-    subject: 'CHEMISTRY' as SubjectFocus
-  },
-  {
-    label: "Explain the difference between mitosis and meiosis.",
-    subject: 'BIOLOGY' as SubjectFocus
-  }
-];
-
-const SUBJECT_OPTIONS = [
-  { key: 'ALL' as SubjectFocus, label: 'All PCMB', shortLabel: 'All PCMB', icon: Sparkles, color: 'text-cyan-400' },
-  { key: 'PHYSICS' as SubjectFocus, label: 'Physics', shortLabel: 'Physics', icon: Atom, color: 'text-indigo-400' },
-  { key: 'CHEMISTRY' as SubjectFocus, label: 'Chemistry', shortLabel: 'Chem', icon: FlaskConical, color: 'text-cyan-400' },
-  { key: 'MATHEMATICS' as SubjectFocus, label: 'Mathematics', shortLabel: 'Math', icon: Calculator, color: 'text-amber-400' },
-  { key: 'BIOLOGY' as SubjectFocus, label: 'Biology', shortLabel: 'Bio', icon: Dna, color: 'text-emerald-400' },
-];
-
-// ── Safe math cleaning utility ───────────────────────────────────────
 function cleanMath(raw: string): string {
   if (!raw) return '';
   let m = raw.trim();
@@ -108,14 +62,15 @@ const MathToken = memo(function MathToken({ math, display = false }: { math: str
     const html = katex.renderToString(cleaned, {
       displayMode: display,
       throwOnError: false,
-      trust: true,
+      trust: false,
+      maxSize: 20,
       strict: false,
     });
     return (
       <span
         dangerouslySetInnerHTML={{ __html: html }}
         className={cn(
-          "font-serif text-cyan-200 selection:bg-cyan-500/30",
+          "ds-math font-serif text-cyan-200 selection:bg-cyan-500/30",
           display 
             ? "block my-3 py-2.5 px-4 rounded-xl bg-cyan-950/25 border border-cyan-500/20 overflow-x-auto text-center shadow-inner" 
             : "inline-block px-1 font-medium"
@@ -134,15 +89,16 @@ const MathToken = memo(function MathToken({ math, display = false }: { math: str
 // ── Code block with Copy button ──────────────────────────────────────
 function CodeBlock({ code, lang }: { code: string; lang?: string }) {
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(code);
+  const handleCopy = async () => {
+    try { await navigator.clipboard.writeText(code); setCopyFailed(false); } catch { setCopyFailed(true); return; }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   return (
-    <div className="my-3 rounded-xl overflow-hidden border border-white/10 bg-[#080b18] shadow-lg">
+    <div className="ds-code my-3 rounded-xl overflow-hidden border border-white/10 bg-[#080b18] shadow-lg">
       <div className="flex items-center justify-between px-3.5 py-1.5 bg-white/[0.04] border-b border-white/[0.08] text-[11px] font-mono text-white/60">
         <span>{lang || 'code'}</span>
         <button
@@ -151,7 +107,7 @@ function CodeBlock({ code, lang }: { code: string; lang?: string }) {
           className="flex items-center gap-1 hover:text-white transition-colors cursor-pointer"
         >
           {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-          <span>{copied ? 'Copied' : 'Copy code'}</span>
+          <span>{copied ? 'Copied' : copyFailed ? 'Select code to copy' : 'Copy code'}</span>
         </button>
       </div>
       <pre className="p-3.5 overflow-x-auto text-xs font-mono text-cyan-200/90 leading-relaxed">
@@ -470,996 +426,333 @@ export const FormattedAnswer = memo(function FormattedAnswer({ content }: { cont
   );
 });
 
-interface MessageBubbleProps {
-  msg: Message;
-  idx: number;
-  isLight: boolean;
-  isLoading: boolean;
-  isLast: boolean;
-  copiedIdx: number | null;
-  onCopy: (text: string, idx: number) => void;
-  onFollowUp: (text: string) => void;
+
+type Solver = ReturnType<typeof useSolver>;
+
+const prompts = [
+  { subject: 'Physics', icon: Atom, questions: [
+    'Why is the range the same at 30° and 60°?',
+    'Why is the electric field zero inside a conductor at equilibrium?',
+    'What happens to the period of a pendulum on the Moon?',
+    'Why does a charged particle curve in a magnetic field?',
+  ] },
+  { subject: 'Chemistry', icon: FlaskConical, questions: [
+    'Why is H₂O bent but CO₂ linear?',
+    'How can I spot the rate-determining step in a reaction?',
+    'What happens to pH when a buffer is diluted?',
+    'How does resonance affect the acidity of phenol?',
+  ] },
+  { subject: 'Mathematics', icon: Pi, questions: [
+    'How do I find the turning points of x³ − 3x?',
+    'Why is |x| continuous but not differentiable at zero?',
+    'How do I integrate x sin x by parts?',
+    'When are two events independent?',
+  ] },
+  { subject: 'Biology', icon: Dna, questions: [
+    'How does crossing over create genetic variation?',
+    'What changes between mitosis and meiosis?',
+    'Why do C₄ plants lose less water in hot climates?',
+    'How does a competitive inhibitor affect an enzyme?',
+  ] },
+] as const;
+const modes = { 'Step by step': ListChecks, 'Hint only': Lightbulb, 'Quick answer': Zap, 'Check my work': ClipboardCheck };
+const symbols = ['π','θ','α','β','λ','μ','Δ','√','∫','Σ','∞','→','²','³','⁻¹','×','÷','±','≈','≠','≤','≥','°','⇌'];
+const followUps = [
+  { name: 'Simplify', icon: Lightbulb, text: 'Explain this in simpler terms with an everyday example.' },
+  { name: 'Quiz me', icon: ListChecks, text: 'Give me an IAT-style MCQ on this topic. Wait for my attempt before explaining the answer.' },
+  { name: 'Key formulas', icon: Sigma, text: 'Which formulas should I remember here, and what mistakes should I watch for?' },
+];
+
+function ChatHistory({ chat, close }: { chat: Solver; close: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [confirm, setConfirm] = useState('');
+  useEffect(() => {
+    const el = dialog.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  return (
+    <dialog className="ds-history" ref={dialog} aria-labelledby="ds-history-title"
+      onCancel={close} onClick={event => { if (event.target === dialog.current) close(); }}>
+      <div>
+        <header><h2 id="ds-history-title">Chat history</h2>
+          <button className="is-icon" aria-label="Close history" onClick={close}><X/></button>
+        </header>
+        <p>{chat.saved ? 'Your last ' + historyLimit + ' chats stay in this tab until you close it or sign out.' :
+          'Storage is unavailable. Chats will disappear when you leave this screen.'}</p>
+        <ul>
+          {!chat.recent.length && <li className="ds-no-chat">Your questions will appear here.</li>}
+          {chat.recent.map(item => {
+            const title = item.messages[0]?.content || item.draft;
+            const current = item.id === chat.active.id;
+            return <li key={item.id}>
+              {confirm === item.id ? <>
+                <strong>Delete this chat?</strong>
+                <button onClick={() => setConfirm('')}>Cancel</button>
+                <button className="ds-delete" onClick={() => { chat.remove(item.id); setConfirm(''); }}>Delete</button>
+              </> : <>
+                <button className="ds-reopen" aria-current={current || undefined} onClick={() => { chat.open(item); close(); }}>
+                  <MessageSquare size={18}/><span><b>{title}</b>
+                    <small>{current ? 'Current · ' : ''}{item.messages.length ? item.subject : 'Draft'} · {new Date(item.updated).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour:'numeric', minute:'2-digit' })}</small>
+                  </span>
+                </button>
+                <button className="is-icon" onClick={() => setConfirm(item.id)} aria-label={'Delete chat about ' + title.slice(0, 50)}><Trash2/></button>
+              </>}
+            </li>;
+          })}
+        </ul>
+      </div>
+    </dialog>
+  );
 }
 
-const MessageBubble = memo(function MessageBubble({
-  msg,
-  idx,
-  isLight,
-  isLoading,
-  isLast,
-  copiedIdx,
-  onCopy,
-  onFollowUp
-}: MessageBubbleProps) {
-  const isUser = msg.role === 'user';
+function Examples({ chat, data, insert, lessons }: {
+  chat: Solver; data: DashboardData | null; insert: (text: string, subject?: Subject) => void; lessons: () => void;
+}) {
+  const [page, setPage] = useState(0);
+  const focus = prompts.find(p => p.subject === chat.active.subject);
+  const examples = focus ? [0, 1].map(i => ({ ...focus, question: focus.questions[(page * 2 + i) % 4] })) :
+    prompts.map(p => ({ ...p, question: p.questions[page % 4] }));
+  const weak = data?.total_attempts ? data.weakAreas?.find(area =>
+    data.subject_performance?.some(subject => subject.subject === area.subject && subject.attempts > 0)) : null;
+  const topic = weak?.chapter || weak?.subject;
   return (
-    <div
-      className={cn(
-        "flex gap-3.5",
-        isUser ? "justify-end" : "justify-start"
-      )}
-    >
-      {/* Assistant Avatar */}
-      {!isUser && (
-        <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-cyan-500 via-indigo-600 to-purple-600 flex items-center justify-center text-white shrink-0 mt-1 shadow-[0_0_15px_rgba(6,182,212,0.4)] border border-white/15">
-          <Sparkles className="w-4 h-4" />
-        </div>
-      )}
-
-      {/* Content Box */}
-      <div className={cn(
-        "flex flex-col",
-        isUser ? "items-end max-w-[85%]" : "flex-1 max-w-[92%]"
-      )}>
-        {isUser ? (
-          <div className={cn(
-            "px-4 py-3 rounded-2xl rounded-tr-xs text-sm font-medium leading-relaxed border shadow-md",
-            isLight 
-              ? "bg-indigo-600 text-white border-indigo-500" 
-              : "bg-gradient-to-r from-indigo-600/90 to-purple-600/90 text-white border-indigo-400/30 shadow-[0_4px_20px_rgba(99,102,241,0.25)]"
-          )}>
-            {msg.content}
-          </div>
-        ) : (
-          <div className={cn(
-            "w-full rounded-2xl border p-4 sm:p-5 transition-all",
-            isLight 
-              ? "bg-white border-slate-200 text-slate-900 shadow-sm" 
-              : "bg-[#0d122b]/85 border-indigo-500/20 text-white/95 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.4)]"
-          )}>
-            {/* Assistant Header Info inside card */}
-            <div className="flex items-center justify-between pb-3 border-b border-white/[0.06] mb-3">
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-xs text-white">SmartPrep AI Tutor</span>
-                <span className="text-[10px] font-mono text-purple-300 bg-purple-500/10 border border-purple-500/20 px-1.5 py-0.5 rounded">
-                  NVIDIA AI NIM
-                </span>
-              </div>
-
-              {msg.content && (!isLoading || !isLast) && (
-                <button
-                  type="button"
-                  onClick={() => onCopy(msg.content, idx)}
-                  className="flex items-center gap-1 text-[11px] text-white/50 hover:text-white transition-colors cursor-pointer"
-                  title="Copy response"
-                >
-                  {copiedIdx === idx ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-emerald-400" />
-                      <span className="text-emerald-400">Copied</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>Copy</span>
-                    </>
-                  )}
-                </button>
-              )}
-            </div>
-
-            {/* Response content */}
-            {msg.content ? (
-              <FormattedAnswer content={msg.content} />
-            ) : (
-              <div className="flex items-center gap-3 text-xs text-cyan-300 py-3">
-                <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping shadow-[0_0_10px_rgba(6,182,212,0.8)]" />
-                <span className="font-mono">Synthesizing step-by-step explanation with NVIDIA AI NIM...</span>
-              </div>
-            )}
-
-            {/* Minimal follow-up pills */}
-            {msg.content && (!isLoading || !isLast) && (
-              <div className="flex flex-wrap items-center gap-2 pt-4 mt-2 border-t border-white/[0.06] text-xs">
-                <button
-                  type="button"
-                  onClick={() => onFollowUp("Can you explain this simpler with a real-world analogy?")}
-                  className="px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/10 hover:border-cyan-500/30 text-white/70 hover:text-white transition-all cursor-pointer flex items-center gap-1"
-                >
-                  <span>🔍 Explain simpler with analogy</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => onFollowUp("Give me 1 challenging practice MCQ on this topic with +4/-1 marking.")}
-                  className="px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/10 hover:border-purple-500/30 text-white/70 hover:text-white transition-all cursor-pointer flex items-center gap-1"
-                >
-                  <span>🎯 Practice MCQ (+4 / -1)</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => onFollowUp("Summarize the key formulas and high-yield traps for IISER IAT on this topic.")}
-                  className="px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/10 hover:border-amber-500/30 text-white/70 hover:text-white transition-all cursor-pointer flex items-center gap-1"
-                >
-                  <span>📐 Key formulas & traps</span>
-                </button>
-              </div>
-            )}
-          </div>
-        )}
+    <section className="ds-examples" aria-label="Example questions">
+      <div className="ds-example-head"><h3>{focus ? 'Try a ' + (focus.subject === 'Mathematics' ? 'maths' : focus.subject.toLowerCase()) + ' question' : 'Try a question'}</h3>
+        <button onClick={() => setPage(page + 1)}><RefreshCw size={15}/>More examples</button>
       </div>
+      <div className="ds-questions">
+        {examples.map(({ subject, question, icon: Icon }) =>
+          <button key={question} data-subject={subject} onClick={() => insert(question, subject)}>
+            <span className="ds-icon"><Icon size={23}/></span>
+            <span><strong>{subject}</strong>{question}</span><ArrowUpRight size={17}/>
+          </button>)}
+      </div>
+      <div className="ds-study">
+        {topic && <button onClick={() => insert('Give me three IAT practice questions on ' + topic + ', one at a time. Wait for my attempt before explaining each answer.',
+          prompts.find(p => p.subject === weak?.subject)?.subject ?? subjects[0])}><ListChecks size={17}/>Practise {topic}</button>}
+        <button onClick={lessons}><BookOpen size={16}/>Browse Smart Lessons<ArrowRight size={15}/></button>
+      </div>
+    </section>
+  );
+}
 
-      {/* User Avatar */}
-      {isUser && (
-        <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white text-xs font-bold shrink-0 mt-1 shadow-sm">
-          H
-        </div>
-      )}
-    </div>
+const Response = memo(function Response({ content, partial = false }: { content: string; partial?: boolean }) {
+  const [status, setStatus] = useState('Copy');
+  async function copy() {
+    try { await navigator.clipboard.writeText(content); setStatus('Copied'); }
+    catch { setStatus('Select text to copy'); }
+    window.setTimeout(() => setStatus('Copy'), 2400);
+  }
+  return (
+    <article className="ds-response" aria-label="SmartPrep answer">
+      <div className="ds-author"><span className="ds-stars"><Sparkles size={17}/></span><h2>SmartPrep AI</h2>
+        {!partial && <button onClick={copy} aria-live="polite">{status === 'Copied' ? <Check size={15}/> : <Copy size={15}/>}{status}</button>}
+      </div>
+      {content ? <FormattedAnswer content={content}/> : <p className="ds-thinking" role="status">Thinking<span>…</span></p>}
+    </article>
   );
 });
 
-export function AiTutorHub({ 
-  onNavigate,
-  dashboardData 
-}: { 
-  onNavigate?: (view: string) => void;
-  dashboardData?: DashboardData | null;
-}) {
-  const { theme } = useTheme();
-  const isLight = theme === 'light';
+function Question({ turn }: { turn: Turn }) {
+  return <div className="ds-question">
+    <small>{[turn.subject !== subjects[0] && turn.subject, turn.style].filter(Boolean).join(' · ')}</small>
+    <p>{turn.content}</p>
+  </div>;
+}
 
-  const [messages, setMessages] = useState<Message[]>(() => {
-    try {
-      const saved = sessionStorage.getItem('smartprep_active_chat');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {}
-    return [];
-  });
-
-  const [inputVal, setInputVal] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
-  const [deepThink, setDeepThink] = useState(true);
-  const [subjectFilter, setSubjectFilter] = useState<SubjectFocus>('ALL');
-
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const messagesContainerRef = useRef<HTMLDivElement>(null);
-  const isNearBottomRef = useRef<boolean>(true);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
-  const hasAutoExecutedRef = useRef<boolean>(false);
-
-  const handleTextareaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setInputVal(e.target.value);
-    e.target.style.height = 'auto';
-    e.target.style.height = `${Math.min(e.target.scrollHeight, 180)}px`;
-  };
-
-  const handleMessagesScroll = (e: React.UIEvent<HTMLDivElement>) => {
-    const el = e.currentTarget;
-    const isAtBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= 140;
-    isNearBottomRef.current = isAtBottom;
-  };
-
-  // Auto-scroll when new message is added or on initial render
+function Composer({ chat, input, followUp }: { chat: Solver; input: React.RefObject<HTMLTextAreaElement | null>; followUp: boolean }) {
+  const { draft, subject, style } = chat.active;
+  const SubjectIcon = prompts.find(p => p.subject === subject)?.icon ?? BookOpen;
+  const ModeIcon = modes[style];
+  const [palette, setPalette] = useState(false);
+  const tools = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const disabled = chat.busy || chat.unfinished;
+  useLayoutEffect(() => {
+    const field = input.current;
+    if (!field) return;
+    field.style.height = 'auto';
+    field.style.height = field.scrollHeight + 'px';
+  }, [draft, followUp, input]);
   useEffect(() => {
-    if (isNearBottomRef.current && messagesContainerRef.current) {
-      messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
-    }
-  }, [messages.length]);
-
-  // Focus input on mount
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
-
-  const executeStreamForMessages = async (baseMsgs: Message[]) => {
-    if (isLoading || baseMsgs.length === 0) return;
-    setIsLoading(true);
-
-    // If the last message is already an assistant placeholder with empty content, use it;
-    // otherwise append a new assistant placeholder for streaming.
-    const lastIsAssistant = baseMsgs[baseMsgs.length - 1].role === 'assistant';
-    const msgsWithPlaceholder: Message[] = lastIsAssistant
-      ? baseMsgs
-      : [...baseMsgs, { role: 'assistant', content: '' }];
-
-    setMessages(msgsWithPlaceholder);
-
-    // Filter out trailing empty assistant placeholder for the request payload
-    const payloadMsgs = msgsWithPlaceholder.filter((m, idx) => 
-      !(m.role === 'assistant' && idx === msgsWithPlaceholder.length - 1 && !m.content)
-    );
-
-    const messagesPayload = payloadMsgs.map((m, idx) => {
-      if (m.role === 'user' && idx === payloadMsgs.length - 1 && subjectFilter !== 'ALL') {
-        return {
-          role: m.role,
-          content: `[Subject: ${subjectFilter}] ${m.content}`
-        };
-      }
-      return { role: m.role, content: m.content };
-    });
-
-    // Dynamically calculate days left until 7 June 2027
-    const calculateDaysUntilExam = () => {
-      const EXAM_DATE = new Date('2027-06-07T00:00:00');
-      const today = new Date();
-      const diffTime = EXAM_DATE.getTime() - today.getTime();
-      return Math.max(0, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
-    };
-
-    const userContext = dashboardData ? {
-      studentName: dashboardData.displayName || "Student",
-      overallAccuracy: Math.round(dashboardData.accuracy || 0),
-      totalAttempts: dashboardData.total_attempts || 0,
-      streakDays: dashboardData.streak_days || 0,
-      overallReadiness: Math.round(dashboardData.overallReadiness || 0),
-      level: dashboardData.level || "Intermediate",
-      subjectPerformance: dashboardData.subjectMap || {},
-      weakAreas: dashboardData.weakAreas?.map(w => `${w.chapter || w.subject} (${Math.round(w.accuracy)}% accuracy)`),
-      completedLessons: dashboardData.completed_lessons || [],
-      daysLeft: calculateDaysUntilExam()
-    } : undefined;
-
-    try {
-      const apiUrl = (import.meta as any).env?.VITE_API_URL ?? 'https://api.iisersmartprep.space';
-      const res = await fetch(`${apiUrl}/api/ai-chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          messages: messagesPayload,
-          userContext 
-        })
-      });
-
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || `Error ${res.status}`);
-      }
-
-      if (!res.body) throw new Error('No stream available');
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let streamed = '';
-      let lastRenderTime = 0;
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        const chunk = decoder.decode(value, { stream: true });
-        const lines = chunk.split('\n');
-
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed || trimmed === 'data: [DONE]') continue;
-          if (trimmed.startsWith('data: ')) {
-            try {
-              const data = JSON.parse(trimmed.slice(6));
-              const delta = data.choices?.[0]?.delta?.content || '';
-              if (delta) {
-                streamed += delta;
-                const now = performance.now();
-                if (now - lastRenderTime > 60) {
-                  lastRenderTime = now;
-                  const currentText = streamed;
-                  setMessages(prev => {
-                    const arr = [...prev];
-                    arr[arr.length - 1] = { role: 'assistant', content: currentText };
-                    return arr;
-                  });
-                  if (isNearBottomRef.current && messagesContainerRef.current) {
-                    messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
-                  }
-                }
-              }
-            } catch {}
-          }
-        }
-      }
-
-      // Final flush to guarantee full answer is displayed
-      setMessages(prev => {
-        const arr = [...prev];
-        arr[arr.length - 1] = { role: 'assistant', content: streamed };
-        return arr;
-      });
-      if (isNearBottomRef.current && messagesContainerRef.current) {
-        messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
-      }
-      try {
-        const finalChat = [...msgsWithPlaceholder];
-        finalChat[finalChat.length - 1] = { role: 'assistant', content: streamed };
-        sessionStorage.setItem('smartprep_active_chat', JSON.stringify(finalChat));
-      } catch {}
-    } catch (err: any) {
-      setMessages(prev => {
-        const arr = [...prev];
-        arr[arr.length - 1] = {
-          role: 'assistant',
-          content: `⚠️ **Error**: ${err.message || 'Unable to connect to AI tutor. Please check your connection and retry.'}`
-        };
-        return arr;
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleSendMessage = useCallback(async (customQuery?: string) => {
-    const q = (customQuery || inputVal).trim();
-    if (!q || isLoading) return;
-
-    const newMsgs: Message[] = [...messages, { role: 'user', content: q }];
-    setInputVal('');
-    if (inputRef.current) {
-      inputRef.current.style.height = 'auto';
-    }
-    isNearBottomRef.current = true;
-    try {
-      sessionStorage.setItem('smartprep_active_chat', JSON.stringify(newMsgs));
-    } catch {}
-    setTimeout(() => {
-      if (messagesContainerRef.current) {
-        messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
-      }
-    }, 20);
-    executeStreamForMessages(newMsgs);
-  }, [inputVal, isLoading, messages, subjectFilter, dashboardData]);
-
-  // Auto-execute pending prompt or unfinished user query on mount
-  useEffect(() => {
-    if (hasAutoExecutedRef.current) return;
-    hasAutoExecutedRef.current = true;
-
-    // Check 1: Explicit pending prompt passed via sessionStorage
-    try {
-      const pendingPrompt = sessionStorage.getItem('smartprep_pending_prompt');
-      if (pendingPrompt && pendingPrompt.trim()) {
-        sessionStorage.removeItem('smartprep_pending_prompt');
-        const query = pendingPrompt.trim();
-        // If messages already ends with this exact unanswered user message, stream directly for messages
-        if (messages.length > 0 && messages[messages.length - 1].role === 'user' && messages[messages.length - 1].content === query) {
-          executeStreamForMessages(messages);
-        } else {
-          executeStreamForMessages([...messages, { role: 'user', content: query }]);
-        }
-        return;
-      }
-    } catch {}
-
-    // Check 2: If the restored messages array ends with an unanswered user message
-    // (e.g. user navigated from "My Path", or page refreshed while prompt was awaiting reply)
-    if (messages.length > 0 && messages[messages.length - 1].role === 'user') {
-      executeStreamForMessages(messages);
-    }
-  }, []);
-
-  const handleClearChat = () => {
-    setMessages([]);
-    try {
-      sessionStorage.removeItem('smartprep_active_chat');
-    } catch {}
-  };
-
-  const handleCopy = useCallback((text: string, idx: number) => {
-    navigator.clipboard.writeText(text);
-    setCopiedIdx(idx);
-    setTimeout(() => setCopiedIdx(null), 2000);
-  }, []);
-
-  // Diagnostic Learning Insights Computation
-  const hasLearningData = Boolean(dashboardData && (dashboardData.total_attempts || 0) > 0);
-
-  // Derive strongest subject from recorded performance
-  const strongestSubject = dashboardData?.subject_performance
-    ?.filter(s => (s.attempts || 0) > 0)
-    ?.sort((a, b) => (b.accuracy || 0) - (a.accuracy || 0))[0]?.subject;
-
-  // Derive weakest topic or area
-  const weakestAreaItem = dashboardData?.weakAreas?.[0];
-  const weakestSubject = dashboardData?.subject_performance
-    ?.filter(s => (s.attempts || 0) > 0)
-    ?.sort((a, b) => (a.accuracy || 0) - (b.accuracy || 0))[0]?.subject;
-
-  const weakTopic = weakestAreaItem?.chapter || weakestAreaItem?.subject || weakestSubject || null;
-  const strongTopic = strongestSubject || null;
-
+    if (!palette) return;
+    const dismiss = (e: Event) => { if (!tools.current?.contains(e.target as Node)) setPalette(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { setPalette(false); toggle.current?.focus(); } };
+    document.addEventListener('focusin', dismiss);
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('focusin', dismiss); document.removeEventListener('pointerdown', dismiss); document.removeEventListener('keydown', key); };
+  }, [palette]);
+  function symbol(value: string) {
+    const el = input.current!;
+    const cursor = el.selectionStart;
+    chat.change({ draft: draft.slice(0, cursor) + value + draft.slice(el.selectionEnd) });
+    setPalette(false);
+    el.focus();
+    requestAnimationFrame(() => el.setSelectionRange(cursor + value.length, cursor + value.length));
+  }
   return (
-    <div className={cn(
-      "w-full h-full flex flex-col relative overflow-hidden select-none transition-colors duration-200",
-      isLight ? "bg-[#f8fafc] text-slate-900" : "bg-[#070914] text-[#F8FAFC]"
-    )}>
-      
-      {/* ── AMBIENT CYBER-SPACE GLOWS (Restrained & Scientific) ── */}
-      {!isLight && (
-        <>
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[650px] h-[260px] bg-[#7657FF]/10 rounded-full blur-[130px] pointer-events-none" />
-          <div className="absolute top-32 right-[-80px] w-[400px] h-[300px] bg-[#22D3EE]/8 rounded-full blur-[110px] pointer-events-none" />
-          <div className="absolute bottom-10 left-[-80px] w-[450px] h-[300px] bg-[#7657FF]/8 rounded-full blur-[120px] pointer-events-none" />
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.015)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.015)_1px,transparent_1px)] bg-[size:4rem_4rem] pointer-events-none opacity-40" />
-        </>
-      )}
-
-      {/* ── TOP APP NAVIGATION BAR (Desktop Only — Mobile is handled seamlessly by App.tsx) ── */}
-      <header className={cn(
-        "hidden lg:flex h-16 px-6 items-center justify-between relative z-30 shrink-0 border-b transition-colors",
-        isLight 
-          ? "bg-white/90 border-slate-200/90 backdrop-blur-md" 
-          : "bg-[#070914]/90 border-[rgba(148,163,184,0.14)] backdrop-blur-xl"
-      )}>
-        {/* Left: Back to Dashboard & Brand Identity */}
-        <div className="flex items-center gap-2.5 sm:gap-3">
-          <button
-            onClick={() => onNavigate?.('dashboard')}
-            className={cn(
-              "px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer border",
-              isLight 
-                ? "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200" 
-                : "bg-[#141C32]/80 border-[rgba(148,163,184,0.14)] hover:border-[#22D3EE]/40 text-[#94A3B8] hover:text-[#F8FAFC]"
-            )}
-            title="Return to Dashboard"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Dashboard</span>
-          </button>
-
-          <div className={cn("h-4 w-px", isLight ? "bg-slate-200" : "bg-[rgba(148,163,184,0.14)]")} />
-
-          {/* AI Tutor Title & Exam Badge */}
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-xl bg-gradient-to-tr from-[#7657FF] to-[#22D3EE] flex items-center justify-center text-white shadow-[0_0_14px_rgba(118,87,255,0.4)]">
-              <Sparkles className="w-3.5 h-3.5" />
-            </div>
-            <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2">
-              <span className={cn("font-bold text-sm tracking-tight", isLight ? "text-slate-900" : "text-[#F8FAFC]")}>
-                SmartPrep AI Tutor
-              </span>
-              <span className="border border-[#22D3EE]/30 bg-[#22D3EE]/10 text-[#22D3EE] text-[9px] font-bold px-1.5 py-0.5 rounded w-fit">
-                IISER IAT 2027
-              </span>
-            </div>
-          </div>
+    <form className="ds-form" onSubmit={event => {
+      event.preventDefault();
+      if (!disabled && draft.trim()) {
+        setPalette(false);
+        void chat.ask(draft);
+      }
+    }}>
+      <textarea aria-label="Your question" ref={input} rows={followUp ? 1 : 2} value={draft}
+        disabled={disabled} placeholder={chat.busy ? 'Preparing your answer…' : followUp ? 'Ask a follow-up question…' : style === 'Check my work' ? 'Paste the question and your working…' : 'Type or paste your question here…'}
+        onChange={event => chat.change({ draft: event.target.value })}
+        onKeyDown={event => {
+          if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && !matchMedia('(pointer: coarse)').matches) {
+            event.preventDefault();
+            event.currentTarget.form?.requestSubmit();
+          }
+        }}/>
+      <div className="ds-controls">
+        <label data-subject={subject}><SubjectIcon size={17}/><span>{subject === 'Mathematics' ? <>Math<span className="ds-long">ematics</span><span className="ds-short">s</span></> : subject}</span><ChevronDown size={14}/>
+          <select aria-label="Subject" value={subject} disabled={disabled} onChange={e => chat.change({ subject: e.target.value as Subject })}>
+            {subjects.map(s => <option key={s}>{s}</option>)}
+          </select>
+        </label>
+        <label><ModeIcon size={17}/><span>{style === 'Check my work' ? <>Check <span className="ds-long">my </span>work</> : style}</span><ChevronDown size={14}/>
+          <select aria-label="Answer style" value={style} disabled={disabled} onChange={e => chat.change({ style: e.target.value as Style })}>
+            {Object.keys(styles).map(s => <option key={s}>{s}</option>)}
+          </select>
+        </label>
+        <div className="ds-symbols" ref={tools}>
+          <button type="button" ref={toggle} disabled={disabled} aria-label="Insert a symbol" title="Insert a symbol"
+            aria-expanded={palette} onClick={() => setPalette(!palette)}><Sigma size={19}/></button>
+          {palette && <div role="group" aria-label="Maths and science symbols">
+            {symbols.map(s => <button key={s} type="button" onClick={() => symbol(s)}>{s}</button>)}
+          </div>}
         </div>
-
-        {/* Right: Genuine Live Status, Model & Action */}
-        <div className="flex items-center gap-2">
-          <div className={cn(
-            "hidden sm:flex items-center gap-2 px-3 py-1 rounded-full text-xs border",
-            isLight 
-              ? "bg-slate-100 border-slate-200 text-slate-700" 
-              : "bg-[#0F1528] border-[rgba(148,163,184,0.14)] text-[#94A3B8]"
-          )}>
-            <span className="w-2 h-2 rounded-full bg-[#34D399] animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
-            <span className="text-[11px] font-semibold text-[#F8FAFC]">Live AI</span>
-            <span className="opacity-30">•</span>
-            <span className="text-[10px] font-mono text-[#7657FF] font-semibold">NVIDIA NIM • Llama 3.2</span>
-          </div>
-
-          {dashboardData && (
-            <div 
-              className={cn(
-                "hidden md:flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border",
-                isLight 
-                  ? "bg-cyan-50 border-cyan-200 text-cyan-800" 
-                  : "bg-[#0F1528] border-[rgba(148,163,184,0.14)] text-[#22D3EE]"
-              )}
-            >
-              <span className="opacity-60 text-[11px]">Sync:</span>
-              <span className="font-bold text-[11px]">{Math.round(dashboardData.accuracy || 0)}% Acc</span>
-              <span className="opacity-30">•</span>
-              <span className="font-bold text-[11px]">{dashboardData.total_attempts || 0} Qs</span>
-            </div>
-          )}
-
-          {messages.length > 0 && (
-            <button
-              onClick={handleClearChat}
-              className={cn(
-                "px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer border",
-                isLight 
-                  ? "bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 border-slate-200" 
-                  : "bg-[#141C32] border-[rgba(148,163,184,0.14)] hover:border-rose-500/30 text-[#94A3B8] hover:text-rose-400"
-              )}
-              title="Start a new chat"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">New Chat</span>
-            </button>
-          )}
-        </div>
-      </header>
-
-      {/* ── WORKSPACE CONTAINER ── */}
-      <div className="flex-1 min-h-0 flex flex-col relative z-10 overflow-hidden">
-
-        {/* ── 1. EMPTY / WELCOME STATE ── */}
-        {messages.length === 0 ? (
-          <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar overscroll-contain flex flex-col items-center justify-start px-4 max-w-4xl mx-auto w-full pt-6 sm:pt-10 pb-12">
-            
-            {/* ── HERO SECTION ── */}
-            <div className="text-center mb-6 sm:mb-8 space-y-2">
-              <div className="inline-flex items-center justify-center relative mb-1">
-                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-tr from-[#7657FF] via-indigo-500 to-[#22D3EE] p-[1px] shadow-[0_0_25px_rgba(118,87,255,0.35)]">
-                  <div className={cn("w-full h-full rounded-2xl flex items-center justify-center", isLight ? "bg-white" : "bg-[#0F1528]")}>
-                    <Sparkles className="w-6 h-6 text-[#22D3EE]" />
-                  </div>
-                </div>
-              </div>
-
-              <h1 className={cn(
-                "text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight",
-                isLight ? "text-slate-900" : "text-[#F8FAFC]"
-              )}>
-                Your Personal Science Tutor
-              </h1>
-              <p className={cn(
-                "text-xs sm:text-sm max-w-md sm:max-w-lg mx-auto leading-relaxed",
-                isLight ? "text-slate-600" : "text-[#94A3B8]"
-              )}>
-                Explore concepts, solve difficult problems, and master the science behind every answer.
-              </p>
-              <p className={cn(
-                "text-xs font-semibold tracking-wide",
-                isLight ? "text-indigo-600" : "text-[#22D3EE]"
-              )}>
-                Built for IISER IAT &amp; NEST preparation.
-              </p>
-            </div>
-
-            {/* ── AI QUESTION COMPOSER CARD ── */}
-            <div className="w-full relative mb-3 sm:mb-4">
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleSendMessage();
-                }}
-                className={cn(
-                  "relative flex flex-col rounded-2xl sm:rounded-3xl border transition-all duration-300 shadow-2xl p-3 sm:p-4 gap-3",
-                  isLight 
-                    ? "bg-white border-slate-200/90 shadow-[0_4px_24px_rgba(15,23,42,0.06)] focus-within:border-[#7657FF] focus-within:shadow-[0_4px_28px_rgba(118,87,255,0.18)]" 
-                    : "bg-[#0F1528] border-[rgba(148,163,184,0.14)] hover:border-[rgba(148,163,184,0.22)] focus-within:border-[#7657FF]/60 focus-within:bg-[#141C32] shadow-[0_8px_32px_rgba(0,0,0,0.5),0_0_25px_rgba(118,87,255,0.12)] backdrop-blur-xl"
-                )}
-              >
-                {/* Multi-line Autosizing Textarea */}
-                <textarea
-                  ref={inputRef}
-                  rows={2}
-                  value={inputVal}
-                  onChange={handleTextareaChange}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault();
-                      handleSendMessage();
-                    }
-                  }}
-                  placeholder="Ask a Physics question, derive a formula, explain a Chemistry mechanism, or paste a problem…"
-                  className={cn(
-                    "w-full bg-transparent outline-none resize-none text-sm sm:text-base leading-relaxed max-h-[180px] custom-scrollbar px-1",
-                    isLight ? "text-slate-900 placeholder:text-slate-400" : "text-[#F8FAFC] placeholder:text-[#94A3B8]/60"
-                  )}
-                  aria-label="Question composer input"
-                />
-
-                {/* Bottom Integrated Toolbar */}
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[rgba(148,163,184,0.1)] flex-wrap">
-                  {/* Left: Segmented Subject Selector & Think Toggle */}
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    {SUBJECT_OPTIONS.map((sub) => {
-                      const Icon = sub.icon;
-                      const isSelected = subjectFilter === sub.key;
-                      return (
-                        <button
-                          key={sub.key}
-                          type="button"
-                          onClick={() => setSubjectFilter(sub.key)}
-                          className={cn(
-                            "px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer border select-none",
-                            isSelected
-                              ? (isLight
-                                  ? "bg-slate-900 text-white border-slate-900 shadow-sm"
-                                  : "bg-[#7657FF]/25 text-[#F8FAFC] border-[#7657FF]/50 shadow-[0_0_12px_rgba(118,87,255,0.3)] font-bold")
-                              : (isLight
-                                  ? "bg-slate-100 text-slate-600 hover:bg-slate-200 border-slate-200"
-                                  : "bg-[#141C32]/70 text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#141C32] border-[rgba(148,163,184,0.1)]")
-                          )}
-                          aria-label={`Filter by ${sub.label}`}
-                        >
-                          <Icon className={cn("w-3 h-3", isSelected ? (isLight ? "text-white" : "text-[#22D3EE]") : sub.color)} />
-                          <span>{sub.shortLabel}</span>
-                        </button>
-                      );
-                    })}
-
-                    <div className="h-4 w-px bg-white/10 mx-0.5 hidden sm:block" />
-
-                    {/* Think Mode Reasoning Toggle */}
-                    <button
-                      type="button"
-                      onClick={() => setDeepThink(!deepThink)}
-                      className={cn(
-                        "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer border select-none",
-                        deepThink 
-                          ? (isLight
-                              ? "bg-purple-100 text-purple-700 border-purple-300 shadow-sm"
-                              : "bg-[#7657FF]/25 text-[#7657FF] border-[#7657FF]/40 shadow-[0_0_12px_rgba(118,87,255,0.3)]")
-                          : (isLight
-                              ? "text-slate-400 hover:text-slate-700 border-slate-200 hover:bg-slate-50"
-                              : "text-[#94A3B8]/60 hover:text-[#F8FAFC] border-[rgba(148,163,184,0.1)] hover:bg-[#141C32]")
-                      )}
-                      title="Deep step-by-step reasoning for derivations & complex proofs"
-                      aria-pressed={deepThink}
-                    >
-                      <Brain className={cn("w-3.5 h-3.5", deepThink ? "text-[#7657FF]" : "")} />
-                      <span>Think</span>
-                    </button>
-                  </div>
-
-                  {/* Right: Enter hint & Action Send Button */}
-                  <div className="flex items-center gap-2 ml-auto">
-                    <span className="hidden sm:inline text-[11px] text-[#94A3B8]/50 font-mono">
-                      Shift+Enter for newline
-                    </span>
-                    <button
-                      type="submit"
-                      disabled={!inputVal.trim() || isLoading}
-                      className={cn(
-                        "w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer shrink-0",
-                        inputVal.trim() && !isLoading
-                          ? "bg-gradient-to-tr from-[#7657FF] to-[#22D3EE] hover:opacity-90 text-white font-bold shadow-[0_0_18px_rgba(118,87,255,0.5)] hover:scale-105 active:scale-95"
-                          : "bg-white/10 text-white/30 cursor-not-allowed"
-                      )}
-                      title="Send Prompt (Enter)"
-                      aria-label="Send question"
-                    >
-                      <ArrowUp className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              </form>
-            </div>
-
-            {/* ── TRY ASKING (First-time user experience) ── */}
-            <div className="w-full mb-5">
-              <div className="flex items-center gap-2 mb-2 px-1">
-                <span className={cn("text-[11px] font-bold tracking-wider uppercase", isLight ? "text-slate-500" : "text-[#94A3B8]")}>
-                  Try asking
-                </span>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {TRY_ASKING_PROMPTS.map((item, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => {
-                      setSubjectFilter(item.subject);
-                      handleSendMessage(item.label);
-                    }}
-                    className={cn(
-                      "text-xs px-3 py-1.5 rounded-xl border transition-all duration-200 cursor-pointer flex items-center gap-2 text-left group",
-                      isLight
-                        ? "bg-white hover:bg-slate-50 border-slate-200 text-slate-700 hover:border-indigo-400 hover:text-indigo-600 shadow-xs"
-                        : "bg-[#0F1528] hover:bg-[#141C32] border-[rgba(148,163,184,0.14)] hover:border-[#22D3EE]/50 text-[#94A3B8] hover:text-[#F8FAFC] shadow-sm"
-                    )}
-                  >
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#22D3EE] opacity-60 group-hover:opacity-100 group-hover:scale-125 transition-all" />
-                    <span>{item.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* ── YOUR LEARNING INSIGHTS CARD ── */}
-            {hasLearningData ? (
-              <div className={cn(
-                "w-full mb-6 p-4 rounded-2xl border transition-all",
-                isLight
-                  ? "bg-white border-slate-200/90 shadow-sm"
-                  : "bg-[#0F1528] border-[rgba(148,163,184,0.14)] shadow-lg"
-              )}>
-                <div className="flex items-center justify-between gap-3 flex-wrap mb-3.5">
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-[#7657FF]/15 border border-[#7657FF]/30 flex items-center justify-center text-[#7657FF]">
-                      <Target className="w-4 h-4" />
-                    </div>
-                    <h3 className={cn("text-xs font-bold uppercase tracking-wider", isLight ? "text-slate-800" : "text-[#F8FAFC]")}>
-                      Your Learning Insights
-                    </h3>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#22D3EE]/10 border border-[#22D3EE]/30 text-[#22D3EE]">
-                      Diagnostic Sync
-                    </span>
-                  </div>
-
-                  {weakTopic && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const prompt = `Generate a targeted 3-question IAT drill on "${weakTopic}" with step-by-step derivations, traps, and shortcuts.`;
-                        handleSendMessage(prompt);
-                      }}
-                      className={cn(
-                        "px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border ml-auto",
-                        isLight
-                          ? "bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200"
-                          : "bg-[#7657FF]/15 hover:bg-[#7657FF]/25 text-[#22D3EE] hover:text-white border-[#7657FF]/30 hover:border-[#22D3EE]/40 shadow-sm"
-                      )}
-                    >
-                      <span>Practice Weak Area: {weakTopic}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-
-                {/* Metric Grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  <div className={cn("p-2.5 rounded-xl border", isLight ? "bg-slate-50 border-slate-200" : "bg-[#141C32]/70 border-[rgba(148,163,184,0.1)]")}>
-                    <span className={cn("text-[10px] block font-medium", isLight ? "text-slate-500" : "text-[#94A3B8]")}>Questions Attempted</span>
-                    <span className={cn("text-base font-bold mt-0.5 block", isLight ? "text-slate-900" : "text-[#F8FAFC]")}>
-                      {dashboardData?.total_attempts ?? 0}
-                    </span>
-                  </div>
-
-                  <div className={cn("p-2.5 rounded-xl border", isLight ? "bg-slate-50 border-slate-200" : "bg-[#141C32]/70 border-[rgba(148,163,184,0.1)]")}>
-                    <span className={cn("text-[10px] block font-medium", isLight ? "text-slate-500" : "text-[#94A3B8]")}>Overall Accuracy</span>
-                    <span className={cn("text-base font-bold mt-0.5 block text-[#34D399]")}>
-                      {Math.round(dashboardData?.accuracy ?? 0)}%
-                    </span>
-                  </div>
-
-                  <div className={cn("p-2.5 rounded-xl border", isLight ? "bg-slate-50 border-slate-200" : "bg-[#141C32]/70 border-[rgba(148,163,184,0.1)]")}>
-                    <span className={cn("text-[10px] block font-medium", isLight ? "text-slate-500" : "text-[#94A3B8]")}>Strongest Topic</span>
-                    <span className={cn("text-xs font-semibold mt-1 block truncate", isLight ? "text-slate-900" : "text-[#22D3EE]")}>
-                      {strongTopic || "Gathering data"}
-                    </span>
-                  </div>
-
-                  <div className={cn("p-2.5 rounded-xl border", isLight ? "bg-slate-50 border-slate-200" : "bg-[#141C32]/70 border-[rgba(148,163,184,0.1)]")}>
-                    <span className={cn("text-[10px] block font-medium", isLight ? "text-slate-500" : "text-[#94A3B8]")}>Weakest Topic</span>
-                    <span className={cn("text-xs font-semibold mt-1 block truncate", isLight ? "text-slate-900" : "text-[#FBBF24]")}>
-                      {weakTopic || "None detected"}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              /* Empty State for New User without data */
-              <div className={cn(
-                "w-full mb-6 p-4 sm:p-5 rounded-2xl border flex items-center justify-between gap-4 flex-wrap",
-                isLight
-                  ? "bg-white border-slate-200/90 shadow-sm"
-                  : "bg-[#0F1528] border-[rgba(148,163,184,0.14)] shadow-lg"
-              )}>
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-[#7657FF]/15 border border-[#7657FF]/30 flex items-center justify-center text-[#7657FF] shrink-0">
-                    <Brain className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h4 className={cn("text-sm font-bold", isLight ? "text-slate-900" : "text-[#F8FAFC]")}>
-                      Your learning journey starts here
-                    </h4>
-                    <p className={cn("text-xs mt-0.5", isLight ? "text-slate-500" : "text-[#94A3B8]")}>
-                      Ask your first question or complete a practice set to build your personalized learning insights.
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => onNavigate?.('smart_lessons')}
-                  className={cn(
-                    "px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border shrink-0 ml-auto",
-                    isLight
-                      ? "bg-slate-900 text-white hover:bg-slate-800 border-slate-900"
-                      : "bg-gradient-to-r from-[#7657FF] to-[#22D3EE] text-white border-transparent hover:opacity-95 shadow-[0_0_15px_rgba(118,87,255,0.3)]"
-                  )}
-                >
-                  <span>Start Practicing</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
-            {/* End of Empty State Content */}
-          </div>
-        ) : (
-          /* ── 2. ACTIVE CONVERSATION STATE (Super-Premium Stream) ── */
-          <div className="flex-1 min-h-0 flex flex-col h-full overflow-hidden">
-            
-            {/* Mobile-only session header bar (Fixed at top, strictly outside scrollable messages) */}
-            <div className={cn(
-              "flex items-center justify-between px-3.5 sm:px-6 py-2 border-b shrink-0 lg:hidden z-20 transition-colors",
-              isLight 
-                ? "bg-white/95 border-slate-200/80 text-slate-800 shadow-sm" 
-                : "bg-[#060814]/95 border-white/10 text-white shadow-[0_2px_10px_rgba(0,0,0,0.3)] backdrop-blur-md"
-            )}>
-              <div className="flex items-center gap-1.5 text-xs text-cyan-400">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span className="font-semibold text-[11px]">Active Session</span>
-                <span className={isLight ? "text-slate-300" : "text-white/30"}>•</span>
-                <span className={cn("text-[10px] font-mono", isLight ? "text-purple-700 font-bold" : "text-purple-300 font-semibold")}>NVIDIA NIM</span>
-              </div>
-              <button
-                onClick={handleClearChat}
-                className={cn(
-                  "px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer border",
-                  isLight 
-                    ? "bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 border-slate-200" 
-                    : "bg-white/5 hover:bg-rose-500/10 text-white/70 hover:text-rose-400 border-white/10"
-                )}
-                title="Start a fresh chat"
-              >
-                <Trash2 className="w-3 h-3" />
-                <span>New Chat</span>
-              </button>
-            </div>
-
-            {/* Messages Thread (Strictly the ONLY area that scrolls) */}
-            <div 
-              ref={messagesContainerRef}
-              onScroll={handleMessagesScroll}
-              className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 sm:px-6 py-3 sm:py-6 custom-scrollbar"
-            >
-              <div className="max-w-3xl mx-auto w-full space-y-4 sm:space-y-6">
-                {messages.map((msg, idx) => (
-                  <MessageBubble
-                    key={idx}
-                    msg={msg}
-                    idx={idx}
-                    isLight={isLight}
-                    isLoading={isLoading}
-                    isLast={idx === messages.length - 1}
-                    copiedIdx={copiedIdx}
-                    onCopy={handleCopy}
-                    onFollowUp={handleSendMessage}
-                  />
-                ))}
-                <div ref={messagesEndRef} />
-              </div>
-            </div>
-
-            {/* Pinned Bottom Input Capsule (Modern Generative AI Composer Card) */}
-            <div className={cn(
-              "px-3 sm:px-6 pt-2 pb-3 sm:pb-5 shrink-0 border-t z-20 transition-colors",
-              isLight 
-                ? "bg-white/95 border-slate-200/80 shadow-[0_-4px_20px_rgba(15,23,42,0.04)]" 
-                : "bg-[#070914]/95 border-[rgba(148,163,184,0.14)] backdrop-blur-md shadow-[0_-4px_25px_rgba(0,0,0,0.6)]"
-            )}>
-              <div className="max-w-3xl mx-auto w-full">
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    handleSendMessage();
-                  }}
-                  className={cn(
-                    "relative flex flex-col rounded-2xl sm:rounded-3xl border transition-all duration-300 shadow-xl p-2.5 sm:p-3.5 gap-2",
-                    isLight 
-                      ? "bg-white border-slate-300 focus-within:border-[#7657FF] focus-within:shadow-[0_4px_24px_rgba(118,87,255,0.18)]" 
-                      : "bg-[#0F1528] border-[rgba(148,163,184,0.14)] hover:border-[rgba(148,163,184,0.22)] focus-within:border-[#7657FF]/60 focus-within:bg-[#141C32] shadow-[0_8px_32px_rgba(0,0,0,0.5),0_0_20px_rgba(118,87,255,0.12)] backdrop-blur-xl"
-                  )}
-                >
-                  {/* Multi-line Autosizing Textarea */}
-                  <textarea
-                    ref={inputRef}
-                    rows={1}
-                    value={inputVal}
-                    onChange={handleTextareaChange}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.shiftKey) {
-                        e.preventDefault();
-                        handleSendMessage();
-                      }
-                    }}
-                    placeholder={
-                      subjectFilter === 'ALL'
-                        ? "Ask follow-up doubt, derive formula, or paste problem... (Press Enter to send)"
-                        : `Ask ${subjectFilter.toLowerCase()} follow-up... (Press Enter to send)`
-                    }
-                    className={cn(
-                      "w-full bg-transparent outline-none resize-none text-xs sm:text-sm leading-relaxed max-h-[160px] custom-scrollbar px-1",
-                      isLight ? "text-slate-900 placeholder:text-slate-400" : "text-[#F8FAFC] placeholder:text-[#94A3B8]/60"
-                    )}
-                    aria-label="Follow up query input"
-                  />
-
-                  {/* Bottom Integrated Toolbar */}
-                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[rgba(148,163,184,0.1)] flex-wrap">
-                    {/* Left: Integrated Subject Pills & Deep Think */}
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      {SUBJECT_OPTIONS.map((sub) => {
-                        const Icon = sub.icon;
-                        const isSelected = subjectFilter === sub.key;
-                        return (
-                          <button
-                            key={sub.key}
-                            type="button"
-                            onClick={() => setSubjectFilter(sub.key)}
-                            className={cn(
-                              "px-2 py-0.5 rounded-full text-[11px] font-semibold flex items-center gap-1 transition-all cursor-pointer border select-none",
-                              isSelected
-                                ? (isLight
-                                    ? "bg-slate-900 text-white border-slate-900 shadow-sm"
-                                    : "bg-[#7657FF]/25 text-[#F8FAFC] border-[#7657FF]/50 shadow-[0_0_10px_rgba(118,87,255,0.25)] font-bold")
-                                : (isLight
-                                    ? "bg-slate-100 text-slate-600 hover:bg-slate-200 border-slate-200"
-                                    : "bg-[#141C32]/70 text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#141C32] border-[rgba(148,163,184,0.1)]")
-                            )}
-                          >
-                            <Icon className={cn("w-2.5 h-2.5", isSelected ? (isLight ? "text-white" : "text-[#22D3EE]") : sub.color)} />
-                            <span>{sub.shortLabel}</span>
-                          </button>
-                        );
-                      })}
-
-                      <div className="h-3 w-px bg-white/10 mx-0.5 hidden sm:block" />
-
-                      {/* Think Toggle */}
-                      <button
-                        type="button"
-                        onClick={() => setDeepThink(!deepThink)}
-                        className={cn(
-                          "flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold transition-all cursor-pointer border select-none",
-                          deepThink 
-                            ? (isLight
-                                ? "bg-purple-100 text-purple-700 border-purple-300 shadow-sm"
-                                : "bg-[#7657FF]/25 text-[#7657FF] border-[#7657FF]/40 shadow-[0_0_10px_rgba(118,87,255,0.25)]")
-                            : (isLight
-                                ? "text-slate-400 hover:text-slate-700 border-slate-200 hover:bg-slate-50"
-                                : "text-[#94A3B8]/60 hover:text-[#F8FAFC] border-[rgba(148,163,184,0.1)] hover:bg-[#141C32]")
-                        )}
-                        title="Deep step-by-step reasoning"
-                        aria-pressed={deepThink}
-                      >
-                        <Brain className={cn("w-3 h-3", deepThink ? "text-[#7657FF]" : "")} />
-                        <span>Think</span>
-                      </button>
-                    </div>
-
-                    {/* Right: Send Button */}
-                    <div className="flex items-center gap-1.5 ml-auto">
-                      <button
-                        type="submit"
-                        disabled={!inputVal.trim() || isLoading}
-                        className={cn(
-                          "w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer shrink-0",
-                          inputVal.trim() && !isLoading
-                            ? "bg-gradient-to-tr from-[#7657FF] to-[#22D3EE] hover:opacity-90 text-white font-bold shadow-[0_0_15px_rgba(118,87,255,0.45)] hover:scale-105 active:scale-95"
-                            : "bg-white/10 text-white/30 cursor-not-allowed"
-                        )}
-                        title="Send Query (Enter)"
-                        aria-label="Send follow up"
-                      >
-                        <ArrowUp className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                </form>
-
-                <p className="text-center text-[10px] text-[#94A3B8]/50 mt-1.5">
-                  SmartPrep AI Tutor powered by NVIDIA NIM &amp; Llama 3.2 • Verify calculations with standard IISER references.
-                </p>
-              </div>
-            </div>
-
-          </div>
-        )}
-
+        {chat.busy ? <button type="button" className="ds-send" aria-label="Stop answer" onClick={chat.stop}><Square size={15} fill="currentColor"/></button> :
+          <button type="submit" className="ds-send" aria-label="Send question" disabled={!draft.trim()}><ArrowUp size={23} strokeWidth={2.4}/></button>}
       </div>
-    </div>
+    </form>
   );
+}
+
+export function AiTutorHub({ onNavigate, dashboardData }: { onNavigate: (view: string) => void; dashboardData: DashboardData | null }) {
+  const chat = useSolver(dashboardData);
+  const { active, busy, answer, error } = chat;
+  const { messages } = active;
+  const started = messages.length > 0;
+  const [history, setHistory] = useState(false);
+  const scroll = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const atEnd = useRef(true);
+  const [jump, setJump] = useState(false);
+  const previous = useRef('');
+  function down() {
+    const el = scroll.current;
+    if (el) el.scrollTop = el.scrollHeight;
+    atEnd.current = true;
+    setJump(false);
+  }
+  useLayoutEffect(() => {
+    if (!started) {
+      previous.current = '';
+      if (scroll.current) scroll.current.scrollTop = 0;
+      setJump(false);
+    } else if (scroll.current) {
+      // Follow the reply only until the start of the latest question reaches the top.
+      const el = scroll.current;
+      const key = active.id + '/' + Math.ceil(messages.length / 2);
+      const question = el.querySelector('.ds-question:last-of-type');
+      if (question && (previous.current !== key || atEnd.current)) {
+        el.scrollTop += question.getBoundingClientRect().top - el.getBoundingClientRect().top - 18;
+      }
+      previous.current = key;
+      atEnd.current = el.scrollHeight - el.clientHeight - el.scrollTop < 60;
+      setJump(!atEnd.current);
+    }
+  }, [active.id, messages, answer, started, busy, error]);
+  useEffect(() => {
+    // A hand-off is editable and never spends another request on a reload.
+    try {
+      const pending = sessionStorage.getItem('smartprep_pending_prompt')?.trim();
+      if (pending && !active.draft && !chat.unfinished) {
+        sessionStorage.removeItem('smartprep_pending_prompt');
+        chat.change({ draft: pending });
+      }
+    } catch { /* Session storage may be disabled. */ }
+  }, []);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const body = scroll.current?.closest<HTMLElement>('.is-body');
+    if (!body) return;
+    function fit() {
+      if (!body || !viewport || viewport.scale !== 1) return;
+      body.style.height = viewport.height + 'px';
+      body.style.top = viewport.offsetTop + 'px';
+      if (input.current?.matches(':focus')) {
+        if (!scroll.current?.contains(input.current) && atEnd.current) scroll.current?.scrollTo(0, scroll.current.scrollHeight);
+        else if (scroll.current?.contains(input.current)) input.current.closest('form')?.scrollIntoView({ block: 'nearest' });
+      }
+    }
+    fit();
+    viewport.addEventListener('resize', fit);
+    viewport.addEventListener('scroll', fit);
+    return () => {
+      body.style.removeProperty('height');
+      body.style.removeProperty('top');
+      viewport.removeEventListener('resize', fit);
+      viewport.removeEventListener('scroll', fit);
+    };
+  }, []);
+  function insert(text: string, subject?: Subject) {
+    chat.change({ draft: text, ...(subject ? { subject } : { style: 'Step by step' as const }) });
+    input.current?.focus();
+    input.current?.scrollIntoView({ block: 'nearest' });
+  }
+  const actions = <div className="ds-tools">
+    <button aria-label="Chat history" title="Chat history" disabled={busy} onClick={() => setHistory(true)}>
+      <History size={18}/><span>History</span>
+    </button>
+    <button aria-label="New chat" title="New chat" disabled={busy} onClick={() => {
+      if (started || active.draft.trim()) chat.open();
+      requestAnimationFrame(() => input.current?.focus());
+    }}><Plus size={18}/><span>New chat</span></button>
+  </div>;
+  return <>
+    <DashboardHeader studyLayout aiActions={actions} onNavigate={onNavigate} onOpen={() => onNavigate('dashboard')}/>
+    <div className={'ds-workspace' + (started ? ' ds-live' : '')}>
+      <div className="ds-scroll" ref={scroll} onScroll={event => {
+        const el = event.currentTarget;
+        atEnd.current = el.scrollHeight - el.clientHeight - el.scrollTop < 80;
+        setJump(started && !atEnd.current);
+      }}>
+        {started ? <div className="ds-thread">
+          <div role="log" aria-label="Questions and answers" aria-busy={busy}>
+            {messages.map((turn, index) => turn.role === 'user' ? <Question key={index} turn={turn}/> :
+              <Response key={index} content={turn.content}/>)}
+            {(busy || answer) && <Response partial content={answer}/>}
+          </div>
+          {error ? <div className="ds-error" role="alert">
+            <p>{error}</p><button onClick={chat.retry}><RotateCcw size={15}/>Retry</button>
+            <button onClick={() => { chat.edit(); requestAnimationFrame(() => input.current?.focus()); }}><PencilLine size={15}/>Edit question</button>
+          </div> : !busy && <div className="ds-follow">
+            {followUps.map(({ name, text, icon: Icon }) => <button key={name} onClick={() => insert(text)}><Icon size={15}/>{name}</button>)}
+          </div>}
+        </div> : <div className="ds-start">
+          <div className="ds-intro">
+            <img src="/assets/dashboard/solver.svg" alt="" width="300" height="184"/>
+            <h2>What can I help you <em>solve?</em></h2>
+            <p>Get a hint, check your work or solve an IAT question step by step.</p>
+          </div>
+          <Composer chat={chat} input={input} followUp={false}/>
+          <Examples chat={chat} data={dashboardData} insert={insert} lessons={() => onNavigate('smart_lessons')}/>
+        </div>}
+      </div>
+      {started && <div className="ds-bottom">
+        {jump && <button className="ds-down" aria-label="Jump to latest answer" onClick={down}><ArrowDown size={18}/></button>}
+        {!error && <Composer chat={chat} input={input} followUp/>}
+        <p>{chat.saved ? 'AI can make mistakes. Check important steps against your notes.' : 'Chat storage is unavailable. Copy important answers before leaving.'}</p>
+      </div>}
+      {history && <ChatHistory chat={chat} close={() => setHistory(false)}/>}
+    </div>
+  </>;
 }

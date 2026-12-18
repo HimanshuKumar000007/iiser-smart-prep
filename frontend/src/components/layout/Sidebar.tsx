@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import {
   ArrowLeft, ArrowRight, BookOpen, CalendarDays, ChartNoAxesCombined, ChevronRight,
   CircleHelp, Crosshair, ClipboardCheck, Crown, Files, House, LogOut, Menu, Moon, Route,
@@ -137,14 +137,15 @@ export function Sidebar({ currentView, onNavigate, isOpen, onClose, student, isP
   );
 }
 
-export function DashboardHeader({ onOpen, onNavigate, studyLayout, studyTitle, isAi }: {
+export function DashboardHeader({ onOpen, onNavigate, studyLayout, studyTitle, aiActions }: {
   onOpen: () => void;
   onNavigate: Navigation['onNavigate'];
   studyLayout: boolean;
   studyTitle?: string;
-  isAi: boolean;
+  aiActions?: ReactNode;
 }) {
   const { theme, toggleTheme } = useTheme();
+  const isAi = !!aiActions;
   const themeLabel = theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode';
   return (
     <header className={'is-top' + (studyLayout ? ' is-home-header' : '')}>
@@ -153,11 +154,11 @@ export function DashboardHeader({ onOpen, onNavigate, studyLayout, studyTitle, i
           aria-label={isAi ? 'Back to dashboard' : 'Open navigation'}>
           {isAi ? <ArrowLeft/> : <Menu/>}
         </button>
-        {isAi ? <strong>AI Doubt Solver</strong> : <Wordmark />}
-        {studyTitle ? <h1 className="is-title">{studyTitle}</h1> : <strong className="is-title">Dashboard</strong>}
-        <span className="is-date"><CalendarDays size={17} aria-hidden="true"/>
+        {isAi ? <h1 className="ds-title">AI Doubt Solver</h1> : <Wordmark />}
+        {!isAi && (studyTitle ? <h1 className="is-title">{studyTitle}</h1> : <strong className="is-title">Dashboard</strong>)}
+        {aiActions || <span className="is-date"><CalendarDays size={17} aria-hidden="true"/>
           {new Date().toLocaleDateString('en-IN', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'})}
-        </span>
+        </span>}
         <button className="is-icon" aria-label={themeLabel} title={themeLabel} onClick={() => {
           toggleTheme();
           Analytics.trackThemeToggled(theme === 'light' ? 'dark' : 'light');
