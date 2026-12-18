@@ -281,7 +281,10 @@ function DashboardApp() {
   const isMocks = currentView === 'mock_tests' || currentView.startsWith('mock_tests:');
   const isPapers = currentView === 'pyqs' || currentView.startsWith('pyqs:');
   const isPerformance = currentView === 'analytics';
-  const studyLayout = isHome || isLibrary || isPath || isMocks || isPapers || isPerformance;
+  const isSettings = currentView === 'settings';
+  const isSupport = currentView === 'support';
+  const isFeedback = currentView === 'feedback' || currentView === 'feedback_full';
+  const studyLayout = isHome || isLibrary || isPath || isMocks || isPapers || isPerformance || isSettings || isSupport || isFeedback;
   const isAiView = currentView === 'ai_doubt_solver' || currentView === 'ai_tutor';
 
   // Lock document scroll and hide mobile navigation when AI Tutor is active
@@ -313,7 +316,7 @@ function DashboardApp() {
     const params = new URLSearchParams(window.location.search);
     const returnToParam = params.get('returnTo');
     if (returnToParam && !entitlement.loading) {
-      const allowedViews = ['dashboard', 'path', 'smart_lessons', 'mock_tests', 'pyqs', 'analytics', 'subscription', 'settings', 'support', 'feedback', 'contact', 'terms', 'privacy'];
+      const allowedViews = ['dashboard', 'path', 'smart_lessons', 'mock_tests', 'pyqs', 'analytics', 'subscription', 'settings', 'support', 'feedback', 'feedback_full', 'contact', 'terms', 'privacy'];
       const isValid = returnToParam === 'ai_doubt_solver' || returnToParam === 'ai_tutor' ||
         allowedViews.some(v => returnToParam === v || returnToParam.startsWith(v + ':') || returnToParam.startsWith(v + '/'));
       
@@ -425,7 +428,7 @@ function DashboardApp() {
         "flex-1 min-w-0 is-body flex flex-col",
         isAiView ? "h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none" : "min-h-screen overflow-x-clip"
       )}>
-        {!isAiView && <DashboardHeader studyLayout={studyLayout} studyTitle={isLibrary ? 'Smart Lessons' : isPath ? 'My Path to IISER' : isMocks ? 'Mock Tests' : isPapers ? 'Previous papers' : isPerformance ? 'Performance' : undefined} onOpen={() => setIsSidebarOpen(true)} onNavigate={handleNavigate} />}
+        {!isAiView && <DashboardHeader studyLayout={studyLayout} studyTitle={isLibrary ? 'Smart Lessons' : isPath ? 'My Path to IISER' : isMocks ? 'Mock Tests' : isPapers ? 'Previous papers' : isPerformance ? 'Performance' : isSettings ? 'Settings' : isSupport ? 'Help & support' : isFeedback ? 'Feedback' : undefined} onOpen={() => setIsSidebarOpen(true)} onNavigate={handleNavigate} />}
 
         {/* Full-bleed AI Study Assistant Workspace */}
         {isAiView ? (

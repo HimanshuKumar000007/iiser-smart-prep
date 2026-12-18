@@ -1,418 +1,398 @@
 import React, { useState } from 'react';
-import { ThumbsUp, Star, Send, ArrowLeft, CheckCircle2, MessageSquare, Sparkles } from 'lucide-react';
-import { cn, getApiBase } from '../../lib/utils';
-import { useTheme } from '../../context/ThemeContext';
+import {
+  Sparkles,
+  BookOpen,
+  AlertCircle,
+  MessageSquare,
+  Star,
+  Send,
+  ArrowLeft,
+  CheckCircle2,
+  Check,
+  HelpCircle,
+  ChevronRight,
+} from 'lucide-react';
 import { currentUser } from '../../data/mockData';
+import { getApiBase } from '../../lib/utils';
+import './accountPages.css';
 
 interface FeedbackProps {
   onNavigate?: (view: string) => void;
 }
 
+const FEEDBACK_CATEGORIES = [
+  { id: 'feature', label: 'Feature request', Icon: Sparkles },
+  { id: 'content', label: 'Notes & PYQ request', Icon: BookOpen },
+  { id: 'bug', label: 'Bug report', Icon: AlertCircle },
+  { id: 'general', label: 'General review', Icon: MessageSquare },
+] as const;
+
+type FeedbackCategory = (typeof FEEDBACK_CATEGORIES)[number]['id'];
+
+const RATING_LABELS: Record<number, string> = {
+  1: 'Needs major work',
+  2: 'Below expectations',
+  3: 'Good overall',
+  4: 'Very helpful',
+  5: 'Excellent for IAT prep',
+};
+
+const CURRENT_FOCUS_AREAS = [
+  {
+    title: 'Chapter-wise PYQ breakdowns (2017–2024)',
+    detail: 'Grouping past IAT problems cleanly by syllabus chapter for targeted practice.',
+    status: 'In progress',
+  },
+  {
+    title: 'Mistake review & speed insights',
+    detail: 'Highlighting slow or skipped questions inside Performance right after a mock.',
+    status: 'Active focus',
+  },
+  {
+    title: 'Expanded PCMB Smart Lessons',
+    detail: 'Adding clearer interactive diagrams, Formula Vault links, and concept maps.',
+    status: 'Active focus',
+  },
+];
+
 export function Feedback({ onNavigate }: FeedbackProps) {
-  const { theme } = useTheme();
-  const isLight = theme === 'light';
-
-  // Form states
-  const [name, setName] = useState(currentUser.name);
-  const [email, setEmail] = useState(currentUser.email);
-  const [feedbackType, setFeedbackType] = useState('suggestion');
-  const [satisfaction, setSatisfaction] = useState<number | null>(null);
-  const [hoveredStar, setHoveredStar] = useState<number | null>(null);
-  const [nps, setNps] = useState<number | null>(null);
+  const [name, setName] = useState<string>(() => {
+    const saved = localStorage.getItem('currentUser') || '';
+    if (saved && saved !== 'Student') return saved;
+    return currentUser.name && currentUser.name !== 'Aditya' ? currentUser.name : '';
+  });
+  const [email, setEmail] = useState<string>(() => {
+    return localStorage.getItem('currentUser_email') || currentUser.email || '';
+  });
+  const [feedbackType, setFeedbackType] = useState<FeedbackCategory>('feature');
+  const [satisfaction, setSatisfaction] = useState<number>(5);
+  const [nps, setNps] = useState<number | null>(9);
   const [comments, setComments] = useState('');
-
-  // Submit states
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const roadmapItems = [
-    { title: "Mobile Apps (iOS & Android)", desc: "Full native mobile experience with offline lesson access.", status: "In Progress", color: "text-amber-500 bg-amber-500/10" },
-    { title: "AI Explanations for Mock Tests", desc: "Get dynamic step-by-step reasoning for all incorrect responses.", status: "In Progress", color: "text-indigo-500 bg-indigo-500/10" },
-    { title: "Offline Practice Mode", desc: "Download chapters and question banks to study without internet.", status: "Planned", color: "text-emerald-500 bg-emerald-500/10" },
-    { title: "Parent Analytics Dashboard", desc: "Let parents track readiness level and weekly milestones.", status: "Planned", color: "text-cyan-500 bg-cyan-500/10" },
-    { title: "Gamified Revision Quizzes", desc: "Challenge peer students in real-time speed revision tests.", status: "Under Review", color: "text-slate-400 bg-slate-500/10" }
-  ];
-
-  const handleFormSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
 
-    if (!name.trim() || !email.trim() || !comments.trim()) {
-      setErrorMsg('Please enter your name, email, and feedback comments.');
+    if (!comments.trim()) {
+      setErrorMsg('Please write a short note describing your suggestion or experience.');
       return;
     }
 
-    if (!/\S+@\S+\.\S+/.test(email)) {
-      setErrorMsg('Please enter a valid email address.');
-      return;
-    }
-
-    if (satisfaction === null) {
-      setErrorMsg('Please select a satisfaction rating.');
-      return;
-    }
-
-    if (nps === null) {
-      setErrorMsg('Please select your likelihood score (NPS).');
-      return;
-    }
-
-    setIsSubmitting(true);
+    setIsSending(true);
     try {
-      const API_BASE = getApiBase();
+      const categoryLabel =
+        FEEDBACK_CATEGORIES.find((c) => c.id === feedbackType)?.label || feedbackType;
 
-      const fullMessage = `[Category: FEEDBACK - ${feedbackType.toUpperCase()}]
-[Satisfaction Rating: ${satisfaction}/5 Stars]
-[NPS Recommendation Score: ${nps}/10]
+      const compiledMessage = [
+        `[FEEDBACK - ${categoryLabel}]`,
+        `Rating: ${satisfaction}/5`,
+        `NPS: ${nps !== null ? `${nps}/10` : 'Not specified'}`,
+        '',
+        comments.trim(),
+      ].join('\n');
 
-User Comments:
-${comments}`;
-
-      const res = await fetch(`${API_BASE}/api/contact`, {
+      const res = await fetch(`${getApiBase()}/api/contact`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, message: fullMessage })
+        body: JSON.stringify({
+          name: name.trim() || 'Student',
+          email: email.trim() || 'anonymous@iisersmartprep.space',
+          message: compiledMessage,
+        }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.error || 'Failed to submit feedback.');
+        setErrorMsg(data.error || 'Could not submit feedback right now. Please try again.');
+        return;
       }
 
-      setIsSubmitted(true);
+      setSubmitted(true);
       setComments('');
-      setSatisfaction(null);
-      setNps(null);
-    } catch (err: any) {
-      console.error('Feedback submission error:', err);
-      setErrorMsg(err.message || 'Server error. Please try again.');
+    } catch {
+      setErrorMsg('Unable to connect to the server. Please try again in a moment.');
     } finally {
-      setIsSubmitting(false);
+      setIsSending(false);
     }
   };
 
   return (
-    <div className="max-w-5xl mx-auto w-full space-y-6 mt-2 lg:mt-4 pb-24">
-      {/* 1. Header Banner */}
-      <div className={cn(
-        "relative overflow-hidden p-6 sm:p-8 rounded-3xl border shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-6",
-        isLight
-          ? "bg-white/80 border-slate-200/80 shadow-[0_8px_32px_rgba(15,23,42,0.06)]"
-          : "bg-gradient-to-br from-[#0B0D1B] via-[#0D0F22] to-[#12142E] border-white/10"
-      )}>
-        <div className="absolute -top-12 -right-12 w-64 h-64 bg-cyan-500/10 rounded-full blur-[80px] pointer-events-none" />
-        <div className="absolute -bottom-12 -left-12 w-64 h-64 bg-indigo-500/5 rounded-full blur-[80px] pointer-events-none" />
-
-        <div className="space-y-2 z-10 relative">
-          <button
-            onClick={() => onNavigate?.('dashboard')}
-            className="flex items-center gap-1.5 text-xs text-indigo-500 hover:text-indigo-600 transition-colors font-medium mb-3 cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Back to Dashboard
-          </button>
-          <h1 className={cn(
-            "text-2xl sm:text-3xl font-extrabold tracking-tight",
-            isLight ? "text-slate-900" : "text-white"
-          )}>
-            Share Your Feedback
+    <div className="is-home ac-page">
+      <section className="ac-hero" aria-labelledby="feedback-heading">
+        <div className="ac-hero-copy">
+          <div className="is-kicker">
+            Product Feedback
+            <span>IISER IAT 2027</span>
+          </div>
+          <h1 id="feedback-heading">
+            Help shape <em>SmartPrep.</em>
           </h1>
-          <p className={cn("text-xs sm:text-sm max-w-xl", isLight ? "text-slate-500" : "text-white/60")}>
-            Help us shape the future of SmartPrep. Your insights directly influence our product roadmap.
+          <p>
+            Tell us which Smart Lessons, mock test improvements, or PYQ tools will make your IISER IAT preparation smoother.
           </p>
         </div>
 
-        <div className="flex items-center justify-center p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 z-10">
-          <ThumbsUp className="w-10 h-10 text-indigo-500 animate-pulse" />
-        </div>
-      </div>
+        {onNavigate && (
+          <div className="ac-hero-meta">
+            <button
+              type="button"
+              className="ac-btn"
+              onClick={() => onNavigate('dashboard')}
+            >
+              <ArrowLeft size={15} aria-hidden="true" />
+              Back to home
+            </button>
+          </div>
+        )}
+      </section>
 
-      {/* 2. Content Columns */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Form (7 columns) */}
-        <div className="lg:col-span-7 space-y-6">
-          <div className={cn(
-            "rounded-3xl border p-5 sm:p-7 relative overflow-hidden transition-all duration-300",
-            isLight
-              ? "bg-white/80 border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.03)]"
-              : "bg-[#0A0B16] border-white/5"
-          )}>
-            {isSubmitted ? (
-              <div className="py-10 text-center space-y-5">
-                <div className="inline-flex items-center justify-center p-4 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 mb-2">
-                  <CheckCircle2 className="w-12 h-12" />
-                </div>
-                <h3 className={cn("text-xl font-bold", isLight ? "text-slate-900" : "text-white")}>
-                  Thank you for your feedback!
-                </h3>
-                <p className={cn("text-xs max-w-md mx-auto leading-relaxed", isLight ? "text-slate-500" : "text-white/60")}>
-                  Your feedback has been successfully submitted to our product team. We review every response to improve the platform.
-                </p>
-                <div className="pt-4">
+      <div className="ac-grid">
+        {/* Left: Main Feedback Form */}
+        <section className="is-card" aria-labelledby="feedback-form-title">
+          <div className="ac-card-head">
+            <div>
+              <h2 id="feedback-form-title">Share your experience</h2>
+              <p>Every response is read directly when planning upcoming content and UI updates.</p>
+            </div>
+          </div>
+
+          {submitted ? (
+            <div className="ac-success" role="status">
+              <div className="ac-success-badge" aria-hidden="true">
+                <CheckCircle2 size={24} />
+              </div>
+              <h3>Thank you for your feedback</h3>
+              <p>
+                Your note has been recorded and will help prioritize improvements across SmartPrep mocks, lessons, and revision tools.
+              </p>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center', marginTop: 6 }}>
+                <button
+                  type="button"
+                  className="ac-btn"
+                  onClick={() => setSubmitted(false)}
+                >
+                  Send another response
+                </button>
+                {onNavigate && (
                   <button
-                    onClick={() => setIsSubmitted(false)}
-                    className="px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors shadow-lg cursor-pointer"
+                    type="button"
+                    className="ac-btn ac-btn--primary"
+                    onClick={() => onNavigate('dashboard')}
                   >
-                    Submit Another Response
+                    Return to dashboard
                   </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} noValidate>
+              {errorMsg && (
+                <div className="ac-alert ac-alert--err" role="alert" style={{ marginBottom: 16 }}>
+                  <AlertCircle size={17} aria-hidden="true" style={{ marginTop: 2, flexShrink: 0 }} />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
+
+              <div className="ac-field">
+                <span className="ac-label">What is your feedback about?</span>
+                <div className="ac-chip-grid" role="group" aria-label="Feedback category">
+                  {FEEDBACK_CATEGORIES.map(({ id, label, Icon }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={feedbackType === id}
+                      className="ac-chip"
+                      onClick={() => setFeedbackType(id)}
+                    >
+                      <Icon size={16} aria-hidden="true" />
+                      <span>{label}</span>
+                    </button>
+                  ))}
                 </div>
               </div>
-            ) : (
-              <form onSubmit={handleFormSubmit} className="space-y-5 sm:space-y-6">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className={cn("block text-xs font-semibold mb-2", isLight ? "text-slate-700" : "text-white/80")}>
-                      Your Name
-                    </label>
-                    <input
-                      type="text"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="Enter name"
-                      className={cn(
-                        "w-full rounded-xl p-3 text-xs outline-none border transition-colors",
-                        isLight
-                          ? "bg-slate-50 border-slate-200 text-slate-800 focus:border-indigo-500"
-                          : "bg-[#05060F] border-white/10 text-white focus:border-indigo-500/50"
-                      )}
-                    />
-                  </div>
-                  <div>
-                    <label className={cn("block text-xs font-semibold mb-2", isLight ? "text-slate-700" : "text-white/80")}>
-                      Your Email Address
-                    </label>
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Enter email"
-                      className={cn(
-                        "w-full rounded-xl p-3 text-xs outline-none border transition-colors",
-                        isLight
-                          ? "bg-slate-50 border-slate-200 text-slate-800 focus:border-indigo-500"
-                          : "bg-[#05060F] border-white/10 text-white focus:border-indigo-500/50"
-                      )}
-                    />
-                  </div>
-                </div>
 
-                <div>
-                  <label className={cn("block text-xs font-semibold mb-2", isLight ? "text-slate-700" : "text-white/80")}>
-                    Feedback Category
-                  </label>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    {[
-                      { id: 'suggestion', label: 'Suggestion' },
-                      { id: 'bug', label: 'Bug Report' },
-                      { id: 'feature', label: 'Feature Request' },
-                      { id: 'praise', label: 'Praise' }
-                    ].map(cat => (
+              <div className="ac-field">
+                <span className="ac-label">
+                  Overall experience
+                  <span>{satisfaction}/5 · {RATING_LABELS[satisfaction]}</span>
+                </span>
+                <div className="ac-stars" role="group" aria-label="Overall rating out of 5">
+                  {[1, 2, 3, 4, 5].map((star) => {
+                    const active = satisfaction >= star;
+                    return (
                       <button
-                        key={cat.id}
+                        key={star}
                         type="button"
-                        onClick={() => setFeedbackType(cat.id)}
-                        className={cn(
-                          "py-2 px-3 rounded-xl border text-[11px] font-semibold transition-all duration-200 cursor-pointer",
-                          feedbackType === cat.id
-                            ? "bg-indigo-600/10 border-indigo-500 text-indigo-500"
-                            : isLight
-                              ? "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
-                              : "bg-[#05060F] border-white/5 text-white/60 hover:bg-white/5"
-                        )}
+                        aria-label={`Rate ${star} out of 5`}
+                        aria-pressed={active}
+                        className="ac-star-btn"
+                        onClick={() => setSatisfaction(star)}
                       >
-                        {cat.label}
+                        <Star size={18} fill={active ? 'currentColor' : 'none'} aria-hidden="true" />
                       </button>
-                    ))}
-                  </div>
+                    );
+                  })}
                 </div>
+              </div>
 
-                {/* 1-5 Star satisfaction rating */}
-                <div>
-                  <label className={cn("block text-xs font-semibold mb-2", isLight ? "text-slate-700" : "text-white/80")}>
-                    How satisfied are you with SmartPrep?
+              <div className="ac-field">
+                <span className="ac-label">
+                  How likely are you to recommend SmartPrep to another aspirant?
+                  <span>{nps !== null ? `${nps}/10` : 'Optional'}</span>
+                </span>
+                <div className="ac-nps-grid" role="group" aria-label="Likelihood to recommend, 0 to 10">
+                  {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
+                    <button
+                      key={num}
+                      type="button"
+                      aria-label={`Score ${num} out of 10`}
+                      aria-pressed={nps === num}
+                      className="ac-nps-btn"
+                      onClick={() => setNps(num)}
+                    >
+                      {num}
+                    </button>
+                  ))}
+                </div>
+                <div className="ac-nps-legend" aria-hidden="true">
+                  <span>0 · Not likely</span>
+                  <span>10 · Very likely</span>
+                </div>
+              </div>
+
+              <div className="ac-field-row">
+                <div className="ac-field">
+                  <label className="ac-label" htmlFor="feedback-name">
+                    Your name <span>(optional)</span>
                   </label>
-                  <div className="flex items-center gap-2">
-                    {[1, 2, 3, 4, 5].map((starValue) => (
-                      <button
-                        key={starValue}
-                        type="button"
-                        onClick={() => setSatisfaction(starValue)}
-                        onMouseEnter={() => setHoveredStar(starValue)}
-                        onMouseLeave={() => setHoveredStar(null)}
-                        className="p-1.5 rounded-lg transition-transform duration-150 hover:scale-110 cursor-pointer"
-                      >
-                        <Star
-                          className={cn(
-                            "w-7 h-7 transition-colors duration-150",
-                            starValue <= (hoveredStar ?? satisfaction ?? 0)
-                              ? "fill-amber-400 text-amber-400"
-                              : isLight
-                                ? "text-slate-200"
-                                : "text-white/10"
-                          )}
-                        />
-                      </button>
-                    ))}
-                    {satisfaction !== null && (
-                      <span className={cn(
-                        "ml-3 text-xs font-bold",
-                        satisfaction >= 4 ? "text-emerald-500" : satisfaction >= 3 ? "text-amber-500" : "text-rose-500"
-                      )}>
-                        {satisfaction === 5 ? 'Excellent' : satisfaction === 4 ? 'Very Good' : satisfaction === 3 ? 'Good' : satisfaction === 2 ? 'Fair' : 'Poor'}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {/* NPS Recommendation chips */}
-                <div>
-                  <div className="flex justify-between items-center mb-2">
-                    <label className={cn("block text-xs font-semibold", isLight ? "text-slate-700" : "text-white/80")}>
-                      How likely are you to recommend us to a friend or classmate?
-                    </label>
-                    {nps !== null && (
-                      <span className="text-xs font-extrabold text-indigo-500">
-                        {nps}/10
-                      </span>
-                    )}
-                  </div>
-                  <div className="grid grid-cols-11 gap-1">
-                    {Array.from({ length: 11 }, (_, i) => i).map((score) => (
-                      <button
-                        key={score}
-                        type="button"
-                        onClick={() => setNps(score)}
-                        className={cn(
-                          "py-2.5 rounded-lg text-center text-xs font-bold transition-all border cursor-pointer",
-                          nps === score
-                            ? "bg-indigo-600 border-indigo-600 text-white shadow-md shadow-indigo-600/20"
-                            : isLight
-                              ? "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
-                              : "bg-[#05060F] border-white/5 text-white/50 hover:bg-white/5"
-                        )}
-                      >
-                        {score}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="flex justify-between text-[9px] font-semibold text-slate-400 mt-2 px-1">
-                    <span>Not likely</span>
-                    <span>Neutral</span>
-                    <span>Extremely likely</span>
-                  </div>
-                </div>
-
-                <div>
-                  <label className={cn("block text-xs font-semibold mb-2", isLight ? "text-slate-700" : "text-white/80")}>
-                    Tell us more (What do you like? What can we do better?)
-                  </label>
-                  <textarea
-                    rows={4}
-                    value={comments}
-                    onChange={(e) => setComments(e.target.value)}
-                    placeholder="Enter detailed suggestions or bugs encountered..."
-                    className={cn(
-                      "w-full rounded-xl p-3 text-xs outline-none border transition-colors resize-none",
-                      isLight
-                        ? "bg-slate-50 border-slate-200 text-slate-800 focus:border-indigo-500"
-                        : "bg-[#05060F] border-white/10 text-white focus:border-indigo-500/50"
-                    )}
+                  <input
+                    id="feedback-name"
+                    type="text"
+                    className="ac-input"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Your name"
                   />
                 </div>
 
-                {errorMsg && (
-                  <div className="p-3 text-xs rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-500 font-semibold animate-shake">
-                    ⚠️ {errorMsg}
-                  </div>
-                )}
+                <div className="ac-field">
+                  <label className="ac-label" htmlFor="feedback-email">
+                    Email <span>(if you want a reply)</span>
+                  </label>
+                  <input
+                    id="feedback-email"
+                    type="email"
+                    className="ac-input"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                  />
+                </div>
+              </div>
 
+              <div className="ac-field">
+                <label className="ac-label" htmlFor="feedback-comments">
+                  Suggestions or details
+                </label>
+                <textarea
+                  id="feedback-comments"
+                  className="ac-textarea"
+                  rows={4}
+                  value={comments}
+                  onChange={(e) => setComments(e.target.value)}
+                  placeholder="Which chapter, mock test tool, or explanation should we improve next?"
+                  required
+                />
+              </div>
+
+              <div style={{ marginTop: 18 }}>
                 <button
                   type="submit"
-                  disabled={isSubmitting}
-                  className={cn(
-                    "w-full rounded-xl p-3 text-xs font-bold text-white flex items-center justify-center gap-2 transition-all shadow-lg hover:shadow-indigo-500/10 cursor-pointer",
-                    isSubmitting ? "bg-indigo-500/50 cursor-not-allowed" : "bg-indigo-600 hover:bg-indigo-700"
-                  )}
+                  className="ac-btn ac-btn--primary"
+                  style={{ width: '100%' }}
+                  disabled={isSending}
                 >
-                  <Send className="w-3.5 h-3.5" />
-                  {isSubmitting ? 'Submitting...' : 'Submit Feedback'}
+                  <Send size={15} aria-hidden="true" />
+                  {isSending ? 'Submitting feedback...' : 'Submit feedback'}
                 </button>
-              </form>
-            )}
-          </div>
-        </div>
+              </div>
+            </form>
+          )}
+        </section>
 
-        {/* Right Info Column (5 columns) */}
-        <div className="lg:col-span-5 space-y-6">
-          {/* Product Roadmap Panel */}
-          <div className={cn(
-            "rounded-3xl border p-5 sm:p-6 transition-all duration-300",
-            isLight
-              ? "bg-white/80 border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.03)]"
-              : "bg-[#0A0B16] border-white/5"
-          )}>
-            <div className="flex items-center gap-2 mb-4">
-              <Sparkles className="w-4 h-4 text-indigo-500" />
-              <h3 className={cn("text-sm font-extrabold tracking-tight", isLight ? "text-slate-800" : "text-white")}>
-                Product Roadmap
-              </h3>
+        {/* Right: Current Priorities + Support shortcut */}
+        <div className="ac-stack">
+          <section className="is-card" aria-labelledby="priorities-section-title">
+            <div className="ac-card-head">
+              <div>
+                <h2 id="priorities-section-title">Current improvement focus</h2>
+                <p>Areas actively refined from IAT student feedback.</p>
+              </div>
             </div>
-            
-            <p className={cn("text-[11px] leading-relaxed mb-4", isLight ? "text-slate-500" : "text-white/50")}>
-              Here is what we are currently developing. We update this based directly on what our students suggest!
-            </p>
 
-            <div className="space-y-4">
-              {roadmapItems.map((item, idx) => (
-                <div
-                  key={idx}
-                  className={cn(
-                    "p-3 rounded-2xl border transition-all duration-200 flex items-start gap-3",
-                    isLight
-                      ? "bg-slate-50/50 border-slate-100 hover:border-slate-200 shadow-sm"
-                      : "bg-[#05060F]/50 border-white/[0.03] hover:border-white/[0.07]"
-                  )}
-                >
-                  <div className="flex-1 space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className={cn("text-xs font-bold", isLight ? "text-slate-800" : "text-white")}>
-                        {item.title}
-                      </span>
-                      <span className={cn("px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wide", item.color)}>
-                        {item.status}
-                      </span>
+            <div className="ac-action-list">
+              {CURRENT_FOCUS_AREAS.map((item) => (
+                <div key={item.title} className="ac-action-row" style={{ alignItems: 'flex-start' }}>
+                  <div className="ac-action-main" style={{ alignItems: 'flex-start' }}>
+                    <Check size={16} aria-hidden="true" style={{ color: 'var(--blue)', marginTop: 3 }} />
+                    <div>
+                      <strong>{item.title}</strong>
+                      <small>{item.detail}</small>
                     </div>
-                    <p className={cn("text-[10px] leading-relaxed", isLight ? "text-slate-400" : "text-white/40")}>
-                      {item.desc}
-                    </p>
                   </div>
+                  <span className="ac-pill ac-pill--free">{item.status}</span>
                 </div>
               ))}
             </div>
-          </div>
+          </section>
 
-          {/* Quick FAQ Box */}
-          <div className={cn(
-            "rounded-3xl border p-5 transition-all duration-300 flex items-start gap-4",
-            isLight
-              ? "bg-slate-50 border-slate-200/60 shadow-[0_8px_30px_rgba(15,23,42,0.01)]"
-              : "bg-gradient-to-br from-[#060814] to-[#0A0D23] border-white/5"
-          )}>
-            <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-500">
-              <MessageSquare className="w-4 h-4" />
+          <section className="is-card" aria-labelledby="support-shortcut-title">
+            <div className="ac-card-head">
+              <div>
+                <h2 id="support-shortcut-title">Need direct help?</h2>
+                <p>Billing, account access, or question error reports get handled fastest via Support.</p>
+              </div>
             </div>
-            <div className="space-y-1">
-              <h4 className={cn("text-xs font-bold", isLight ? "text-slate-800" : "text-white")}>
-                Have a feature idea?
-              </h4>
-              <p className={cn("text-[11px] leading-relaxed", isLight ? "text-slate-500" : "text-white/50")}>
-                Select the <strong>Feature Request</strong> category to submit detail requirements. Our tech team reviews inputs every Friday!
-              </p>
-            </div>
-          </div>
+
+            {onNavigate && (
+              <button
+                type="button"
+                className="ac-action-row ac-action-row--interactive"
+                onClick={() => onNavigate('support')}
+              >
+                <span className="ac-action-main">
+                  <HelpCircle size={18} aria-hidden="true" />
+                  <span>
+                    <strong>Open Help &amp; support</strong>
+                    <small>Read FAQs or send a direct support ticket</small>
+                  </span>
+                </span>
+                <ChevronRight size={18} className="ac-chevron" aria-hidden="true" />
+              </button>
+            )}
+          </section>
         </div>
       </div>
+
+      <footer className="is-home-foot">
+        <span>IISER SmartPrep · Student feedback</span>
+        <nav aria-label="Student support">
+          {Object.entries({
+            dashboard: 'Home',
+            support: 'Help',
+            settings: 'Settings',
+            terms: 'Terms',
+            privacy: 'Privacy',
+          }).map(([route, label]) => (
+            <button key={route} type="button" onClick={() => onNavigate?.(route)}>
+              {label}
+            </button>
+          ))}
+        </nav>
+      </footer>
     </div>
   );
 }

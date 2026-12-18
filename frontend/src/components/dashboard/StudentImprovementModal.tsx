@@ -14,6 +14,7 @@ import {
 import { cn, getApiBase } from '../../lib/utils';
 import { useTheme } from '../../context/ThemeContext';
 import { Analytics } from '../../lib/analytics';
+import './accountPages.css';
 
 interface StudentImprovementModalProps {
   isOpen: boolean;
@@ -33,8 +34,8 @@ interface ImprovementOption {
 const IMPROVEMENT_OPTIONS: ImprovementOption[] = [
   {
     id: 'full_mocks',
-    title: 'Full-Length TCS iON Mocks',
-    desc: 'Official IISER exam pattern tests with all-India rank percentiles',
+    title: 'Full-Length Exam Interface',
+    desc: 'Timed 180-minute IAT pattern tests with clear accuracy breakdowns',
     icon: Target
   },
   {
@@ -240,190 +241,96 @@ export function StudentImprovementModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150"
+      className="ac-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="wishlist-modal-title"
       onClick={(e) => {
         if (e.target === e.currentTarget) handleDismiss();
       }}
     >
-      {/* Vercel Dialog Frame - Mobile Responsive with Fixed Header & Footer */}
-      <div
-        className={cn(
-          'relative w-full max-w-2xl max-h-[88dvh] sm:max-h-[85vh] flex flex-col rounded-2xl border transition-all overflow-hidden shadow-2xl',
-          isLight
-            ? 'bg-white border-neutral-200 text-neutral-900 shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_20px_48px_rgba(0,0,0,0.12)]'
-            : 'bg-[#0c0c0c] border-[#222222] text-[#EDEDED] shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_24px_54px_rgba(0,0,0,0.9)]'
-        )}
-      >
-        {/* Top Minimal Bar - Fixed at top, never cut off */}
-        <div className={cn(
-          'flex items-center justify-between px-4 sm:px-6 py-3 sm:py-3.5 border-b shrink-0 z-10',
-          isLight ? 'border-neutral-100 bg-neutral-50/80' : 'border-[#1a1a1a] bg-[#0f0f0f]/90'
-        )}>
-          <div className="flex items-center gap-2">
-            <span className={cn(
-              'w-2 h-2 rounded-full',
-              isLight ? 'bg-neutral-900' : 'bg-white'
-            )} />
-            <span className={cn(
-              'text-xs font-mono font-medium tracking-tight uppercase',
-              isLight ? 'text-neutral-600' : 'text-neutral-300'
-            )}>
+      <div className="ac-modal ac-modal--wide">
+        <div className="ac-modal-head">
+          <div>
+            <div className="is-kicker" style={{ marginBottom: 4 }}>
               Quick Wishlist
-            </span>
-            <span className={cn('text-xs', isLight ? 'text-neutral-300' : 'text-neutral-700')}>•</span>
-            <span className={cn('text-xs font-mono', isLight ? 'text-neutral-500' : 'text-neutral-400')}>
-              IISER IAT 2027
-            </span>
+              <span>IISER IAT 2027</span>
+            </div>
+            <h3 id="wishlist-modal-title">What should we improve next?</h3>
           </div>
-
-          <div className="flex items-center gap-2">
-            <span className={cn(
-              'hidden sm:inline-block text-[10px] font-mono px-1.5 py-0.5 rounded border',
-              isLight ? 'border-neutral-200 text-neutral-400 bg-neutral-50' : 'border-[#262626] text-neutral-500 bg-[#141414]'
-            )}>
-              ESC
-            </span>
-            <button
-              onClick={handleDismiss}
-              className={cn(
-                'p-1.5 rounded-md transition-colors cursor-pointer',
-                isLight
-                  ? 'text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100'
-                  : 'text-neutral-400 hover:text-white hover:bg-[#1a1a1a]'
-              )}
-              aria-label="Close"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
+          <button
+            type="button"
+            className="ac-modal-close"
+            onClick={handleDismiss}
+            aria-label="Close dialog"
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
         </div>
 
         {isSubmitted ? (
-          /* Vercel Clean Success State */
-          <div className="p-8 sm:p-12 text-center space-y-3 flex-1 flex flex-col items-center justify-center">
-            <div className={cn(
-              'w-12 h-12 rounded-full mx-auto flex items-center justify-center border',
-              isLight ? 'bg-neutral-100 border-neutral-200 text-neutral-900' : 'bg-[#141414] border-[#2a2a2a] text-white'
-            )}>
-              <CheckCircle2 className="w-6 h-6" />
+          <div className="ac-modal-body">
+            <div className="ac-success" role="status">
+              <div className="ac-success-badge" aria-hidden="true">
+                <CheckCircle2 size={24} />
+              </div>
+              <h3>Thank you, {displayName}</h3>
+              <p>
+                Your preferences have been saved. We prioritize upcoming chapters, mocks, and study features directly from student votes.
+              </p>
             </div>
-            <h3 className="text-lg font-semibold tracking-tight text-foreground">
-              Thank you, {displayName}!
-            </h3>
-            <p className={cn('text-xs max-w-sm mx-auto leading-relaxed', isLight ? 'text-neutral-500' : 'text-neutral-400')}>
-              Your preferences have been saved. We prioritize new features based directly on student votes.
-            </p>
           </div>
         ) : (
-          /* Flex Column Form with Scrollable Body & Pinned Footer */
-          <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-            {/* Scrollable Content Body */}
-            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 sm:space-y-5 overscroll-contain">
-              {/* Header / Call to Action */}
-              <div className="space-y-1">
-                <h2 className="text-base sm:text-lg font-semibold tracking-tight text-foreground">
-                  What should we improve next?
-                </h2>
-                <p className={cn('text-xs leading-relaxed', isLight ? 'text-neutral-500' : 'text-neutral-400')}>
-                  Hi <span className={isLight ? 'text-neutral-900 font-semibold' : 'text-white font-semibold'}>{displayName}</span>, tap what you need most for your IISER IAT prep (takes 5 seconds):
-                </p>
-              </div>
+          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}>
+            <div className="ac-modal-body">
+              <p style={{ margin: '0 0 14px', fontSize: 13.5, color: 'var(--muted)', lineHeight: 1.55 }}>
+                Hi <strong style={{ color: 'var(--ink)' }}>{displayName}</strong>, select what would help your IISER IAT preparation most right now:
+              </p>
 
-              {/* 6 Clean, Non-Truncated Cards (Sleek on Mobile) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5">
-                {IMPROVEMENT_OPTIONS.map(opt => {
+              <div className="ac-wishlist-grid" role="group" aria-label="Improvement priorities">
+                {IMPROVEMENT_OPTIONS.map((opt) => {
                   const Icon = opt.icon;
                   const isSelected = selectedPriorities.includes(opt.id);
                   return (
                     <button
                       type="button"
                       key={opt.id}
+                      aria-pressed={isSelected}
+                      className="ac-wishlist-card"
                       onClick={() => togglePriority(opt.id)}
-                      className={cn(
-                        'flex items-start gap-2.5 sm:gap-3 p-2.5 sm:p-3.5 rounded-xl border text-left transition-all duration-150 cursor-pointer group select-none',
-                        isSelected
-                          ? isLight
-                            ? 'bg-neutral-900 border-neutral-900 text-white shadow-sm'
-                            : 'bg-[#161616] border-white text-white shadow-[0_0_15px_rgba(255,255,255,0.08)]'
-                          : isLight
-                            ? 'bg-neutral-50 border-neutral-200 text-neutral-900 hover:border-neutral-300 hover:bg-neutral-100/80'
-                            : 'bg-[#0f0f0f] border-[#222222] text-neutral-300 hover:border-[#333333] hover:bg-[#141414]'
-                      )}
                     >
-                      <div
-                        className={cn(
-                          'w-7 h-7 sm:w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors mt-0.5',
-                          isSelected
-                            ? 'bg-white text-black'
-                            : isLight ? 'bg-neutral-200 text-neutral-700' : 'bg-[#1c1c1c] text-neutral-400 group-hover:text-neutral-200'
-                        )}
-                      >
-                        <Icon className="w-3.5 h-3.5 sm:w-4 h-4" />
-                      </div>
-
-                      <div className="flex-1 min-w-0 pr-1">
-                        <div className={cn(
-                          'text-xs font-semibold leading-snug',
-                          isSelected ? 'text-white' : (isLight ? 'text-neutral-900' : 'text-[#EDEDED]')
-                        )}>
-                          {opt.title}
-                        </div>
-                        <div className={cn(
-                          'text-[10px] sm:text-[11px] leading-tight sm:leading-relaxed mt-0.5',
-                          isSelected ? 'text-neutral-300' : (isLight ? 'text-neutral-500' : 'text-neutral-400')
-                        )}>
-                          {opt.desc}
-                        </div>
-                      </div>
-
-                      {/* Crisp Checkbox Indicator */}
-                      <div
-                        className={cn(
-                          'w-4 h-4 rounded flex items-center justify-center shrink-0 border transition-all mt-0.5',
-                          isSelected
-                            ? 'bg-white border-white text-black'
-                            : isLight ? 'border-neutral-300 bg-transparent' : 'border-[#333333] bg-transparent group-hover:border-[#555555]'
-                        )}
-                      >
-                        {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
-                      </div>
+                      <span className="ac-wishlist-icon" aria-hidden="true">
+                        <Icon size={17} />
+                      </span>
+                      <span className="ac-wishlist-copy">
+                        <strong>{opt.title}</strong>
+                        <small>{opt.desc}</small>
+                      </span>
+                      <span className="ac-wishlist-check" aria-hidden="true">
+                        {isSelected && <Check size={12} />}
+                      </span>
                     </button>
                   );
                 })}
               </div>
 
-              {/* Quick Suggestion Chips + Compact Note */}
-              <div className="space-y-2 pt-1">
-                <div className="flex items-center justify-between">
-                  <label className={cn('text-xs font-medium block', isLight ? 'text-neutral-700' : 'text-neutral-300')}>
-                    Have any specific suggestion? <span className="font-normal text-neutral-500">(Optional)</span>
-                  </label>
+              <div className="ac-field">
+                <div className="ac-label">
+                  <span>Quick suggestions</span>
                   {selectedPriorities.length > 0 && (
-                    <span className={cn('text-[10px] font-mono', isLight ? 'text-neutral-500' : 'text-neutral-400')}>
-                      {selectedPriorities.length} selected
-                    </span>
+                    <span>{selectedPriorities.length} selected</span>
                   )}
                 </div>
-
-                {/* Quick 1-click pills */}
-                <div className="flex flex-wrap gap-1.5">
-                  {SUGGESTED_CHIPS.map(chip => {
+                <div className="ac-quick-pills" role="group" aria-label="Suggested topics">
+                  {SUGGESTED_CHIPS.map((chip) => {
                     const isActive = selectedChips.includes(chip);
                     return (
                       <button
                         key={chip}
                         type="button"
+                        aria-pressed={isActive}
+                        className="ac-quick-pill"
                         onClick={() => toggleChip(chip)}
-                        className={cn(
-                          'text-[11px] sm:text-xs px-2 sm:px-2.5 py-1 rounded-md border transition-all duration-150 cursor-pointer font-medium select-none',
-                          isActive
-                            ? isLight
-                              ? 'bg-neutral-900 border-neutral-900 text-white'
-                              : 'bg-white border-white text-black font-semibold'
-                            : isLight
-                              ? 'bg-neutral-100 border-neutral-200 text-neutral-600 hover:border-neutral-300 hover:bg-neutral-200'
-                              : 'bg-[#141414] border-[#262626] text-neutral-400 hover:border-[#3a3a3a] hover:text-neutral-200'
-                        )}
                       >
                         {isActive ? '✓ ' : '+ '}
                         {chip}
@@ -431,54 +338,55 @@ export function StudentImprovementModal({
                     );
                   })}
                 </div>
+              </div>
 
-                {/* Simple 2-line textarea */}
+              <div className="ac-field">
+                <label className="ac-label" htmlFor="wishlist-extra-note">
+                  Anything else to add? <span>(optional)</span>
+                </label>
                 <textarea
+                  id="wishlist-extra-note"
                   value={notes}
-                  onChange={e => setNotes(e.target.value.slice(0, 300))}
-                  placeholder="e.g. Please add 2024-25 PYQ chapter-wise breakdown or question timer..."
+                  onChange={(e) => setNotes(e.target.value.slice(0, 300))}
+                  placeholder="e.g. Chapter-wise 2024 PYQ breakdown or formula sheets..."
                   rows={2}
-                  className={cn(
-                    'w-full text-xs rounded-xl p-2.5 sm:p-3 border outline-none resize-none transition-all placeholder:text-neutral-500',
-                    isLight
-                      ? 'bg-neutral-50 border-neutral-200 text-neutral-900 focus:border-neutral-400 focus:bg-white'
-                      : 'bg-[#101010] border-[#222222] text-[#EDEDED] focus:border-neutral-500 focus:bg-[#141414]'
-                  )}
+                  className="ac-textarea"
+                  style={{ minHeight: 74 }}
                 />
               </div>
             </div>
 
-            {/* Fixed Sticky Footer - Always visible on mobile, never pushed off-screen */}
-            <div className={cn(
-              'flex items-center justify-between px-4 sm:px-6 py-3 border-t shrink-0 z-10',
-              isLight ? 'border-neutral-100 bg-white' : 'border-[#1a1a1a] bg-[#0c0c0c]'
-            )}>
-              <button
-                type="button"
-                onClick={handleDismiss}
-                className={cn(
-                  'text-xs font-medium px-3 py-2 rounded-lg transition-colors cursor-pointer',
-                  isLight
-                    ? 'text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100'
-                    : 'text-neutral-400 hover:text-white hover:bg-[#1a1a1a]'
+            <div className="ac-modal-foot" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="ac-btn"
+                  onClick={handleDismiss}
+                >
+                  Skip for now
+                </button>
+                {onOpenFullFeedback && (
+                  <button
+                    type="button"
+                    className="is-link"
+                    onClick={() => {
+                      handleDismiss();
+                      onOpenFullFeedback();
+                    }}
+                  >
+                    Detailed form
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </button>
                 )}
-              >
-                Skip for now
-              </button>
+              </div>
 
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className={cn(
-                  'inline-flex items-center gap-2 text-xs font-semibold px-4 py-2 rounded-lg transition-all cursor-pointer select-none active:scale-[0.99]',
-                  isLight
-                    ? 'bg-neutral-900 hover:bg-neutral-800 text-white shadow-sm'
-                    : 'bg-white hover:bg-neutral-200 text-black shadow-[0_0_20px_rgba(255,255,255,0.15)]',
-                  isSubmitting && 'opacity-60 cursor-not-allowed'
-                )}
+                className="ac-btn ac-btn--primary"
               >
-                <span>{isSubmitting ? 'Saving...' : 'Submit Feedback'}</span>
-                {!isSubmitting && <ArrowRight className="w-3.5 h-3.5" />}
+                <span>{isSubmitting ? 'Saving...' : 'Submit feedback'}</span>
+                {!isSubmitting && <ArrowRight size={15} aria-hidden="true" />}
               </button>
             </div>
           </form>

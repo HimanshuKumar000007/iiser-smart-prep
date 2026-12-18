@@ -1,82 +1,28 @@
-/**
- * SupportBar — replaces the marketing footer.
- * Lives at the bottom of the dashboard page only.
- * Minimal: version, quick links, no copyright clutter.
- */
+import React from 'react';
+import '../dashboard/accountPages.css';
 
-import { ThumbsUp, HelpCircle, Mail, FileText, FileLock2 } from 'lucide-react';
+interface SupportBarProps {
+  onNavigate?: (view: string) => void;
+}
 
-const VERSION = '1.0.4';
-
-export function SupportBar({ onNavigate }: { onNavigate?: (view: string) => void }) {
+export function SupportBar({ onNavigate }: SupportBarProps) {
   return (
-    <div className="flex flex-col xl:flex-row items-center justify-between gap-3 px-5 py-3.5 rounded-2xl border border-white/5 bg-white/[0.02] w-full">
-      {/* Links */}
-      <div className="flex flex-wrap items-center justify-center gap-y-2 gap-x-1">
-        {/* Support Tab Trigger */}
-        <span className="flex items-center">
-          <button
-            onClick={() => onNavigate?.('support')}
-            className="flex items-center gap-1.5 text-[11px] font-medium text-white/30 hover:text-white/70 transition-colors px-2 py-1 rounded-lg hover:bg-white/5 cursor-pointer"
-          >
-            <HelpCircle className="w-3.5 h-3.5" />
-            Support
-          </button>
-          <span className="w-px h-3 bg-white/10 mx-0.5" />
-        </span>
-
-        {/* Feedback Link */}
-        <span className="flex items-center">
-          <button
-            onClick={() => onNavigate?.('feedback')}
-            className="flex items-center gap-1.5 text-[11px] font-medium text-white/30 hover:text-white/70 transition-colors px-2 py-1 rounded-lg hover:bg-white/5 cursor-pointer"
-          >
-            <ThumbsUp className="w-3.5 h-3.5" />
-            Feedback
-          </button>
-          <span className="w-px h-3 bg-white/10 mx-0.5" />
-        </span>
-
-        {/* Contact Link */}
-        <span className="flex items-center">
-          <button
-            onClick={() => onNavigate?.('contact')}
-            className="flex items-center gap-1.5 text-[11px] font-medium text-white/30 hover:text-white/70 transition-colors px-2 py-1 rounded-lg hover:bg-white/5 cursor-pointer"
-          >
-            <Mail className="w-3.5 h-3.5" />
-            Contact
-          </button>
-          <span className="w-px h-3 bg-white/10 mx-0.5" />
-        </span>
-
-        {/* Terms Link */}
-        <span className="flex items-center">
-          <button
-            onClick={() => onNavigate?.('terms')}
-            className="flex items-center gap-1.5 text-[11px] font-medium text-white/30 hover:text-white/70 transition-colors px-2 py-1 rounded-lg hover:bg-white/5 cursor-pointer"
-          >
-            <FileText className="w-3.5 h-3.5" />
-            Terms of Service
-          </button>
-          <span className="w-px h-3 bg-white/10 mx-0.5" />
-        </span>
-
-        {/* Privacy Link */}
-        <span className="flex items-center">
-          <button
-            onClick={() => onNavigate?.('privacy')}
-            className="flex items-center gap-1.5 text-[11px] font-medium text-white/30 hover:text-white/70 transition-colors px-2 py-1 rounded-lg hover:bg-white/5 cursor-pointer"
-          >
-            <FileLock2 className="w-3.5 h-3.5" />
-            Privacy Policy
-          </button>
-        </span>
+    <div className="ac-support-bar" role="contentinfo" aria-label="Student support">
+      <span>Need help with IISER SmartPrep or want to suggest an improvement?</span>
+      <div className="ac-support-bar-links">
+        <button type="button" onClick={() => onNavigate?.('support')}>
+          Help &amp; support
+        </button>
+        <button type="button" onClick={() => onNavigate?.('terms')}>
+          Terms
+        </button>
+        <button type="button" onClick={() => onNavigate?.('privacy')}>
+          Privacy
+        </button>
+        <button type="button" className="ac-support-cta" onClick={() => onNavigate?.('feedback')}>
+          Send feedback
+        </button>
       </div>
-
-      {/* Version */}
-      <span className="text-[11px] font-mono text-white/20 tracking-wider shrink-0">
-        IISER SmartPrep · v{VERSION}
-      </span>
     </div>
   );
 }
