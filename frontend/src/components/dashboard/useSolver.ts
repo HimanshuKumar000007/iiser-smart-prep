@@ -1,3 +1,4 @@
+import { daysToTarget } from './studyTarget';
 import { useEffect, useRef, useState } from 'react';
 import type { DashboardData } from '../../hooks/useDashboardData';
 import { getApiBase } from '../../lib/utils';
@@ -24,7 +25,7 @@ function studyContext(data: DashboardData | null, daysLeft: number) {
 }
 
 // The dashboard card and full workspace share one tab-local conversation and one stream parser.
-export function useSolver(data: DashboardData | null, daysLeft = Math.max(0, Math.ceil((new Date(2027, 5, 7).getTime() - Date.now()) / 86400000))) {
+export function useSolver(data: DashboardData | null, daysLeft = Math.max(0, daysToTarget())) {
   const [owner] = useState(() => account(localStorage.getItem('IAT_TOKEN')));
   const [chats, setChats] = useState(loadChats);
   const [saved, setSaved] = useState(true);

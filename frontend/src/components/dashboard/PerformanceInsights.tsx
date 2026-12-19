@@ -7,7 +7,7 @@ import { useStudentResource } from '../../hooks/useStudentResource';
 import { reportDate, subjects, type Attempt } from './insightData';
 import { fullHistory, titleOf } from './mockLibrary';
 import { parseSummary } from './pyqData';
-import { parsePerformance, trend } from './performanceData';
+import { parsePerformance, trend, usePreparation, readinessExplanation, readinessTarget } from './performanceData';
 import { MockDialog } from './QuickMockModal';
 import './mockCenter.css';
 import './studyReports.css';
@@ -104,7 +104,7 @@ function Subjects({ data, dashboardData, onNavigate }: Props & { data: Insights 
 
 export function PerformanceInsights({ dashboardData, onNavigate }: Props) {
   const [help, setHelp] = useState(false);
-  const insights = useStudentResource('/api/student/performance-insights', parsePerformance);
+  const insights = usePreparation();
   const mocks = useStudentResource('/api/mock/history', fullHistory);
   const papers = useStudentResource('/api/student/pyq-summary', parseSummary);
   const { data } = insights;
@@ -133,7 +133,7 @@ export function PerformanceInsights({ dashboardData, onNavigate }: Props) {
       <div>
         <h2>Preparation readiness</h2>
         <p>{current == null ? insights.loading ? 'Syncing results…' : partial || insights.error ? 'Waiting for results' : 'Complete a quiz to get started.' :
-          'Target ' + data!.target + '% · ' + (data!.early ? 'Early estimate' : current >= data!.target ? 'Target reached' : (data!.target - current) + ' points to go')}</p>
+          readinessTarget(data!)}</p>
         <button className="mc-link" onClick={() => setHelp(true)}><CircleHelp size={15}/>How it works</button>
       </div>
       <div className="pf-stats">{stats.map(({ title, value, icon: Icon, tone }) => <div className={tone} key={title}>
@@ -176,7 +176,7 @@ export function PerformanceInsights({ dashboardData, onNavigate }: Props) {
       </section>
     </div>
     {help && <MockDialog title="How readiness works" close={() => setHelp(false)}>
-      <p>Your estimate starts with quiz accuracy or, if you haven’t taken a quiz, lesson progress. After a mock, your latest mock accuracy counts for 50%, your average mock accuracy for 30% and your study progress for 20%.</p>
+      <p>{readinessExplanation}</p>
       <p>These percentages describe your preparation. They don’t predict an admission rank.</p>
       <p>The trend shows up to eight recent synced full mocks. Accuracy excludes skipped questions. Select a point to open its report.</p>
     </MockDialog>}

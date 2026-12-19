@@ -1,3 +1,4 @@
+import { LESSONS_DATA } from '../../data/lessons';
 import { useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react';
 import {
   ArrowRight, ArrowUpRight, BookOpen, ChartNoAxesCombined, ClipboardCheck, Clock3, FileText,
@@ -96,7 +97,8 @@ export function MockTestCenter({ route, onNavigate, entitlement }: Props) {
   const [, view, mockId, resultId] = route.split(':');
   const { isPro, loading: busy } = entitlement;
   const [tab, setTab] = useState<Tab>(tabs.find(t => t.id === view)?.id ?? 'mocks');
-  const [subject, setSubject] = useState('Physics');
+  const [quickTarget, setQuickTarget] = useState(() => view === 'quick' ? LESSONS_DATA.find(l => l.id === mockId) : undefined);
+  const [subject, setSubject] = useState<string>(quickTarget?.subject ?? 'Physics');
   const [selected, setSelected] = useState<string | null>(!resultId && view === 'mocks' && mockId === 'IAT_FULL_01' ? mockId : null);
   const [active, setActive] = useState<MockTestIndex | null>(null);
   const [quick, setQuick] = useState<Quick | null>(null);
@@ -226,7 +228,9 @@ export function MockTestCenter({ route, onNavigate, entitlement }: Props) {
         </nav>
         <div className="mc-grid">
           <div className="mc-stack">
-            {tab === 'quick' ? <QuickMockModal key={subject} subject={subject} select={setSubject} pro={isPro}
+            {tab === 'quick' ? <QuickMockModal key={subject} subject={subject}
+              initialChapter={quickTarget?.id} onHandled={() => setQuickTarget(undefined)}
+              select={s => { setQuickTarget(undefined); setSubject(s); }} pro={isPro}
               upgrade={() => onNavigate('subscription:mock_tests')} start={q => { setQuick(q); top(); }}/> :
               tab === 'analytics' ? <MockAnalytics {...side}/> :
               <MockHistory key={tab} rows={rows} history={history} past={tab === 'history'} start={choose}

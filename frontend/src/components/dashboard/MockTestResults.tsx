@@ -48,7 +48,7 @@ function Overview({ rows, open, data }: BreakdownProps) {
     <div className="rr-columns">
       <Breakdown rows={rows} open={open}/>
       {ready ? <section className="rr-box rr-ready">
-        <div className="rr-row"><h2>IISER readiness</h2>
+        <div className="rr-row"><h2>Mock readiness</h2>
           {ready.readinessScore != null && <strong>{ready.readinessScore}<small> / 100</small></strong>}
         </div>
         <h3>{words(ready.readinessLevel)}</h3>

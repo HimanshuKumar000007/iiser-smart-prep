@@ -1,4 +1,4 @@
-import { count, percentage, requireData } from '../../hooks/useStudentResource';
+import { count, percentage, requireData, useStudentResource } from '../../hooks/useStudentResource';
 import type { Attempt } from './insightData';
 
 type Topic = { topic: string; accuracy: string };
@@ -44,4 +44,17 @@ export function trend(history: Attempt[], accuracy: boolean) {
     y: 100 * (ticks[0] - value) / (ticks[0] - ticks[ticks.length - 1]),
   }));
   return { points, ticks };
+}
+
+export function usePreparation() {
+  return useStudentResource('/api/student/performance-insights', parsePerformance);
+}
+
+export const readinessExplanation = 'Overall readiness starts with quiz accuracy or, before your first quiz, lesson progress. After a mock, your latest mock accuracy counts for 50%, average mock accuracy for 30% and study progress for 20%. The mock report assesses that paper separately.';
+
+export function readinessTarget({ current, target, early }: ReturnType<typeof parsePerformance>) {
+  if (current == null) return '';
+  const gap = target - current;
+  return 'Target ' + target + '% · ' + (early ? 'Early estimate' : gap <= 0 ? 'Target reached' :
+    gap === 1 ? '1 point to go' : gap + ' points to go');
 }

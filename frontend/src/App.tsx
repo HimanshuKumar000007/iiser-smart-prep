@@ -9,6 +9,7 @@ import { useSlsDashboard } from './hooks/useSlsDashboard';
 import { useSlsMyPath } from './hooks/useSlsMyPath';
 import { useStudentActionPlan } from './hooks/useStudentActionPlan';
 import { DashboardHeader, Sidebar, StudyNav } from './components/layout/Sidebar';
+import { WeakAreasPage } from './components/dashboard/WeakAreasPage';
 import { DashboardHome } from './components/dashboard/DashboardHome';
 import { DetailedInsights } from './components/dashboard/DetailedInsights';
 import { PathToIISER } from './components/dashboard/PathToIISER';
@@ -271,10 +272,11 @@ function DashboardApp() {
       }
     }
     const savedView = localStorage.getItem('dashboard_current_view');
-    return !savedView || savedView === 'weak_areas' ? 'dashboard' : savedView;
+    return savedView || 'dashboard';
   });
 
-  const isHome = currentView === 'dashboard' || currentView === 'weak_areas';
+  const isHome = currentView === 'dashboard';
+  const isWeak = currentView === 'weak_areas';
   const isLibrary = currentView.startsWith('smart_lessons');
   const isPath = currentView === 'path';
   const path = useSlsMyPath(isPath);
@@ -288,7 +290,7 @@ function DashboardApp() {
   const isContact = currentView === 'contact';
   const isTerms = currentView === 'terms';
   const isPrivacy = currentView === 'privacy';
-  const studyLayout = isHome || isLibrary || isPath || isMocks || isPapers || isPerformance || isSettings || isSupport || isFeedback || isPricing || isContact || isTerms || isPrivacy;
+  const studyLayout = isHome || isWeak || isLibrary || isPath || isMocks || isPapers || isPerformance || isSettings || isSupport || isFeedback || isPricing || isContact || isTerms || isPrivacy;
   const isAiView = currentView === 'ai_doubt_solver' || currentView === 'ai_tutor';
 
   // Lock document scroll and hide mobile navigation when AI Tutor is active
@@ -321,7 +323,7 @@ function DashboardApp() {
     const returnToParam = params.get('returnTo');
     if (returnToParam && !entitlement.loading) {
       const allowedViews = ['dashboard', 'path', 'smart_lessons', 'mock_tests', 'pyqs', 'analytics', 'subscription', 'settings', 'support', 'feedback', 'feedback_full', 'contact', 'terms', 'privacy'];
-      const isValid = returnToParam === 'ai_doubt_solver' || returnToParam === 'ai_tutor' ||
+      const isValid = returnToParam === 'weak_areas' || returnToParam === 'ai_doubt_solver' || returnToParam === 'ai_tutor' ||
         allowedViews.some(v => returnToParam === v || returnToParam.startsWith(v + ':') || returnToParam.startsWith(v + '/'));
       
       if (isValid) {
@@ -329,7 +331,7 @@ function DashboardApp() {
         url.searchParams.delete('returnTo');
         window.history.replaceState({}, '', url.toString());
 
-        if (returnToParam === 'analytics' || returnToParam.split(':')[0] === 'pyqs') {
+        if (returnToParam === 'weak_areas' || returnToParam === 'dashboard' || returnToParam === 'analytics' || returnToParam.split(':')[0] === 'pyqs') {
           localStorage.setItem('dashboard_current_view', returnToParam);
         } else if (returnToParam.split(':')[0] === 'mock_tests') {
           // Reload in the library so a saved attempt can be resumed without reopening a dialog.
@@ -373,7 +375,7 @@ function DashboardApp() {
     }
 
     setCurrentView(view);
-    localStorage.setItem('dashboard_current_view', view === 'weak_areas' ? 'dashboard' : view);
+    localStorage.setItem('dashboard_current_view', view);
     Analytics.trackViewChanged(view);
 
     // A completed lesson or test can change the plan. Local panel switches cannot.
@@ -389,11 +391,6 @@ function DashboardApp() {
     
     setTimeout(() => {
       const scrollContainer = document.querySelector('main') || document.querySelector('.overflow-y-auto');
-      if (view === 'weak_areas') {
-        document.getElementById('weak-area-report')?.focus({ preventScroll: true });
-        document.getElementById('weak-area-report')?.scrollIntoView({ block: 'start' });
-        return;
-      }
       if (scrollContainer) {
         scrollContainer.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -437,7 +434,7 @@ function DashboardApp() {
         "flex-1 min-w-0 is-body flex flex-col",
         isAiView ? "h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none" : "min-h-screen overflow-x-clip"
       )}>
-        {!isAiView && <DashboardHeader studyLayout={studyLayout} studyTitle={isLibrary ? 'Smart Lessons' : isPath ? 'My Path to IISER' : isMocks ? 'Mock Tests' : isPapers ? 'Previous papers' : isPerformance ? 'Performance' : isSettings ? 'Settings' : isSupport ? 'Help & support' : isFeedback ? 'Feedback' : isPricing ? 'Pro Pass' : isContact ? 'Contact' : isTerms ? 'Terms & Conditions' : isPrivacy ? 'Privacy Policy' : undefined} onOpen={() => setIsSidebarOpen(true)} onNavigate={handleNavigate} />}
+        {!isAiView && <DashboardHeader studyLayout={studyLayout} studyTitle={isWeak ? 'Weak areas' : isLibrary ? 'Smart Lessons' : isPath ? 'My Path to IISER' : isMocks ? 'Mock Tests' : isPapers ? 'Previous papers' : isPerformance ? 'Performance' : isSettings ? 'Settings' : isSupport ? 'Help & support' : isFeedback ? 'Feedback' : isPricing ? 'Pro Pass' : isContact ? 'Contact' : isTerms ? 'Terms & Conditions' : isPrivacy ? 'Privacy Policy' : undefined} onOpen={() => setIsSidebarOpen(true)} onNavigate={handleNavigate} />}
 
         {/* Full-bleed AI Study Assistant Workspace */}
         {isAiView ? (
@@ -491,6 +488,10 @@ function DashboardApp() {
           ) : isPapers ? (
             <PYQHub key={currentView} route={currentView} entitlement={entitlement} onNavigate={handleNavigate}
               nextAction={!actionPlanLoading && !actionPlanError && actionPlan?.hasData ? actionPlan.primaryAction : undefined}/>
+          ) : isWeak ? (
+            <WeakAreasPage lessons={slsData} loading={slsLoading} stale={slsStale}
+              error={slsErrors.weaknesses} retry={refreshSls} onNavigate={handleNavigate}
+              pro={entitlement.isPro} checkingPlan={entitlement.loading}/>
           ) : isPerformance ? (
             <PerformanceInsights onNavigate={handleNavigate} dashboardData={dashboardData}/>
           ) : isLibrary ? (
@@ -545,11 +546,6 @@ function DashboardApp() {
                 planError={actionPlanError}
                 onRefresh={() => { refreshDashboard(); refreshSls(); refreshActionPlan(); }}
                 onNavigate={handleNavigate}
-                showWeakAreas={currentView === 'weak_areas'}
-                leaveWeakAreas={() => {
-                  setCurrentView('dashboard');
-                  localStorage.setItem('dashboard_current_view', 'dashboard');
-                }}
               />
             </DashboardHome>
           )}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useId, useMemo, useState } from 'react';
 import {
   ArrowRight, ArrowUpRight, ChartNoAxesCombined, ChevronDown,
   CircleHelp, ClipboardCheck, Clock3, Compass, Gauge, ListChecks, RefreshCw, Target,
@@ -11,6 +11,7 @@ import {
   baseline, diagnostic, getPriorities, getReviews, parseAnalysis, parseHistory, reportDate,
   subjects, type Analysis, type Attempt,
 } from './insightData';
+import { parsePerformance, readinessExplanation, readinessTarget, usePreparation } from './performanceData';
 import './insights.css';
 
 type Navigate = (view: string) => void;
@@ -25,8 +26,6 @@ type Props = {
   lessonsStale: boolean;
   onRefresh: () => void;
   onNavigate: Navigate;
-  showWeakAreas: boolean;
-  leaveWeakAreas: () => void;
 };
 
 function Start({ navigate }: { navigate: Navigate }) {
@@ -50,64 +49,65 @@ function Start({ navigate }: { navigate: Navigate }) {
   </div>;
 }
 
-const levels: Record<string, string> = {
-  FOUNDATION_REQUIRED: 'Building foundations', DEVELOPING: 'Developing readiness', PROGRESSING: 'Making progress',
-  COMPETITIVE_FOUNDATION: 'Competitive foundation', STRONG_PREPARATION: 'Strong preparation',
-};
-
-function Readiness({ analysis, paper, failed, pending, navigate }: {
-  analysis: Analysis | null; paper?: Attempt; failed: boolean; pending: boolean; navigate: Navigate;
+function Readiness({ analysis, paper, preparation, pending, failed, navigate }: {
+  analysis: Analysis | null; paper?: Attempt; preparation: ReturnType<typeof parsePerformance> | null;
+  pending: boolean; failed: boolean; navigate: Navigate;
 }) {
-  const score = analysis?.readiness?.readinessScore;
-  const level = analysis?.readiness?.readinessLevel;
-  // Use the same verified counts as the mark breakdown. No attempts means unknown accuracy.
+  const score = preparation?.current;
   const rows = analysis?.breakdown?.map(part => {
     const attempts = part.correct + part.wrong;
     return { ...part, percent: attempts ? Math.round(100 * part.correct / attempts) : null };
   });
   return <section className="is-card ir-ready">
     <h2>Preparation readiness</h2>
-    {analysis ? <>
+    {score != null && preparation ? <>
+      <p>{readinessTarget(preparation)}</p>
       <div className="ir-measures">
-        {score != null ? <div className="ir-dial">
-          {rows && <svg viewBox="0 0 200 200" aria-hidden="true">
-            {rows.map(({ name, tone, percent }, i) => {
+        <div className="ir-dial">
+          <svg viewBox="0 0 200 200" aria-hidden="true">
+            {rows?.length ? rows.map(({ name, tone, percent }, i) => {
               const radius = 95 - i * 13.5;
-              return <g key={name} className={tone} transform="rotate(-90 100 100)">
+              return <g key={name} className={tone}>
                 <circle cx="100" cy="100" r={radius}/>
                 {percent != null && percent > 0 && <circle cx="100" cy="100" r={radius}
-                  pathLength="100" strokeDasharray={percent + ' 100'} strokeLinecap="round"/>}
+                  pathLength="100" strokeDasharray={percent + ' 100'} strokeLinecap="round" transform="rotate(-90 100 100)"/>}
               </g>;
-            })}
-          </svg>}
+            }) : <g className="sky">
+              <circle cx="100" cy="100" r="90"/>
+              {score > 0 && <circle cx="100" cy="100" r="90" pathLength="100" strokeDasharray={score + ' 100'}
+                strokeLinecap="round" transform="rotate(-90 100 100)"/>}
+            </g>}
+          </svg>
           <div><strong>{score}%</strong><small>Overall</small></div>
-        </div> : <div className="ir-pending">
-          <strong>Building your baseline</strong>
-          <p>{analysis.answered} answered. Answer at least {analysis.threshold} questions in a full mock to see an estimate.</p>
+        </div>
+        {rows?.length && paper ? <div>
+          <small className="ir-source">Mock {paper.mockId.slice(-2)} · Accuracy</small>
+          <dl className="ir-legend" aria-label="Subject accuracy">
+            {rows.map(({ name, tone, percent }) => <div key={name} className={tone}>
+              <dt>{name}</dt>
+              <dd>{percent == null ? <span aria-label="Unattempted" title="Unattempted">—</span> : percent + '%'}</dd>
+            </div>)}
+          </dl>
+        </div> : <div>
+          <p>{pending ? 'Loading subject accuracy…' : failed ? 'Subject results are unavailable.' :
+            'Take a full mock to compare accuracy across all four subjects.'}</p>
+          {!pending && !failed && <button className="is-link" onClick={() => navigate(diagnostic)}>Start full mock <ArrowRight size={16}/></button>}
         </div>}
-        {rows ? <dl className="ir-legend" aria-label="Subject accuracy">
-          {rows.map(({ name, tone, percent }) => <div key={name} className={tone}>
-            <dt>{name}</dt>
-            <dd>{percent == null ? <span aria-label="Unattempted" title="Unattempted">—</span> : percent + '%'}</dd>
-          </div>)}
-        </dl> : <p>Subject marks are unavailable for this attempt.</p>}
       </div>
       <details>
         <summary><CircleHelp size={16}/> How is this calculated?</summary>
-        <p>Full Mock {paper?.mockId.slice(-2)} · {paper && reportDate(paper.completedAt)}
-          {level && levels[level] && <> · {levels[level]}</>}</p>
-        <p>Overall readiness uses your score out of 100 and needs at least {analysis.threshold} answers. It weights questions correct (30%), accuracy on attempted questions (25%), subject balance (15%), difficulty (10%), pace (10%) and trend (10%). Available factors share the weight when evidence is missing.</p>
-        {rows && <>
-          <p>Subject percentages show how many of your attempted questions you answered correctly. Skipped questions don’t count towards accuracy.</p>
+        <p>{readinessExplanation}</p>
+        {rows && paper && <>
+          <p>The rings show accuracy on answered questions in Full Mock {paper.mockId.slice(-2)} on {reportDate(paper.completedAt)}. Skips are excluded.</p>
           <dl className="ir-marks" aria-label="Subject marks">
             {rows.map(part => <div key={part.name}><dt>{part.name}</dt><dd><strong>{part.marks}</strong>/60</dd></div>)}
           </dl>
-          <p>Your total is {paper?.marks}/240. Each correct answer earns 4 marks, a wrong answer loses 1 and a skip scores 0.</p>
+          <p>Your total is {paper.marks}/240. Each correct answer earns 4 marks, a wrong answer loses 1 and a skip scores 0.</p>
         </>}
       </details>
     </> : <div className="ir-empty">
       <h3>{pending ? 'Checking your baseline…' : failed ? 'Readiness unavailable' : 'Discover your IAT readiness'}</h3>
-      <p>{pending ? 'Loading your latest full mock.' : failed ? 'Your assessment could not be verified. Try syncing again.' :
+      <p>{pending ? 'Loading your progress.' : failed ? 'Your assessment could not be verified. Try syncing again.' :
         'Complete a diagnostic test to establish your preparation baseline.'}</p>
       {!pending && !failed && <>
         <small>Free Full Mock 01 · {baseline.questions} questions · {baseline.duration} min</small>
@@ -156,33 +156,30 @@ function Coach({ plan, error, navigate }: { plan: StudentActionPlan | null; erro
   </section>;
 }
 
-function Topics({ lessons, failed, expanded, leave, navigate }: {
-  lessons: SlsDashboardData; failed: boolean; expanded: boolean; leave: () => void; navigate: Navigate;
+function Topics({ lessons, failed, navigate }: {
+  lessons: SlsDashboardData; failed: boolean; navigate: Navigate;
 }) {
   const { entries, measured, invalid } = useMemo(() => getPriorities(lessons), [lessons]);
   const { reviews, mastery } = useMemo(() => getReviews(lessons), [lessons]);
-  const [more, setMore] = useState(false);
-  const all = expanded || more;
   return <section id="weak-area-report" tabIndex={-1} className="is-card ir-topics">
     <div className="ir-head">
       <h2><Target/> Topics to strengthen</h2>
-      {entries.length > 3 && <button className="is-link" aria-expanded={all}
-        onClick={() => { if (expanded) leave(); setMore(!all); }}>{all ? 'Show less' : 'View all'}</button>}
+      <button className="is-link" onClick={() => navigate('weak_areas')}>Weak areas <ArrowRight size={15}/></button>
     </div>
     {entries.length > 0 ? <>
-      <p>Quiz accuracy · percentage of questions correct</p>
+      <p>Accuracy across recorded practice</p>
       <ul>
-        {entries.slice(0, all ? undefined : 3).map(row => {
+        {entries.slice(0, 3).map(row => {
           const subject = subjects.find(s => s.name === row.subject)!;
           const route = '/smart-lessons/' + row.chapter;
           return <li key={row.id}>
             <span className={'is-tile ' + subject.tone}><subject.icon/></span>
             <div>
               <h3>{row.title}</h3>
-              <small>{row.subject} · {row.count} {row.unit}{row.due && ' · Due now'}</small>
+              <small>{row.subject} · {row.count} {row.unit === 'questions' ? 'questions' : row.count === 1 ? 'attempt' : 'attempts'}{row.due && ' · Due now'}</small>
               <div className="ir-links">
                 <button aria-label={'Revise ' + row.title} onClick={() => navigate(route)}>Revise</button>
-                <button aria-label={'Practise ' + row.title + ' in chapter quiz'} onClick={() => navigate(route + '::quiz')}>Practise</button>
+                <button aria-label={'Practise ' + row.title + ' in a quick mock'} onClick={() => navigate('mock_tests:quick:' + row.chapter)}>Quick mock</button>
               </div>
             </div>
             <div className="ir-priority"><strong>{row.accuracy}%</strong><small>{row.priority}</small></div>
@@ -266,41 +263,35 @@ function Performance({ papers, error, navigate }: { papers: Attempt[]; error: bo
 export function DetailedInsights(props: Props) {
   const {
     data, lessons, plan, loading, errors, summaryError, planError, lessonsStale,
-    onRefresh, onNavigate, showWeakAreas, leaveWeakAreas,
+    onRefresh, onNavigate,
   } = props;
-  const section = useRef<HTMLElement>(null);
+  const preparation = usePreparation();
   // recentMocks omits type and result IDs. Read typed history only for students with tests.
   const history = useStudentResource(data?.total_attempts ? '/api/mock/history' : null, parseHistory);
   const paper = history.data?.at(-1);
   const analyse = useCallback((value: unknown) => parseAnalysis(value, paper!), [paper]);
   const analysis = useStudentResource(paper ? '/api/mock/results/' + paper.id + '/analysis' : null, analyse);
-  const stale = !!(data && summaryError || plan && planError || lessonsStale || history.stale || analysis.stale);
-  const failures = [summaryError, planError, history.error, analysis.error, ...Object.values(errors)].filter(Boolean);
+  const stale = !!(data && summaryError || plan && planError || lessonsStale || history.stale || analysis.stale || preparation.stale);
+  const failures = [summaryError, planError, history.error, analysis.error, preparation.error, ...Object.values(errors)].filter(Boolean);
   const expired = failures.includes(SESSION);
-  const partial = plan?.sources && [plan.sources.sls, plan.sources.weaknesses].includes('unavailable');
+  const partial = preparation.data?.complete === false || plan?.sources && [plan.sources.sls, plan.sources.weaknesses].includes('unavailable');
   const fault = expired ? SESSION : failures[0] || (partial ? 'Some coaching inputs are unavailable.' : null);
-  const busy = loading || history.loading || analysis.loading;
-  const activity = !!(data?.total_attempts || data?.completed_lessons_count || plan?.hasData ||
+  const busy = loading || preparation.loading || history.loading || analysis.loading;
+  const activity = !!(preparation.data?.current != null || data?.total_attempts || data?.completed_lessons_count || plan?.hasData ||
     lessons.analytics?.analytics.overall.totalAttempts || lessons.weaknesses?.hasData ||
     lessons.mastery?.hasData || lessons.revision?.hasData);
   const waiting = busy && !activity;
-  const unavailable = !!(summaryError || errors.analytics || planError);
+  const unavailable = !!(preparation.error || preparation.data?.complete === false || summaryError || errors.analytics || planError);
   const loadingHistory = !history.data && history.loading;
-
-  useEffect(() => {
-    if (!showWeakAreas || waiting) return;
-    const weak = section.current?.querySelector<HTMLElement>('#weak-area-report') ?? section.current;
-    weak?.focus({ preventScroll: true });
-    weak?.scrollIntoView({ block: 'start' });
-  }, [showWeakAreas, waiting]);
 
   function refresh() {
     onRefresh();
+    void preparation.refresh();
     void history.refresh();
     void analysis.refresh();
   }
 
-  return <section className="ir" id="detailed-insights" tabIndex={-1} aria-label="Study insights" ref={section}>
+  return <section className="ir" id="detailed-insights" tabIndex={-1} aria-label="Study insights">
     {waiting ? <div className="is-card ir-status" role="status"><Gauge size={21}/> Checking your preparation…</div> : <>
       {(fault || activity) && <div className="ir-status" role="status">
         {!fault && <strong>Study insights</strong>}
@@ -312,10 +303,11 @@ export function DetailedInsights(props: Props) {
       </div>}
       {!expired && !activity && !unavailable && <Start navigate={onNavigate}/>}
       {!expired && activity && <div className="ir-grid">
-        <Readiness analysis={analysis.data} paper={paper} pending={history.loading || analysis.loading}
-          failed={!!(summaryError || history.error || analysis.error)} navigate={onNavigate}/>
+        <Readiness analysis={analysis.data} paper={paper} preparation={preparation.data}
+          pending={preparation.loading || history.loading || analysis.loading}
+          failed={!!(preparation.error || preparation.data?.complete === false || summaryError || history.error || analysis.error)} navigate={onNavigate}/>
         <Coach plan={plan} error={!!planError || !!partial} navigate={onNavigate}/>
-        <Topics lessons={lessons} failed={!!errors.weaknesses} expanded={showWeakAreas} leave={leaveWeakAreas} navigate={onNavigate}/>
+        <Topics lessons={lessons} failed={!!errors.weaknesses} navigate={onNavigate}/>
         {loadingHistory ? <div className="is-card ir-status" role="status">Loading full mock history…</div> :
           <Performance papers={history.data ?? []} error={!!(history.error || summaryError)} navigate={onNavigate}/>}
       </div>}

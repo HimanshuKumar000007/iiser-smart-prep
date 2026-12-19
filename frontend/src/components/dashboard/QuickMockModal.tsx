@@ -27,12 +27,21 @@ export function SubjectChoices({ subject, select }: SubjectProps) {
 }
 
 export type Quick = { id: string; title: string };
-type Props = Required<SubjectProps> & { pro: boolean; start: (q: Quick) => void; upgrade: () => void };
-export function QuickMockModal({ subject, select, pro, start, upgrade }: Props) {
+type Props = Required<SubjectProps> & { initialChapter?: string; onHandled: () => void; pro: boolean; start: (q: Quick) => void; upgrade: () => void };
+export function QuickMockModal({ subject, select, pro, start, upgrade, initialChapter, onHandled }: Props) {
   const { data, loading, error, refresh } = useStudentResource('/api/quick-mocks/catalog?subject=' + encodeURIComponent(subject), parseChapters);
   const [query, setQuery] = useState('');
   const [chapter, setChapter] = useState<Chapter>();
   const [variant, setVariant] = useState(0);
+  const [missing, setMissing] = useState(false);
+  const search = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!data || !initialChapter) return;
+    const requested = data.find(c => c.chapterId === initialChapter);
+    if (requested) setChapter(requested);
+    else setMissing(true);
+    onHandled();
+  }, [initialChapter, data, onHandled]);
   const selected = chapter?.mocks[variant];
   const available = pro || selected?.variant === 1;
   const chapters = data?.filter(c => c.chapterTitle.toLowerCase().includes(query.toLowerCase().trim())) ?? [];
@@ -41,8 +50,16 @@ export function QuickMockModal({ subject, select, pro, start, upgrade }: Props) 
       <h2>Quick mocks</h2>
       <p>Choose a chapter for a 30-minute set of 16 questions.{!pro && ' Set 1 is free in every chapter.'}</p>
       <SubjectChoices select={select} subject={subject}/>
+      {missing && <MockDialog title="Quick mock coming soon" close={() => setMissing(false)}>
+        <p>This chapter doesn’t have a complete set yet. You can try another {subject} chapter.</p>
+        <div className="is-actions"><button className="is-primary" onClick={() => {
+          setMissing(false);
+          // Wait until the dialog unmounts and the page is no longer inert.
+          requestAnimationFrame(() => search.current?.focus());
+        }}>Choose another chapter <ArrowRight size={16}/></button></div>
+      </MockDialog>}
       <label className="mc-search"><Search size={17}/>
-        <input type="search" aria-label="Search chapters" value={query} placeholder={'Search ' + subject + ' chapters'} onChange={e => setQuery(e.target.value)}/>
+        <input ref={search} type="search" aria-label="Search chapters" value={query} placeholder={'Search ' + subject + ' chapters'} onChange={e => setQuery(e.target.value)}/>
       </label>
       {loading ? <p role="status">Loading {subject} sets…</p> : error ?
         <div className="mc-empty" role="alert">Couldn’t load the chapter list.<button className="mc-link" onClick={refresh}><RefreshCw size={15}/>Retry</button></div> :

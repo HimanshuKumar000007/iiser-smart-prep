@@ -326,3 +326,40 @@ html:has(.is-drawer[open]) {overflow:hidden}
   .is-prompts button {font-size:11px;padding-inline:7px}
   .is-home-foot nav {gap:12px}
 }
+/* Keep the study target visible alongside the next activity. */
+.is-countdown {display:flex;align-items:center;gap:8px;position:absolute;top:14px;right:18px;padding:8px 13px;border:1px solid var(--panel);background:var(--panel);box-shadow:0 4px 19px #18375a14;border-radius:12px;line-height:1.35}
+@media(min-width:721px) {
+  .is-countdown>div {display:flex;gap:10px;align-items:center}
+  .is-countdown span {padding-left:10px;border-left:1px solid var(--line)}
+  .is-banner:has(.is-countdown) .is-art {height:calc(100% - 32px)}
+}
+.is-countdown svg {color:var(--blue)}
+.is-countdown strong {display:block;font-size:17px;letter-spacing:-.04em;font-weight:600;font-variant-numeric:tabular-nums}
+.is-countdown span {font-size:11px;color:var(--muted)}
+.is-subjects .is-weak-link {min-height:44px;margin-right:10px}
+.is-home .is-home-foot {justify-content:center}
+@media (max-width:1050px) {
+  .is-countdown {right:14px;top:12px;gap:7px;padding:7px 10px}
+  .is-countdown strong {font-size:16px}
+}
+@media(max-width:720px){
+  .is-countdown {top:11px;right:15px;gap:5px;padding:4px 9px;border-radius:10px;box-shadow:none}
+  .is-countdown strong {font-size:13px}
+  .is-countdown span {display:block;font-size:10px}
+  .is-countdown svg {width:17px}
+  .is-intro:has(+.is-countdown) .is-kicker {font-size:0;gap:0}
+  .is-intro:has(+.is-countdown) .is-kicker:before {margin-right:6px}
+  .is-intro:has(+.is-countdown) .is-kicker span {font-size:11px;border:0;padding:0}
+  .is-intro:has(+.is-countdown) .is-kicker span:before {content:"IAT "}
+  .is-intro:has(+.is-countdown) h1 {margin-top:27px}
+  .is-subjects .is-weak-link {margin-right:4px;font-size:11px;gap:4px}
+}
+@media(max-width:435px){
+  .is-subjects .is-section-heading h2 {font-size:16px}
+  .is-subjects select {padding:9px 5px;font-size:11px}
+}
+@media(max-width:375px){
+  .is-weak-link svg,.is-countdown svg {display:none}
+  .is-subjects .is-section-heading h2 {font-size:14px}
+  .is-countdown {right:10px}
+}

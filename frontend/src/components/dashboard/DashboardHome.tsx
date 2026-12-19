@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import {
-  ArrowRight, BookOpen, CalendarCheck, ChevronRight,
+  ArrowRight, BookOpen, CalendarDays, ChevronRight,
   ClipboardCheck, Files, Flame, RotateCcw, Target, type LucideIcon,
 } from 'lucide-react';
 import type { DashboardData } from '../../hooks/useDashboardData';
 import type { StudentActionPlan } from '../../hooks/useStudentActionPlan';
 import { StudyAssistant } from './Hero';
+import { studyTarget, targetLabel, useStudyCountdown } from './studyTarget';
 import { subjects } from './insightData';
 import { LESSONS_DATA } from '../../data/lessons';
 
@@ -73,7 +74,7 @@ export function DashboardHome({ student, data, loading, unavailable, plan, plann
   const firstName = student.trim().split(/\s+/)[0];
   const showName = firstName.length > 0 && firstName.length <= 16 && !['Student', 'Aspirant'].includes(firstName);
   const accuracy = data?.total_attempts ? Math.round(data.accuracy) + '%' : '—';
-  const days = Math.ceil((new Date(2027, 5, 7).getTime() - Date.now()) / 86400000);
+  const days = useStudyCountdown();
   const stats = [
     { label: 'Day streak', value: data?.streak_days, icon: Flame, tone: 'peach', route: 'path' },
     { label: 'Lessons done', value: data?.completed_lessons_count, icon: BookOpen, tone: 'sky', route: 'smart_lessons' },
@@ -108,6 +109,13 @@ export function DashboardHome({ student, data, loading, unavailable, plan, plann
               <button onClick={() => onNavigate('path')}>My study path <ChevronRight size={17}/></button>
             </div>
           </div>
+          {days >= 0 && <div className="is-countdown">
+            <CalendarDays size={22} aria-hidden="true"/>
+            <div>
+              <strong>{days === 0 ? 'Target day' : days === 1 ? '1 day left' : days + ' days left'}</strong>
+              <span>Study target · <time dateTime={studyTarget}>{targetLabel}</time></span>
+            </div>
+          </div>}
           <img className="is-art" alt="" width="760" height="292" src="/assets/dashboard/observatory.svg" />
         </div>
         {hasStats && <div className="is-stats" aria-label="Study overview">
@@ -123,6 +131,9 @@ export function DashboardHome({ student, data, loading, unavailable, plan, plann
       <section className="is-subjects" aria-labelledby="subjects-heading">
         <div className="is-section-heading">
           <h2 id="subjects-heading">My subjects</h2>
+          {hasStats && <button className="is-link is-weak-link" onClick={() => onNavigate('weak_areas')}>
+            <Target size={16} aria-hidden="true"/>Weak areas
+          </button>}
           {unavailable ? (
             <div role="status" className="is-sync">
               Progress not synced
@@ -180,7 +191,6 @@ export function DashboardHome({ student, data, loading, unavailable, plan, plann
       </div>
       {children}
       <footer className="is-home-foot">
-        {days > 0 && <span><CalendarCheck size={16} />{days} days to your study target · 7 Jun 2027</span>}
         <nav aria-label="Student support">
           {Object.entries({ support: 'Help', feedback: 'Feedback', contact: 'Contact', terms: 'Terms', privacy: 'Privacy' })
             .map(([route, label]) => <button key={route} onClick={() => onNavigate(route)}>{label}</button>)}

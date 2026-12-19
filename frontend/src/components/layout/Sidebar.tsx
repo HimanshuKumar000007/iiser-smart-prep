@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import {
   ArrowLeft, ArrowRight, BookOpen, CalendarDays, ChartNoAxesCombined, ChevronRight,
   CircleHelp, ClipboardCheck, Crown, Files, House, LogOut, Menu, Moon, Route,
-  Settings, Sparkles, Sun, X,
+  Settings, Sparkles, Sun, Target, X,
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { Analytics } from '../../lib/analytics';
@@ -15,13 +15,13 @@ const pages = [
   { id: 'mock_tests', label: 'Mock Tests', icon: ClipboardCheck, short: 'Mocks', group: 'Study' },
   { id: 'pyqs', label: 'Previous papers', icon: Files, short: 'PYQs', group: 'Study' },
   { id: 'analytics', label: 'Performance', icon: ChartNoAxesCombined, group: 'Tools' },
+  { id: 'weak_areas', label: 'Weak areas', icon: Target, group: 'Tools' },
   { id: 'ai_doubt_solver', label: 'AI Doubt Solver', icon: Sparkles, group: 'Tools' },
   { id: 'settings', label: 'Settings', icon: Settings, group: 'Account' },
   { id: 'support', label: 'Help & support', icon: CircleHelp, group: 'Account' },
 ];
 
 function activePage(view: string) {
-  if (view === 'weak_areas') return 'dashboard';
   if (view.startsWith('/smart-lessons/') || view.startsWith('lesson_reader')) return 'smart_lessons';
   if (view === 'ai_tutor') return 'ai_doubt_solver';
   return view.split(':')[0];
