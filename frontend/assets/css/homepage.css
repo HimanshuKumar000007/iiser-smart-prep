@@ -322,6 +322,11 @@ h1 em span { display: inline-block }
 @media (min-width: 800px) {
   .intro .lead { padding-right: 5% }
 }
+@media (min-width: 981px) and (min-height: 680px) {
+  .opening {
+    min-height: clamp(560px, calc(100svh - 137px), 790px);
+  }
+}
 @media (min-width: 800px) and (max-width: 980px) {
   .sp-home { --gutter: 4vw }
   .opening { grid-template-columns: 50% 50% }
