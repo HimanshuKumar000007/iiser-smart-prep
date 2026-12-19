@@ -34,6 +34,7 @@ import { Subscription } from './components/dashboard/Subscription';
 import { currentUser } from './data/mockData';
 import { ThemeProvider } from './context/ThemeContext';
 import { Analytics } from './lib/analytics';
+import { getStoredStudentEmail } from './lib/studentSession';
 import { cn } from './lib/utils';
  
 function DashboardApp() {
@@ -279,7 +280,7 @@ function DashboardApp() {
   const isWeak = currentView === 'weak_areas';
   const isLibrary = currentView.startsWith('smart_lessons');
   const isPath = currentView === 'path';
-  const path = useSlsMyPath(isPath);
+  const path = useSlsMyPath(isHome || isPath);
   const isMocks = currentView === 'mock_tests' || currentView.startsWith('mock_tests:');
   const isPapers = currentView === 'pyqs' || currentView.startsWith('pyqs:');
   const isPerformance = currentView === 'analytics';
@@ -531,9 +532,10 @@ function DashboardApp() {
             <Privacy onNavigate={handleNavigate} />
           ) : (
             <DashboardHome
-              student={student} data={dashboardData} loading={dashboardLoading}
-              unavailable={!!dashboardError} onRetry={refreshDashboard}
-              plan={actionPlan} planning={actionPlanLoading} onNavigate={handleNavigate}
+              student={student} data={dashboardData} slsData={slsData} loading={dashboardLoading}
+              slsLoading={slsLoading} unavailable={!!dashboardError} onRetry={refreshDashboard}
+              plan={actionPlan} planning={actionPlanLoading} planner={path} entitlement={entitlement}
+              onNavigate={handleNavigate}
             >
               <DetailedInsights
                 data={dashboardData}
@@ -566,7 +568,7 @@ function DashboardApp() {
             setCurrentView('feedback_full');
           }}
           userName={localStorage.getItem('currentUser') || currentUser.name}
-          userEmail={localStorage.getItem('currentUserEmail') || currentUser.email}
+          userEmail={getStoredStudentEmail() || currentUser.email}
         />
 
       </main>

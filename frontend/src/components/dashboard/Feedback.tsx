@@ -13,6 +13,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { currentUser } from '../../data/mockData';
+import { getStoredStudentEmail } from '../../lib/studentSession';
 import { getApiBase } from '../../lib/utils';
 import './accountPages.css';
 
@@ -62,7 +63,7 @@ export function Feedback({ onNavigate }: FeedbackProps) {
     return currentUser.name && currentUser.name !== 'Aditya' ? currentUser.name : '';
   });
   const [email, setEmail] = useState<string>(() => {
-    return localStorage.getItem('currentUser_email') || currentUser.email || '';
+    return getStoredStudentEmail() || currentUser.email || '';
   });
   const [feedbackType, setFeedbackType] = useState<FeedbackCategory>('feature');
   const [satisfaction, setSatisfaction] = useState<number>(5);

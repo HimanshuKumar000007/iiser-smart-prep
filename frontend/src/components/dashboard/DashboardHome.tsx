@@ -1,13 +1,18 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
-  ArrowRight, BookOpen, CalendarDays, ChevronRight,
+  ArrowRight, BookOpen, CalendarDays, ChevronRight, CircleCheck,
   ClipboardCheck, Files, Flame, RotateCcw, Target, type LucideIcon,
 } from 'lucide-react';
 import type { DashboardData } from '../../hooks/useDashboardData';
+import type { Entitlement } from '../../hooks/useEntitlement';
+import { useSeedStarterPlan, type useSlsMyPath } from '../../hooks/useSlsMyPath';
 import type { StudentActionPlan } from '../../hooks/useStudentActionPlan';
+import type { SlsDashboardData } from '../../types/sls';
 import { StudyAssistant } from './Hero';
 import { studyTarget, targetLabel, useStudyCountdown } from './studyTarget';
 import { subjects } from './insightData';
+import { libraryData } from './lessonLibrary';
+import { dateKey, datesFor, duration, planStartKey, scheduleWeek } from './aiPathGenerator';
 import { LESSONS_DATA } from '../../data/lessons';
 
 const subjectCards = subjects.map(({ name, tone }) => ({
@@ -17,10 +22,14 @@ const subjectCards = subjects.map(({ name, tone }) => ({
 type HomeProps = {
   student: string;
   data: DashboardData | null;
+  slsData: SlsDashboardData;
   loading: boolean;
+  slsLoading: boolean;
   unavailable: boolean;
   plan: StudentActionPlan | null;
   planning: boolean;
+  planner: ReturnType<typeof useSlsMyPath>;
+  entitlement: Entitlement;
   onRetry: () => void;
   onNavigate: (view: string) => void;
   children: ReactNode;
@@ -65,12 +74,32 @@ function activities(plan: StudentActionPlan | null): Activity[] {
   return result.slice(0, 3);
 }
 
-export function DashboardHome({ student, data, loading, unavailable, plan, planning, onNavigate, onRetry, children }: HomeProps) {
+export function DashboardHome({
+  student, data, slsData, loading, slsLoading, unavailable, plan, planning, planner, entitlement, onNavigate, onRetry, children,
+}: HomeProps) {
   const [measure, setMeasure] = useState('lessons');
   const hasStats = !loading && !unavailable && !!(data?.total_attempts || data?.completed_lessons_count || data?.streak_days);
-  const started = hasStats || plan?.hasData;
+  const started = hasStats || !!plan?.hasData;
   const tasks = activities(plan);
   const next = tasks[0];
+
+  const now = new Date();
+  const todayKey = dateKey(now);
+  const today = useMemo(() => now, [todayKey]);
+  const dates = useMemo(() => datesFor(today), [todayKey]);
+  const monday = dateKey(dates[0]);
+  const library = useMemo(() => libraryData(data, slsData, entitlement.isPro, plan), [data, slsData, entitlement.isPro, plan]);
+  const startKey = planStartKey(planner.data.plan, entitlement.startedAt, today);
+  const { week, days: plannedDays } = useMemo(
+    () => scheduleWeek(planner.data, dates, library, startKey, today),
+    [planner.data, dates, library, startKey, today],
+  );
+  const todayIndex = dates.findIndex(d => dateKey(d) === todayKey);
+  const todaySessions = todayIndex >= 0 ? week[todayIndex] : [];
+  const pathWaiting = planner.status === 'loading' || entitlement.loading || ((loading || slsLoading || planning) && !planner.data.plan.week);
+  const starterPath = !planner.data.plan.id || planner.data.plan.id.startsWith('starter_');
+
+  useSeedStarterPlan(planner, pathWaiting, monday, plannedDays, entitlement.startedAt);
   const firstName = student.trim().split(/\s+/)[0];
   const showName = firstName.length > 0 && firstName.length <= 16 && !['Student', 'Aspirant'].includes(firstName);
   const accuracy = data?.total_attempts ? Math.round(data.accuracy) + '%' : '—';
@@ -174,17 +203,36 @@ export function DashboardHome({ student, data, loading, unavailable, plan, plann
       <div className="is-columns">
         <section className="is-card is-plan" id="daily-plan" tabIndex={-1}>
           <div className="is-section-heading">
-            <h2>{next.id ? 'Today’s study plan' : 'Start studying'}</h2>
+            <h2>{starterPath ? 'Today’s starter plan' : 'Today’s study plan'}</h2>
             <button className="is-link" onClick={() => onNavigate('path')}>View path <ArrowRight size={16}/></button>
           </div>
-          <div className="is-tasks" aria-busy={planning}>
-            {tasks.map(({ title, detail, icon: Icon, tone, route }, index) => (
-              <button key={route} onClick={() => open(tasks[index])} disabled={planning}>
-                <span className={'is-tile ' + tone}><Icon /></span>
-                <span><strong>{title}</strong><small>{detail}</small></span>
-                <ChevronRight size={18} aria-hidden="true" />
-              </button>
-            ))}
+          <div className="is-tasks" aria-busy={pathWaiting || planning}>
+            {pathWaiting && todaySessions.length === 0 ? (
+              <p className="is-next" role="status">Loading today’s study plan…</p>
+            ) : todaySessions.length > 0 ? (
+              todaySessions.map(task => {
+                const isTest = task.route.startsWith('mock_tests') || task.route.endsWith('::quiz');
+                const isReview = task.kind === 'Revision';
+                const Icon = task.done ? CircleCheck : isTest ? ClipboardCheck : task.kind === 'Past papers' ? Files : isReview ? RotateCcw : BookOpen;
+                const tone = task.done ? 'mint' : isTest ? 'violet' : task.kind === 'Past papers' ? 'peach' : isReview ? 'mint' : 'sky';
+                const detail = [task.subject, task.time, duration(task.minutes), task.done ? 'Done' : null].filter(Boolean).join(' · ');
+                return (
+                  <button key={task.key} onClick={() => onNavigate(task.route)}>
+                    <span className={'is-tile ' + tone}><Icon /></span>
+                    <span><strong>{task.title}</strong><small>{detail}</small></span>
+                    <ChevronRight size={18} aria-hidden="true" />
+                  </button>
+                );
+              })
+            ) : (
+              tasks.map(({ title, detail, icon: Icon, tone, route }, index) => (
+                <button key={route} onClick={() => open(tasks[index])} disabled={planning}>
+                  <span className={'is-tile ' + tone}><Icon /></span>
+                  <span><strong>{title}</strong><small>{detail}</small></span>
+                  <ChevronRight size={18} aria-hidden="true" />
+                </button>
+              ))
+            )}
           </div>
         </section>
         <StudyAssistant data={data} topic={next.topic || 'projectile motion'} daysUntilExam={Math.max(0, days)} onNavigate={onNavigate} />

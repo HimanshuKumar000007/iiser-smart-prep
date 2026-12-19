@@ -1,3 +1,16 @@
+export function getStoredStudentEmail(): string {
+  const cached = (localStorage.getItem('currentUserEmail') || localStorage.getItem('currentUser_email') || '').trim();
+  if (cached) return cached;
+  try {
+    const payload = localStorage.getItem('IAT_TOKEN')?.split('.')[1];
+    if (!payload) return '';
+    const parsed = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+    return typeof parsed?.email === 'string' ? parsed.email.trim() : '';
+  } catch {
+    return '';
+  }
+}
+
 // Sign out consistently from the sidebar, Settings and an expired session.
 // Leave student-scoped drafts and the device theme intact.
 export function clearStudentSession() {

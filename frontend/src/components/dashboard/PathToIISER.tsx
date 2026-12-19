@@ -8,11 +8,11 @@ import type { DashboardData } from '../../hooks/useDashboardData';
 import type { StudentActionPlan } from '../../hooks/useStudentActionPlan';
 import type { Entitlement } from '../../hooks/useEntitlement';
 import type { SlsDashboardData } from '../../types/sls';
-import type { useSlsMyPath } from '../../hooks/useSlsMyPath';
+import { type useSlsMyPath, useSeedStarterPlan } from '../../hooks/useSlsMyPath';
 import { subjects, getPriorities } from './insightData';
 import { libraryData, subjectFor, type Chapter } from './lessonLibrary';
 import {
-  buildWeek, campuses, dateKey, datesFor, duration, goalsFor, ranks, sessionsFor, stages, streams,
+  buildWeek, campuses, dateKey, datesFor, duration, goalsFor, planStartKey, ranks, scheduleWeek, stages, streams,
   type Profile, type Period, type Session, type Snapshot,
 } from './aiPathGenerator';
 import './path.css';
@@ -43,7 +43,7 @@ const minutes = (tasks: Session[]) => tasks.reduce((sum, task) => sum + task.min
 
 function WeekProgress({ sessions }: { sessions: Session[] }) {
   const done = sessions.filter(t => t.done);
-  const value = Math.round(done.length * 100 / sessions.length);
+  const value = sessions.length ? Math.round(done.length * 100 / sessions.length) : 0;
   return (
     <section className="is-card mp-progress" aria-label="Weekly progress">
       <div className="mp-pair">
@@ -131,8 +131,8 @@ function Balance({ tasks, onNavigate }: { tasks: Session[]; onNavigate: Props['o
     <section className="is-card mp-balance">
       <h2>Weekly study time</h2>
       <div className="mp-bar" aria-hidden="true">
-        {rows.map(r => <i key={r.name} className={r.tone} style={{ width: r.time * 100 / total + '%' }}/>)}
-        <i style={{ width: mixed * 100 / total + '%' }}/>
+        {rows.map(r => <i key={r.name} className={r.tone} style={{ width: (total ? r.time * 100 / total : 0) + '%' }}/>)}
+        <i style={{ width: (total ? mixed * 100 / total : 0) + '%' }}/>
       </div>
       {rows.map(({ name, time, tone }) => (
         <button key={name} className={'mp-row ' + tone} onClick={() => onNavigate('smart_lessons:' + name)}>
@@ -214,15 +214,19 @@ export function PathToIISER({ planner, onNavigate, dashboardData, slsData, actio
   const [editing, setEditing] = useState(false);
   const today = useToday();
   const todayKey = dateKey(today);
-  const dates = datesFor(today);
+  const startKey = planStartKey(plan, entitlement.startedAt, today);
+  const dates = useMemo(() => datesFor(today), [todayKey]);
   const monday = dateKey(dates[0]);
   const [selection, select] = useState({ todayKey, date: todayKey });
-  const selected = selection.todayKey === todayKey ? selection.date : todayKey;
+  const chosen = selection.todayKey === todayKey ? selection.date : todayKey;
+  const selected = chosen >= startKey ? chosen : todayKey;
   const index = dates.findIndex(d => dateKey(d) === selected);
   const library = useMemo(() => libraryData(dashboardData, slsData, entitlement.isPro, actionPlan),
     [dashboardData, slsData, entitlement.isPro, actionPlan]);
-  const days = useMemo(() => buildWeek(plan, monday, library), [plan, monday, library]);
-  const week = days.map((blocks, i) => sessionsFor(blocks, dates[i], schedulePref, library, data.dailySlots));
+  const { week, days } = useMemo(
+    () => scheduleWeek(data, dates, library, startKey, today),
+    [data, dates, library, startKey, today],
+  );
   const tasks = week[index];
   const current = tasks.find(task => !task.done);
   const goals = goalsFor(plan);
@@ -230,6 +234,8 @@ export function PathToIISER({ planner, onNavigate, dashboardData, slsData, actio
   const goalsDone = goals.filter(g => data.checklist[goalKey(g.id)]).length;
   const waiting = status === 'loading' || entitlement.loading || (loading && !plan.week);
   const temporary = status === 'unavailable' || status === 'temporary';
+
+  useSeedStarterPlan(planner, waiting, monday, days, entitlement.startedAt);
   const priority = getPriorities(slsData).entries.find(p => library.entries.some(c => c.id === p.chapter && !c.locked));
   const review = library.reviews.find(r => r.due && !r.entry.locked);
   const focus = review?.entry || library.entries.find(c => c.id === priority?.chapter) ||
@@ -238,7 +244,11 @@ export function PathToIISER({ planner, onNavigate, dashboardData, slsData, actio
   function commit(patch: Partial<Snapshot>, answers = profile) {
     const changed = (['dailyHours', 'weakSubject', 'strongSubject', 'weakTopicHurdle', 'currentStage', 'stream'] as const)
       .some(key => answers[key] !== profile[key]);
-    const updated = { ...plan, id: plan.id || 'plan_' + Date.now(), createdAt: plan.createdAt || new Date().toISOString(), answers };
+    const customId = plan.id && !plan.id.startsWith('starter_') ? plan.id : 'plan_' + Date.now();
+    const createdAt = plan.createdAt || (entitlement.startedAt && Number.isFinite(Date.parse(entitlement.startedAt))
+      ? entitlement.startedAt
+      : new Date().toISOString());
+    const updated = { ...plan, id: customId, createdAt, answers };
     if (changed) delete updated.weeklyChecklist;
     updated.week = { monday, days: changed ? buildWeek({ ...updated, week: undefined }, monday, library) : days };
     save({ ...data, ...patch, plan: updated });
@@ -249,7 +259,7 @@ export function PathToIISER({ planner, onNavigate, dashboardData, slsData, actio
     else marks[key] = true;
     commit({ [group]: marks });
   }
-  const starter = !plan.id;
+  const starter = !plan.id || plan.id.startsWith('starter_');
   return (
     <div className="is-home mp-page">
       <h1 className="mp-mobile">My Path to IISER</h1>
@@ -269,7 +279,7 @@ export function PathToIISER({ planner, onNavigate, dashboardData, slsData, actio
               <h2>{profile.targetInstitute ? <>Your path to <em>{profile.targetInstitute === 'IISER Thiruvananthapuram' ?
                 <><span className="mp-full">{profile.targetInstitute}</span><span className="mp-short" title={profile.targetInstitute}>IISER TVM</span></> :
                 profile.targetInstitute}</em></> : <>Your weekly <em>study plan</em></>}</h2>
-              <p><Clock3 size={15}/>{profile.dailyHours}h a day<i/>{stages[profile.currentStage].name}</p>
+              <p><Clock3 size={15}/>{profile.dailyHours}h a day<i/>{starter ? 'Default schedule from signup · Personalise anytime' : stages[profile.currentStage].name}</p>
               <div className="is-actions">
                 <button className="is-primary" onClick={() => setEditing(true)}>
                   <Pencil size={15}/>{starter ? 'Personalise plan' : 'Edit plan'}
@@ -288,15 +298,19 @@ export function PathToIISER({ planner, onNavigate, dashboardData, slsData, actio
               <div className="mp-days" role="group" aria-label="Choose a study day">
                 {dates.map((date, i) => {
                   const key = dateKey(date);
-                  const done = countDone(week[i]);
-                  const complete = done === week[i].length;
+                  const beforeStart = key < startKey;
+                  const daySessions = week[i];
+                  const done = countDone(daySessions);
+                  const complete = !beforeStart && daySessions.length > 0 && done === daySessions.length;
                   return (
-                    <button key={key} aria-pressed={selected === key} aria-current={key === todayKey ? 'date' : undefined}
+                    <button key={key} disabled={beforeStart} aria-pressed={!beforeStart && selected === key}
+                      aria-current={key === todayKey ? 'date' : undefined}
                       aria-label={date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) +
-                        ', ' + done + ' of ' + week[i].length + ' done'} onClick={() => select({ todayKey, date: key })}>
+                        (beforeStart ? ', before your plan started' : ', ' + done + ' of ' + daySessions.length + ' done')}
+                      onClick={() => !beforeStart && select({ todayKey, date: key })}>
                       {date.toLocaleDateString('en-GB', { weekday: 'short' })}
                       <strong>{date.getDate()}</strong>
-                      {complete ? <Check size={14} strokeWidth={3}/> : <i className={done ? 'mp-part' : ''}/>}
+                      {beforeStart ? <span>—</span> : complete ? <Check size={14} strokeWidth={3}/> : <i className={done ? 'mp-part' : ''}/>}
                     </button>
                   );
                 })}

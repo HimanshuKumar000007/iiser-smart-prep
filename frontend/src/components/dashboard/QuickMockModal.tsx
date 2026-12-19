@@ -45,10 +45,15 @@ export function QuickMockModal({ subject, select, pro, start, upgrade, initialCh
   const selected = chapter?.mocks[variant];
   const available = pro || selected?.variant === 1;
   const chapters = data?.filter(c => c.chapterTitle.toLowerCase().includes(query.toLowerCase().trim())) ?? [];
+  const totalSubjectSets = data?.reduce((sum, c) => sum + c.mocks.length, 0) ?? 0;
   return (
     <section className="is-card mc-quick">
       <h2>Quick mocks</h2>
-      <p>Choose a chapter for a 30-minute set of 16 questions.{!pro && ' Set 1 is free in every chapter.'}</p>
+      <p>
+        Choose a chapter for a 30-minute set of 16 questions.
+        {data && ` ${data.length} ${subject} chapters · ${totalSubjectSets} sets (312 across 78 chapters).`}
+        {!pro && ' Set 1 is free in every chapter.'}
+      </p>
       <SubjectChoices select={select} subject={subject}/>
       {missing && <MockDialog title="Quick mock coming soon" close={() => setMissing(false)}>
         <p>This chapter doesn’t have a complete set yet. You can try another {subject} chapter.</p>
@@ -71,7 +76,7 @@ export function QuickMockModal({ subject, select, pro, start, upgrade, initialCh
             {!unlocked && <LockKeyhole size={15}/>}<ChevronRight size={17}/>
           </button>;
         }) : <div className="mc-empty">No matching sets.{query && <button onClick={() => setQuery('')} className="mc-link">Clear search</button>}</div>}
-      <a className="mc-link" href="/mock_test/quick_mock_homepage?filter=misc#library-workspace">Explore mixed quick mocks<ArrowUpRight size={16}/></a>
+      <a className="mc-link" href="/mock_test/quick_mock_homepage?filter=misc#library-workspace">Explore 40 mixed &amp; 279 library drills (319)<ArrowUpRight size={16}/></a>
       {chapter && selected && <MockDialog title={chapter.chapterTitle} close={() => setChapter(undefined)}>
         <p>{subject} · {selected.questionCount} questions · {selected.durationMinutes} min</p>
         <div className="mc-variants">

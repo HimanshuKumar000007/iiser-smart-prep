@@ -60,7 +60,8 @@
 }
 .mp-days strong { color: var(--ink); font-size: 18px; line-height: 1.4; }
 .mp-days i { height: 5px; width: 5px; margin-block: 4px; border-radius: 50%; background: var(--line); }
-.mp-days button:is(:hover,[aria-current]) { border-color: var(--blue); color: var(--blue); }
+.mp-days button:is(:hover,[aria-current]):not(:disabled) { border-color: var(--blue); color: var(--blue); }
+.mp-days button:disabled { opacity: .45; }
 .mp-days [aria-current] i { background: var(--blue); }
 .mp-days i.mp-part, .mp-days svg { color: #009575; background-color: currentColor; }
 .mp-days svg { background: none; }

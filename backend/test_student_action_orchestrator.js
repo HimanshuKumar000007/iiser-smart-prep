@@ -7,6 +7,7 @@ const path = require("path");
 const jwt = require("jsonwebtoken");
 const fetch = require("node-fetch");
 const { buildStudentActionPlan } = require("./services/studentActionOrchestrator");
+const { calculateMockRecommendations } = require("./services/mockRecommendations");
 
 // Load backend .env manually to get connection details
 const envPath = path.join(__dirname, ".env");
@@ -54,8 +55,9 @@ async function runSuite() {
   // ==========================================
 
   // 1. brand-new user (empty data fallback onboarding)
-  await runTest("1. Brand-new user returns system onboarding fallback", () => {
-    const plan = buildStudentActionPlan({});
+  await runTest("1. Brand-new user returns system onboarding fallback even with zero-data mockRecommendations", () => {
+    const mockRecs = calculateMockRecommendations({ results: [], attempts: [], analytics: null });
+    const plan = buildStudentActionPlan({ mockRecommendations: mockRecs });
     assert(plan.success === true, "Plan should be successful");
     assert(plan.hasData === false, "Zero-data hasData should be false");
     assert(plan.primaryAction.type === 'START_NEW_LESSON', "Primary action should be START_NEW_LESSON");

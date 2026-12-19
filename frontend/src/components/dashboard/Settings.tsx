@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { clearStudentSession } from '../../lib/studentSession';
+import { clearStudentSession, getStoredStudentEmail } from '../../lib/studentSession';
 import {
   User,
   Lock,
@@ -50,7 +50,7 @@ export function Settings({ onNavigate }: SettingsProps) {
     return saved && saved !== 'Student' ? saved : currentUser.name;
   });
   const [userEmail, setUserEmail] = useState<string>(() => {
-    return localStorage.getItem('currentUser_email') || currentUser.email || '';
+    return getStoredStudentEmail() || currentUser.email || '';
   });
 
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -96,6 +96,7 @@ export function Settings({ onNavigate }: SettingsProps) {
         }
         if (data.email) {
           setUserEmail(data.email);
+          localStorage.setItem('currentUserEmail', data.email);
           localStorage.setItem('currentUser_email', data.email);
         }
       })
@@ -300,7 +301,7 @@ export function Settings({ onNavigate }: SettingsProps) {
               </div>
               <div className="ac-kv">
                 <span className="ac-kv-label">Email address</span>
-                <span className="ac-kv-value">{userEmail || 'Registered account'}</span>
+                <span className="ac-kv-value">{userEmail || 'Signed-in student'}</span>
               </div>
               <div className="ac-kv">
                 <span className="ac-kv-label">Target exam</span>
@@ -480,7 +481,7 @@ export function Settings({ onNavigate }: SettingsProps) {
                   </li>
                   <li>
                     <Check size={16} aria-hidden="true" />
-                    <span>All 319 quick and chapter-wise practice drills</span>
+                    <span>312 chapter quick sets &amp; 319 Quick Library drills</span>
                   </li>
                   <li>
                     <Check size={16} aria-hidden="true" />

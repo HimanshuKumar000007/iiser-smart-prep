@@ -138,12 +138,28 @@ function validWeek(days: Block[][], hours: number) {
     day.reduce((n, b) => n + b.minutes, 0) === hours * 60);
 }
 
+export function planStartKey(plan: Pick<Plan, 'createdAt'>, accountStartedAt?: string | null, today = new Date()) {
+  const todayKey = dateKey(today);
+  for (const raw of [plan.createdAt, accountStartedAt]) {
+    if (!raw) continue;
+    const ms = Date.parse(raw);
+    if (Number.isFinite(ms)) {
+      const key = dateKey(new Date(ms));
+      return key > todayKey ? todayKey : key;
+    }
+  }
+  return todayKey;
+}
+
 export function buildWeek(plan: Plan, monday: string, library: Library): Block[][] {
   const { dailyHours, weakSubject, weakTopicHurdle, strongSubject, currentStage, stream } = plan.answers;
   if (plan.week?.monday === monday && validWeek(plan.week.days, dailyHours)) return plan.week.days;
-  // Pin chapter choices on the first edit. Completing a lesson must never move a check to another task.
-  const queue = [...library.reviews.filter(r => r.due).map(r => r.entry), ...library.recent.filter(e => !e.done),
-    ...library.recommendations.map(r => r.entry), ...library.entries.filter(e => !e.done), ...library.entries];
+  // Starter plans without saved preferences use stable syllabus order so transient loads never reshuffle sessions.
+  const seededStarter = !plan.id;
+  const queue = seededStarter
+    ? [...library.entries.filter(e => !e.done), ...library.entries]
+    : [...library.reviews.filter(r => r.due).map(r => r.entry), ...library.recent.filter(e => !e.done),
+      ...library.recommendations.map(r => r.entry), ...library.entries.filter(e => !e.done), ...library.entries];
   const picks = new Map(subjects.map(subject => {
     const ids = queue.filter(e => e.subject === subject && !e.locked).map(e => e.id);
     if (weakTopicHurdle && ids.includes(weakTopicHurdle)) ids.unshift(weakTopicHurdle);
@@ -177,9 +193,14 @@ export function buildWeek(plan: Plan, monday: string, library: Library): Block[]
   });
 }
 
-export function sessionsFor(blocks: Block[], date: Date, pref: Period, library: Library, marks: Marks) {
+export function sessionsFor(blocks: Block[], date: Date, pref: Period, library: Library, marks: Marks, minStartMinutes?: number) {
   const total = blocks.reduce((m, block) => m + block.minutes, 0);
-  let start = pref === 'MORNING' ? 7 * 60 : 22 * 60 - total - (blocks.length - 1) * 15;
+  const span = total + Math.max(0, blocks.length - 1) * 15;
+  const baseStart = pref === 'MORNING' ? 7 * 60 : 22 * 60 - span;
+  const latestFit = Math.max(baseStart, 23 * 60 + 30 - span);
+  let start = minStartMinutes != null && pref === 'MORNING'
+    ? Math.max(baseStart, Math.min(minStartMinutes, latestFit))
+    : baseStart;
   return blocks.map(({ chapter, kind, minutes }) => {
     const entry = library.entries.find(e => e.id === chapter);
     const destination = entry ? {
@@ -191,5 +212,28 @@ export function sessionsFor(blocks: Block[], date: Date, pref: Period, library: 
     start += minutes + 15;
     return { ...destination, chapter, subject: entry?.subject, locked: entry?.locked, kind, key, minutes, time, done: !!marks[key] };
   });
+}
+
+export function scheduleWeek(
+  snapshot: Snapshot,
+  dates: Date[],
+  library: Library,
+  startKey: string,
+  now = new Date(),
+) {
+  const monday = dateKey(dates[0]);
+  const days = buildWeek(snapshot.plan, monday, library);
+  const todayKey = dateKey(now);
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const week = days.map((blocks, i) => {
+    const key = dateKey(dates[i]);
+    if (key < startKey) return [] as Session[];
+    const hasDone = blocks.some(b => snapshot.dailySlots[[key, b.kind, b.chapter, b.minutes].join(':')]);
+    const minStart = key === todayKey && snapshot.schedulePref === 'MORNING' && !hasDone && nowMinutes >= 7 * 60
+      ? Math.ceil((nowMinutes + 15) / 30) * 30
+      : undefined;
+    return sessionsFor(blocks, dates[i], snapshot.schedulePref, library, snapshot.dailySlots, minStart);
+  });
+  return { week, days };
 }
 export type Session = ReturnType<typeof sessionsFor>[number];

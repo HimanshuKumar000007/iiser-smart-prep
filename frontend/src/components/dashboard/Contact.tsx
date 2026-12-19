@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Mail, Send, ArrowLeft, CheckCircle2, Globe, Clock, AlertCircle, HelpCircle, ChevronRight } from 'lucide-react';
 import { getApiBase } from '../../lib/utils';
+import { getStoredStudentEmail } from '../../lib/studentSession';
 import { currentUser } from '../../data/mockData';
 import './accountPages.css';
 
@@ -15,7 +16,7 @@ export function Contact({ onNavigate }: ContactProps) {
     return currentUser.name && currentUser.name !== 'Aditya' ? currentUser.name : '';
   });
   const [email, setEmail] = useState<string>(() => {
-    return localStorage.getItem('currentUser_email') || currentUser.email || '';
+    return getStoredStudentEmail() || currentUser.email || '';
   });
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');

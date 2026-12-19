@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  buildWeek, dateKey, datesFor, emptyPlan, readPlan, sessionsFor, type Profile,
+  buildWeek, dateKey, datesFor, emptyPlan, planStartKey, readPlan, scheduleWeek, sessionsFor, type Profile,
 } from '../src/components/dashboard/aiPathGenerator';
+import { getStoredStudentEmail } from '../src/lib/studentSession';
 import { libraryData } from '../src/components/dashboard/lessonLibrary';
 
 const sls = { analytics: null, weaknesses: null, recommendations: null, revision: null, mastery: null };
@@ -89,4 +90,49 @@ test('free lesson access matches exactly one starter chapter per subject', () =>
   assert.deepEqual(starters.map(e => e.id).sort(), ['bio_diversity','chem_basic_concepts','math_sets','phy_units']);
   assert.equal(new Set(starters.map(e => e.subject)).size, 4);
   assert.ok(pro.entries.every(e => !e.locked));
+});
+
+test('fresh signup schedules only from signup date forward without past morning times', () => {
+  const satSignup = new Date(2026, 11, 19, 12, 23); // Sat 19 Dec 2026, 12:23 local
+  const weekDates = datesFor(satSignup);
+  const snapshot = emptyPlan();
+  const startKey = planStartKey(snapshot.plan, satSignup.toISOString(), satSignup);
+  assert.equal(startKey, '2026-12-19');
+  const { week } = scheduleWeek(snapshot, weekDates, free, startKey, satSignup);
+  // Mon 14 .. Fri 18 must have zero sessions
+  for (let i = 0; i < 5; i++) assert.deepEqual(week[i], []);
+  // Sat 19 has 3 sessions starting at 1:00 pm, Sun 20 has 1 mock -> 4 total (not 19)
+  assert.equal(week[5].length, 3);
+  assert.equal(week[5][0].time, '1:00 pm');
+  assert.equal(week[6].length, 1);
+  assert.equal(week.flat().length, 4);
+});
+
+test('starter week stays deterministic across transient recommendation changes', () => {
+  const base = buildWeek(emptyPlan().plan, monday, free);
+  const withTransientRecs = buildWeek(emptyPlan().plan, monday, {
+    ...free,
+    recommendations: [{ entry: free.entries[2], detail: 'Review chapter' }],
+    recent: [free.entries[3]],
+  });
+  assert.deepEqual(withTransientRecs, base);
+});
+
+test('getStoredStudentEmail reads currentUserEmail, currentUser_email, and JWT payload fallback', t => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const store = new Map<string, string>();
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true, value: { getItem: (k: string) => store.get(k) ?? null },
+  });
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, 'localStorage', previous);
+    else Reflect.deleteProperty(globalThis, 'localStorage');
+  });
+  assert.equal(getStoredStudentEmail(), '');
+  store.set('IAT_TOKEN', 'h.' + btoa(JSON.stringify({ id: 'u1', email: 'jwt@example.com' })) + '.s');
+  assert.equal(getStoredStudentEmail(), 'jwt@example.com');
+  store.set('currentUser_email', 'snake@example.com');
+  assert.equal(getStoredStudentEmail(), 'snake@example.com');
+  store.set('currentUserEmail', 'camel@example.com');
+  assert.equal(getStoredStudentEmail(), 'camel@example.com');
 });
