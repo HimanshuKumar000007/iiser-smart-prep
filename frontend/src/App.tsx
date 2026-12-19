@@ -452,7 +452,11 @@ function DashboardApp() {
             lessonId.startsWith('phy_') ||
             lessonId === 'phy_units' ||
             lessonId.startsWith('math_') ||
-            lessonId.startsWith('chem_');
+            lessonId.startsWith('chem_') ||
+            lessonId === 'bio_diversity' ||
+            lessonId === 'bio_struct_org' ||
+            lessonId === 'bio_cell' ||
+            lessonId === 'bio_plant_physio';
           return (
             <div
               id="lesson-reader-scroll-container"
