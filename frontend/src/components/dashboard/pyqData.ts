@@ -9,16 +9,16 @@ export type Selection = {
   id: string; title: string; size: number; pro: boolean;
   year?: number; subject?: string; chapterId?: string;
 };
-export const byYear = years.map(({ year, count }, i): Selection => ({
-  id: 'pyq_year_iat_' + year, title: 'IAT ' + year, year, size: count, pro: i > 0,
+export const byYear = years.map(({ year, count }): Selection => ({
+  id: 'pyq_year_iat_' + year, title: 'IAT ' + year, year, size: count, pro: year !== 2017,
 }));
 export function bySubject(subject: string): Selection {
   return { id: 'pyq_subj_' + subject.toLowerCase(), title: subject, subject,
-    size: catalogue.subjects.find(s => s.subject === subject)!.count, pro: subject !== 'Physics' };
+    size: catalogue.subjects.find(s => s.subject === subject)!.count, pro: true };
 }
 export const byChapter = ({ id, title, count, subject }: typeof chapters[number]): Selection =>
   ({ id: 'pyq_chap_' + id, chapterId: id, title, subject, size: count, pro: true });
-export const mixed: Selection = { id: 'pyq_recom_iat', title: 'Mixed IAT practice', pro: false, size: totalQuestions };
+export const mixed: Selection = { id: 'pyq_recom_iat', title: 'Mixed IAT practice', pro: true, size: totalQuestions };
 
 type Recent = { id: string; mockTitle: string; questions: number; accuracy: string; date: string };
 type Summary = {

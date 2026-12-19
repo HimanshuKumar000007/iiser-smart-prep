@@ -1,3 +1,4 @@
+import { freeLessonIds } from '../../data/lessons';
 import { useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, BookOpen, CalendarDays, ChartNoAxesCombined, ChevronLeft, ChevronRight,
   Clock3, FileText, History, Layers, LockKeyhole, Search, Shuffle } from 'lucide-react';
@@ -17,7 +18,7 @@ const tabs = [
   { id: 'years', label: 'By year', icon: CalendarDays }, { id: 'subjects', label: 'Subjects', icon: Layers },
   { id: 'chapters', label: 'Chapters', icon: BookOpen }, { id: 'history', label: 'History', icon: History },
 ];
-const first = byYear[0];
+const freePaper = byYear.find(item => !item.pro)!;
 const questions = (n: number) => n + (n === 1 ? ' question' : ' questions');
 
 function Setup({ item, close, begin }: { item: Selection; close: () => void; begin: (s: Session) => void }) {
@@ -85,11 +86,13 @@ export function PYQHub({ route, entitlement, onNavigate, nextAction }: Props) {
   const report = view === 'results' && (resultId || id);
   const { data, loading, error, refresh } = useStudentResource(report ? null : '/api/student/pyq-summary', parseSummary);
   const review = (key: string) => onNavigate('pyqs:results:' + key);
+  const lessonId = nextAction?.route?.match(/^\/smart-lessons\/([\w-]+)/)?.[1];
   if (report) return <PYQResults id={report} onNavigate={onNavigate}
-    nextAction={nextAction?.route?.startsWith('/smart-lessons/') && (entitlement.loading || !entitlement.isPro) ? undefined : nextAction}/>;
+    nextAction={lessonId && !freeLessonIds.has(lessonId) && (entitlement.loading || !entitlement.isPro) ? undefined : nextAction}/>;
   if (session) return <PYQPlayer session={session} exit={() => setSession(undefined)} review={review}/>;
 
   const locked = (s: Selection) => s.pro && !entitlement.isPro;
+  const first = entitlement.isPro ? byYear[0] : freePaper;
   const choose = (s: Selection) => {
     if (s.pro && entitlement.loading) return;
     if (locked(s)) onNavigate('subscription:pyqs');
@@ -109,12 +112,12 @@ export function PYQHub({ route, entitlement, onNavigate, nextAction }: Props) {
       <section className="is-overview mc-hero">
         <img className="is-art" src="/assets/dashboard/papers.svg" width="360" height="250" alt=""/>
         <div className="mc-intro">
-          <div className="is-kicker">Previous year questions<span>Free</span></div>
+          <div className="is-kicker">Previous year questions<span>{first.pro ? 'Pro' : 'Free'}</span></div>
           <h2>{first.title} paper</h2>
           <div className="mc-meta"><span>{questions(first.size)}</span><span>4 subjects</span></div>
           <div className="is-actions">
             <button className="is-primary" onClick={() => choose(first)}>Start paper<ArrowRight size={16}/></button>
-            <button onClick={() => choose(mixed)}><Shuffle size={15}/>Mixed set</button>
+            <button onClick={() => choose(mixed)}>{locked(mixed) ? <LockKeyhole size={15}/> : <Shuffle size={15}/>}Mixed set</button>
           </div>
         </div>
       </section>
@@ -176,7 +179,7 @@ export function PYQHub({ route, entitlement, onNavigate, nextAction }: Props) {
       <aside className="mc-stack">
         <section className="is-card mc-short">
           <h2><Shuffle size={18}/>Quick practice</h2>
-          <p>{entitlement.isPro ? 'Mix questions from different years.' : 'Try Physics or a mixed set for free. Other subjects require Pro.'}</p>
+          <p>{entitlement.isPro ? 'Mix questions from different years.' : 'IAT 2017 is free across all four subjects. Subject and mixed sets require Pro.'}</p>
           <SubjectChoices select={name => choose(bySubject(name))}/>
           <button className="mc-link" onClick={() => choose(mixed)}>Mix all subjects <ArrowRight size={16}/></button>
         </section>

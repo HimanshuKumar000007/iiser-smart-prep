@@ -134,7 +134,7 @@ test('Pricing matches the annual purchase terms, catalogue and existing review l
   assert.ok(pricing.includes('href="/login?mode=signup&redirect=dashboard-react%2Findex.html%3FreturnTo%3Dsubscription"'));
   assert.doesNotMatch(js, /annualCtaBtn|\/pay\b/);
   assert.match(pricing, /<details class="plan-compare">/);
-  assert.equal((pricing.match(/<th scope="row">/g) || []).length, 20);
+  assert.equal((pricing.match(/<th scope="row">/g) || []).length, 21);
   const pro = pricing.match(/<article id="pro-pass"[^]*?<\/article>/)[0];
   const [overview, inventory] = pro.split('<details class="pro-inventory">');
   assert.match(overview, /No monthly subscription\. No automatic renewal\./);
@@ -145,8 +145,8 @@ test('Pricing matches the annual purchase terms, catalogue and existing review l
   assert.ok(pricing.includes(limit + ' requests per IP per day</td><td>Same shared limit'));
   const highlights = overview.match(/<div class="pro-learning">[\s\S]*?<\/ul>/)[0];
   assert.equal((highlights.match(/<li>/g) || []).length, 3);
-  assert.match(source, /app\.post\("\/api\/revision\/complete", authMiddleware, requirePro/);
-  assert.match(pricing, /Saved revision sessions<\/th><td>Not included<\/td><td>Includes confidence ratings/);
+  assert.match(source, /app\.post\("\/api\/revision\/complete", authMiddleware, lessonAccess/);
+  assert.match(pricing, /Saved revision sessions<\/th><td>Starter chapters<\/td><td>All chapters with confidence ratings/);
   for (const group of ['Examination practice', 'Premium study material', 'Smart performance tracking']) {
     assert.ok(inventory.includes('<h4>' + group + '</h4>'));
   }
@@ -157,7 +157,7 @@ test('Pricing matches the annual purchase terms, catalogue and existing review l
   const context = { window: {} };
   vm.runInNewContext(read('mock_test/quick_mocks_config.js'), context);
   const tests = context.window.QUICK_MOCKS_CONFIG;
-  for (const [label, quick] of [['Quick mocks', true], ['Chapter tests', false]]) {
+  for (const [label, quick] of [['Mixed library tests', true], ['Library chapter tests', false]]) {
     const group = tests.filter(t => (t.category === 'misc') === quick);
     const free = group.filter(t => t.isFree);
     const freeLabel = free.length + (quick ? ' tests' : ' Physics tests');
@@ -167,7 +167,9 @@ test('Pricing matches the annual purchase terms, catalogue and existing review l
   const full = fs.readdirSync(path.join(root, 'mock_test/data')).filter(f => /^mock\d\d\.json$/.test(f));
   assert.ok(pricing.includes('All ' + full.length + ' full-length IAT mock tests'));
   assert.ok(pricing.includes('All ' + tests.length + ' quick and chapter tests'));
-  assert.ok(pricing.includes(tests.filter(t => t.isFree).length + ' quick and chapter tests'));
+  assert.ok(pricing.includes('Dashboard quick mocks</th><td>Set 1 per chapter</td>'));
+  assert.ok(pricing.includes('Previous-year questions</th><td>IAT 2017</td>'));
+  assert.ok(pricing.includes('Detailed Read</th><td>First chapter in each subject</td>'));
 });
 
 test('Product catalogue links to the learning libraries and reflects the published inventory', () => {

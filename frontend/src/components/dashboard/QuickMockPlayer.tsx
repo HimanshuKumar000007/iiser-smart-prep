@@ -2,20 +2,17 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Clock, X, ArrowLeft, ArrowRight, CheckCircle2, Bookmark, BookmarkCheck, AlertTriangle } from 'lucide-react';
 import { cn, getApiBase } from '../../lib/utils';
-import { PaperText } from './PYQPlayer';
-import { timeLabel } from './reportData';
 
 interface QuickMockPlayerProps {
   quickMockId: string;
   chapterTitle: string;
   onClose: () => void;
   onSubmitSuccess: (results: any) => void;
-  practiceOnly?: boolean;
 }
 
 const API_BASE = getApiBase();
 
-export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSuccess, practiceOnly }: QuickMockPlayerProps) {
+export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSuccess }: QuickMockPlayerProps) {
   const [questions, setQuestions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -31,18 +28,16 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
   const [showExitModal, setShowExitModal] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const [practiceTime, setPracticeTime] = useState<number | null>(null);
-  const finished = practiceTime !== null;
   const startTimeRef = useRef<number | null>(null);
 
   // Manage body class to hide MobileNav during mock test
   useEffect(() => {
-    if (finished || submitError) return;
+    if (submitError) return;
     document.body.classList.add('mock-test-active');
     return () => {
       document.body.classList.remove('mock-test-active');
     };
-  }, [finished, submitError]);
+  }, [submitError]);
 
   // Load questions on mount
   useEffect(() => {
@@ -85,7 +80,7 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
 
   // Active question timer & global countdown
   useEffect(() => {
-    if (loading || error || questions.length === 0 || isSubmitting || submitError || finished) return;
+    if (loading || error || questions.length === 0 || isSubmitting || submitError) return;
 
     if (!startTimeRef.current) {
       startTimeRef.current = Date.now();
@@ -114,12 +109,12 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
       const elapsed = Math.max(0, Math.min(Date.now(), deadline) - entered);
       questionMs.current[qId] = (questionMs.current[qId] ?? 0) + elapsed;
     };
-  }, [currentIndex, loading, error, questions, isSubmitting, submitError, finished]);
+  }, [currentIndex, loading, error, questions, isSubmitting, submitError]);
 
   // Prevent back navigation/unload during active mock
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (!isSubmitting && questions.length > 0 && !finished && !submitError) {
+      if (!isSubmitting && questions.length > 0 && !submitError) {
         e.preventDefault();
         e.returnValue = 'You are currently in an active Quick Mock session. Leaving will discard your progress.';
         return e.returnValue;
@@ -127,7 +122,7 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [isSubmitting, questions, finished, submitError]);
+  }, [isSubmitting, questions, submitError]);
 
   const handleSelectOption = (optionIndex: number) => {
     if (isSubmitting) return;
@@ -178,11 +173,6 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
 
     const timeTaken = Math.min(1800, Math.round((Date.now() - (startTimeRef.current ?? Date.now())) / 1000));
 
-    if (practiceOnly) {
-      setPracticeTime(timeTaken);
-      window.scrollTo({ top: 0, behavior: 'instant' });
-      return;
-    }
     try {
       const res = await fetch(API_BASE + '/api/quick-mock/session/submit', {
         method: 'POST',
@@ -205,29 +195,6 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
     }
   };
 
-  if (finished) {
-    const answered = Object.keys(selectedAnswers).length;
-    return <div className="is-home rr-page mc-report">
-      <div className="rr-heading">
-        <button className="rr-link" onClick={onClose}><ArrowLeft/>Back to quick mocks</button>
-        <div className="rr-kicker">Quick practice complete</div><h1>{chapterTitle}</h1>
-      </div>
-      <section className="rr-box">
-        <div className="rr-row"><h2>{answered} of {questions.length} attempted</h2>
-          <span className="rr-link"><Clock/>{timeLabel(practiceTime)} total</span></div>
-        <div className="rr-bar"><i style={{ flex: answered }}/><i data-state="Skipped" style={{ flex: questions.length - answered }}/></div>
-        <p>This free practice set is ungraded. Review your choices below.</p>
-      </section>
-      <section className="rr-box rr-practice"><h2>Your responses</h2>
-        {questions.map((q, i) => <details key={q.id}>
-          <summary>Q{i + 1} · {q.subject} <span>{selectedAnswers[q.id] == null ? 'Skipped' : 'Option ' + String.fromCharCode(65 + selectedAnswers[q.id])}</span></summary>
-          <div className="rr-stem"><PaperText text={q.question}/></div>
-          <ol>{q.options.map((option: string, index: number) => <li key={index} aria-current={index === selectedAnswers[q.id]}>
-            <PaperText text={option}/>{index === selectedAnswers[q.id] && ' · Your answer'}</li>)}</ol>
-        </details>)}
-      </section>
-    </div>;
-  }
   if (submitError) {
     return (
       <div className="is-home mc-page">
@@ -313,7 +280,7 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
             disabled={isSubmitting}
             className="px-4 py-2 bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-400 hover:to-indigo-500 text-xs font-bold rounded-lg transition-all"
           >
-            {practiceOnly ? 'Finish' : 'Submit Mock'}
+            Submit Mock
           </button>
         </div>
       </header>
@@ -548,7 +515,7 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
                 <CheckCircle2 className="w-5 h-5 text-purple-400" />
               </div>
               <div>
-                <h3 className="font-bold text-white text-base">{practiceOnly ? 'Finish practice?' : 'Submit quick mock?'}</h3>
+                <h3 className="font-bold text-white text-base">Submit quick mock?</h3>
                 <p className="text-xs text-white/50 mt-1">
                   Are you ready to submit your answers? You have completed {Object.keys(selectedAnswers).length} out of {questions.length} questions.
                 </p>
@@ -568,7 +535,7 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
                   {isSubmitting ? (
                     <div className="w-4 h-4 rounded-full border border-white/20 border-t-white animate-spin" />
                   ) : (
-                    practiceOnly ? 'Finish practice' : 'Confirm & Submit'
+                    'Confirm & Submit'
                   )}
                 </button>
               </div>

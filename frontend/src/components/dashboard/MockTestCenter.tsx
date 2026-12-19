@@ -187,7 +187,7 @@ export function MockTestCenter({ route, onNavigate, entitlement }: Props) {
     onRetry={() => { setQuickReport(null); top(); }}
     onChooseAnother={() => { setQuick(null); setQuickReport(null); switchTo('quick'); }}
     onExit={() => { setQuick(null); setQuickReport(null); setTab('mocks'); top(); }}/>;
-  if (quick) return <QuickMockPlayer quickMockId={quick.id} chapterTitle={quick.title} practiceOnly={!isPro}
+  if (quick) return <QuickMockPlayer quickMockId={quick.id} chapterTitle={quick.title}
     onClose={() => { setQuick(null); switchTo('quick'); }}
     onSubmitSuccess={data => { setQuickReport(data); top(); }}/>;
 

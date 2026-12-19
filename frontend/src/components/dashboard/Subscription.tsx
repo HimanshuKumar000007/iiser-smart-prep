@@ -40,10 +40,10 @@ const PRO_PLAN = {
 
 const STARTER_FEATURES = [
   '1 free full-length IAT mock test (Full Mock 01)',
-  '18 quick and chapter practice tests',
-  'Selected past IAT questions for interactive practice',
+  'Quick Mock Set 1 in every available chapter, with solutions',
+  'IAT 2017 paper with all 60 questions',
   'Master Formula Sheet across PCMB',
-  'Sample Smart Notes lessons',
+  'The first Smart Lessons chapter in each of the four subjects',
 ];
 
 const PRO_HIGHLIGHTS = [
@@ -105,7 +105,7 @@ const PRICING_FAQS = [
   },
   {
     q: 'What does Free Starter already include?',
-    a: 'Every registered student gets Full Mock 01, 18 quick and chapter tests, selected past IAT questions, the Master Formula Sheet, and sample Smart Notes before choosing to upgrade.',
+    a: 'Every registered student gets Full Mock 01, Quick Mock Set 1 in each available chapter, the IAT 2017 paper, the first Smart Lessons chapter in each subject and the Master Formula Sheet.',
   },
   {
     q: 'What AI limits apply after upgrading?',

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowUpRight, BookOpen, ChevronRight, RotateCcw } from 'lucide-react';
 import type { MockTestIndex } from '../../data/mockTests';
-import { LESSONS_DATA } from '../../data/lessons';
+import { LESSONS_DATA, freeLessonIds } from '../../data/lessons';
 import { useMockResultAnalysis, type MockResultAnalysisData as Analysis } from '../../hooks/useMockResultAnalysis';
 import { titleOf } from './mockLibrary';
 import { ResultReport, type Recommendation, type ReportSections } from './ResultReport';
@@ -170,7 +170,7 @@ export function MockTestResults({
       lesson?.title ?? (q.chapterId && words(q.chapterId.replace(/^(phy|math|chem|bio)_/, '')));
     return {
       number: i + 1, question: q.question, options: q.options, explanation: q.explanation, image: q.image,
-      subject: q.subject, difficulty: q.difficulty, chapter, chapterId: lesson?.id, selected, answer,
+      subject: q.subject, difficulty: q.difficulty, chapter, chapterId: lesson && (canRevise || freeLessonIds.has(lesson.id)) ? lesson.id : undefined, selected, answer,
       seconds: a?.timeTakenSeconds ?? questionTimes[q.id] ?? 0,
       status: selected === -1 ? 'Skipped' : selected === answer ? 'Correct' : 'Wrong',
     };
@@ -184,7 +184,7 @@ export function MockTestResults({
       const target = rows.find(q => (chapter && q.chapterId === chapter) || q.chapter === rec.chapterTitle);
       if (target?.chapter) {
         const topic = target.chapter;
-        const lesson = canRevise && target.chapterId;
+        const lesson = target.chapterId;
         const group = rows.filter(q => q.chapter === topic);
         const missed = group.filter(q => q.status === 'Wrong').length;
         next = {
@@ -210,7 +210,7 @@ export function MockTestResults({
     </>}
     sections={open => ({
       Overview: <Overview rows={rows} data={data} open={open}/>,
-      Performance: <Performance rows={rows} data={data} open={open} revise={canRevise ? revise : undefined}/>,
+      Performance: <Performance rows={rows} data={data} open={open} revise={revise}/>,
       Pace: <Pace rows={rows} data={data} open={open}/>,
       Solutions: null,
       Progress: <Progress history={data?.historicalComparison}/>,

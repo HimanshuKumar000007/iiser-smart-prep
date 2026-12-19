@@ -1,4 +1,4 @@
-import { LESSONS_DATA, type LessonItem } from '../../data/lessons';
+import { LESSONS_DATA, freeLessonIds, type LessonItem } from '../../data/lessons';
 import type { DashboardData } from '../../hooks/useDashboardData';
 import type { SlsDashboardData, SlsMasteryChapter } from '../../types/sls';
 import type { StudentActionPlan } from '../../hooks/useStudentActionPlan';
@@ -11,12 +11,11 @@ export function rememberLesson(id: string) {
   openedHere.set(id, Date.now());
 }
 
-const introIds = new Set(subjects.map(({ name }) => LESSONS_DATA.find(item => item.subject === name)?.id));
 const numbers = new Map<string, number>();
 const catalogue = LESSONS_DATA.map(item => {
   const number = (numbers.get(item.subject) ?? 0) + 1;
   numbers.set(item.subject, number);
-  return { ...item, number, intro: introIds.has(item.id) };
+  return { ...item, number, intro: freeLessonIds.has(item.id) };
 });
 
 export function subjectFor(value?: string | null) {

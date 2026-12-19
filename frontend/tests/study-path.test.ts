@@ -83,3 +83,10 @@ test('A database notice is distinct from a new student with no plan', () => {
   assert.throws(() => readPlan({ ...response, exists: true }));
   assert.equal(readPlan(response).plan.answers.targetInstitute, '');
 });
+
+test('free lesson access matches exactly one starter chapter per subject', () => {
+  const starters = free.entries.filter(e => !e.locked);
+  assert.deepEqual(starters.map(e => e.id).sort(), ['bio_diversity','chem_basic_concepts','math_sets','phy_units']);
+  assert.equal(new Set(starters.map(e => e.subject)).size, 4);
+  assert.ok(pro.entries.every(e => !e.locked));
+});

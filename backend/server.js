@@ -39,6 +39,7 @@ const slsMasteryEngine = require("./services/slsMasteryEngine");
 const slsRevisionEngine = require("./services/slsRevisionEngine");
 const mockSubmission = require("./services/mockSubmission");
 const { isFreeMock } = require("./services/mockAccess");
+const { isFreeLesson, isFreePaperRequest, isFreePaperSubmission } = require("./services/starterAccess");
 const mockHistory = require("./services/mockHistory");
 const mockAnalytics = require("./services/mockAnalytics");
 const mockLearningActions = require("./services/mockLearningActions");
@@ -207,6 +208,13 @@ function mockAccessMiddleware(req, res, next) {
   }
   return requirePro(req, res, next);
 }
+
+// Always mounted after authentication. Existing Pro checks still govern all other content.
+function starterOrPro(allowed) {
+  return (req, res, next) => allowed(req.body || {}) ? next() : requirePro(req, res, next);
+}
+const lessonAccess = starterOrPro(body => isFreeLesson(body.chapterId, body.subject));
+const quizAccess = starterOrPro(body => isFreeLesson(body.chapter_id, body.subject));
 
 // ===============================
 // ⏳ RATE LIMITING MIDDLEWARES
@@ -2313,7 +2321,7 @@ function getRecentTrend(results) {
 
 
 // 3️⃣ SAVE CHAPTER QUIZ ATTEMPT (PROTECTED)
-app.post("/api/chapter-quiz/submit", authMiddleware, quizSubmitRateLimiter, async (req, res) => {
+app.post("/api/chapter-quiz/submit", authMiddleware, quizSubmitRateLimiter, quizAccess, async (req, res) => {
   try {
     const {
       submission_id,
@@ -2994,7 +3002,7 @@ app.get("/api/sls/revision-queue", authMiddleware, async (req, res) => {
 // 8.5️⃣ CLOSED-LOOP LEARNING TRACKING ENGINE (PROTECTED)
 
 // Upsert lesson reading session start / state
-app.post("/api/lesson/session", authMiddleware, requirePro, async (req, res) => {
+app.post("/api/lesson/session", authMiddleware, lessonAccess, async (req, res) => {
   try {
     const userId = req.user.id || req.user.userId;
     if (!userId) {
@@ -3028,7 +3036,7 @@ app.post("/api/lesson/session", authMiddleware, requirePro, async (req, res) => 
 });
 
 // Update lesson scroll progress milestone
-app.patch("/api/lesson/session/progress", authMiddleware, requirePro, async (req, res) => {
+app.patch("/api/lesson/session/progress", authMiddleware, lessonAccess, async (req, res) => {
   try {
     const userId = req.user.id || req.user.userId;
     if (!userId) {
@@ -3061,7 +3069,7 @@ app.patch("/api/lesson/session/progress", authMiddleware, requirePro, async (req
 });
 
 // Start revision event
-app.post("/api/revision/start", authMiddleware, requirePro, async (req, res) => {
+app.post("/api/revision/start", authMiddleware, lessonAccess, async (req, res) => {
   try {
     const userId = req.user.id || req.user.userId;
     if (!userId) {
@@ -3101,7 +3109,7 @@ app.post("/api/revision/start", authMiddleware, requirePro, async (req, res) => 
 });
 
 // Complete revision event
-app.post("/api/revision/complete", authMiddleware, requirePro, async (req, res) => {
+app.post("/api/revision/complete", authMiddleware, lessonAccess, async (req, res) => {
   try {
     const userId = req.user.id || req.user.userId;
     if (!userId) {
@@ -3726,7 +3734,7 @@ app.get("/api/student/pyq-summary", authMiddleware, async (req, res) => {
 });
 
 // 2. START A NEW PYQ SESSION
-app.post("/api/pyq/session/start", authMiddleware, async (req, res) => {
+app.post("/api/pyq/session/start", authMiddleware, starterOrPro(isFreePaperRequest), async (req, res) => {
   try {
     const userId = req.user.id || req.user.userId;
     if (!userId) {
@@ -3857,7 +3865,7 @@ app.post("/api/pyq/session/start", authMiddleware, async (req, res) => {
 });
 
 // 3. SUBMIT PYQ SESSION
-app.post("/api/pyq/session/submit", authMiddleware, async (req, res) => {
+app.post("/api/pyq/session/submit", authMiddleware, starterOrPro(isFreePaperSubmission), async (req, res) => {
   try {
     const userId = req.user.id || req.user.userId;
     if (!userId) {
@@ -3888,6 +3896,9 @@ app.post("/api/pyq/session/submit", authMiddleware, async (req, res) => {
     if (parentErr) throw parentErr;
 
     if (existingParent) {
+      if (existingParent.user_id !== userId || existingParent.mock_id !== mockId) {
+        return res.status(409).json({ error: "This submission ID is already in use." });
+      }
       const correct = existingParent.correct;
       const wrong = existingParent.wrong;
       const skipped = existingParent.skipped;

@@ -29,7 +29,7 @@ const FAQS: FAQItem[] = [
   },
   {
     q: 'What is included in the Free Plan vs Pro Pass?',
-    a: 'Free accounts include Full Mock 01, selected chapter and quick drills, and sample Smart Lessons. Upgrading once to the ₹599 Pro Pass unlocks all 45 full-length mocks, 319 chapter/quick drills, 420 interactive PYQs, complete Smart Lessons, and the AI Doubt Solver.',
+    a: 'Free accounts include Full Mock 01, Quick Mock Set 1 in every available chapter, the IAT 2017 paper and one Smart Lessons chapter per subject. Upgrading once to the ₹599 Pro Pass unlocks all 45 full-length mocks, 319 chapter/quick drills, 420 interactive PYQs, complete Smart Lessons, and the AI Doubt Solver.',
   },
   {
     q: 'My payment completed, but Pro access has not updated yet.',

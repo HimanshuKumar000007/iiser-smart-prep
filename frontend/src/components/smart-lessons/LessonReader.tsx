@@ -17,7 +17,7 @@
 
 import React, { lazy, Suspense, useState, useEffect, useRef, useMemo } from 'react';
 import { Sparkles, ArrowRight, ArrowLeft, Lightbulb, CheckCircle, Check, X, Lock, Unlock, BookOpen, Brain } from 'lucide-react';
-import { LESSONS_DATA, LessonItem } from '../../data/lessons';
+import { LESSONS_DATA, LessonItem, freeLessonIds } from '../../data/lessons';
 import { getLessonContent, DetailedLessonContent, QuizQuestion } from '../../data/lessonContent';
 import type { Entitlement } from '../../hooks/useEntitlement';
 import { rememberLesson } from '../dashboard/lessonLibrary';
@@ -176,50 +176,6 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
   };
 
   const { isPro, loading: entitlementLoading } = entitlement;
-
-  // 1st lesson per subject is FREE for non-Pro users
-  const freeLessonIds = useMemo(() => {
-    const freeSet = new Set<string>();
-    ['Physics', 'Chemistry', 'Biology', 'Mathematics'].forEach(sub => {
-      const firstSubjLesson = LESSONS_DATA.find(l => l.subject === sub);
-      if (firstSubjLesson) {
-        freeSet.add(firstSubjLesson.id);
-      }
-    });
-    freeSet.add('phy_motion_straight');
-    freeSet.add('phy_motion_plane');
-    freeSet.add('phy_mechanics');
-    freeSet.add('phy_work_energy');
-    freeSet.add('phy_rotation');
-    freeSet.add('phy_gravitation');
-    freeSet.add('phy_mech_solid');
-    freeSet.add('phy_solids');
-    freeSet.add('phy_mech_fluid');
-    freeSet.add('phy_thermal');
-    freeSet.add('phy_thermo');
-    freeSet.add('phy_kinetic_theory');
-    freeSet.add('phy_oscillations');
-    freeSet.add('phy_waves');
-    freeSet.add('phy_electrostatics');
-    freeSet.add('phy_current_elec');
-    freeSet.add('phy_moving_charges');
-    freeSet.add('phy_mag_matter');
-    freeSet.add('phy_em_induction');
-    freeSet.add('phy_ac');
-    freeSet.add('phy_em_waves');
-    freeSet.add('phy_ray_optics');
-    freeSet.add('phy_wave_optics');
-    freeSet.add('phy_dual_nature');
-    freeSet.add('phy_atoms');
-    freeSet.add('phy_nuclei');
-    freeSet.add('phy_semiconductor');
-    freeSet.add('math_sets');
-    freeSet.add('math_perm_comb');
-    freeSet.add('math_complex');
-    freeSet.add('math_trig');
-    freeSet.add('math_vec');
-    return freeSet;
-  }, []);
 
   // Filter lessons for current subject so linear progression stays within subject
   const subjectLessons = useMemo(() => {

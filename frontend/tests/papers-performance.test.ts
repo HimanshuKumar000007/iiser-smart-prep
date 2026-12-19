@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  byChapter, bySubject, byYear, chapters, difficultyLabel, paperFeedback, parseResult, parseSession, parseSummary, totalQuestions,
+  byChapter, bySubject, byYear, chapters, difficultyLabel, mixed, paperFeedback, parseResult, parseSession, parseSummary, totalQuestions,
 } from '../src/components/dashboard/pyqData';
 import { parsePerformance, trend } from '../src/components/dashboard/performanceData';
 
 test('paper catalogue lists only supported years and keeps the free entry points', () => {
   assert.equal(totalQuestions, 420);
   assert.deepEqual(byYear.map(s => s.year), [2024, 2023, 2022, 2021, 2019, 2018, 2017]);
-  assert.deepEqual(byYear.filter(s => !s.pro).map(s => s.year), [2024]);
+  assert.deepEqual(byYear.filter(s => !s.pro).map(s => [s.year, s.size]), [[2017, 60]]);
   const subjects = ['Physics', 'Chemistry', 'Mathematics', 'Biology'].map(bySubject);
-  assert.deepEqual(subjects.filter(s => !s.pro).map(s => s.subject), ['Physics']);
+  assert.ok(subjects.every(s => s.pro));
+  assert.equal(mixed.pro, true);
   assert.equal(subjects.reduce((n, s) => n + s.size, 0), totalQuestions);
   assert.ok(chapters.map(byChapter).every(c => c.pro && c.chapterId && c.size > 0));
 });
