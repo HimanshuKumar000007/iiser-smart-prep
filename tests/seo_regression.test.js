@@ -86,7 +86,8 @@ function extractCanonical(html) {
     const tag = m[0];
     const rel = extractAttrValue(tag, 'rel');
     if (rel && rel.toLowerCase() === 'canonical') {
-      return extractAttrValue(tag, 'href');
+      const href = extractAttrValue(tag, 'href');
+      return href ? unescapeXml(href) : null;
     }
   }
   return null;
@@ -114,7 +115,7 @@ function extractH1s(html) {
 
 function normalizeInternalHref(srcRel, rawHref) {
   if (!rawHref) return null;
-  const href = rawHref.trim();
+  const href = unescapeXml(rawHref.trim());
   if (/^(?:#|mailto:|tel:|javascript:|data:)/i.test(href)) return null;
   let pathname;
   if (/^https?:\/\//i.test(href)) {
@@ -329,8 +330,11 @@ describe('Phase 1 Technical SEO & Routing Regression Suite', () => {
     assert.match(dashHtml, /localStorage\.getItem\('IAT_TOKEN'\)/);
 
     const smartNotesHtml = fs.readFileSync(path.join(FE, 'smart_notes', 'smart_notes_home.html'), 'utf8');
-    const proLocks = [...smartNotesHtml.matchAll(/<button\b[^>]*class="btn btn-lock"[^>]*>/g)];
-    assert.equal(proLocks.length, 73, 'Unbacked Pro locked buttons in smart_notes_home.html must stay locked');
+    const completeLessonLinks = [...smartNotesHtml.matchAll(/<a\b[^>]*class="sn-act-lesson"[^>]*href="([^"]+)"[^>]*>/g)];
+    assert.equal(completeLessonLinks.length, 71, 'All 71 mapped dashboard units in smart_notes_home.html must render Complete lesson actions');
+    for (const m of completeLessonLinks) {
+      assert.match(m[1], /^\/login\?redirect=%2Fdashboard-react%2F/, `Smart Notes Complete lesson CTA must route via /login: ${m[1]}`);
+    }
 
     // Sync check for _redirects
     assert.equal(fs.readFileSync(redirectsPath, 'utf8'), fs.readFileSync(rootRedirectsPath, 'utf8'));
