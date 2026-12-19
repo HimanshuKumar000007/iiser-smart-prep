@@ -66,6 +66,7 @@ export async function postSession(action: 'start' | 'submit', body: object, owne
 
 type Answer = {
   question_id: string; question_order: number; question: string; subject: string; options: string[];
+  difficulty?: string;
   correct_answer: number; selected_answer: number; is_correct: boolean; explanation: string | null;
 };
 type Result = {
@@ -81,5 +82,29 @@ export function parseResult(input: unknown, id: string) {
   const rows = payload.attempts.filter(a => typeof a?.question === 'string' && Array.isArray(a.options) &&
     a.options.every(o => typeof o === 'string') && typeof a.subject === 'string' && count(a.question_order) &&
     (typeof a.explanation === 'string' || a.explanation == null)).sort((a, b) => a.question_order - b.question_order);
-  return { ...r, rows, accuracy: r.correct + r.wrong ? Math.round(100 * r.correct / (r.correct + r.wrong)) + '%' : '—' };
+  const answered = r.correct + r.wrong;
+  const percent = answered ? Math.round(100 * r.correct / answered) : null;
+  // Saved score counts correct responses. Display the IAT marking scheme separately.
+  const earned = 4 * r.correct;
+  return {
+    ...r, rows, answered, percent, accuracy: percent == null ? '—' : percent + '%',
+    earned, marks: earned - r.wrong, maximum: 4 * r.totalQuestions,
+    averageSeconds: answered ? Math.round(r.totalTimeSeconds / answered) : null,
+  };
+}
+
+export function difficultyLabel(answer: Pick<Answer, 'difficulty' | 'options'>) {
+  // Archived questions without options can carry a default difficulty from the API.
+  if (!answer.options.length || typeof answer.difficulty !== 'string') return null;
+  return ['Easy', 'Medium', 'Hard'].find(level => level.toLowerCase() === answer.difficulty?.trim().toLowerCase()) ?? null;
+}
+
+export function paperFeedback({ answered, correct, wrong, skipped, percent }: ReturnType<typeof parseResult>) {
+  if (percent == null) return 'You skipped every question. Try a few untimed before checking the solutions.';
+  if (!wrong && !skipped) return 'You got every question right. Try another paper under timed conditions.';
+  if (!wrong) return 'Every answer you gave was correct. Try the skipped questions without a timer.';
+  if (skipped > answered) return 'You skipped more than half the paper. Revisit those questions to see where you needed more time.';
+  if (percent >= 80) return `You got ${correct} of ${answered} right. Check each mistake for a missed detail or a calculation error.`;
+  if (percent >= 50) return `You got ${correct} of ${answered} right. Retry ${wrong === 1 ? 'the question' : 'the ' + wrong + ' questions'} you missed before reading the solutions.`;
+  return 'More than half your attempts were incorrect. Work through one missed concept at a time before trying another timed set.';
 }

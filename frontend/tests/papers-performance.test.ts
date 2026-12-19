@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  byChapter, bySubject, byYear, chapters, parseResult, parseSession, parseSummary, totalQuestions,
+  byChapter, bySubject, byYear, chapters, difficultyLabel, paperFeedback, parseResult, parseSession, parseSummary, totalQuestions,
 } from '../src/components/dashboard/pyqData';
 import { parsePerformance, trend } from '../src/components/dashboard/performanceData';
 
@@ -38,11 +38,37 @@ test('PYQ review checks identity, counts and paper type, excluding skips from ac
   const result = { id: 'q', mockId: 'pyq_year_iat_2024', mockTitle: 'IAT', totalQuestions: 10,
     correct: 4, wrong: 1, skipped: 5, totalTimeSeconds: 250 };
   const parse = (extra = {}) => parseResult({ success: true, mockResult: { ...result, ...extra }, attempts: [] }, 'q');
-  assert.equal(parse().accuracy, '80%');
-  assert.equal(parse({ correct: 0, wrong: 0, skipped: 10 }).accuracy, '—');
+  const mixed = parse();
+  assert.equal(mixed.accuracy, '80%');
+  assert.equal(mixed.earned, 16);
+  assert.equal(mixed.marks, 15);
+  assert.equal(mixed.maximum, 40);
+  assert.equal(mixed.averageSeconds, 50);
+  const skipped = parse({ correct: 0, wrong: 0, skipped: 10 });
+  assert.equal(skipped.accuracy, '—');
+  assert.equal(skipped.percent, null);
+  assert.equal(skipped.averageSeconds, null);
+  assert.equal(skipped.marks, 0);
+  const wrong = parse({ correct: 0, wrong: 2, skipped: 8 });
+  assert.equal(wrong.accuracy, '0%');
+  assert.equal(wrong.marks, -2);
+  const perfect = parse({ correct: 10, wrong: 0, skipped: 0 });
+  assert.equal(perfect.marks, perfect.maximum);
+  assert.equal(perfect.percent, 100);
+  assert.equal(new Set([mixed, skipped, wrong, perfect].map(paperFeedback)).size, 4);
   assert.throws(() => parse({ id: 'other' }));
   assert.throws(() => parse({ mockId: 'IAT_FULL_01' }));
   assert.throws(() => parse({ wrong: 7 }));
+});
+
+test('PYQ difficulty reflects the question bank and omits missing or archived data', () => {
+  const options = ['a', 'b'];
+  assert.equal(difficultyLabel({ options, difficulty: 'easy' }), 'Easy');
+  assert.equal(difficultyLabel({ options, difficulty: ' Medium ' }), 'Medium');
+  assert.equal(difficultyLabel({ options, difficulty: 'HARD' }), 'Hard');
+  assert.equal(difficultyLabel({ options, difficulty: 'unknown' }), null);
+  assert.equal(difficultyLabel({ options }), null);
+  assert.equal(difficultyLabel({ options: [], difficulty: 'medium' }), null);
 });
 
 test('partial or empty insights do not invent a score or use lesson coverage as practice accuracy', () => {

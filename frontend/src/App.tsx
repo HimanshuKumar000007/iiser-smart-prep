@@ -383,6 +383,8 @@ function DashboardApp() {
       refreshDashboard();
       refreshSls();
       refreshActionPlan();
+    } else if (view.startsWith('pyqs:results:')) {
+      refreshActionPlan();
     }
     
     setTimeout(() => {
@@ -487,7 +489,8 @@ function DashboardApp() {
           ) : isMocks ? (
             <MockTestCenter key={currentView} route={currentView} onNavigate={handleNavigate} entitlement={entitlement}/>
           ) : isPapers ? (
-            <PYQHub key={currentView} route={currentView} entitlement={entitlement} onNavigate={handleNavigate}/>
+            <PYQHub key={currentView} route={currentView} entitlement={entitlement} onNavigate={handleNavigate}
+              nextAction={!actionPlanLoading && !actionPlanError && actionPlan?.hasData ? actionPlan.primaryAction : undefined}/>
           ) : isPerformance ? (
             <PerformanceInsights onNavigate={handleNavigate} dashboardData={dashboardData}/>
           ) : isLibrary ? (

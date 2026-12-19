@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, BookOpen, CalendarDays, ChartNoAxesCombined, ChevronLeft, ChevronRight,
   Clock3, FileText, History, Layers, LockKeyhole, Search, Shuffle } from 'lucide-react';
 import type { Entitlement } from '../../hooks/useEntitlement';
+import type { CanonicalStudentAction } from '../../hooks/useStudentActionPlan';
 import { SESSION, useStudentResource } from '../../hooks/useStudentResource';
 import { reportDate, subjects } from './insightData';
 import { MockDialog, SubjectChoices } from './QuickMockModal';
@@ -69,8 +70,11 @@ function Setup({ item, close, begin }: { item: Selection; close: () => void; beg
   </MockDialog>;
 }
 
-type Props = { route: string; entitlement: Entitlement; onNavigate: (view: string) => void };
-export function PYQHub({ route, entitlement, onNavigate }: Props) {
+type Props = {
+  route: string; entitlement: Entitlement; onNavigate: (view: string) => void;
+  nextAction?: CanonicalStudentAction;
+};
+export function PYQHub({ route, entitlement, onNavigate, nextAction }: Props) {
   const [, view, id, resultId] = route.split(':');
   const [tab, setTab] = useState(tabs.find(t => t.id === view)?.id ?? 'years');
   const [item, setItem] = useState<Selection>();
@@ -81,7 +85,7 @@ export function PYQHub({ route, entitlement, onNavigate }: Props) {
   const report = view === 'results' && (resultId || id);
   const { data, loading, error, refresh } = useStudentResource(report ? null : '/api/student/pyq-summary', parseSummary);
   const review = (key: string) => onNavigate('pyqs:results:' + key);
-  if (report) return <PYQResults id={report} onNavigate={onNavigate}/>;
+  if (report) return <PYQResults id={report} onNavigate={onNavigate} nextAction={nextAction}/>;
   if (session) return <PYQPlayer session={session} exit={() => setSession(undefined)} review={review}/>;
 
   const locked = (s: Selection) => s.pro && !entitlement.isPro;
