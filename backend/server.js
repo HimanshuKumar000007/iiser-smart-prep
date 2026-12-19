@@ -38,6 +38,7 @@ const learningCatalog = require("./data/learningCatalog.json");
 const slsMasteryEngine = require("./services/slsMasteryEngine");
 const slsRevisionEngine = require("./services/slsRevisionEngine");
 const mockSubmission = require("./services/mockSubmission");
+const { isFreeMock } = require("./services/mockAccess");
 const mockHistory = require("./services/mockHistory");
 const mockAnalytics = require("./services/mockAnalytics");
 const mockLearningActions = require("./services/mockLearningActions");
@@ -201,10 +202,7 @@ async function requirePro(req, res, next) {
 }
 
 function mockAccessMiddleware(req, res, next) {
-  const mockId = req.body.mockId || req.body.mock_id || req.query.mockId || req.query.mock_id;
-  const FREE_MOCK_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 41, 42, 43, 44, 45, 46, 47, 48];
-  
-  if (mockId && FREE_MOCK_IDS.includes(Number(mockId))) {
+  if (isFreeMock(req.body?.mockId)) {
     return next();
   }
   return requirePro(req, res, next);
@@ -270,9 +268,7 @@ app.post("/api/check-mock-access", authMiddleware, async (req, res) => {
       return res.status(400).json({ error: "mockId required" });
     }
 
-    // FREE MOCKS — Quick Mocks 1-10, and Physics Topic 1 & 2 (IDs 41-48)
-    const FREE_MOCK_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 41, 42, 43, 44, 45, 46, 47, 48];
-    if (FREE_MOCK_IDS.includes(Number(mockId))) {
+    if (isFreeMock(mockId)) {
       return res.json({ access: true });
     }
 
