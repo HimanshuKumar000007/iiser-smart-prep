@@ -1,325 +1,97 @@
-import React, { useState, useEffect } from 'react';
-import { ArrowLeft, Trophy, Clock, CheckCircle2, ChevronRight, Target, TrendingUp, Sparkles, Loader } from 'lucide-react';
-import { cn, getApiBase } from '../../lib/utils';
+import { useState } from 'react';
+import { ArrowRight, ChevronLeft, ChevronRight, CircleCheck, LockKeyhole, Play, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
+import { filters, formatTime, matches, numberOf, titleOf, accuracy, type Entry, type Paper } from './mockLibrary';
 
-const API_BASE = getApiBase();
-
-interface MockHistoryProps {
-  onReviewMock: (mockId: string, selectedAnswers: Record<string, number>, questionTimes: Record<string, number>, resultId?: string) => void;
-  onClose: () => void;
-  onStartNewMock: () => void;
+interface Props {
+  rows: Paper[];
+  history: Entry[];
+  past: boolean;
+  start: (paper: Paper) => void;
+  review: (row: Entry) => void;
+  busy: boolean;
+  known: boolean;
+  library: () => void;
 }
-
-export function MockHistory({ onReviewMock, onClose, onStartNewMock }: MockHistoryProps) {
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [historyData, setHistoryData] = useState<any>(null);
-  const [fetchingReviewId, setFetchingReviewId] = useState<string | null>(null);
-
-  const fetchHistory = async () => {
-    setLoading(true);
-    setError(null);
-    const token = localStorage.getItem('IAT_TOKEN');
-
-    let localAttempts: any[] = [];
-    try {
-      const localStr = localStorage.getItem('iiser_mock_attempts_history');
-      if (localStr) {
-        localAttempts = JSON.parse(localStr);
-        if (!Array.isArray(localAttempts)) localAttempts = [];
-      }
-    } catch (e) {}
-
-    let serverAttempts: any[] = [];
-    if (token) {
-      try {
-        const res = await fetch(`${API_BASE}/api/mock/history`, {
-          method: 'GET',
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
-        });
-
-        if (res.ok) {
-          const data = await res.json();
-          // Backend returns `history` key (not `attempts`)
-          const serverHistory = data.history || data.attempts || [];
-          if (Array.isArray(serverHistory)) {
-            serverAttempts = serverHistory;
-          }
-        }
-      } catch (err: any) {
-        console.warn('[MockHistory] fetch notice:', err);
-      }
-    }
-
-    const mergedMap = new Map<string, any>();
-    localAttempts.forEach(att => {
-      const id = att.resultId || att.id;
-      if (id) mergedMap.set(id, att);
-    });
-    serverAttempts.forEach(att => {
-      const id = att.resultId || att.id;
-      if (id) mergedMap.set(id, att);
-    });
-
-    const combinedAttempts = Array.from(mergedMap.values()).sort((a, b) => {
-      return new Date(b.completedAt || 0).getTime() - new Date(a.completedAt || 0).getTime();
-    });
-
-    // Rendering destructures `history` and `hasData` — must use those exact keys
-    setHistoryData({
-      success: true,
-      hasData: combinedAttempts.length > 0,
-      history: combinedAttempts,
-      summary: {
-        totalMocks: combinedAttempts.length,
-        bestScore: combinedAttempts.length > 0 ? Math.max(...combinedAttempts.map((a: any) => a.score || 0)) : 0,
-        averageScore: combinedAttempts.length > 0 ? Math.round(combinedAttempts.reduce((acc: number, a: any) => acc + (a.score || 0), 0) / combinedAttempts.length) : 0,
-        latestScore: combinedAttempts.length > 0 ? (combinedAttempts[0].score || 0) : 0
-      }
-    });
-    setError(null);
-    setLoading(false);
+const pageSize = 7;
+export function MockHistory({ rows, history, past, start, review, busy, known, library }: Props) {
+  const [status, setStatus] = useState(filters[0]);
+  const [query, setQuery] = useState('');
+  const [pageIndex, setPage] = useState(0);
+  function reset() { setStatus(filters[0]); setQuery(''); setPage(0); }
+  const filtered = rows.filter(row => matches(row, query, past ? filters[0] : status));
+  const attempts = history.filter(a => filtered.some(row => row.mock.id === a.mockId));
+  const count = past ? attempts.length : filtered.length;
+  const pages = Math.ceil(count / pageSize);
+  const page = Math.min(pageIndex, Math.max(pages - 1, 0));
+  const from = page * pageSize;
+  const show = (index: number) => {
+    setPage(index);
+    document.getElementById('mc-tabs')?.scrollIntoView({ block: 'start' });
   };
-
-  useEffect(() => {
-    fetchHistory();
-  }, []);
-
-  const handleReviewClick = async (resultId: string, mockId: string) => {
-    setFetchingReviewId(resultId);
-
-    // Check local storage for instant offline review data
-    try {
-      const localStr = localStorage.getItem('iiser_mock_attempts_history');
-      if (localStr) {
-        const list = JSON.parse(localStr);
-        if (Array.isArray(list)) {
-          const found = list.find((a: any) => (a.resultId === resultId || a.id === resultId));
-          if (found && found.selectedAnswers) {
-            onReviewMock(found.mockId || mockId, found.selectedAnswers, found.questionTimes || {}, found.resultId || resultId);
-            setFetchingReviewId(null);
-            return;
-          }
-        }
-      }
-    } catch (e) {}
-
-    const token = localStorage.getItem('IAT_TOKEN');
-    if (!token) {
-      setFetchingReviewId(null);
-      setError('Session expired. Please log in again to review attempts.');
-      return;
-    }
-
-    try {
-      const res = await fetch(`${API_BASE}/api/mock/attempts/${resultId}`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
-
-      if (!res.ok) {
-        throw new Error("Failed to load attempt details");
-      }
-
-      const data = await res.json();
-      onReviewMock(mockId, data.selectedAnswers, data.questionTimes, resultId);
-    } catch (err) {
-      console.warn("Server attempt load notice:", err);
-      alert("Attempt details unavailable for review.");
-    } finally {
-      setFetchingReviewId(null);
-    }
-  };
-
-  const formatSecs = (sec: number) => {
-    const hrs = Math.floor(sec / 3600);
-    const mins = Math.floor((sec % 3600) / 60);
-    const secs = sec % 60;
-    if (hrs > 0) return `${hrs}h ${mins}m`;
-    if (mins > 0) return `${mins}m ${secs}s`;
-    return `${secs}s`;
-  };
-
-  if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center py-20 gap-3">
-        <Loader className="w-8 h-8 text-cyan-400 animate-spin" />
-        <p className="text-sm text-white/50">Retrieving mock history...</p>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="p-6 rounded-3xl bg-[#0A0C16] border border-rose-500/20 text-center max-w-md mx-auto my-12 space-y-4">
-        <p className="text-sm text-rose-400">{error}</p>
-        <button
-          onClick={fetchHistory}
-          className="px-5 py-2.5 bg-white/5 hover:bg-white/10 text-white text-xs font-bold rounded-xl transition-all border border-white/5"
-        >
-          Try Again
-        </button>
-      </div>
-    );
-  }
-
-  const { summary, history, hasData } = historyData || { summary: {}, history: [], hasData: false };
-
-  if (!hasData || history.length === 0) {
-    return (
-      <div className="max-w-2xl mx-auto w-full p-6 md:p-8 rounded-3xl bg-[#0A0C16] border border-white/5 flex flex-col items-center text-center space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-        <div className="flex items-center justify-between w-full pb-4 border-b border-white/5 mb-4">
-          <button 
-            onClick={onClose}
-            className="flex items-center gap-1.5 text-xs text-white/50 hover:text-white transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" /> Back to Mock Center
-          </button>
-        </div>
-
-        <div className="w-16 h-16 rounded-3xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center">
-          <Trophy className="w-8 h-8 text-cyan-400" />
-        </div>
-
-        <div className="space-y-2">
-          <h2 className="text-xl font-display font-black text-white">No Mock Tests Yet</h2>
-          <p className="text-sm text-white/50 font-sans max-w-sm">
-            Take your first full-length mock test to begin tracking your score improvements and learning trends.
-          </p>
-        </div>
-
-        <button
-          onClick={onStartNewMock}
-          className="px-6 py-3 bg-cyan-500 hover:bg-cyan-400 text-[#0A0C16] font-bold rounded-xl transition-all shadow-[0_0_20px_rgba(6,182,212,0.2)]"
-        >
-          Start Mock Test
-        </button>
-      </div>
-    );
-  }
-
   return (
-    <div className="max-w-4xl mx-auto w-full space-y-6 animate-in fade-in duration-300">
-      
-      {/* HEADER SECTION */}
-      <div className="flex items-center justify-between">
-        <button 
-          onClick={onClose}
-          className="flex items-center gap-1.5 text-xs text-white/50 hover:text-white transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" /> Back to Mock Center
+    <section className="is-card mc-list">
+      <div className="mc-list-head">
+        <h2>{past ? 'Test history' : 'Full-length mocks'}<span className="mc-count">{count}</span></h2>
+        <div className="mc-controls">
+          <label className="mc-search">
+            <Search size={17}/>
+            <input type="search" placeholder="Search mocks" value={query} aria-label="Search by mock number or difficulty"
+              onChange={e => { setQuery(e.target.value); setPage(0); }}/>
+          </label>
+          {!past && <label className="mc-filter"><SlidersHorizontal size={15}/>
+            <select aria-label="Filter mocks" value={status} onChange={e => { setStatus(e.target.value); setPage(0); }}>
+              {filters.map(f => <option key={f}>{f}</option>)}
+            </select>
+          </label>}
+        </div>
+      </div>
+      {past && !!history.length && <p className="mc-note">Full-length attempts, newest first. Marks include negative marking.</p>}
+      {count === 0 && <div className="mc-empty" role="status">
+        {past && !history.length ? <>
+          <h3>{known ? 'Your first result will appear here' : 'Waiting for your test history'}</h3>
+          <button className="mc-link" onClick={library}>Browse full mocks<ArrowRight size={15}/></button>
+        </> : <><h3>No matching mocks</h3><button className="mc-link" onClick={reset}><X size={15}/>Clear filters</button></>}
+      </div>}
+      {past ? attempts.slice(from, from + pageSize).map(attempt => (
+        <button className="mc-attempt mc-line" key={attempt.id} onClick={() => review(attempt)}>
+          <span className="mc-number">{numberOf(attempt.mockId)}</span>
+          <span className="mc-name"><strong>{titleOf(attempt.mockId)}</strong>
+            <small>{new Date(attempt.completedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+              {attempt.device && ' · On this device'}</small>
+          </span>
+          <span className="mc-result">{attempt.marks} / 240<small>{accuracy(attempt)} accuracy</small></span>
+          <ChevronRight size={17}/>
         </button>
-        <h1 className="text-base font-bold text-white">Mock Performance History</h1>
-      </div>
-
-      {/* PERFORMANCE SUMMARY STATS */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="p-5 rounded-2xl bg-[#0A0C16] border border-white/5">
-          <p className="text-[10px] uppercase tracking-wider text-white/40 font-bold mb-1">Total Mock Tests</p>
-          <span className="text-2xl font-bold text-white">{summary.totalMocks}</span>
-        </div>
-        <div className="p-5 rounded-2xl bg-[#0A0C16] border border-white/5">
-          <p className="text-[10px] uppercase tracking-wider text-white/40 font-bold mb-1">Best Score</p>
-          <span className="text-2xl font-bold text-cyan-400">{summary.bestScore} <span className="text-xs text-white/30">/60</span></span>
-        </div>
-        <div className="p-5 rounded-2xl bg-[#0A0C16] border border-white/5">
-          <p className="text-[10px] uppercase tracking-wider text-white/40 font-bold mb-1">Average Accuracy</p>
-          <span className="text-2xl font-bold text-emerald-400">{summary.averageAccuracy}%</span>
-        </div>
-        <div className="p-5 rounded-2xl bg-[#0A0C16] border border-white/5">
-          <p className="text-[10px] uppercase tracking-wider text-white/40 font-bold mb-1">Latest Score</p>
-          <span className="text-2xl font-bold text-white">{summary.latestScore} <span className="text-xs text-white/30">/60</span></span>
-        </div>
-      </div>
-
-      {/* TIMELINE LIST OF ATTEMPTS */}
-      <div className="space-y-4">
-        <h2 className="text-sm font-bold uppercase tracking-wider text-white/40 mb-2">Previous Attempts</h2>
-
-        {history.map((attempt: any, idx: number) => {
-          // Attempt numbers are calculated sequentially oldest to newest (history is DESC, so first element is N, last is 1)
-          const attemptNumber = history.length - idx;
-          const completedDate = new Date(attempt.completedAt).toLocaleDateString(undefined, {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric'
-          });
-
-          // Comparison with previous chronological attempt (which is at index + 1 in DESC list)
-          const prevAttempt = history[idx + 1];
-          const scoreDiff = prevAttempt ? attempt.score - prevAttempt.score : null;
-
-          return (
-            <div 
-              key={attempt.id} 
-              className="p-5 rounded-2xl bg-[#0A0C16] border border-white/5 hover:border-white/10 transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 group"
-            >
-              {/* ATTEMPT DESCRIPTION & DATE */}
-              <div className="flex-1 space-y-1.5">
-                <div className="flex flex-wrap items-center gap-3">
-                  <h3 className="font-bold text-white text-base">Attempt #{attemptNumber}</h3>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
-                    Completed ✅
-                  </span>
-                  {scoreDiff !== null && (
-                    <span className={cn(
-                      "text-[10px] font-bold px-2 py-0.5 rounded border flex items-center gap-1",
-                      scoreDiff > 0 
-                        ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
-                        : scoreDiff < 0
-                        ? "bg-rose-500/10 border-rose-500/20 text-rose-400"
-                        : "bg-white/5 border-white/5 text-white/50"
-                    )}>
-                      {scoreDiff > 0 ? `+${scoreDiff}` : scoreDiff === 0 ? 'No' : scoreDiff} Improvement
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-white/50 font-sans">
-                  <span>{attempt.mockTitle}</span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-white/10" />
-                  <span>{completedDate}</span>
-                </div>
-              </div>
-
-              {/* STATS MATRIX BLOCK — grid on small screens to prevent overflow */}
-              <div className="grid grid-cols-2 gap-2 md:flex md:items-center md:gap-6 shrink-0 md:justify-end">
-                <div className="text-center md:text-right min-w-[70px]">
-                  <span className="text-base font-bold text-white block">{attempt.score} / 60</span>
-                  <span className="text-[9px] uppercase font-bold tracking-wider text-white/30">Score</span>
-                </div>
-                <div className="text-center md:text-right min-w-[70px]">
-                  <span className="text-base font-bold text-cyan-400 block">{attempt.accuracy}%</span>
-                  <span className="text-[9px] uppercase font-bold tracking-wider text-white/30">Accuracy</span>
-                </div>
-                <div className="text-center md:text-right min-w-[70px]">
-                  <span className="text-base font-bold text-white/60 block">{formatSecs(attempt.totalTimeSeconds)}</span>
-                  <span className="text-[9px] uppercase font-bold tracking-wider text-white/30">Duration</span>
-                </div>
-
-                <button
-                  disabled={fetchingReviewId !== null}
-                  onClick={() => handleReviewClick(attempt.id, attempt.mockId)}
-                  className="col-span-2 md:col-span-1 px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/5 text-white text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
-                >
-                  {fetchingReviewId === attempt.id ? (
-                    <>
-                      <Loader className="w-3 h-3 animate-spin" />
-                      Loading...
-                    </>
-                  ) : (
-                    <>Review</>
-                  )}
-                </button>
-              </div>
+      )) : filtered.slice(from, from + pageSize).map(row => {
+        const { mock, draft, locked, attempts: tried, best } = row;
+        const label = locked ? 'Pro' : draft ? 'Resume' : tried.length ? 'Retake' : 'Start';
+        const Icon = locked ? LockKeyhole : draft ? Play : tried.length ? RotateCcw : ArrowRight;
+        return (
+          <div key={mock.id} className="mc-line mc-paper">
+            <span className={'mc-number' + (draft ? ' mc-running' : tried.length ? ' mc-done' : '')}>
+              {draft ? <Play size={17}/> : tried.length ? <CircleCheck size={21}/> : numberOf(mock.id)}
+            </span>
+            <div className="mc-name">
+              <h3>{titleOf(mock.id)}{mock.id === 'IAT_FULL_01' && <span className="mc-free">Free</span>}</h3>
+              <small>{draft ? formatTime(draft.timeLeft) + ' left · ' + Object.keys(draft.selectedAnswers).length + ' answered' :
+                mock.questions + ' questions · ' + mock.duration + ' min · ' + mock.difficulty}</small>
+              {tried.length > 0 && <button className="mc-inline" onClick={() => review(tried[0])}>Best {best}/240 · Latest report</button>}
             </div>
-          );
-        })}
-      </div>
-    </div>
+            {tried.length > 0 && <button className="mc-best" aria-label={'Latest report for ' + titleOf(mock.id)}
+              onClick={() => review(tried[0])}>Best {best}/240<small>Latest report<ChevronRight size={13}/></small></button>}
+            <button className={'mc-launch' + (locked ? ' mc-pro' : '')} disabled={busy} onClick={() => start(row)}
+              aria-label={(locked ? 'View Pro Pass for' : label) + ' ' + titleOf(mock.id)}>
+              {label}<Icon size={15}/>
+            </button>
+          </div>
+        );
+      })}
+      {pages > 1 && <div className="mc-pagination">
+        <span aria-live="polite">{from + 1}–{Math.min(count, from + pageSize)} of {count}</span>
+        <button aria-label="Previous page" disabled={page === 0} onClick={() => show(page - 1)}><ChevronLeft size={18}/></button>
+        <span>Page {page + 1} of {pages}</span>
+        <button aria-label="Next page" disabled={page + 1 >= pages} onClick={() => show(page + 1)}><ChevronRight size={18}/></button>
+      </div>}
+    </section>
   );
 }

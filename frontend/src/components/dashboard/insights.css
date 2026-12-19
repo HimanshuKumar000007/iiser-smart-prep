@@ -1,0 +1,163 @@
+/* Study insights share the home grid, fonts, paper and subject colours. */
+.ir {
+  container-type:inline-size;
+  font-variant-numeric:tabular-nums;
+  scroll-margin-top:20px;
+}
+.ir-grid {display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:var(--gap)}
+.ir .is-card {display:flex;flex-direction:column;scroll-margin-top:18px}
+.ir .is-card:focus {outline-offset:3px}
+.ir h2,.ir-head,.ir-meta,.ir-status,.ir-buttons,.ir-label,.ir-meta>span,.ir-paper>span,.ir summary,.ir-review,.ir-primary {
+  display:flex;align-items:center;gap:8px;
+}
+.ir h2 {font-size:19px;letter-spacing:-.035em;font-weight:600;line-height:1.3;min-height:36px}
+.ir h2 svg,.ir summary svg:first-child,.ir-label {color:var(--blue)}
+.ir h2 svg {width:21px;stroke-width:1.9}
+.ir p {color:var(--muted);font-size:13px;line-height:1.65;text-wrap:pretty}
+.ir small,.ir dt,.ir-meta,.ir-status,.ir details,.ir-tip {font-size:12px;color:var(--muted)}
+.ir .is-link {font-size:13px}
+.ir h3,.ir strong,.ir b {font-weight:600}
+.ir h3 {font-size:18px;line-height:1.35;letter-spacing:-.025em}
+.ir button:active {transform:translateY(1px)}
+.ir button:disabled {opacity:.75;cursor:wait}
+.ir .ir-status {flex-direction:row;flex-wrap:wrap;justify-content:space-between;margin-bottom:10px;gap:2px 10px}
+.ir-status:not(.is-card) {margin-top:-5px}
+.ir-status>strong {font-size:18px;letter-spacing:-.03em;color:var(--ink)}
+.ir-status .is-link {margin-left:auto;font-size:12px}
+.ir-status:has(span) {background:var(--soft);padding:4px 14px;border-radius:12px;margin-top:0}
+.ir-label {font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.ir .ir-start {display:grid;grid-template-columns:1.65fr 1fr;gap:20px 6%;align-items:center;padding:clamp(20px,3.5cqw,38px)}
+.ir-start h2 {font-size:clamp(23px,3.2cqw,32px);margin:10px 0}
+.ir-start p {max-width:60ch;font-size:14px}
+.ir-paper {display:grid;align-content:center;border-left:1px solid var(--line);gap:5px;padding-left:15%}
+.ir-paper strong {font-size:18px;letter-spacing:-.02em}
+.ir-paper>span:not(.is-tile) {color:var(--muted);font-size:13px}
+.ir-paper>span:nth-child(3) {margin-bottom:7px}
+.ir-paper .is-tile {justify-content:center;margin-bottom:5px}
+.ir-buttons {flex-wrap:wrap;gap:8px 20px;padding-top:20px}
+.ir-primary {border-radius:11px;background:#006dce;min-height:44px;font-size:13px;color:white;font-weight:600;justify-content:center;padding:10px 16px}
+.ir-primary:hover {background:#005bb2}
+.ir-empty {margin-block:auto;padding:18px 0 10px}
+.ir-empty p,.ir-empty small {display:block;margin:6px 0}
+.ir-empty .is-link {margin-top:6px}
+.ir-performance dd small {letter-spacing:-.01em;font-weight:500;font-size:13px;margin-left:2px}
+.ir-measures {display:grid;grid-template-columns:min(40%,196px) 1fr;align-items:center;gap:9%;padding:16px 0 18px;margin:auto 0}
+.ir-dial {container-type:inline-size;display:grid;place-items:center;text-align:center;aspect-ratio:1;width:100%}
+.ir-dial>* {grid-area:1/1}
+.ir-dial svg {width:100%;height:100%;fill:none;stroke:color-mix(in srgb,var(--line) 72%,var(--panel));stroke-width:8.5}
+.ir-dial circle+circle {stroke:var(--fill)}
+.ir-dial strong,.ir-dial small {display:block}
+.ir-dial strong {font-size:15.5cqw;line-height:1.15;letter-spacing:-.04em}
+.ir-dial small {font-size:clamp(10px,6.4cqw,13px);line-height:1.4;margin-top:2px}
+.ir-legend {display:grid;gap:clamp(13px,1.8cqw,21px);font-size:clamp(13px,1.35cqw,15px)}
+.ir-legend>div,.ir-marks>div {display:flex;align-items:center;justify-content:space-between;gap:4px 8px;flex-wrap:wrap}
+.ir-legend dt {display:flex;align-items:center;gap:.72em;font-size:inherit;font-weight:500;color:var(--ink)}
+.ir-legend dt:before {content:"";width:.7em;aspect-ratio:1;background:var(--fill);border-radius:50%}
+.ir-legend dd {font-weight:600;margin-left:auto}
+.ir-marks {display:grid;gap:4px;margin-bottom:10px}
+.ir .ir-ready details {border-top:none}
+.ir .ir-ready summary {color:var(--blue);width:fit-content}
+.ir-ready summary:hover {text-decoration:underline;text-underline-offset:3px}
+.ir details {border-top:1px solid var(--line)}
+.ir summary {cursor:pointer;list-style:none;font-size:13px;font-weight:500;min-height:42px;color:var(--ink)}
+.ir summary::-webkit-details-marker {display:none}
+.ir summary:hover,.ir-review:hover {color:var(--blue)}
+.ir summary svg:last-child {color:var(--muted);margin-left:auto}
+.ir details[open] summary svg:last-child {transform:rotate(180deg)}
+.ir details p {margin-bottom:10px;font-size:12px}
+.ir summary span {color:var(--muted);font-size:12px;font-weight:400}
+.ir-review {justify-content:space-between;width:100%;text-align:left;min-height:40px;color:var(--blue)}
+.ir-review span {flex:none;color:var(--muted)}
+.ir-meta {justify-content:space-between;flex-wrap:wrap;margin:18px 0 10px}
+.ir-meta .ir-label {font-size:10px}
+.ir-coach h3 {font-size:clamp(20px,2.3cqw,25px);letter-spacing:-.04em;line-height:1.25;text-wrap:balance}
+.ir-coach p {margin:10px 0 5px;font-size:14px}
+.ir-coach .ir-buttons {margin-top:auto;padding-bottom:8px}
+.ir-head {flex-wrap:wrap;justify-content:space-between;gap:0 6px}
+.ir-topics ul {margin:8px 0 2px}
+.ir-topics li {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px 0 6px}
+.ir-topics li+li {border-top:1px solid var(--line)}
+.ir-topics h3 {font-size:14px;letter-spacing:-.015em}
+.ir-topics .ir-empty h3 {font-size:17px}
+.ir-topics .is-tile {width:38px;height:38px;border-radius:11px}
+.ir-topics .is-tile svg {width:21px}
+.ir-topics li small {display:block;font-size:12px;margin-top:2px}
+.ir-priority {text-align:right;line-height:1.3}
+.ir-priority strong {font-size:16px}
+.ir-links {display:flex;gap:16px}
+.ir-links button {min-height:31px;color:var(--blue);font-weight:600;font-size:12px}
+.ir-links button:hover {text-decoration:underline;text-underline-offset:3px}
+.ir-performance dl {display:flex;justify-content:space-between;gap:6px;margin:20px 0 12px}
+.ir-performance dd {font-size:clamp(21px,2.6cqw,28px);font-weight:600;letter-spacing:-.04em}
+.ir-performance .is-link {align-self:flex-start}
+.ir-performance .ir-report {width:100%;border-top:1px solid var(--line);margin-top:auto;padding-top:12px}
+.ir-performance .is-link+.ir-report {margin-top:12px}
+.ir-trend {flex:1;display:flex;flex-direction:column;margin:0 0 12px}
+.ir-tip {padding:7px 10px;border-radius:8px;text-align:center;background:var(--wash)}
+.ir-tip b {color:var(--ink)}
+.ir-plot {position:relative;display:flex;flex:1;min-height:112px;max-height:165px;margin:22px 4px 34px 32px}
+.ir-plot>span {position:absolute;left:0;right:0;border-top:1px dashed var(--line)}
+.ir-plot>span i {white-space:nowrap;position:absolute;right:calc(100% + 6px);transform:translateY(-50%);font-size:11px;font-style:normal;color:var(--muted)}
+.ir-plot svg {position:absolute;width:100%;height:100%;overflow:visible}
+.ir-plot polyline {vector-effect:non-scaling-stroke;stroke-width:2.4;fill:none;stroke:var(--blue);stroke-linejoin:round}
+.ir-plot button {flex:1;position:relative;border-radius:6px;min-width:0}
+.ir-plot button i {position:absolute;left:50%;translate:-50% -50%;width:10px;height:10px;background:var(--panel);border:2px solid var(--blue);border-radius:50%}
+.ir-plot button[aria-pressed=true] i {background:var(--blue);box-shadow:0 0 0 4px var(--soft)}
+.ir-plot button span {position:absolute;top:calc(100% + 13px);left:0;right:0;font-size:11px;color:var(--muted);white-space:nowrap}
+.ir-plot button[aria-pressed=true] span {color:var(--blue);font-weight:600}
+@container (max-width:930px) {
+  .ir h2 {font-size:17px}
+  .ir-measures {gap:5%}
+  .ir-coach .ir-buttons {gap:6px 12px}
+  .ir .is-link {font-size:12px}
+  .ir-topics li {gap:9px}
+  .ir-head {align-items:baseline}
+  .ir-topics li small {font-size:11px}
+}
+@container (max-width:690px) {
+  .ir-grid {grid-template-columns:minmax(0,1fr)}
+  .ir-buttons {padding-top:14px}
+  .ir .is-link,.ir-links button,.ir summary,.ir-review {min-height:44px}
+  .ir-plot {min-height:125px}
+  .ir-topics li {padding-bottom:2px}
+  .ir-links button {min-width:52px}
+}
+@container (max-width:550px) {
+  .ir .ir-start {grid-template-columns:1fr}
+  .ir-start>div:first-child {display:contents}
+  .ir-start h2,.ir-start p,.ir-start .ir-label {margin:0}
+  .ir .ir-start {gap:12px}
+  .ir .ir-start h2 {font-size:23px;line-height:1.24}
+  .ir-start .ir-buttons {order:1;padding:0;gap:4px}
+  .ir-start .ir-buttons button {width:100%;justify-content:center}
+  .ir-paper {grid-template-columns:1fr 1fr;padding:10px 0 0;border:0;border-top:1px solid var(--line);gap:4px}
+  .ir-paper .is-tile {display:none}
+  .ir-paper>span:not(.is-tile) {font-size:12px}
+  .ir-paper>span:nth-child(3) {margin:0}
+  .ir-paper strong {font-size:14px}
+  .ir-topics li {grid-template-columns:auto 1fr;row-gap:7px}
+  .ir-priority {display:flex;align-items:center;gap:8px;grid-column:2;grid-row:2;text-align:left;margin-top:-5px}
+  .ir-priority strong {font-size:13px}
+  .ir-topics li>div:nth-child(2) {display:contents}
+  .ir-topics li h3 {grid-column:2}
+  .ir-topics li .is-tile {grid-row:span 3}
+  .ir-topics li>div:nth-child(2)>small {grid-column:2;grid-row:3;margin-top:-5px}
+  .ir-links {grid-column:2;grid-row:4;margin-top:-9px}
+  .ir-performance dd small {font-size:11px}
+  .ir-meta {margin-top:12px}
+}
+@container (max-width:314px) {
+  .ir h2 {font-size:16px}
+  .ir h2 svg {width:18px}
+  .ir-measures {grid-template-columns:1fr;gap:16px}
+  .ir-dial {width:158px;justify-self:center}
+  .ir-legend {gap:10px}
+  .ir-performance dt,.ir-plot button span {font-size:10px}
+  .ir-performance dd {font-size:18px}
+  .ir-plot {margin-right:0;margin-left:25px}
+  .ir-coach .ir-buttons button {width:100%;justify-content:center}
+  .ir-head .is-link {margin-left:auto}
+  .ir-head h2 {font-size:15px}
+  .ir-status>strong {font-size:16px}
+}
+.ir-source {display:block;margin-bottom:10px;font-weight:500}

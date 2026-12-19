@@ -39,6 +39,7 @@ const slsMasteryEngine = require("./services/slsMasteryEngine");
 const slsRevisionEngine = require("./services/slsRevisionEngine");
 const mockSubmission = require("./services/mockSubmission");
 const { isFreeMock } = require("./services/mockAccess");
+const { isFreeLesson, isFreePaperRequest, isFreePaperSubmission } = require("./services/starterAccess");
 const mockHistory = require("./services/mockHistory");
 const mockAnalytics = require("./services/mockAnalytics");
 const mockLearningActions = require("./services/mockLearningActions");
@@ -207,6 +208,13 @@ function mockAccessMiddleware(req, res, next) {
   }
   return requirePro(req, res, next);
 }
+
+// Always mounted after authentication. Existing Pro checks still govern all other content.
+function starterOrPro(allowed) {
+  return (req, res, next) => allowed(req.body || {}) ? next() : requirePro(req, res, next);
+}
+const lessonAccess = starterOrPro(body => isFreeLesson(body.chapterId, body.subject));
+const quizAccess = starterOrPro(body => isFreeLesson(body.chapter_id, body.subject));
 
 // ===============================
 // ⏳ RATE LIMITING MIDDLEWARES
@@ -1060,9 +1068,10 @@ app.post('/api/user-feedback', async (req, res) => {
     const priorityList = Array.isArray(priorities) ? priorities.join(', ') : String(priorities || 'None selected');
     console.log(`💬 User feedback received from ${userName || 'Student'} <${userEmail || 'unknown'}>: [${priorityList}] | Confidence: ${confidence}`);
 
-    // Log to Supabase user_feedback table (graceful if table doesn't exist)
+    // Accept feedback if either the database or the team inbox receives it.
+    let recorded = false;
     try {
-      await supabase.from('user_feedback').insert([{
+      const { error } = await supabase.from('user_feedback').insert([{
         user_email: userEmail || 'anonymous',
         user_name: userName || 'Student',
         priorities: Array.isArray(priorities) ? priorities : [priorities],
@@ -1070,11 +1079,14 @@ app.post('/api/user-feedback', async (req, res) => {
         notes,
         created_at: new Date().toISOString()
       }]);
-    } catch (_) {}
+      recorded = !error;
+    } catch {
+      console.warn('Could not store feedback in the database');
+    }
 
     // Notify team inbox via Resend
     try {
-      await resend.emails.send({
+      const { data, error } = await resend.emails.send({
         from: 'IISER Smart Prep Feedback <noreply@iisersmartprep.space>',
         to: 'weborbitsolutions0@gmail.com',
         replyTo: userEmail || undefined,
@@ -1104,8 +1116,13 @@ app.post('/api/user-feedback', async (req, res) => {
           </div>
         `
       });
-    } catch (emailErr) {
-      console.warn('Feedback email failed (non-critical):', emailErr.message);
+      if (!error && data?.id) recorded = true;
+    } catch {
+      console.warn('Could not send feedback notification');
+    }
+
+    if (!recorded) {
+      return res.status(503).json({ success: false, error: 'Could not save feedback. Please try again.' });
     }
 
     res.json({ success: true, message: 'Thank you for your feedback!' });
@@ -2304,7 +2321,7 @@ function getRecentTrend(results) {
 
 
 // 3️⃣ SAVE CHAPTER QUIZ ATTEMPT (PROTECTED)
-app.post("/api/chapter-quiz/submit", authMiddleware, quizSubmitRateLimiter, async (req, res) => {
+app.post("/api/chapter-quiz/submit", authMiddleware, quizSubmitRateLimiter, quizAccess, async (req, res) => {
   try {
     const {
       submission_id,
@@ -2567,6 +2584,19 @@ app.post("/api/chapter-quiz/submit", authMiddleware, quizSubmitRateLimiter, asyn
 const attemptDataCache = new Map();
 const CACHE_DURATION = 1500; // 1.5 seconds
 
+function chapterQuizQueries(userId) {
+  return [
+    supabase
+      .from("chapter_quiz_attempts")
+      .select("id, chapter_id, subject, total_questions, correct_answers, wrong_answers, unanswered_answers, accuracy, total_time_seconds, average_time_seconds, started_at, completed_at, created_at")
+      .eq("user_id", userId),
+    supabase
+      .from("question_attempts")
+      .select("id, quiz_attempt_id, chapter_id, question_id, topic_id, difficulty, selected_answer, correct_answer, is_correct, time_taken_seconds, estimated_time_seconds, question_order, answered_at")
+      .eq("user_id", userId)
+  ];
+}
+
 async function fetchUserAttemptData(user_id) {
   const cached = attemptDataCache.get(user_id);
   const now = Date.now();
@@ -2583,14 +2613,7 @@ async function fetchUserAttemptData(user_id) {
   const fetchPromise = (async () => {
     try {
       const [slsParentRes, slsQuestionRes, mockResultsRes, mockQuestionRes] = await Promise.all([
-        supabase
-          .from("chapter_quiz_attempts")
-          .select("id, chapter_id, subject, total_questions, correct_answers, wrong_answers, unanswered_answers, accuracy, total_time_seconds, average_time_seconds, started_at, completed_at, created_at")
-          .eq("user_id", user_id),
-        supabase
-          .from("question_attempts")
-          .select("id, quiz_attempt_id, chapter_id, question_id, topic_id, difficulty, selected_answer, correct_answer, is_correct, time_taken_seconds, estimated_time_seconds, question_order, answered_at")
-          .eq("user_id", user_id),
+        ...chapterQuizQueries(user_id),
         supabase
           .from("mock_results")
           .select("id, mock_id, mock_title, score, total_questions, correct, wrong, skipped, time_taken, subject, difficulty, created_at")
@@ -2979,7 +3002,7 @@ app.get("/api/sls/revision-queue", authMiddleware, async (req, res) => {
 // 8.5️⃣ CLOSED-LOOP LEARNING TRACKING ENGINE (PROTECTED)
 
 // Upsert lesson reading session start / state
-app.post("/api/lesson/session", authMiddleware, requirePro, async (req, res) => {
+app.post("/api/lesson/session", authMiddleware, lessonAccess, async (req, res) => {
   try {
     const userId = req.user.id || req.user.userId;
     if (!userId) {
@@ -3013,7 +3036,7 @@ app.post("/api/lesson/session", authMiddleware, requirePro, async (req, res) => 
 });
 
 // Update lesson scroll progress milestone
-app.patch("/api/lesson/session/progress", authMiddleware, requirePro, async (req, res) => {
+app.patch("/api/lesson/session/progress", authMiddleware, lessonAccess, async (req, res) => {
   try {
     const userId = req.user.id || req.user.userId;
     if (!userId) {
@@ -3046,7 +3069,7 @@ app.patch("/api/lesson/session/progress", authMiddleware, requirePro, async (req
 });
 
 // Start revision event
-app.post("/api/revision/start", authMiddleware, requirePro, async (req, res) => {
+app.post("/api/revision/start", authMiddleware, lessonAccess, async (req, res) => {
   try {
     const userId = req.user.id || req.user.userId;
     if (!userId) {
@@ -3086,7 +3109,7 @@ app.post("/api/revision/start", authMiddleware, requirePro, async (req, res) => 
 });
 
 // Complete revision event
-app.post("/api/revision/complete", authMiddleware, requirePro, async (req, res) => {
+app.post("/api/revision/complete", authMiddleware, lessonAccess, async (req, res) => {
   try {
     const userId = req.user.id || req.user.userId;
     if (!userId) {
@@ -3394,7 +3417,9 @@ app.get("/api/student/performance-insights", authMiddleware, async (req, res) =>
         .select("name, email")
         .eq("id", userId)
         .single(),
-      fetchUserAttemptData(userId),
+      // Performance loads full mocks separately and merges PYQs below.
+      // Using the combined lesson feed here would count both a second time.
+      Promise.all(chapterQuizQueries(userId)),
       supabase
         .from("mock_results")
         .select("*")
@@ -3709,7 +3734,7 @@ app.get("/api/student/pyq-summary", authMiddleware, async (req, res) => {
 });
 
 // 2. START A NEW PYQ SESSION
-app.post("/api/pyq/session/start", authMiddleware, async (req, res) => {
+app.post("/api/pyq/session/start", authMiddleware, starterOrPro(isFreePaperRequest), async (req, res) => {
   try {
     const userId = req.user.id || req.user.userId;
     if (!userId) {
@@ -3840,7 +3865,7 @@ app.post("/api/pyq/session/start", authMiddleware, async (req, res) => {
 });
 
 // 3. SUBMIT PYQ SESSION
-app.post("/api/pyq/session/submit", authMiddleware, async (req, res) => {
+app.post("/api/pyq/session/submit", authMiddleware, starterOrPro(isFreePaperSubmission), async (req, res) => {
   try {
     const userId = req.user.id || req.user.userId;
     if (!userId) {
@@ -3871,6 +3896,9 @@ app.post("/api/pyq/session/submit", authMiddleware, async (req, res) => {
     if (parentErr) throw parentErr;
 
     if (existingParent) {
+      if (existingParent.user_id !== userId || existingParent.mock_id !== mockId) {
+        return res.status(409).json({ error: "This submission ID is already in use." });
+      }
       const correct = existingParent.correct;
       const wrong = existingParent.wrong;
       const skipped = existingParent.skipped;

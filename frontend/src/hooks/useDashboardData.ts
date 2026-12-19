@@ -4,16 +4,13 @@
  * needed by the Hero, ReadinessEngine, WeakAreas, and StudyRoadmap sections.
  *
  * Flow: App.tsx → useDashboardData → /api/dashboard-summary → Supabase
- * ONE API call powers the entire dashboard.
+ * Only server-attributed completions contribute to the signed-in summary.
  */
 
-import { useState, useEffect, useCallback } from 'react';
+import { count, percentage, requireData, useStudentResource } from './useStudentResource';
 import { calculatePrediction, Prediction } from '../lib/PredictionEngine';
 import { generateStudyCoach, StudyCoachData } from '../lib/StudyCoach';
 import { LESSONS_DATA } from '../data/lessons';
-import { getApiBase } from '../lib/utils';
-
-
 
 // ── Types ────────────────────────────────────────────────────────────
 
@@ -122,8 +119,6 @@ export interface DashboardData extends DashboardSummaryRaw {
 
 // ── Constants ─────────────────────────────────────────────────────────
 
-const API_BASE = getApiBase();
-
 const HERO_SUBJECTS = ['Physics', 'Chemistry', 'Mathematics', 'Biology'];
 
 // Colour for each subject in the radial chart
@@ -136,83 +131,19 @@ const SUBJECT_COLORS: Record<string, string> = {
 
 // ── Hook ──────────────────────────────────────────────────────────────
 
-export function useDashboardData() {
-  const [data, setData]       = useState<DashboardData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError]     = useState<string | null>(null);
-  const [rawSummary, setRawSummary] = useState<DashboardSummaryRaw | null>(null);
-
-  const fetchSummary = useCallback(async (cancelled = false) => {
-    try {
-      const token = localStorage.getItem('IAT_TOKEN');
-
-      if (!token) {
-        if (!cancelled) {
-          setData(buildDerivedData(emptyRaw(), ''));
-          setLoading(false);
-        }
-        return;
-      }
-
-      const res = await fetch(`${API_BASE}/api/dashboard-summary`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-      const raw: DashboardSummaryRaw = await res.json();
-      console.log('[useDashboardData] raw =>', raw);
-
-      if (!cancelled) {
-        setRawSummary(raw);
-        if (raw.completed_lessons && Array.isArray(raw.completed_lessons)) {
-          raw.completed_lessons.forEach(key => {
-            if (localStorage.getItem(key) !== 'completed') {
-              localStorage.setItem(key, 'completed');
-            }
-          });
-        }
-        const nameFromStorage = localStorage.getItem('currentUser') || 'Aspirant';
-        setData(buildDerivedData(raw, nameFromStorage));
-      }
-    } catch (err) {
-      console.warn('[useDashboardData] notice (using fallback):', err);
-      if (!cancelled) {
-        setError(null);
-        setData(buildDerivedData(emptyRaw(), localStorage.getItem('currentUser') || 'Aspirant'));
-      }
-    } finally {
-      if (!cancelled) setLoading(false);
-    }
-  }, [API_BASE]);
-
-  const refresh = useCallback(() => {
-    fetchSummary(false);
-  }, [fetchSummary]);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetchSummary(cancelled);
-    return () => { cancelled = true; };
-  }, [fetchSummary]);
-
-  return { data, loading, error, refresh };
+function parseSummary(payload: unknown) {
+  const raw = payload as DashboardSummaryRaw;
+  requireData(raw && typeof raw.name === 'string' && count(raw.total_attempts) &&
+    count(raw.streak_days) && percentage(raw.accuracy) && Number.isFinite(raw.best_score) &&
+    Array.isArray(raw.completed_lessons) && raw.completed_lessons.every(id => typeof id === 'string') &&
+    Array.isArray(raw.subject_performance) && raw.subject_performance.every(row =>
+      typeof row?.subject === 'string' && count(row.attempts) && percentage(row.accuracy)) &&
+    Array.isArray(raw.recentMocks) && raw.recentMocks.every(row => Number.isFinite(row?.score) && typeof row.date === 'string'));
+  return buildDerivedData(raw, 'Student');
 }
 
-// ── Pure derivation logic ──────────────────────────────────────────────
-
-function emptyRaw(): DashboardSummaryRaw {
-  return {
-    name: '',
-    accuracy: 0,
-    total_attempts: 0,
-    streak_days: 0,
-    best_score: 0,
-    subject_performance: [],
-    last_mock_date: null,
-    completed_lessons: [],
-    total_study_time: 0
-  };
+export function useDashboardData() {
+  return useStudentResource('/api/dashboard-summary', parseSummary);
 }
 
 function buildDerivedData(raw: DashboardSummaryRaw, nameFromStorage: string): DashboardData {
@@ -227,8 +158,7 @@ function buildDerivedData(raw: DashboardSummaryRaw, nameFromStorage: string): Da
     const s = l.subject;
     if (lessonsTotal[s] !== undefined) {
       lessonsTotal[s]++;
-      const saved = localStorage.getItem(`lesson_${l.id}`);
-      const isCompleted = completedSet.has(`lesson_${l.id}`) || saved === 'completed';
+      const isCompleted = completedSet.has(`lesson_${l.id}`);
       if (isCompleted) {
         lessonsCompleted[s]++;
         completedLessonsCount++;
@@ -400,25 +330,14 @@ function derivePerformanceTrend(raw: DashboardSummaryRaw): PerformanceTrendData 
 
 // ── Today's Queue V1 rules ─────────────────────────────────────────────
 
-const getCompletedLessonsCountHelper = (raw: DashboardSummaryRaw): number => {
-  const completedSet = new Set(raw.completed_lessons || []);
-  let count = completedSet.size;
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
-    if (key && key.startsWith('lesson_') && localStorage.getItem(key) === 'completed') {
-      if (!completedSet.has(key)) {
-        count++;
-      }
-    }
-  }
-  return count;
-};
+// Browser-wide flags are not evidence of this student's progress.
+const getCompletedLessonsCountHelper = (raw: DashboardSummaryRaw) => new Set(raw.completed_lessons).size;
 
 function deriveTodaysTasks(raw: DashboardSummaryRaw): TodayTask[] {
   const getCompletedLessonsCount = (): number => getCompletedLessonsCountHelper(raw);
 
   const isMockAttempted = (): boolean => {
-    return raw.total_attempts > 0 || localStorage.getItem('mocks_taken_count') !== null;
+    return raw.total_attempts > 0;
   };
 
   if (raw.total_attempts === 0 && !isMockAttempted()) {
@@ -464,8 +383,8 @@ function deriveTodaysTasks(raw: DashboardSummaryRaw): TodayTask[] {
 function deriveRoadmap(raw: DashboardSummaryRaw, subjectMap: Record<string, number>): RoadmapData {
   const completedSet = new Set(raw.completed_lessons || []);
   const getCompletedLessonsCount = (): number => getCompletedLessonsCountHelper(raw);
-  const isUnitsCompleted = completedSet.has('lesson_phy_units') || localStorage.getItem('lesson_phy_units') === 'completed';
-  const isStraightCompleted = completedSet.has('lesson_phy_motion_straight') || localStorage.getItem('lesson_phy_motion_straight') === 'completed';
+  const isUnitsCompleted = completedSet.has('lesson_phy_units');
+  const isStraightCompleted = completedSet.has('lesson_phy_motion_straight');
 
   // Empty state
   if (raw.total_attempts === 0) {

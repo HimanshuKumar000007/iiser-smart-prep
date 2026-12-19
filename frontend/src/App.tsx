@@ -6,25 +6,12 @@
 import { useState, useEffect } from 'react';
 import { useDashboardData } from './hooks/useDashboardData';
 import { useSlsDashboard } from './hooks/useSlsDashboard';
+import { useSlsMyPath } from './hooks/useSlsMyPath';
 import { useStudentActionPlan } from './hooks/useStudentActionPlan';
-import { Sidebar } from './components/layout/Sidebar';
-import { Hero } from './components/dashboard/Hero';
-import { ReadinessEngine } from './components/dashboard/ReadinessEngine';
-import { WeakAreas } from './components/dashboard/WeakAreas';
-import { PredictedPerformance } from './components/dashboard/PredictedPerformance';
-
-import { SmartRevision } from './components/dashboard/SmartRevision';
-import { StudyCoach } from './components/dashboard/StudyCoach';
-import { LockedAISuite } from './components/dashboard/LockedAISuite';
-import { ProLockedCard } from './components/dashboard/ProLockedCard';
-
-// SLS Step 9 — Smart Dashboard
-import { SLSIntelligencePanel } from './components/dashboard/SLSIntelligencePanel';
-import { SLSWeakAreasPanel } from './components/dashboard/SLSWeakAreasPanel';
-import { SLSLearningJourneyHub } from './components/dashboard/SLSLearningJourneyHub';
-
-import { MockTestPerformance } from './components/dashboard/MockTestPerformance';
-import { QuickAccess } from './components/dashboard/QuickAccess';
+import { DashboardHeader, Sidebar, StudyNav } from './components/layout/Sidebar';
+import { WeakAreasPage } from './components/dashboard/WeakAreasPage';
+import { DashboardHome } from './components/dashboard/DashboardHome';
+import { DetailedInsights } from './components/dashboard/DetailedInsights';
 import { PathToIISER } from './components/dashboard/PathToIISER';
 import { MockTestCenter } from './components/dashboard/MockTestCenter';
 import { PYQHub } from './components/dashboard/PYQHub';
@@ -42,21 +29,46 @@ import { Terms } from './components/dashboard/Terms';
 import { Privacy } from './components/dashboard/Privacy';
 import { SupportBar } from './components/layout/SupportBar';
 import { MobileNav } from './components/layout/MobileNav';
-import { Menu, Bell, BrainCircuit, Sun, Moon, ArrowLeft, Sparkles } from 'lucide-react';
 import { useEntitlement } from './hooks/useEntitlement';
 import { Subscription } from './components/dashboard/Subscription';
 import { currentUser } from './data/mockData';
-import { ThemeProvider, useTheme } from './context/ThemeContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { Analytics } from './lib/analytics';
+import { getStoredStudentEmail } from './lib/studentSession';
 import { cn } from './lib/utils';
  
 function DashboardApp() {
-  const { theme, toggleTheme } = useTheme();
+  // A student change invalidates every mounted result, including restored browser tabs.
+  useEffect(() => {
+    const owner = localStorage.getItem('IAT_TOKEN');
+    function checkAccount() {
+      const next = localStorage.getItem('IAT_TOKEN');
+      if (owner === next) return;
+      sessionStorage.removeItem('smartprep_active_chat');
+      window.location.replace(next ? '/dashboard-react/?returnTo=dashboard' : '/login.html?redirect=%2Fdashboard-react%2F');
+    }
+    window.addEventListener('storage', checkAccount);
+    window.addEventListener('pageshow', checkAccount);
+    window.addEventListener('focus', checkAccount);
+    return () => {
+      window.removeEventListener('storage', checkAccount);
+      window.removeEventListener('pageshow', checkAccount);
+      window.removeEventListener('focus', checkAccount);
+    };
+  }, []);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [showUserMenu, setShowUserMenu] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('study_sidebar') === 'collapsed');
   const entitlement = useEntitlement();
   const [currentView, setCurrentView] = useState<string>(() => {
     if (typeof window !== 'undefined') {
+      // A direct library link should not mount a previously open reader or load mock history.
+      const requested = new URLSearchParams(window.location.search).get('returnTo');
+      if (requested === 'ai_doubt_solver' || requested === 'ai_tutor') return requested;
+      if (requested === 'analytics' || requested && /^pyqs(?::(?:history|subjects|chapters|results)(?::[\w-]+){0,2})?$/.test(requested)) return requested;
+      if (requested === 'path' || (requested && /^mock_tests(?::(?:mocks|history|analytics|quick|results)(?::IAT_FULL_\d{2}(?::[\w-]+)?)?)?$/.test(requested))) return requested;
+      if (requested && /^smart_lessons(?::(?:Physics|Chemistry|Biology|Mathematics|Maths?|All))?$/.test(requested)) {
+        return requested;
+      }
       const pathname = window.location.pathname;
       if (/\/sets(\.html|\/|$)/.test(pathname) || window.location.search.includes('math_sets')) {
         return 'lesson_reader:math_sets';
@@ -88,7 +100,7 @@ function DashboardApp() {
       if (/\/limits-and-continuity(\.html|\/|$)/.test(pathname) || /\/limits(\.html|\/|$)/.test(pathname) || window.location.search.includes('math_limits_deriv')) {
         return 'lesson_reader:math_limits_deriv';
       }
-      if (/\/differentiation-and-aod(\.html|\/|$)/.test(pathname) || /\/differentiation(\.html|\/|$)/.test(pathname) || /\/aod(\.html|\/|$)/.test(pathname) || window.location.search.includes('math_diff')) {
+      if (/\/differentiation-and-aod(\.html|\/|$)/.test(pathname) || /\/differentiation(\.html|\/|$)/.test(pathname) || /\/aod(\.html|\/|$)/.test(pathname) || (window.location.search.includes('math_diff') && !window.location.search.includes('math_diff_eq'))) {
         return 'lesson_reader:math_diff';
       }
       if (/\/integration-and-applications(\.html|\/|$)/.test(pathname) || /\/integration(\.html|\/|$)/.test(pathname) || window.location.search.includes('math_integ_basics')) {
@@ -260,14 +272,32 @@ function DashboardApp() {
         return 'lesson_reader:phy_units';
       }
     }
-    return localStorage.getItem('dashboard_current_view') || 'dashboard';
+    const savedView = localStorage.getItem('dashboard_current_view');
+    return savedView || 'dashboard';
   });
 
+  const isHome = currentView === 'dashboard';
+  const isWeak = currentView === 'weak_areas';
+  const isLibrary = currentView.startsWith('smart_lessons');
+  const isPath = currentView === 'path';
+  const path = useSlsMyPath(isHome || isPath);
+  const isMocks = currentView === 'mock_tests' || currentView.startsWith('mock_tests:');
+  const isPapers = currentView === 'pyqs' || currentView.startsWith('pyqs:');
+  const isPerformance = currentView === 'analytics';
+  const isSettings = currentView === 'settings';
+  const isSupport = currentView === 'support';
+  const isFeedback = currentView === 'feedback' || currentView === 'feedback_full';
+  const isPricing = currentView === 'subscription' || currentView.startsWith('subscription:');
+  const isContact = currentView === 'contact';
+  const isTerms = currentView === 'terms';
+  const isPrivacy = currentView === 'privacy';
+  const studyLayout = isHome || isWeak || isLibrary || isPath || isMocks || isPapers || isPerformance || isSettings || isSupport || isFeedback || isPricing || isContact || isTerms || isPrivacy;
   const isAiView = currentView === 'ai_doubt_solver' || currentView === 'ai_tutor';
 
   // Lock document scroll and hide mobile navigation when AI Tutor is active
   useEffect(() => {
     if (isAiView) {
+      localStorage.setItem('dashboard_current_view', 'ai_doubt_solver');
       document.body.classList.add('ai-tutor-active');
       return () => {
         document.body.classList.remove('ai-tutor-active');
@@ -293,28 +323,36 @@ function DashboardApp() {
     const params = new URLSearchParams(window.location.search);
     const returnToParam = params.get('returnTo');
     if (returnToParam && !entitlement.loading) {
-      const allowedViews = ['dashboard', 'path', 'smart_lessons', 'mock_tests', 'pyqs', 'analytics', 'subscription', 'settings', 'support', 'feedback', 'contact', 'terms', 'privacy'];
-      const isValid = allowedViews.some(v => returnToParam === v || returnToParam.startsWith(v + ':') || returnToParam.startsWith(v + '/'));
+      const allowedViews = ['dashboard', 'path', 'smart_lessons', 'mock_tests', 'pyqs', 'analytics', 'subscription', 'settings', 'support', 'feedback', 'feedback_full', 'contact', 'terms', 'privacy'];
+      const isValid = returnToParam === 'weak_areas' || returnToParam === 'ai_doubt_solver' || returnToParam === 'ai_tutor' ||
+        allowedViews.some(v => returnToParam === v || returnToParam.startsWith(v + ':') || returnToParam.startsWith(v + '/'));
       
       if (isValid) {
         const url = new URL(window.location.href);
         url.searchParams.delete('returnTo');
         window.history.replaceState({}, '', url.toString());
 
+        if (returnToParam === 'weak_areas' || returnToParam === 'dashboard' || returnToParam === 'analytics' || returnToParam.split(':')[0] === 'pyqs') {
+          localStorage.setItem('dashboard_current_view', returnToParam);
+        } else if (returnToParam.split(':')[0] === 'mock_tests') {
+          // Reload in the library so a saved attempt can be resumed without reopening a dialog.
+          localStorage.setItem('dashboard_current_view', 'mock_tests');
+        }
         setCurrentView(returnToParam);
       }
     }
   }, [entitlement.isPro, entitlement.loading]);
 
   // Legacy dashboard data (mock tests, lesson progress, readiness engine)
-  const { data: dashboardData, loading: dashboardLoading, refresh: refreshDashboard } = useDashboardData();
-  const hasAttempts = (dashboardData?.total_attempts ?? 0) > 0;
+  const { data: dashboardData, loading: dashboardLoading, error: dashboardError, refresh: refreshDashboard } = useDashboardData();
+  const student = dashboardData?.name?.trim() || 'Student';
 
   // SLS intelligence data — fetched independently with resilient Promise.allSettled
   const {
     data: slsData,
     loading: slsLoading,
-    slsHasNoData,
+    errors: slsErrors,
+    stale: slsStale,
     refresh: refreshSls,
   } = useSlsDashboard();
 
@@ -341,9 +379,16 @@ function DashboardApp() {
     localStorage.setItem('dashboard_current_view', view);
     Analytics.trackViewChanged(view);
 
-    refreshDashboard?.();
-    refreshSls?.();
-    refreshActionPlan?.();
+    // A completed lesson or test can change the plan. Local panel switches cannot.
+    const backToLessons = view.startsWith('smart_lessons') &&
+      (currentView.startsWith('/smart-lessons/') || currentView.startsWith('lesson_reader'));
+    if (backToLessons || (!isHome && view !== currentView && ['dashboard', 'weak_areas', 'path', 'analytics'].includes(view))) {
+      refreshDashboard();
+      refreshSls();
+      refreshActionPlan();
+    } else if (view.startsWith('pyqs:results:')) {
+      refreshActionPlan();
+    }
     
     setTimeout(() => {
       const scrollContainer = document.querySelector('main') || document.querySelector('.overflow-y-auto');
@@ -362,130 +407,39 @@ function DashboardApp() {
       return;
     }
 
-    handleNavigateRaw(view);
+    handleNavigateRaw(view.startsWith('smart-lessons/') ? '/' + view : view);
   };
 
   return (
     <div className={cn(
-      "flex bg-background text-foreground selection:bg-cyan-500/30",
+      "is-shell flex bg-background text-foreground selection:bg-cyan-500/30",
+      collapsed && "is-folded",
+      (studyLayout || isAiView) && "is-home-view",
       isAiView ? "h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none" : "min-h-screen"
     )}>
-      <Sidebar 
-        isOpen={isSidebarOpen} 
-        onClose={() => setIsSidebarOpen(false)} 
+      <Sidebar
+        isPro={entitlement.isPro}
+        student={student}
+        collapsed={collapsed}
+        onToggle={() => {
+          localStorage.setItem('study_sidebar', collapsed ? 'expanded' : 'collapsed');
+          setCollapsed(!collapsed);
+        }}
+        isOpen={isSidebarOpen}
+        onClose={() => setIsSidebarOpen(false)}
         currentView={currentView}
         onNavigate={handleNavigate}
       />
 
       <main className={cn(
-        "flex-1 min-w-0 lg:ml-64 flex flex-col",
+        "flex-1 min-w-0 is-body flex flex-col",
         isAiView ? "h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none" : "min-h-screen overflow-x-clip"
       )}>
-        {/* Mobile Header */}
-        <div className={`lg:hidden flex items-center justify-between p-4 border-b shrink-0 z-30 transition-colors duration-300 ${
-          theme === 'light'
-            ? 'bg-white/80 border-slate-200/80 shadow-[0_1px_12px_rgba(15,23,42,0.06)] backdrop-blur-md'
-            : 'border-white/5 bg-background/80 backdrop-blur-md'
-        }`}>
-          <div className="flex items-center gap-2.5">
-            {(currentView === 'ai_doubt_solver' || currentView === 'ai_tutor') ? (
-              <button 
-                onClick={() => handleNavigate('dashboard')} 
-                className={`p-2 -ml-2 transition-colors flex items-center gap-1 cursor-pointer ${
-                  theme === 'light' ? 'text-slate-600 hover:text-slate-900' : 'text-white/80 hover:text-white'
-                }`}
-                title="Back to Dashboard"
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </button>
-            ) : (
-              <button 
-                onClick={() => setIsSidebarOpen(true)} 
-                className={`p-2 -ml-2 transition-colors cursor-pointer ${
-                  theme === 'light' ? 'text-slate-600 hover:text-slate-900' : 'text-white/70 hover:text-white'
-                }`}
-              >
-                <Menu className="w-6 h-6" />
-              </button>
-            )}
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-500 to-cyan-400 flex items-center justify-center shadow-[0_0_15px_rgba(6,182,212,0.5)]">
-              {(currentView === 'ai_doubt_solver' || currentView === 'ai_tutor') ? (
-                <Sparkles className="w-4 h-4 text-white" />
-              ) : (
-                <BrainCircuit className="w-5 h-5 text-white" />
-              )}
-            </div>
-            {(currentView === 'ai_doubt_solver' || currentView === 'ai_tutor') && (
-              <div className="flex items-center gap-1.5">
-                <span className={`font-bold text-sm tracking-tight ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>
-                  AI Tutor
-                </span>
-                <span className="border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 text-[9px] font-bold px-1.5 py-0.5 rounded">
-                  IAT 2027
-                </span>
-              </div>
-            )}
-          </div>
-          <div className="flex items-center gap-3 relative">
-            <button 
-              onClick={() => {
-                const nextTheme = theme === 'light' ? 'dark' : 'light';
-                toggleTheme();
-                Analytics.trackThemeToggled(nextTheme);
-              }}
-              className={`p-2 transition-colors cursor-pointer ${
-                theme === 'light' ? 'text-slate-500 hover:text-slate-800' : 'text-white/60 hover:text-white'
-              }`}
-              aria-label="Toggle Theme"
-            >
-              {theme === 'light' ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
-            </button>
-            <button className={`relative p-2 transition-colors ${
-              theme === 'light' ? 'text-slate-500 hover:text-slate-800' : 'text-white/60 hover:text-white'
-            }`}>
-              <Bell className="w-5 h-5" />
-              <span className="absolute top-2 right-2 w-2 h-2 bg-indigo-500 rounded-full" />
-            </button>
-            <button 
-              onClick={() => setShowUserMenu(!showUserMenu)}
-              className="w-8 h-8 rounded-full bg-gradient-to-tr from-purple-500 to-indigo-500 flex items-center justify-center font-medium text-sm text-white hover:ring-2 hover:ring-indigo-500 transition-all cursor-pointer focus:outline-none"
-            >
-              {currentUser.name ? currentUser.name.charAt(0).toUpperCase() : 'U'}
-            </button>
-            {showUserMenu && (
-              <div className={`absolute right-0 top-10 w-48 border rounded-xl p-2 shadow-2xl z-50 backdrop-blur-md ${
-                theme === 'light'
-                  ? 'bg-white/95 border-slate-200/80 shadow-[0_8px_32px_rgba(15,23,42,0.12)]'
-                  : 'bg-[#0b0c16]/95 border-white/10'
-              }`}>
-                <p className={`text-[11px] px-3 py-1.5 border-b font-medium truncate ${
-                  theme === 'light' ? 'text-slate-500 border-slate-100' : 'text-white/40 border-white/5'
-                }`}>Logged in as {currentUser.name}</p>
-                <button
-                  onClick={() => {
-                    Analytics.track('User Logged Out');
-                    Analytics.reset();
-                    localStorage.removeItem('currentUser');
-                    localStorage.removeItem('onboarding_completed');
-                    localStorage.removeItem('IAT_TOKEN');
-                    window.location.href = '/index.html';
-                  }}
-                  className={`w-full text-left text-xs px-3 py-2 rounded-lg mt-1 font-semibold transition-all cursor-pointer ${
-                    theme === 'light' ? 'text-rose-600 hover:bg-slate-50' : 'text-rose-400 hover:bg-white/5'
-                  }`}
-                >
-                  Log Out
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+        {!isAiView && <DashboardHeader studyLayout={studyLayout} studyTitle={isWeak ? 'Weak areas' : isLibrary ? 'Smart Lessons' : isPath ? 'My Path to IISER' : isMocks ? 'Mock Tests' : isPapers ? 'Previous papers' : isPerformance ? 'Performance' : isSettings ? 'Settings' : isSupport ? 'Help & support' : isFeedback ? 'Feedback' : isPricing ? 'Pro Pass' : isContact ? 'Contact' : isTerms ? 'Terms & Conditions' : isPrivacy ? 'Privacy Policy' : undefined} onOpen={() => setIsSidebarOpen(true)} onNavigate={handleNavigate} />}
 
         {/* Full-bleed AI Study Assistant Workspace */}
         {isAiView ? (
-          <div className="w-full flex-1 min-h-0 flex flex-col overflow-hidden">
-            <AiTutorHub onNavigate={handleNavigate} dashboardData={dashboardData} />
-          </div>
+          <AiTutorHub onNavigate={handleNavigate} dashboardData={dashboardData} />
         ) : (currentView === 'lesson_reader' || currentView.startsWith('/smart-lessons/') || currentView.startsWith('lesson_reader:')) ? (() => {
           // Parse optional ::quiz suffix: "/smart-lessons/phy_thermo::quiz"
           const rawId = currentView
@@ -498,7 +452,11 @@ function DashboardApp() {
             lessonId.startsWith('phy_') ||
             lessonId === 'phy_units' ||
             lessonId.startsWith('math_') ||
-            lessonId.startsWith('chem_');
+            lessonId.startsWith('chem_') ||
+            lessonId === 'bio_diversity' ||
+            lessonId === 'bio_struct_org' ||
+            lessonId === 'bio_cell' ||
+            lessonId === 'bio_plant_physio';
           return (
             <div
               id="lesson-reader-scroll-container"
@@ -510,6 +468,7 @@ function DashboardApp() {
               )}
             >
               <SmartLesson
+                entitlement={entitlement}
                 onNavigate={handleNavigate}
                 lessonId={lessonId}
                 startAtQuiz={startAtQuiz}
@@ -517,56 +476,42 @@ function DashboardApp() {
             </div>
           );
         })() : (
-        <div className="p-3 sm:p-4 lg:p-8 overflow-y-auto w-full flex-1 flex flex-col justify-between">
+        <div className={studyLayout ? "is-content" : "p-3 sm:p-4 lg:p-8 overflow-y-auto w-full flex-1 flex flex-col justify-between"}>
           <div className="flex-1 w-full">
-            {currentView === 'path' ? (
-            <PathToIISER 
-              onNavigate={handleNavigate} 
-              dashboardData={dashboardData}
-              dashboardLoading={dashboardLoading}
-              actionPlan={actionPlan}
-              actionPlanLoading={actionPlanLoading}
-            />
-          ) : currentView.startsWith('mock_tests') ? (() => {
-            const parts = currentView.split(':');
-            const initialTab = parts[1] as any;
-            const initialMockId = parts[2];
-            const initialResultId = parts[3];
-            return (
-              <MockTestCenter 
-                onNavigate={handleNavigate} 
-                initialTab={initialTab} 
-                initialMockId={initialMockId} 
-                initialResultId={initialResultId} 
-              />
-            );
-          })() : (currentView === 'pyqs' || currentView.startsWith('pyqs:')) ? (() => {
-            const parts = currentView.split(':');
-            const initialTab = parts[1] as any;
-            const initialSessionId = parts[2];
-            const initialResultId = parts[3];
-            return (
-              <PYQHub 
-                onNavigate={handleNavigate} 
-                initialTab={initialTab}
-                initialSessionId={initialSessionId}
-                initialResultId={initialResultId}
-              />
-            );
-          })() : currentView === 'analytics' ? (
-            <PerformanceInsights 
-              onNavigate={handleNavigate} 
+            {isPath ? (
+            <PathToIISER
+              onNavigate={handleNavigate}
+              planner={path}
               dashboardData={dashboardData}
               slsData={slsData}
               actionPlan={actionPlan}
+              entitlement={entitlement}
+              loading={dashboardLoading || slsLoading || actionPlanLoading}
             />
-          ) : currentView.startsWith('smart_lessons') ? (
+          ) : isMocks ? (
+            <MockTestCenter key={currentView} route={currentView} onNavigate={handleNavigate} entitlement={entitlement}/>
+          ) : isPapers ? (
+            <PYQHub key={currentView} route={currentView} entitlement={entitlement} onNavigate={handleNavigate}
+              nextAction={!actionPlanLoading && !actionPlanError && actionPlan?.hasData ? actionPlan.primaryAction : undefined}/>
+          ) : isWeak ? (
+            <WeakAreasPage lessons={slsData} loading={slsLoading} stale={slsStale}
+              error={slsErrors.weaknesses} retry={refreshSls} onNavigate={handleNavigate}
+              pro={entitlement.isPro} checkingPlan={entitlement.loading}/>
+          ) : isPerformance ? (
+            <PerformanceInsights onNavigate={handleNavigate} dashboardData={dashboardData}/>
+          ) : isLibrary ? (
             <SmartLessonsHub
+              key={currentView}
+              entitlement={entitlement}
+              actionPlan={actionPlan}
+              summaryError={!!dashboardError}
+              lessonErrors={slsErrors}
+              onRetry={() => { refreshDashboard(); refreshSls(); refreshActionPlan(); }}
               onNavigate={handleNavigate}
               initialSubject={currentView.includes(':') ? currentView.split(':').pop() : 'All'}
               dashboardData={dashboardData}
               slsData={slsData}
-              slsLoading={slsLoading}
+              slsLoading={slsLoading || dashboardLoading}
             />
           ) : currentView.startsWith('subscription') ? (() => {
             const target = currentView.split(':').slice(1).join(':');
@@ -579,8 +524,6 @@ function DashboardApp() {
           })() : currentView === 'settings' ? (
             <Settings onNavigate={handleNavigate} />
 
-
-
           ) : currentView === 'support' ? (
             <Support onNavigate={handleNavigate} />
           ) : (currentView === 'feedback' || currentView === 'feedback_full') ? (
@@ -592,106 +535,34 @@ function DashboardApp() {
           ) : currentView === 'privacy' ? (
             <Privacy onNavigate={handleNavigate} />
           ) : (
-            <div className="max-w-6xl mx-auto w-full space-y-4 sm:space-y-6 flex-1 mt-2 lg:mt-4 pb-32 lg:pb-0">
-              <Hero 
-                onNavigate={handleNavigate} 
-                dashboardData={dashboardData} 
-                loading={dashboardLoading} 
-                actionPlan={actionPlan}
-                actionPlanLoading={actionPlanLoading}
+            <DashboardHome
+              student={student} data={dashboardData} slsData={slsData} loading={dashboardLoading}
+              slsLoading={slsLoading} unavailable={!!dashboardError} onRetry={refreshDashboard}
+              plan={actionPlan} planning={actionPlanLoading} planner={path} entitlement={entitlement}
+              onNavigate={handleNavigate}
+            >
+              <DetailedInsights
+                data={dashboardData}
+                lessons={slsData}
+                plan={actionPlan}
+                loading={dashboardLoading || slsLoading || actionPlanLoading}
+                lessonsStale={slsStale}
+                errors={slsErrors}
+                summaryError={dashboardError}
+                planError={actionPlanError}
+                onRefresh={() => { refreshDashboard(); refreshSls(); refreshActionPlan(); }}
+                onNavigate={handleNavigate}
               />
-
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 items-stretch">
-                <div className="col-span-1 flex flex-col h-full">
-                  <ReadinessEngine dashboardData={dashboardData} loading={dashboardLoading} onNavigate={handleNavigate} />
-                </div>
-                <div className="col-span-1 flex flex-col h-full">
-                  <StudyCoach
-                    dashboardData={dashboardData}
-                    loading={dashboardLoading || actionPlanLoading}
-                    onNavigate={handleNavigate}
-                    actionPlan={actionPlan}
-                    error={actionPlanError}
-                    onRetry={refreshActionPlan}
-                  />
-                </div>
-                {/* SLS Weak Areas Panel (real data) — falls back to legacy WeakAreas if no SLS data */}
-                <div className="col-span-1 flex flex-col h-full">
-                  {slsHasNoData
-                    ? <WeakAreas dashboardData={dashboardData} loading={dashboardLoading} onNavigate={handleNavigate} />
-                    : <SLSWeakAreasPanel
-                        weaknesses={slsData.weaknesses}
-                        loading={slsLoading}
-                        onNavigate={handleNavigate}
-                      />
-                  }
-                </div>
-              </div>
-
-              {/* SLS Intelligence Suite — unlocked for all users */}
-              {slsLoading || !slsHasNoData ? (
-                <>
-                  {/* SLS Intelligence Panel (recommendation + mastery + revision queue) */}
-                  <div className="w-full">
-                    {slsHasNoData
-                      ? <SmartRevision
-                          dashboardData={dashboardData}
-                          loading={dashboardLoading}
-                          onNavigate={handleNavigate}
-                        />
-                      : <SLSIntelligencePanel
-                          recommendations={slsData.recommendations}
-                          mastery={slsData.mastery}
-                          revision={slsData.revision}
-                          loading={slsLoading}
-                          onNavigate={handleNavigate}
-                        />
-                    }
-                  </div>
-
-                  {/* Predicted Performance (legacy mock test section) */}
-                  {(dashboardLoading || hasAttempts) && (
-                    <PredictedPerformance
-                      dashboardData={dashboardData}
-                      loading={dashboardLoading}
-                      onNavigate={handleNavigate}
-                    />
-                  )}
-
-                  {(dashboardLoading || hasAttempts) && (
-                    <div className="w-full">
-                      <MockTestPerformance
-                        dashboardData={dashboardData}
-                        loading={dashboardLoading}
-                        onNavigate={handleNavigate}
-                      />
-                    </div>
-                  )}
-                </>
-              ) : (
-                /* Zero-data: show SLS Journey Hub (subject selector) then legacy locked suite preview */
-                <>
-                  <SLSLearningJourneyHub onNavigate={handleNavigate} />
-                  <LockedAISuite onNavigate={handleNavigate} />
-                </>
-              )}
-
-
-
-              <div className="w-full pt-4 pb-8">
-                <QuickAccess onNavigate={handleNavigate} />
-              </div>
-            </div>
+            </DashboardHome>
           )}
           </div>
-          
-          <div className="w-full max-w-6xl mx-auto mt-12 shrink-0">
+          {!studyLayout && <div className="w-full max-w-6xl mx-auto mt-12 shrink-0">
             <SupportBar onNavigate={handleNavigate} />
-          </div>
+          </div>}
         </div>
         )}
         
-        {!isAiView && <MobileNav currentView={currentView} onNavigate={handleNavigate} />}
+        {studyLayout ? <StudyNav currentView={currentView} onNavigate={handleNavigate} /> : !isAiView && <MobileNav currentView={currentView} onNavigate={handleNavigate} />}
 
         <StudentImprovementModal
           isOpen={isImprovementModalOpen}
@@ -701,7 +572,7 @@ function DashboardApp() {
             setCurrentView('feedback_full');
           }}
           userName={localStorage.getItem('currentUser') || currentUser.name}
-          userEmail={localStorage.getItem('currentUserEmail') || currentUser.email}
+          userEmail={getStoredStudentEmail() || currentUser.email}
         />
 
       </main>

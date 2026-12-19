@@ -17,9 +17,10 @@
 
 import React, { lazy, Suspense, useState, useEffect, useRef, useMemo } from 'react';
 import { Sparkles, ArrowRight, ArrowLeft, Lightbulb, CheckCircle, Check, X, Lock, Unlock, BookOpen, Brain } from 'lucide-react';
-import { LESSONS_DATA, LessonItem } from '../../data/lessons';
+import { LESSONS_DATA, LessonItem, freeLessonIds } from '../../data/lessons';
 import { getLessonContent, DetailedLessonContent, QuizQuestion } from '../../data/lessonContent';
-import { useEntitlement } from '../../hooks/useEntitlement';
+import type { Entitlement } from '../../hooks/useEntitlement';
+import { rememberLesson } from '../dashboard/lessonLibrary';
 import { LessonHeader } from './LessonHeader';
 import { SummaryCard } from './SummaryCard';
 import { FormulaBox } from './FormulaBox';
@@ -114,13 +115,14 @@ function ChapterSkeleton() {
 }
 
 interface Props {
+  entitlement: Entitlement;
   lessonId: string;
   onNavigate?: (view: string) => void;
   /** When true, bypasses the 90% scroll gate and opens the quiz section immediately. */
   startAtQuiz?: boolean;
 }
 
-export function LessonReader({ lessonId, onNavigate, startAtQuiz = false }: Props) {
+export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = false }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const startTimeRef = useRef(Date.now());
 
@@ -173,51 +175,7 @@ export function LessonReader({ lessonId, onNavigate, startAtQuiz = false }: Prop
     bestRevisionOrder: 3,
   };
 
-  const { isPro, loading: entitlementLoading } = useEntitlement();
-
-  // 1st lesson per subject is FREE for non-Pro users
-  const freeLessonIds = useMemo(() => {
-    const freeSet = new Set<string>();
-    ['Physics', 'Chemistry', 'Biology', 'Mathematics'].forEach(sub => {
-      const firstSubjLesson = LESSONS_DATA.find(l => l.subject === sub);
-      if (firstSubjLesson) {
-        freeSet.add(firstSubjLesson.id);
-      }
-    });
-    freeSet.add('phy_motion_straight');
-    freeSet.add('phy_motion_plane');
-    freeSet.add('phy_mechanics');
-    freeSet.add('phy_work_energy');
-    freeSet.add('phy_rotation');
-    freeSet.add('phy_gravitation');
-    freeSet.add('phy_mech_solid');
-    freeSet.add('phy_solids');
-    freeSet.add('phy_mech_fluid');
-    freeSet.add('phy_thermal');
-    freeSet.add('phy_thermo');
-    freeSet.add('phy_kinetic_theory');
-    freeSet.add('phy_oscillations');
-    freeSet.add('phy_waves');
-    freeSet.add('phy_electrostatics');
-    freeSet.add('phy_current_elec');
-    freeSet.add('phy_moving_charges');
-    freeSet.add('phy_mag_matter');
-    freeSet.add('phy_em_induction');
-    freeSet.add('phy_ac');
-    freeSet.add('phy_em_waves');
-    freeSet.add('phy_ray_optics');
-    freeSet.add('phy_wave_optics');
-    freeSet.add('phy_dual_nature');
-    freeSet.add('phy_atoms');
-    freeSet.add('phy_nuclei');
-    freeSet.add('phy_semiconductor');
-    freeSet.add('math_sets');
-    freeSet.add('math_perm_comb');
-    freeSet.add('math_complex');
-    freeSet.add('math_trig');
-    freeSet.add('math_vec');
-    return freeSet;
-  }, []);
+  const { isPro, loading: entitlementLoading } = entitlement;
 
   // Filter lessons for current subject so linear progression stays within subject
   const subjectLessons = useMemo(() => {
@@ -335,6 +293,7 @@ export function LessonReader({ lessonId, onNavigate, startAtQuiz = false }: Prop
       }
     }
 
+    rememberLesson(lesson.id);
     const saved = localStorage.getItem(`lesson_${lesson.id}`);
     if (saved !== 'completed') {
       localStorage.setItem(`lesson_${lesson.id}`, 'in_progress');

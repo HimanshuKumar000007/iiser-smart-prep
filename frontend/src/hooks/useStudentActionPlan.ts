@@ -1,5 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { getApiBase } from '../lib/utils';
+import { requireData, useStudentResource } from './useStudentResource';
 
 export type StudentActionType =
   | 'RESUME_ACTIVE_LESSON'
@@ -34,6 +33,7 @@ export interface CanonicalStudentAction {
   evidenceLevel: EvidenceLevel;
   reasons: string[];
   generatedAt: string;
+  state?: string;
   metadata?: Record<string, any>;
 }
 
@@ -48,71 +48,33 @@ export interface StudentActionPlan {
     activePriorities: number;
     criticalActions: number;
   };
+  studyCoach?: {
+    plan?: { actions: Array<{ id: string; estimatedMinutes?: number; durationSource?: string }> };
+  };
   sources: Record<string, 'available' | 'unavailable'>;
   generatedAt: string;
 }
 
-const API_BASE = getApiBase();
-
-export function useStudentActionPlan() {
-  const [plan, setPlan] = useState<StudentActionPlan | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  // Track request versions to discard outdated responses
-  const activeRequestIdRef = useRef(0);
-
-  const fetchPlan = useCallback(async (requestId: number) => {
-    try {
-      const token = localStorage.getItem('IAT_TOKEN');
-      if (!token) {
-        setLoading(false);
-        return;
-      }
-
-      const res = await fetch(`${API_BASE}/api/student/action-plan`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data: StudentActionPlan = await res.json();
-
-      // Only apply state if this is still the most recent request
-      if (requestId === activeRequestIdRef.current) {
-        setPlan(data);
-        setError(null);
-      }
-    } catch (err) {
-      console.error('[useStudentActionPlan] Error fetching plan:', err);
-      if (requestId === activeRequestIdRef.current) {
-        setError(err instanceof Error ? err.message : 'Unknown error');
-      }
-    } finally {
-      if (requestId === activeRequestIdRef.current) {
-        setLoading(false);
-      }
-    }
-  }, []);
-
-  const refresh = useCallback(() => {
-    const nextId = ++activeRequestIdRef.current;
-    setLoading(true);
-    fetchPlan(nextId);
-  }, [fetchPlan]);
-
-  const markMissionCompleted = useCallback((actionId: string) => {
-    refresh();
-  }, [refresh]);
-
-  useEffect(() => {
-    const nextId = ++activeRequestIdRef.current;
-    fetchPlan(nextId);
-    return () => {
-      // Incrementing on cleanup automatically invalidates the currently running fetch
-      activeRequestIdRef.current++;
-    };
-  }, [fetchPlan]);
-
-  return { plan, loading, error, refresh, markMissionCompleted };
+function parsePlan(payload: unknown) {
+  const plan = payload as StudentActionPlan;
+  requireData(plan?.success === true && typeof plan.hasData === 'boolean' &&
+    Array.isArray(plan.dailyMissions) && Array.isArray(plan.secondaryActions) &&
+    (!plan.hasData || plan.primaryAction) && plan.sources && typeof plan.sources === 'object');
+  for (const task of [plan.primaryAction, ...plan.dailyMissions, ...plan.secondaryActions]) {
+    if (task == null && !plan.hasData) continue;
+    if (task?.type === 'NO_ACTION') continue;
+    requireData(task && typeof task.type === 'string' && typeof task.id === 'string' &&
+      typeof task.title === 'string' && typeof task.ctaLabel === 'string' &&
+      (!task.chapterTitle || typeof task.chapterTitle === 'string') &&
+      (!task.subject || typeof task.subject === 'string') &&
+      (!task.description || typeof task.description === 'string') &&
+      (!task.reasons || (Array.isArray(task.reasons) && task.reasons.every(reason => typeof reason === 'string'))) &&
+      typeof task.route === 'string' && /^(\/smart-lessons\/[\w-]+(::quiz)?|\/mock-tests|mock_tests|smart_lessons|pyqs|analytics|path)$/.test(task.route));
+  }
+  return plan;
 }
 
+export function useStudentActionPlan() {
+  const { data: plan, ...state } = useStudentResource('/api/student/action-plan', parsePlan);
+  return { plan, ...state, markMissionCompleted: state.refresh };
+}

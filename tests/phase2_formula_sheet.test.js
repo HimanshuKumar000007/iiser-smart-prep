@@ -10,7 +10,6 @@ const PAGE_PATH = path.join(FE, 'news', 'iiser-iat-formula-sheet.html');
 const HELPER_PATH = path.join(FE, 'assets', 'js', 'iat-formula-sheet.js');
 const LOGIN_PATH = path.join(FE, 'login.html');
 const DASH_INDEX_PATH = path.join(FE, 'dashboard-react', 'index.html');
-const DASH_BUNDLE_PATH = path.join(FE, 'dashboard-react', 'assets', 'index-DOaBnI5b.js');
 
 function loadHelper() {
   const ctx = {};
@@ -181,7 +180,9 @@ describe('IISER IAT 2027 Master Formula Sheet — SEO, Scientific Accuracy, Sear
   test('login open-redirect validator and dashboard deep-link handler preserve auth and chapter tabs', () => {
     const loginHtml = fs.readFileSync(LOGIN_PATH, 'utf8');
     const dashIndexHtml = fs.readFileSync(DASH_INDEX_PATH, 'utf8');
-    const dashBundle = fs.readFileSync(DASH_BUNDLE_PATH, 'utf8');
+    const entry = dashIndexHtml.match(/src="\/dashboard-react\/assets\/(index-[\w-]+\.js)"/);
+    assert.ok(entry, 'Dashboard should load the built application');
+    const dashBundle = fs.readFileSync(path.join(FE, 'dashboard-react', 'assets', entry[1]), 'utf8');
 
     // Verify safeRedirectTarget exists and enforces strict same-origin validation
     assert.match(loginHtml, /function safeRedirectTarget\(raw\)/);

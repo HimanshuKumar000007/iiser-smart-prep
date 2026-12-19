@@ -1,441 +1,355 @@
 import React, { useState } from 'react';
-import { HelpCircle, Mail, Send, Check, Copy, ChevronDown, ChevronUp, Sparkles, MessageCircle, Info, Shield, LifeBuoy, HeartHandshake } from 'lucide-react';
-import { cn, getApiBase } from '../../lib/utils';
-import { useTheme } from '../../context/ThemeContext';
+import {
+  Mail,
+  Send,
+  Check,
+  Copy,
+  ChevronDown,
+  MessageCircle,
+  CreditCard,
+  BookOpen,
+  HelpCircle,
+  AlertCircle,
+  ExternalLink,
+  CheckCircle2,
+  ArrowRight,
+} from 'lucide-react';
+import { getApiBase } from '../../lib/utils';
+import { getStoredStudentEmail } from '../../lib/studentSession';
+import './accountPages.css';
 
 interface FAQItem {
-  question: string;
-  answer: string;
+  q: string;
+  a: string;
 }
 
 const FAQS: FAQItem[] = [
   {
-    question: "What is the IISER SmartPrep platform?",
-    answer: "SmartPrep is an AI-powered intelligence dashboard custom built to help students prepare for the IAT (IISER Aptitude Test). It tracks your learning progress, identifies weaknesses, creates custom study schedules, and provides structured revision checklists."
+    q: 'How are IISER SmartPrep mock tests structured?',
+    a: 'SmartPrep provides 45 full-length IAT mocks (60 questions across Physics, Chemistry, Mathematics, and Biology in 180 minutes with +4 / -1 marking), alongside 312 chapter quick sets across 78 chapters, 319 Quick Library drills (40 mixed + 279 topic tests) and 420 previous-year questions from 2017–2024.',
   },
   {
-    question: "How do I upgrade to the premium Pro plan?",
-    answer: "You can click on the 'Upgrade to Pro' button in the sidebar navigation or visit the Subscription page. Upgrading unlocks deep analytics, Python study coaching, custom PYQs, and full predicted ranks."
+    q: 'What is included in the Free Plan vs Pro Pass?',
+    a: 'Free accounts include Full Mock 01, Quick Mock Set 1 in all 78 dashboard chapters (plus 18 library drills), the IAT 2017 paper and one Smart Lessons chapter per subject. Upgrading once to the ₹599 Pro Pass unlocks all 45 full-length mocks, all 312 chapter quick sets & 319 Quick Library drills, 420 interactive PYQs, complete Smart Lessons, and the AI Doubt Solver.',
   },
   {
-    question: "Are mock tests and previous year questions (PYQs) official?",
-    answer: "Yes, our database includes actual curated PYQs from 2017 to 2024, structured into mock formats with high-fidelity solutions and time tracking analysis so you can practice under exam conditions."
+    q: 'My payment completed, but Pro access has not updated yet.',
+    a: 'First reload your dashboard so your account refreshes. If Pro Pass is still not active after a minute, sign out in Settings and sign back in with the same email, or message us here with your registered email address.',
   },
   {
-    question: "How does the SLS Intelligence system analyze my learning progress?",
-    answer: "The SLS system analyzes your active study time, mock test completion metrics, and chapter quiz performance to dynamically output a 'Readiness Score'. It highlights gaps and adds suggested topics directly to your Revision Queue."
+    q: 'How do I report a question error or answer-key discrepancy?',
+    a: 'Choose "Question / Content" in the support form and include the mock test number or chapter name along with the question number so our academic team can inspect and fix it.',
   },
   {
-    question: "I have billing issues. Whom should I contact?",
-    answer: "For any payment, invoice, or refund concerns, please write directly to our billing support desk at weborbitsolutions0@gmail.com with your transaction ID, and our team will get it resolved within 24 hours."
-  }
+    q: 'How can I switch between Light mode and Dark mode?',
+    a: 'Open Settings from the sidebar and choose Light mode or Dark mode under Appearance, or click the theme button in the top workspace bar.',
+  },
+  {
+    q: 'How do I change my name, password, or request account deletion?',
+    a: 'Display name and password updates are built directly into Settings. To export your data or permanently delete your account, email weborbitsolutions0@gmail.com or submit an Account & Other request here.',
+  },
 ];
 
+const SUPPORT_TOPICS = [
+  { id: 'technical', label: 'Technical issue', Icon: MessageCircle },
+  { id: 'billing', label: 'Billing & Pro Pass', Icon: CreditCard },
+  { id: 'content', label: 'Question / Content', Icon: BookOpen },
+  { id: 'other', label: 'Account & Other', Icon: HelpCircle },
+] as const;
+
+type SupportTopic = (typeof SUPPORT_TOPICS)[number]['id'];
+
+const SUPPORT_EMAIL = 'weborbitsolutions0@gmail.com';
+
 export function Support({ onNavigate }: { onNavigate?: (view: string) => void }) {
-  const { theme } = useTheme();
-  const isLight = theme === 'light';
-
-  // Form states
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [issueType, setIssueType] = useState('technical');
-  const [subject, setSubject] = useState('');
+  const [name, setName] = useState<string>(() => {
+    const saved = localStorage.getItem('currentUser') || '';
+    return saved === 'Student' ? '' : saved;
+  });
+  const [email, setEmail] = useState<string>(() => getStoredStudentEmail());
+  const [category, setCategory] = useState<SupportTopic>('technical');
   const [message, setMessage] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSubmitted, setIsSubmitted] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
-
-  // Email Copy State
   const [copied, setCopied] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [openFAQIndex, setOpenFAQIndex] = useState<number | null>(0);
 
-  // FAQ Accordion States
-  const [openFAQIndex, setOpenFAQIndex] = useState<number | null>(null);
-
-  const handleCopyEmail = () => {
-    navigator.clipboard.writeText('weborbitsolutions0@gmail.com');
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(SUPPORT_EMAIL);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setErrorMsg(`Please copy our email directly: ${SUPPORT_EMAIL}`);
+    }
   };
 
-  const handleFormSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
 
-    if (!name.trim() || !email.trim() || !subject.trim() || !message.trim()) {
-      setErrorMsg('All fields are required.');
+    if (!name.trim() || !email.trim() || !message.trim()) {
+      setErrorMsg('Please enter your name, registered email address, and a brief description of your issue.');
       return;
     }
 
-    if (!/\S+@\S+\.\S+/.test(email)) {
-      setErrorMsg('Please enter a valid email address.');
-      return;
-    }
-
-    setIsSubmitting(true);
+    setIsSending(true);
     try {
-      const API_BASE = getApiBase();
-
-      const fullMessage = `[Category: ${issueType.toUpperCase()}]
-[Subject: ${subject}]
-
-Message:
-${message}`;
-
-      const res = await fetch(`${API_BASE}/api/contact`, {
+      const topicLabel = SUPPORT_TOPICS.find((t) => t.id === category)?.label || category;
+      const res = await fetch(`${getApiBase()}/api/contact`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, message: fullMessage })
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          message: `[SUPPORT - ${topicLabel}] ${message.trim()}`,
+        }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.error || 'Failed to send message.');
+        setErrorMsg(data.error || 'Could not send your message right now. Please try emailing directly.');
+        return;
       }
 
-      setIsSubmitted(true);
-      setName('');
-      setEmail('');
-      setSubject('');
+      setSubmitted(true);
       setMessage('');
-    } catch (err: any) {
-      console.error('Support ticket submission error:', err);
-      setErrorMsg(err.message || 'Server error. Please try again.');
+    } catch {
+      setErrorMsg(`Unable to reach support server. You can also write directly to ${SUPPORT_EMAIL}.`);
     } finally {
-      setIsSubmitting(false);
+      setIsSending(false);
     }
   };
 
   return (
-    <div className="max-w-5xl mx-auto w-full space-y-6 mt-2 lg:mt-4 pb-24">
-      {/* 1. Header Banner */}
-      <div className={cn(
-        "relative overflow-hidden p-6 sm:p-8 rounded-3xl border shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-6",
-        isLight
-          ? "bg-white/80 border-slate-200/80 shadow-[0_8px_32px_rgba(15,23,42,0.06)]"
-          : "bg-gradient-to-br from-[#0B0D1B] via-[#0D0F22] to-[#12142E] border-white/10"
-      )}>
-        <div className="absolute -top-12 -right-12 w-64 h-64 bg-cyan-500/10 rounded-full blur-[80px] pointer-events-none" />
-        <div className="absolute -bottom-12 -left-12 w-64 h-64 bg-indigo-500/5 rounded-full blur-[80px] pointer-events-none" />
-
-        <div className="relative z-10 space-y-2 max-w-xl">
-          <div className="flex items-center gap-2">
-            <span className={cn(
-              "px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider",
-              isLight ? "bg-cyan-500/10 text-cyan-600 border-cyan-500/20" : "bg-cyan-950/40 border border-cyan-500/30 text-cyan-400"
-            )}>
-              Help Center
-            </span>
+    <div className="is-home ac-page">
+      <section className="ac-hero" aria-labelledby="support-heading">
+        <div className="ac-hero-copy">
+          <div className="is-kicker">
+            Student Support
+            <span>IISER IAT 2027</span>
           </div>
-          <h1 className={cn("text-2xl sm:text-3xl font-extrabold tracking-tight", isLight ? "text-slate-800" : "text-white")}>
-            Support & Help Desk
+          <h1 id="support-heading">
+            How can we <em>help?</em>
           </h1>
-          <p className={cn("text-xs sm:text-sm", isLight ? "text-slate-600" : "text-white/60")}>
-            Have questions about preparation plans, subscription features, or content? Our technical and academic team is ready to help you succeed in IAT.
+          <p>
+            Find quick answers on mock tests, Smart Lessons, and Pro Pass billing, or send a direct message to our support inbox.
           </p>
         </div>
 
-        <div className="relative z-10 shrink-0">
-          <div className={cn(
-            "w-16 h-16 rounded-2xl flex items-center justify-center border shadow-inner",
-            isLight ? "bg-indigo-50 border-indigo-100 text-indigo-500" : "bg-indigo-950/20 border-indigo-500/30 text-indigo-400"
-          )}>
-            <LifeBuoy className="w-8 h-8 animate-[spin_8s_linear_infinite]" />
-          </div>
+        <div className="ac-hero-meta">
+          <a href={`mailto:${SUPPORT_EMAIL}`} className="ac-btn">
+            <Mail size={15} aria-hidden="true" />
+            Email directly
+            <ExternalLink size={14} aria-hidden="true" />
+          </a>
+          {onNavigate && (
+            <button
+              type="button"
+              className="ac-btn ac-btn--ghost"
+              onClick={() => onNavigate('feedback_full')}
+            >
+              Share feedback
+              <ArrowRight size={15} aria-hidden="true" />
+            </button>
+          )}
         </div>
-      </div>
+      </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column - Contact & FAQ (7 Cols) */}
-        <div className="lg:col-span-7 space-y-6">
-          
-          {/* Direct Email Card */}
-          <div className={cn(
-            "p-6 rounded-3xl border shadow-md relative overflow-hidden",
-            isLight ? "bg-white/80 border-slate-200/80" : "bg-[#0A0C18] border-white/5"
-          )}>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-start gap-4">
-                <div className={cn(
-                  "w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border",
-                  isLight ? "bg-cyan-50 border-cyan-100 text-cyan-600" : "bg-cyan-950/40 border-cyan-500/20 text-cyan-400"
-                )}>
-                  <Mail className="w-5 h-5" />
+      <div className="ac-grid">
+        {/* Left: FAQ Accordion */}
+        <section className="is-card" aria-labelledby="faq-section-title">
+          <div className="ac-card-head">
+            <div>
+              <h2 id="faq-section-title">Frequently asked questions</h2>
+              <p>Clear answers for common workspace, mock test, and billing questions.</p>
+            </div>
+          </div>
+
+          <div className="ac-faq-list">
+            {FAQS.map((item, idx) => {
+              const isOpen = openFAQIndex === idx;
+              return (
+                <div key={item.q} className="ac-faq-item">
+                  <button
+                    type="button"
+                    className="ac-faq-trigger"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenFAQIndex(isOpen ? null : idx)}
+                  >
+                    <span>{item.q}</span>
+                    <ChevronDown size={18} aria-hidden="true" />
+                  </button>
+                  {isOpen && <div className="ac-faq-answer">{item.a}</div>}
                 </div>
-                <div className="space-y-1">
-                  <h3 className={cn("font-bold text-sm sm:text-base", isLight ? "text-slate-800" : "text-white")}>
-                    Direct Email Support
-                  </h3>
-                  <p className={cn("text-xs", isLight ? "text-slate-500" : "text-white/40")}>
-                    Send queries anytime. Typical response time is under 12 hours.
-                  </p>
-                  <p className={cn("font-mono text-xs sm:text-sm font-semibold select-all mt-1", isLight ? "text-cyan-600" : "text-cyan-400")}>
-                    weborbitsolutions0@gmail.com
-                  </p>
-                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Right: Direct Email + Ticket Form */}
+        <div className="ac-stack">
+          <section className="is-card" aria-labelledby="direct-email-title">
+            <div className="ac-card-head">
+              <div>
+                <h2 id="direct-email-title">Direct support email</h2>
+                <p>For receipts, screenshots, or urgent payment checks.</p>
               </div>
+            </div>
 
-              <button
-                onClick={handleCopyEmail}
-                className={cn(
-                  "px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 shrink-0 select-none",
-                  copied
-                    ? "bg-emerald-500/10 border border-emerald-500/20 text-emerald-500"
-                    : isLight
-                      ? "bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 active:scale-95"
-                      : "bg-white/5 hover:bg-white/10 border border-white/8 text-white/80 active:scale-95"
-                )}
-              >
-                {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                {copied ? "Copied!" : "Copy Email"}
+            <div className="ac-email-box">
+              <span className="ac-email-addr">{SUPPORT_EMAIL}</span>
+              <button type="button" className="ac-btn" onClick={handleCopyEmail}>
+                {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+                {copied ? 'Copied' : 'Copy email'}
               </button>
             </div>
-          </div>
+          </section>
 
-          {/* Interactive FAQs Accordion */}
-          <div className={cn(
-            "p-6 rounded-3xl border shadow-md space-y-4",
-            isLight ? "bg-white/80 border-slate-200/80" : "bg-[#0A0C18] border-white/5"
-          )}>
-            <div className="flex items-center gap-2 pb-3 border-b border-white/5">
-              <HelpCircle className={cn("w-5 h-5", isLight ? "text-indigo-500" : "text-indigo-400")} />
-              <h3 className={cn("font-bold text-sm uppercase tracking-wider", isLight ? "text-slate-800" : "text-white")}>
-                Frequently Asked Questions
-              </h3>
-            </div>
-
-            <div className="space-y-2">
-              {FAQS.map((faq, index) => {
-                const isOpen = openFAQIndex === index;
-                return (
-                  <div
-                    key={index}
-                    className={cn(
-                      "border rounded-2xl overflow-hidden transition-all duration-300",
-                      isLight 
-                        ? (isOpen ? "border-indigo-500/20 bg-indigo-50/10" : "border-slate-200/60 bg-white/40")
-                        : (isOpen ? "border-indigo-500/20 bg-indigo-950/5" : "border-white/5 bg-white/[0.01]")
-                    )}
-                  >
-                    <button
-                      onClick={() => setOpenFAQIndex(isOpen ? null : index)}
-                      className="w-full flex items-center justify-between p-4 text-left transition-colors font-medium text-xs sm:text-sm select-none"
-                    >
-                      <span className={isLight ? "text-slate-700 font-semibold" : "text-white/80"}>
-                        {faq.question}
-                      </span>
-                      {isOpen ? (
-                        <ChevronUp className={cn("w-4 h-4 shrink-0", isLight ? "text-slate-500" : "text-white/40")} />
-                      ) : (
-                        <ChevronDown className={cn("w-4 h-4 shrink-0", isLight ? "text-slate-500" : "text-white/40")} />
-                      )}
-                    </button>
-                    {isOpen && (
-                      <div className={cn(
-                        "px-4 pb-4 pt-1 text-xs sm:text-sm leading-relaxed border-t border-white/5",
-                        isLight ? "text-slate-600" : "text-white/60"
-                      )}>
-                        {faq.answer}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Quick Notice Panel */}
-          <div className={cn(
-            "p-5 rounded-2xl border flex gap-3.5",
-            isLight ? "bg-indigo-50/30 border-indigo-100/50" : "bg-indigo-950/10 border-indigo-500/10"
-          )}>
-            <HeartHandshake className={cn("w-5 h-5 shrink-0 mt-0.5", isLight ? "text-indigo-600" : "text-indigo-400")} />
-            <div className="space-y-1">
-              <h4 className={cn("text-xs font-bold", isLight ? "text-indigo-950" : "text-indigo-300")}>Academic Honor Commitment</h4>
-              <p className={cn("text-[11px] leading-relaxed", isLight ? "text-slate-600" : "text-indigo-200/60")}>
-                Our team provides guidance to clarify concepts, answer platform queries, and resolve technical bugs. For direct help with active exam papers, homework integrity, or academic test evaluations, support is limited in adherence to educational guidelines.
-              </p>
-            </div>
-          </div>
-
-        </div>
-
-        {/* Right Column - Submit Support Ticket (5 Cols) */}
-        <div className="lg:col-span-5">
-          <div className={cn(
-            "p-6 rounded-3xl border shadow-md relative overflow-hidden h-full flex flex-col justify-between",
-            isLight ? "bg-white/80 border-slate-200/80" : "bg-[#0A0C18] border-white/5"
-          )}>
-            <div className="absolute top-0 right-0 w-48 h-48 bg-indigo-500/5 blur-[50px] rounded-full pointer-events-none" />
-
-            <div>
-              <div className="flex items-center gap-2 pb-3 border-b border-white/5 mb-5">
-                <MessageCircle className={cn("w-5 h-5", isLight ? "text-indigo-500" : "text-indigo-400")} />
-                <h3 className={cn("font-bold text-sm uppercase tracking-wider", isLight ? "text-slate-800" : "text-white")}>
-                  Submit Support Ticket
-                </h3>
+          <section className="is-card" aria-labelledby="support-form-title">
+            <div className="ac-card-head">
+              <div>
+                <h2 id="support-form-title">Send a support request</h2>
+                <p>Include your registered email so we can locate your account quickly.</p>
               </div>
+            </div>
 
-              {isSubmitted ? (
-                <div className="text-center py-10 space-y-4 animate-in fade-in zoom-in-95 duration-300">
-                  <div className={cn(
-                    "w-12 h-12 rounded-full mx-auto flex items-center justify-center border shadow-md",
-                    "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
-                  )}>
-                    <Check className="w-6 h-6" />
-                  </div>
-                  <div className="space-y-1.5">
-                    <h4 className={cn("font-bold text-sm sm:text-base", isLight ? "text-slate-800" : "text-white")}>
-                      Ticket Submitted Successfully!
-                    </h4>
-                    <p className={cn("text-xs leading-relaxed max-w-xs mx-auto", isLight ? "text-slate-600" : "text-white/60")}>
-                      Thank you for contacting SmartPrep. We have received your query. A confirmation email and response will be sent to you shortly.
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => setIsSubmitted(false)}
-                    className={cn(
-                      "px-6 py-2 rounded-xl text-xs font-bold transition-all mt-4 inline-block select-none",
-                      isLight
-                        ? "bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 active:scale-95"
-                        : "bg-white/5 hover:bg-white/10 border border-white/8 text-white/80 active:scale-95"
-                    )}
-                  >
-                    Send Another Message
-                  </button>
+            {submitted ? (
+              <div className="ac-success" role="status">
+                <div className="ac-success-badge" aria-hidden="true">
+                  <CheckCircle2 size={24} />
                 </div>
-              ) : (
-                <form onSubmit={handleFormSubmit} className="space-y-4 relative z-10">
-                  {errorMsg && (
-                    <div className={cn(
-                      "p-3 rounded-xl border text-xs font-semibold flex items-center gap-2",
-                      "bg-rose-500/10 border-rose-500/20 text-rose-500"
-                    )}>
-                      ⚠️ {errorMsg}
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-1 gap-4">
-                    <div>
-                      <label className={cn("block text-[10px] font-bold uppercase tracking-widest mb-1.5", isLight ? "text-slate-400" : "text-white/40")}>
-                        Your Name
-                      </label>
-                      <input
-                        type="text"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder="John Doe"
-                        className={cn(
-                          "w-full rounded-xl p-3 text-xs outline-none border transition-colors",
-                          isLight
-                            ? "bg-slate-50 border-slate-200 text-slate-800 focus:border-indigo-500"
-                            : "bg-[#05060F] border-white/10 text-white focus:border-indigo-500/50"
-                        )}
-                      />
-                    </div>
-
-                    <div>
-                      <label className={cn("block text-[10px] font-bold uppercase tracking-widest mb-1.5", isLight ? "text-slate-400" : "text-white/40")}>
-                        Email Address
-                      </label>
-                      <input
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="john@example.com"
-                        className={cn(
-                          "w-full rounded-xl p-3 text-xs outline-none border transition-colors",
-                          isLight
-                            ? "bg-slate-50 border-slate-200 text-slate-800 focus:border-indigo-500"
-                            : "bg-[#05060F] border-white/10 text-white focus:border-indigo-500/50"
-                        )}
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className={cn("block text-[10px] font-bold uppercase tracking-widest mb-1.5", isLight ? "text-slate-400" : "text-white/40")}>
-                      Topic Category
-                    </label>
-                    <select
-                      value={issueType}
-                      onChange={(e) => setIssueType(e.target.value)}
-                      className={cn(
-                        "w-full rounded-xl p-3 text-xs outline-none border transition-colors appearance-none cursor-pointer",
-                        isLight
-                          ? "bg-slate-50 border-slate-200 text-slate-800 focus:border-indigo-500"
-                          : "bg-[#05060F] border-white/10 text-white focus:border-indigo-500/50"
-                      )}
+                <h3>Request received</h3>
+                <p>
+                  Thank you{name ? `, ${name.split(' ')[0]}` : ''}. Your message has been sent to our support team and we will reply to <strong>{email}</strong>.
+                </p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center', marginTop: 6 }}>
+                  <button
+                    type="button"
+                    className="ac-btn"
+                    onClick={() => setSubmitted(false)}
+                  >
+                    Send another message
+                  </button>
+                  {onNavigate && (
+                    <button
+                      type="button"
+                      className="ac-btn ac-btn--primary"
+                      onClick={() => onNavigate('dashboard')}
                     >
-                      <option value="technical">🖥️ Technical Issue / Bug</option>
-                      <option value="billing">💳 Billing & Subscriptions</option>
-                      <option value="content">📚 Syllabus & Study Content</option>
-                      <option value="other">💬 Other General Query</option>
-                    </select>
+                      Return to dashboard
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} noValidate>
+                {errorMsg && (
+                  <div className="ac-alert ac-alert--err" role="alert" style={{ marginBottom: 16 }}>
+                    <AlertCircle size={17} aria-hidden="true" style={{ marginTop: 2, flexShrink: 0 }} />
+                    <span>{errorMsg}</span>
                   </div>
+                )}
 
-                  <div>
-                    <label className={cn("block text-[10px] font-bold uppercase tracking-widest mb-1.5", isLight ? "text-slate-400" : "text-white/40")}>
-                      Subject Header
+                <div className="ac-field">
+                  <span className="ac-label">Topic</span>
+                  <div className="ac-chip-grid" role="group" aria-label="Support topic">
+                    {SUPPORT_TOPICS.map(({ id, label, Icon }) => (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={category === id}
+                        className="ac-chip"
+                        onClick={() => setCategory(id)}
+                      >
+                        <Icon size={16} aria-hidden="true" />
+                        <span>{label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="ac-field-row">
+                  <div className="ac-field">
+                    <label className="ac-label" htmlFor="support-name">
+                      Your name
                     </label>
                     <input
+                      id="support-name"
                       type="text"
-                      value={subject}
-                      onChange={(e) => setSubject(e.target.value)}
-                      placeholder="e.g. Cannot open mock test analytics page"
-                      className={cn(
-                        "w-full rounded-xl p-3 text-xs outline-none border transition-colors",
-                        isLight
-                          ? "bg-slate-50 border-slate-200 text-slate-800 focus:border-indigo-500"
-                          : "bg-[#05060F] border-white/10 text-white focus:border-indigo-500/50"
-                      )}
+                      className="ac-input"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Full name"
+                      required
                     />
                   </div>
 
-                  <div>
-                    <label className={cn("block text-[10px] font-bold uppercase tracking-widest mb-1.5", isLight ? "text-slate-400" : "text-white/40")}>
-                      Detailed Explanation
+                  <div className="ac-field">
+                    <label className="ac-label" htmlFor="support-email">
+                      Account email
                     </label>
-                    <textarea
-                      value={message}
-                      onChange={(e) => setMessage(e.target.value)}
-                      rows={4}
-                      placeholder="Describe your issue or request here in detail..."
-                      className={cn(
-                        "w-full rounded-xl p-3 text-xs outline-none border transition-colors resize-none",
-                        isLight
-                          ? "bg-slate-50 border-slate-200 text-slate-800 focus:border-indigo-500"
-                          : "bg-[#05060F] border-white/10 text-white focus:border-indigo-500/50"
-                      )}
+                    <input
+                      id="support-email"
+                      type="email"
+                      className="ac-input"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      required
                     />
                   </div>
+                </div>
 
+                <div className="ac-field">
+                  <label className="ac-label" htmlFor="support-message">
+                    How can we help?
+                  </label>
+                  <textarea
+                    id="support-message"
+                    className="ac-textarea"
+                    rows={4}
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    placeholder="Describe the issue, mock test number, or payment reference if applicable..."
+                    required
+                  />
+                </div>
+
+                <div style={{ marginTop: 18 }}>
                   <button
                     type="submit"
-                    disabled={isSubmitting}
-                    className={cn(
-                      "w-full flex items-center justify-center gap-2 py-3 px-4 font-bold text-xs rounded-xl transition-all shadow-md mt-2",
-                      isSubmitting
-                        ? "bg-indigo-600/50 text-white/50 cursor-not-allowed"
-                        : "bg-indigo-600 hover:bg-indigo-500 text-white hover:shadow-indigo-500/20 active:scale-[0.98]"
-                    )}
+                    className="ac-btn ac-btn--primary"
+                    style={{ width: '100%' }}
+                    disabled={isSending}
                   >
-                    <Send className="w-3.5 h-3.5" />
-                    {isSubmitting ? "Sending Ticket..." : "Submit Support Request"}
+                    <Send size={15} aria-hidden="true" />
+                    {isSending ? 'Sending request...' : 'Submit support request'}
                   </button>
-                </form>
-              )}
-            </div>
-
-            <div className={cn(
-              "text-[10px] text-center mt-6 pt-4 border-t border-white/5 flex items-center justify-center gap-1.5",
-              isLight ? "text-slate-400" : "text-white/20"
-            )}>
-              <Shield className="w-3 h-3" />
-              Secure SSL submission. Your data is handled in confidence.
-            </div>
-          </div>
+                </div>
+              </form>
+            )}
+          </section>
         </div>
       </div>
+
+      <footer className="is-home-foot">
+        <span>IISER SmartPrep · Support email: {SUPPORT_EMAIL}</span>
+        <nav aria-label="Student support">
+          {Object.entries({
+            dashboard: 'Home',
+            settings: 'Settings',
+            feedback: 'Feedback',
+            terms: 'Terms',
+            privacy: 'Privacy',
+          }).map(([route, label]) => (
+            <button key={route} type="button" onClick={() => onNavigate?.(route)}>
+              {label}
+            </button>
+          ))}
+        </nav>
+      </footer>
     </div>
   );
 }

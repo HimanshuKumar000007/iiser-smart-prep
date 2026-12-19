@@ -1,0 +1,131 @@
+import { Atom, Dna, FlaskConical, Pi } from 'lucide-react';
+import { LESSONS_DATA } from '../../data/lessons';
+import catalog from '../../data/mockTests/mockCatalog.json';
+import { count, percentage, requireData } from '../../hooks/useStudentResource';
+import type { MockResultAnalysisData } from '../../hooks/useMockResultAnalysis';
+import type { SlsDashboardData } from '../../types/sls';
+
+export const subjects = [
+  { name: 'Physics', tone: 'sky', icon: Atom },
+  { name: 'Chemistry', tone: 'mint', icon: FlaskConical },
+  { name: 'Mathematics', tone: 'violet', icon: Pi },
+  { name: 'Biology', tone: 'peach', icon: Dna },
+];
+
+const chapters = new Map(LESSONS_DATA.map(item => [item.id, item]));
+const papers = new Map(catalog.filter(m => m.questions === 60).map(m => [m.id, m]));
+export const baseline = papers.get('IAT_FULL_01')!;
+export const diagnostic = 'mock_tests:mocks:' + baseline.id;
+export const reportDate = (date: string) => new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
+type Counts = { correct: number; wrong: number; skipped: number };
+export type Attempt = Counts & { id: string; mockId: string; completedAt: string; marks: number };
+function validCounts(row: Counts, questions: number) {
+  return count(row?.correct) && count(row.wrong) && count(row.skipped) &&
+    row.correct + row.wrong + row.skipped === questions;
+}
+
+// API score counts correct answers. These are display marks under the player's +4/−1 rule.
+const marks = (row: Counts) => 4 * row.correct - row.wrong;
+export function parseHistory(value: unknown): Attempt[] {
+  const response = value as { success: boolean; history: Attempt[] };
+  requireData(response?.success === true && Array.isArray(response.history));
+  const ids = new Set<string>();
+  const attempts: Attempt[] = [];
+  for (const row of response.history) {
+    requireData(typeof row?.mockId === 'string');
+    if (!papers.has(row.mockId)) continue;
+    const id = String(row.id ?? '');
+    requireData(/^[\w-]+$/.test(id) && !ids.has(id) && typeof row.completedAt === 'string' &&
+      Number.isFinite(Date.parse(row.completedAt)) && validCounts(row, 60));
+    ids.add(id);
+    attempts.push({ ...row, id, marks: marks(row) });
+  }
+  return attempts.sort((a, b) => Date.parse(a.completedAt) - Date.parse(b.completedAt) || a.id.localeCompare(b.id));
+}
+
+export function parseAnalysis(payload: unknown, paper: Attempt) {
+  const row = payload as MockResultAnalysisData;
+  const summary = row?.summary;
+  requireData(row?.success === true && row.hasData === true && String(row.result?.resultId) === paper.id &&
+    row.result.mockId === paper.mockId && summary?.totalQuestions === 60 && validCounts(summary, 60) &&
+    summary.correct === paper.correct && summary.wrong === paper.wrong && summary.skipped === paper.skipped);
+  const answered = paper.correct + paper.wrong;
+  const { state, requiredForReliableEvaluation: threshold, answeredQuestions } = row.evidence ?? {};
+  requireData(answeredQuestions === answered && count(threshold) && threshold > 0 && threshold <= 60 &&
+    state === (!answered ? 'NONE' : answered < threshold ? 'LIMITED' : 'SUFFICIENT'));
+  const readiness = row.iiserReadiness;
+  if (state === 'SUFFICIENT') {
+    requireData(percentage(readiness?.readinessScore) && typeof readiness?.readinessLevel === 'string');
+  }
+  requireData(Array.isArray(row.subjectBreakdown));
+  const parts = subjects.map(subject => {
+    const piece = row.subjectBreakdown?.find(s => s?.subject === subject.name);
+    if (!piece || piece.totalQuestions !== 15 || !validCounts(piece, 15)) return null;
+    return { ...subject, ...piece, marks: marks(piece) };
+  });
+  // Older attempts may not have question rows. Never spread an aggregate across subjects.
+  const breakdown = parts.every(p => p !== null) && row.subjectBreakdown.length === 4 &&
+    (['correct', 'wrong', 'skipped'] as const).every(key => parts.reduce((n, p) => n + p![key], 0) === paper[key])
+    ? parts.filter(p => p !== null) : null;
+  return { answered, threshold, breakdown, readiness: state === 'SUFFICIENT' ? readiness : null };
+}
+
+export type Analysis = ReturnType<typeof parseAnalysis>;
+export type Priority = {
+  id: string; chapter: string; title: string; subject: string; count: number; unit: string;
+  priority: string; accuracy: number; weight: number; due: boolean;
+};
+
+const labels = { critical: 'High priority', high: 'High priority', moderate: 'Needs practice', mild: 'Review' };
+export function getPriorities(lessons: SlsDashboardData) {
+  const analysis = lessons.weaknesses?.weaknessAnalysis;
+  const due = new Set(lessons.revision?.revisionQueue.filter(item => item?.isDue).map(item => item.chapterId));
+  const entries: Priority[] = [];
+  let measured = false;
+  let invalid = false;
+  if (analysis) {
+    const seen = new Set<string>();
+    const ids = new Set<string>();
+    for (const item of [...analysis.weakTopics, ...analysis.weakChapters]) {
+      if (!item || typeof item !== 'object') { invalid = true; continue; }
+      const chapter = chapters.get(item.chapterId);
+      const topic = 'topicId' in item;
+      const samples = topic ? item.questionCount ?? item.questionsAttempted : item.attempts;
+      if (!count(samples) || !percentage(item.accuracy) || !percentage(item.weaknessScore)) {
+        invalid = true;
+        continue;
+      }
+      // Match slsWeaknessEngine. Its weak lists can also contain severity "none".
+      if (samples < (topic ? 3 : 1) || !['low', 'medium', 'high'].includes(item.evidenceLevel)) continue;
+      measured = true;
+      if (String(item.severity) === 'none') continue;
+      if (!chapter || !Object.hasOwn(labels, item.severity)) { invalid = true; continue; }
+      if (!topic && seen.has(chapter.id)) continue;
+      const title = topic && typeof item.topicTitle === 'string' && item.topicTitle.trim() ? item.topicTitle : chapter.title;
+      const id = chapter.id + '-' + title;
+      if (ids.has(id)) continue;
+      ids.add(id);
+      seen.add(chapter.id);
+      entries.push({
+        id, chapter: chapter.id, title, subject: chapter.subject, count: samples, unit: topic ? 'questions' : samples === 1 ? 'quiz' : 'quizzes',
+        accuracy: Math.round(item.accuracy), priority: labels[item.severity], weight: item.weaknessScore, due: due.has(chapter.id),
+      });
+    }
+  }
+  return { entries: entries.sort((a, b) => b.weight - a.weight), measured, invalid };
+}
+
+export function getReviews(lessons: SlsDashboardData) {
+  const reviews = (lessons.revision?.revisionQueue ?? []).flatMap(item => {
+    const chapter = chapters.get(item?.chapterId);
+    if (!chapter || typeof item.isDue !== 'boolean' || (!item.isDue && (!item.nextReviewAt || !Number.isFinite(Date.parse(item.nextReviewAt))))) return [];
+    return [{ ...chapter, detail: item.isDue ? 'Due now' : reportDate(item.nextReviewAt!) }];
+  });
+  const mastery = (lessons.mastery?.mastery ?? []).flatMap(item => {
+    const chapter = chapters.get(item?.chapterId);
+    if (!chapter || !count(item.attemptCount) || !item.attemptCount || !percentage(item.masteryScore)) return [];
+    return [{ ...chapter, detail: Math.round(item.masteryScore) + '/100' }];
+  });
+  return { reviews, mastery };
+}

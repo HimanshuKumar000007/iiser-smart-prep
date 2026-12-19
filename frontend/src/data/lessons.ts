@@ -1056,3 +1056,8 @@ export const LESSONS_DATA: LessonItem[] = [
     bestRevisionOrder: 87
   }
 ];
+// The library, reader and revision links share one starter chapter per subject.
+export const freeLessonIds: ReadonlySet<string> = new Set(
+  LESSONS_DATA.filter((item, index) => LESSONS_DATA.findIndex(l => l.subject === item.subject) === index)
+    .map(item => item.id)
+);

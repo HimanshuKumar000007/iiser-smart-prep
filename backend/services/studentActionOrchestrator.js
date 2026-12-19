@@ -227,8 +227,14 @@ function buildStudentActionPlan({
     });
   }
 
-  // 3. Normalize Mock Recommendations
-  if (mockRecommendations && mockRecommendations.recommendedMock) {
+  // 3. Normalize Mock Recommendations (skip generic NO_DATA / START_FIRST_MOCK so new learners begin with onboarding lessons)
+  if (
+    mockRecommendations &&
+    mockRecommendations.recommendedMock &&
+    mockRecommendations.hasData !== false &&
+    mockRecommendations.evidenceState !== 'NO_DATA' &&
+    mockRecommendations.recommendationType !== 'START_FIRST_MOCK'
+  ) {
     const recMock = mockRecommendations.recommendedMock;
     const isRetake = mockRecommendations.recommendationType === 'RETAKE_MOCK';
     const isFirst = mockRecommendations.recommendationType === 'START_FIRST_MOCK';

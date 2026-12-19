@@ -1,0 +1,249 @@
+import { useMemo, useState, type ReactNode } from 'react';
+import {
+  ArrowRight, BookOpen, CalendarDays, ChevronRight, CircleCheck,
+  ClipboardCheck, Files, Flame, RotateCcw, Target, type LucideIcon,
+} from 'lucide-react';
+import type { DashboardData } from '../../hooks/useDashboardData';
+import type { Entitlement } from '../../hooks/useEntitlement';
+import { useSeedStarterPlan, type useSlsMyPath } from '../../hooks/useSlsMyPath';
+import type { StudentActionPlan } from '../../hooks/useStudentActionPlan';
+import type { SlsDashboardData } from '../../types/sls';
+import { StudyAssistant } from './Hero';
+import { studyTarget, targetLabel, useStudyCountdown } from './studyTarget';
+import { subjects } from './insightData';
+import { libraryData } from './lessonLibrary';
+import { dateKey, datesFor, duration, planStartKey, scheduleWeek } from './aiPathGenerator';
+import { LESSONS_DATA } from '../../data/lessons';
+
+const subjectCards = subjects.map(({ name, tone }) => ({
+  name, tone, count: LESSONS_DATA.filter(lesson => lesson.subject === name).length,
+}));
+
+type HomeProps = {
+  student: string;
+  data: DashboardData | null;
+  slsData: SlsDashboardData;
+  loading: boolean;
+  slsLoading: boolean;
+  unavailable: boolean;
+  plan: StudentActionPlan | null;
+  planning: boolean;
+  planner: ReturnType<typeof useSlsMyPath>;
+  entitlement: Entitlement;
+  onRetry: () => void;
+  onNavigate: (view: string) => void;
+  children: ReactNode;
+};
+
+type Activity = {
+  id?: string;
+  title: string;
+  detail: string;
+  route: string;
+  label: string;
+  icon: LucideIcon;
+  tone: string;
+  topic?: string;
+};
+
+function activities(plan: StudentActionPlan | null): Activity[] {
+  const result: Activity[] = [];
+  for (const task of [plan?.primaryAction, ...(plan?.dailyMissions ?? []), ...(plan?.secondaryActions ?? [])]) {
+    if (!task?.route || task.type === 'NO_ACTION' || task.state === 'COMPLETED') continue;
+    const route = task.route === '/mock-tests' ? 'mock_tests' : task.route;
+    if (result.some(row => row.route === route || row.id === task.id)) continue;
+    const test = route.startsWith('mock_tests') || route.endsWith('::quiz');
+    const review = task.type.includes('REVI');
+    result.push({
+      id: task.id, topic: task.chapterTitle ?? undefined, title: task.chapterTitle || task.title, route, label: task.ctaLabel,
+      detail: [task.subject, task.ctaLabel].filter(Boolean).join(' · '),
+      icon: test ? ClipboardCheck : review ? RotateCcw : BookOpen,
+      tone: test ? 'violet' : review ? 'mint' : 'sky',
+    });
+  }
+  // Keep useful starting points available even before the first recommendation.
+  const shortcuts = [
+    { title: 'Learn a new chapter', detail: 'Read a lesson and try its quiz', route: 'smart_lessons', label: 'Explore lessons', icon: BookOpen, tone: 'sky' },
+    { title: 'Practise past questions', detail: 'Work through previous IAT papers', route: 'pyqs', label: 'Practise PYQs', icon: Files, tone: 'peach' },
+    { title: 'Take a mock test', detail: 'Practise under timed conditions', route: 'mock_tests', label: 'Explore tests', icon: ClipboardCheck, tone: 'violet' },
+  ];
+  for (const item of shortcuts) {
+    if (item.route === 'smart_lessons' && result.some(row => row.route.startsWith('/smart-lessons/'))) continue;
+    if (!result.some(row => row.route === item.route)) result.push(item);
+  }
+  return result.slice(0, 3);
+}
+
+export function DashboardHome({
+  student, data, slsData, loading, slsLoading, unavailable, plan, planning, planner, entitlement, onNavigate, onRetry, children,
+}: HomeProps) {
+  const [measure, setMeasure] = useState('lessons');
+  const hasStats = !loading && !unavailable && !!(data?.total_attempts || data?.completed_lessons_count || data?.streak_days);
+  const started = hasStats || !!plan?.hasData;
+  const tasks = activities(plan);
+  const next = tasks[0];
+
+  const now = new Date();
+  const todayKey = dateKey(now);
+  const today = useMemo(() => now, [todayKey]);
+  const dates = useMemo(() => datesFor(today), [todayKey]);
+  const monday = dateKey(dates[0]);
+  const library = useMemo(() => libraryData(data, slsData, entitlement.isPro, plan), [data, slsData, entitlement.isPro, plan]);
+  const startKey = planStartKey(planner.data.plan, entitlement.startedAt, today);
+  const { week, days: plannedDays } = useMemo(
+    () => scheduleWeek(planner.data, dates, library, startKey, today),
+    [planner.data, dates, library, startKey, today],
+  );
+  const todayIndex = dates.findIndex(d => dateKey(d) === todayKey);
+  const todaySessions = todayIndex >= 0 ? week[todayIndex] : [];
+  const pathWaiting = planner.status === 'loading' || entitlement.loading || ((loading || slsLoading || planning) && !planner.data.plan.week);
+  const starterPath = !planner.data.plan.id || planner.data.plan.id.startsWith('starter_');
+
+  useSeedStarterPlan(planner, pathWaiting, monday, plannedDays, entitlement.startedAt);
+  const firstName = student.trim().split(/\s+/)[0];
+  const showName = firstName.length > 0 && firstName.length <= 16 && !['Student', 'Aspirant'].includes(firstName);
+  const accuracy = data?.total_attempts ? Math.round(data.accuracy) + '%' : '—';
+  const days = useStudyCountdown();
+  const stats = [
+    { label: 'Day streak', value: data?.streak_days, icon: Flame, tone: 'peach', route: 'path' },
+    { label: 'Lessons done', value: data?.completed_lessons_count, icon: BookOpen, tone: 'sky', route: 'smart_lessons' },
+    { label: 'Mock attempts', value: data?.total_attempts, icon: ClipboardCheck, tone: 'violet', route: 'mock_tests:history' },
+    { label: 'Accuracy', value: accuracy, icon: Target, tone: 'mint', route: 'analytics' },
+  ];
+
+  function open(activity: Activity) {
+    // The orchestrator verifies completion after the student finishes the activity.
+    onNavigate(activity.route);
+  }
+
+  return (
+    <div className="is-home">
+      <section className="is-overview" aria-labelledby="welcome">
+        <div className="is-banner">
+          <div className="is-intro">
+            <p className="is-kicker">IISER Aptitude Test <span>2027</span></p>
+            <h1 id="welcome">{started && showName ? 'Welcome back' : 'Welcome'}{showName ? ', ' : ' to '}<em>{showName ? firstName : 'SmartPrep'}!
+              <svg viewBox="0 0 180 12" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M2 8Q76 -6 178 7Q109 2 6 12Z M27 11Q125 -3 179 8Q123 2 27 11" fill="#ffb120"/>
+              </svg>
+            </em></h1>
+            <p className="is-next" aria-live="polite">
+              {planning ? 'Finding your next study step…' : next.id ? <>Up next <b>{next.title}</b></> :
+                started ? 'Pick up a lesson or practise with a past IAT paper.' : 'Start with a lesson, then put it to the test.'}
+            </p>
+            <div className="is-actions">
+              <button className="is-primary" onClick={() => open(next)} disabled={planning}>
+                {planning ? 'Loading plan' : next.label}<ArrowRight size={18}/>
+              </button>
+              <button onClick={() => onNavigate('path')}>My study path <ChevronRight size={17}/></button>
+            </div>
+          </div>
+          {days >= 0 && <div className="is-countdown">
+            <CalendarDays size={22} aria-hidden="true"/>
+            <div>
+              <strong>{days === 0 ? 'Target day' : days === 1 ? '1 day left' : days + ' days left'}</strong>
+              <span>Study target · <time dateTime={studyTarget}>{targetLabel}</time></span>
+            </div>
+          </div>}
+          <img className="is-art" alt="" width="760" height="292" src="/assets/dashboard/observatory.svg" />
+        </div>
+        {hasStats && <div className="is-stats" aria-label="Study overview">
+          {stats.map(({ label, value, icon: Icon, tone, route }) => (
+            <button key={label} onClick={() => onNavigate(route)}>
+              <span className={'is-tile ' + tone}><Icon/></span>
+              <span><strong>{value ?? '—'}</strong>{label}</span>
+            </button>
+          ))}
+        </div>}
+      </section>
+
+      <section className="is-subjects" aria-labelledby="subjects-heading">
+        <div className="is-section-heading">
+          <h2 id="subjects-heading">My subjects</h2>
+          {hasStats && <button className="is-link is-weak-link" onClick={() => onNavigate('weak_areas')}>
+            <Target size={16} aria-hidden="true"/>Weak areas
+          </button>}
+          {unavailable ? (
+            <div role="status" className="is-sync">
+              Progress not synced
+              <button className="is-link" onClick={onRetry}><RotateCcw size={14}/> Retry</button>
+            </div>
+          ) : hasStats ? (
+            <select aria-label="Subject metric" value={measure} onChange={e => setMeasure(e.target.value)}>
+              <option value="lessons">Lessons</option><option value="accuracy">Accuracy</option>
+            </select>
+          ) : (
+            <button className="is-link" onClick={() => onNavigate('smart_lessons')}>All lessons <ArrowRight size={16}/></button>
+          )}
+        </div>
+        <div className="is-subject-grid">
+          {subjectCards.map(({ name, tone, count }) => {
+            const row = data?.subject_performance?.find(r => r.subject.toLowerCase() === name.toLowerCase());
+            const lessons = !hasStats || measure === 'lessons';
+            const percent = !hasStats ? null : lessons ? data?.lessonProgressMap[name] :
+              row?.attempts ? Math.round(row.accuracy) : null;
+            const detail = percent == null ? (lessons ? count + ' chapters' : 'No attempts') :
+              percent + (lessons ? '% complete' : '% accuracy');
+            return (
+              <button key={name} className={tone} onClick={() => onNavigate(lessons ? 'smart_lessons:' + name : 'analytics')}
+                aria-label={name + ', ' + detail + (lessons ? ', open lessons' : ', open performance')}>
+                <span>
+                  <strong>{name}</strong>
+                  <small>{detail}</small>
+                  {percent == null ? <ArrowRight size={18} aria-hidden="true" /> :
+                    <span className="is-track" aria-hidden="true"><i style={{ width: percent + '%' }} /></span>}
+                </span>
+                <img alt="" src={'/assets/dashboard/' + name.toLowerCase() + '.svg'} width="112" height="112" />
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <div className="is-columns">
+        <section className="is-card is-plan" id="daily-plan" tabIndex={-1}>
+          <div className="is-section-heading">
+            <h2>{starterPath ? 'Today’s starter plan' : 'Today’s study plan'}</h2>
+            <button className="is-link" onClick={() => onNavigate('path')}>View path <ArrowRight size={16}/></button>
+          </div>
+          <div className="is-tasks" aria-busy={pathWaiting || planning}>
+            {pathWaiting && todaySessions.length === 0 ? (
+              <p className="is-next" role="status">Loading today’s study plan…</p>
+            ) : todaySessions.length > 0 ? (
+              todaySessions.map(task => {
+                const isTest = task.route.startsWith('mock_tests') || task.route.endsWith('::quiz');
+                const isReview = task.kind === 'Revision';
+                const Icon = task.done ? CircleCheck : isTest ? ClipboardCheck : task.kind === 'Past papers' ? Files : isReview ? RotateCcw : BookOpen;
+                const tone = task.done ? 'mint' : isTest ? 'violet' : task.kind === 'Past papers' ? 'peach' : isReview ? 'mint' : 'sky';
+                const detail = [task.subject, task.time, duration(task.minutes), task.done ? 'Done' : null].filter(Boolean).join(' · ');
+                return (
+                  <button key={task.key} onClick={() => onNavigate(task.route)}>
+                    <span className={'is-tile ' + tone}><Icon /></span>
+                    <span><strong>{task.title}</strong><small>{detail}</small></span>
+                    <ChevronRight size={18} aria-hidden="true" />
+                  </button>
+                );
+              })
+            ) : (
+              tasks.map(({ title, detail, icon: Icon, tone, route }, index) => (
+                <button key={route} onClick={() => open(tasks[index])} disabled={planning}>
+                  <span className={'is-tile ' + tone}><Icon /></span>
+                  <span><strong>{title}</strong><small>{detail}</small></span>
+                  <ChevronRight size={18} aria-hidden="true" />
+                </button>
+              ))
+            )}
+          </div>
+        </section>
+        <StudyAssistant data={data} topic={next.topic || 'projectile motion'} daysUntilExam={Math.max(0, days)} onNavigate={onNavigate} />
+      </div>
+      {children}
+      <footer className="is-home-foot">
+        <nav aria-label="Student support">
+          {Object.entries({ support: 'Help', feedback: 'Feedback', contact: 'Contact', terms: 'Terms', privacy: 'Privacy' })
+            .map(([route, label]) => <button key={route} onClick={() => onNavigate(route)}>{label}</button>)}
+        </nav>
+      </footer>
+    </div>
+  );
+}

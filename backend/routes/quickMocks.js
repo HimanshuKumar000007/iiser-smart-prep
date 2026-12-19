@@ -78,6 +78,7 @@ async function requirePro(req, res, next) {
 // Load production compiled datasets
 const quickMockCatalog = require('../data/quickMockCatalog.json');
 const quickMockQuestions = require('../data/quickMockQuestions.json');
+const { isFreeQuick } = require('../services/starterAccess');
 
 // 1. GET /api/quick-mocks/catalog?subject=Physics
 router.get('/api/quick-mocks/catalog', authMiddleware, async (req, res) => {
@@ -106,14 +107,12 @@ router.get('/api/quick-mocks/catalog', authMiddleware, async (req, res) => {
   }
 });
 
+function quickAccess(req, res, next) {
+  return isFreeQuick(req.body?.quickMockId) ? next() : requirePro(req, res, next);
+}
+
 // 2. POST /api/quick-mock/session/start
-router.post('/api/quick-mock/session/start', authMiddleware, async (req, res, next) => {
-  const { quickMockId } = req.body || {};
-  if (quickMockId && (quickMockId.startsWith('qm_phy_units') || quickMockId === 'qm_phy_units_01')) {
-    return next();
-  }
-  return requirePro(req, res, next);
-}, async (req, res) => {
+router.post('/api/quick-mock/session/start', authMiddleware, quickAccess, async (req, res) => {
   try {
     const { quickMockId } = req.body;
     if (!quickMockId) {
@@ -152,7 +151,7 @@ router.post('/api/quick-mock/session/start', authMiddleware, async (req, res, ne
 });
 
 // 3. POST /api/quick-mock/session/submit
-router.post('/api/quick-mock/session/submit', authMiddleware, requirePro, async (req, res) => {
+router.post('/api/quick-mock/session/submit', authMiddleware, quickAccess, async (req, res) => {
   try {
     const { quickMockId, answers, timeTaken } = req.body;
     if (!quickMockId) {
