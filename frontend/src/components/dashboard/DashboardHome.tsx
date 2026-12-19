@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import {
-  ArrowRight, BookOpen, CalendarDays, ChevronRight, CircleCheck,
+  ArrowRight, BookOpen, ChevronRight, CircleCheck,
   ClipboardCheck, Files, Flame, RotateCcw, Target, type LucideIcon,
 } from 'lucide-react';
 import type { DashboardData } from '../../hooks/useDashboardData';
@@ -9,7 +9,7 @@ import { useSeedStarterPlan, type useSlsMyPath } from '../../hooks/useSlsMyPath'
 import type { StudentActionPlan } from '../../hooks/useStudentActionPlan';
 import type { SlsDashboardData } from '../../types/sls';
 import { StudyAssistant } from './Hero';
-import { studyTarget, targetLabel, useStudyCountdown } from './studyTarget';
+import { useStudyCountdown } from './studyTarget';
 import { subjects } from './insightData';
 import { libraryData } from './lessonLibrary';
 import { dateKey, datesFor, duration, planStartKey, scheduleWeek } from './aiPathGenerator';
@@ -138,13 +138,6 @@ export function DashboardHome({
               <button onClick={() => onNavigate('path')}>My study path <ChevronRight size={17}/></button>
             </div>
           </div>
-          {days >= 0 && <div className="is-countdown">
-            <CalendarDays size={22} aria-hidden="true"/>
-            <div>
-              <strong>{days === 0 ? 'Target day' : days === 1 ? '1 day left' : days + ' days left'}</strong>
-              <span>Study target · <time dateTime={studyTarget}>{targetLabel}</time></span>
-            </div>
-          </div>}
           <img className="is-art" alt="" width="760" height="292" src="/assets/dashboard/observatory.svg" />
         </div>
         {hasStats && <div className="is-stats" aria-label="Study overview">

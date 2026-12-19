@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { test } from 'node:test';
 import { daysToTarget } from '../src/components/dashboard/studyTarget';
 import { parsePerformance, readinessTarget } from '../src/components/dashboard/performanceData';
+
+test('DashboardHome does not render the study target countdown pill', () => {
+  const home = fs.readFileSync(path.resolve(import.meta.dirname, '../src/components/dashboard/DashboardHome.tsx'), 'utf8');
+  assert(!home.includes('is-countdown'), 'is-countdown pill should stay removed from DashboardHome');
+  assert(!home.includes('Study target'), 'Study target pill should stay removed from DashboardHome');
+});
 
 test('study target uses the Indian calendar day, including target day and expiry', () => {
   assert.equal(daysToTarget(Date.parse('2027-06-05T18:29:59Z')), 2);
