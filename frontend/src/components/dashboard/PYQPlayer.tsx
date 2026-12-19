@@ -5,7 +5,7 @@ import { MockDialog } from './QuickMockModal';
 import { postSession, type Session } from './pyqData';
 
 // Render the paper's scientific notation, tables and hosted figures without copying arbitrary markup or attributes.
-const allowed = new Set(['br', 'b', 'i', 'sub', 'sup', 'table', 'thead', 'tbody', 'tr', 'td', 'th']);
+const allowed = new Set(['br', 'b', 'i', 'strong', 'em', 'sub', 'sup', 'table', 'thead', 'tbody', 'tr', 'td', 'th']);
 export const PaperText = memo(function PaperText({ text }: { text: string }) {
   if (!/[<&]/.test(text)) return <>{text}</>;
   const template = document.createElement('template');

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react';
 import {
-  ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, ChartNoAxesCombined, ClipboardCheck, Clock3, FileText,
+  ArrowRight, ArrowUpRight, BookOpen, ChartNoAxesCombined, ClipboardCheck, Clock3, FileText,
   History, ListChecks, RefreshCw, Route, Target, Zap,
 } from 'lucide-react';
 import type { MockTestIndex } from '../../data/mockTests';
@@ -172,23 +172,21 @@ export function MockTestCenter({ route, onNavigate, entitlement }: Props) {
   </div>;
   if (result && reviewMode) return <MockTestPlayer mockTest={result.mockTest} isReviewMode
     reviewAnswers={result.selectedAnswers} onClose={() => setReviewMode(false)}/>;
-  if (result) return <div className="mc-report">
-    <button className="mc-back" onClick={closeReport}><ArrowLeft size={16}/>Back to mocks</button>
-    {String(result.submissionResult.mockResultId).startsWith('local_') && <p role="status">This result hasn’t synced to your account.</p>}
-    <MockTestResults {...result} onNavigate={onNavigate} onReview={() => setReviewMode(true)} onClose={closeReport}
-      onRetake={() => {
-        const id = result.mockTest.id;
-        closeReport();
-        if (locked(id, isPro)) return onNavigate('subscription:mock_tests');
-        setSelected(id);
-      }}/>
-  </div>;
-  if (quickReport) return <div className="mc-report">
-    <button className="mc-back" onClick={() => { setQuick(null); setQuickReport(null); switchTo('quick'); }}><ArrowLeft size={16}/>Back to quick mocks</button>
-    <QuickMockResults resultsPayload={quickReport}
+  if (result) return <MockTestResults {...result} canRevise={isPro && !busy} onNavigate={onNavigate} onReview={() => setReviewMode(true)} onClose={closeReport}
+    onRetake={() => {
+      const id = result.mockTest.id;
+      closeReport();
+      if (locked(id, isPro)) return onNavigate('subscription:mock_tests');
+      setSelected(id);
+    }}
+    onNext={() => {
+      closeReport();
+      switchTo('mocks');
+    }}/>;
+  if (quickReport) return <QuickMockResults resultsPayload={quickReport}
     onRetry={() => { setQuickReport(null); top(); }}
     onChooseAnother={() => { setQuick(null); setQuickReport(null); switchTo('quick'); }}
-    onExit={() => { setQuick(null); setQuickReport(null); setTab('mocks'); top(); }}/></div>;
+    onExit={() => { setQuick(null); setQuickReport(null); setTab('mocks'); top(); }}/>;
   if (quick) return <QuickMockPlayer quickMockId={quick.id} chapterTitle={quick.title} practiceOnly={!isPro}
     onClose={() => { setQuick(null); switchTo('quick'); }}
     onSubmitSuccess={data => { setQuickReport(data); top(); }}/>;

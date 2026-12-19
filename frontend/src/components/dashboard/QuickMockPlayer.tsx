@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Clock, X, ArrowLeft, ArrowRight, CheckCircle2, Bookmark, BookmarkCheck, AlertTriangle } from 'lucide-react';
 import { cn, getApiBase } from '../../lib/utils';
+import { PaperText } from './PYQPlayer';
+import { timeLabel } from './reportData';
 
 interface QuickMockPlayerProps {
   quickMockId: string;
@@ -21,7 +23,7 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>({});
   const [markedForReview, setMarkedForReview] = useState<Record<string, boolean>>({});
-  const [timeSpent, setTimeSpent] = useState<Record<string, number>>({});
+  const questionMs = useRef<Record<string, number>>({});
   const [timeLeft, setTimeLeft] = useState(1800); // 30 minutes in seconds
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -29,7 +31,8 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
   const [showExitModal, setShowExitModal] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const [finished, setFinished] = useState(false);
+  const [practiceTime, setPracticeTime] = useState<number | null>(null);
+  const finished = practiceTime !== null;
   const startTimeRef = useRef<number | null>(null);
 
   // Manage body class to hide MobileNav during mock test
@@ -90,17 +93,10 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
 
     const durationMs = 1800 * 1000; // 30 minutes in ms
     const deadline = startTimeRef.current + durationMs;
+    const entered = Date.now();
+    const qId = questions[currentIndex].id;
 
     const timer = setInterval(() => {
-      // Active question time tracking
-      const qId = questions[currentIndex]?.id;
-      if (qId) {
-        setTimeSpent(prev => ({
-          ...prev,
-          [qId]: (prev[qId] || 0) + 1
-        }));
-      }
-
       // Calculate time left based on deadline timestamp
       const now = Date.now();
       const diffSeconds = Math.max(0, Math.ceil((deadline - now) / 1000));
@@ -112,7 +108,12 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
       }
     }, 1000);
 
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      // Timer ticks may be throttled. Sum visits before rounding the display time.
+      const elapsed = Math.max(0, Math.min(Date.now(), deadline) - entered);
+      questionMs.current[qId] = (questionMs.current[qId] ?? 0) + elapsed;
+    };
   }, [currentIndex, loading, error, questions, isSubmitting, submitError, finished]);
 
   // Prevent back navigation/unload during active mock
@@ -178,7 +179,8 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
     const timeTaken = Math.min(1800, Math.round((Date.now() - (startTimeRef.current ?? Date.now())) / 1000));
 
     if (practiceOnly) {
-      setFinished(true);
+      setPracticeTime(timeTaken);
+      window.scrollTo({ top: 0, behavior: 'instant' });
       return;
     }
     try {
@@ -190,22 +192,51 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
       const data = res.ok && await res.json();
       if (!data?.success || data.quickMockId !== quickMockId || data.questionCount !== questions.length ||
           !Array.isArray(data.results) || data.results.length !== questions.length) throw new Error();
-      onSubmitSuccess({ ...data, chapterTitle });
+      // Join the visible session metadata by ID. Grading still comes from the submission.
+      const results = data.results.map((row: { id: string }) => {
+        const item = questions.find(q => q.id === row.id);
+        return { ...row, subject: item?.subject, difficulty: item?.difficulty,
+          seconds: Math.round((questionMs.current[row.id] ?? 0) / 1000) };
+      });
+      onSubmitSuccess({ ...data, results, chapterTitle });
     } catch {
       setSubmitError('Couldn’t grade this set. Your answers are still here.');
       setIsSubmitting(false);
     }
   };
 
-  if (finished || submitError) {
+  if (finished) {
+    const answered = Object.keys(selectedAnswers).length;
+    return <div className="is-home rr-page mc-report">
+      <div className="rr-heading">
+        <button className="rr-link" onClick={onClose}><ArrowLeft/>Back to quick mocks</button>
+        <div className="rr-kicker">Quick practice complete</div><h1>{chapterTitle}</h1>
+      </div>
+      <section className="rr-box">
+        <div className="rr-row"><h2>{answered} of {questions.length} attempted</h2>
+          <span className="rr-link"><Clock/>{timeLabel(practiceTime)} total</span></div>
+        <div className="rr-bar"><i style={{ flex: answered }}/><i data-state="Skipped" style={{ flex: questions.length - answered }}/></div>
+        <p>This free practice set is ungraded. Review your choices below.</p>
+      </section>
+      <section className="rr-box rr-practice"><h2>Your responses</h2>
+        {questions.map((q, i) => <details key={q.id}>
+          <summary>Q{i + 1} · {q.subject} <span>{selectedAnswers[q.id] == null ? 'Skipped' : 'Option ' + String.fromCharCode(65 + selectedAnswers[q.id])}</span></summary>
+          <div className="rr-stem"><PaperText text={q.question}/></div>
+          <ol>{q.options.map((option: string, index: number) => <li key={index} aria-current={index === selectedAnswers[q.id]}>
+            <PaperText text={option}/>{index === selectedAnswers[q.id] && ' · Your answer'}</li>)}</ol>
+        </details>)}
+      </section>
+    </div>;
+  }
+  if (submitError) {
     return (
       <div className="is-home mc-page">
         <section className="is-card mc-empty" role="status">
-          <h2>{finished ? 'Practice complete' : 'Submission unavailable'}</h2>
+          <h2>Submission unavailable</h2>
           <p>{chapterTitle} · {Object.keys(selectedAnswers).length} of {questions.length} attempted</p>
-          <p>{submitError || 'This free practice set is ungraded.'}</p>
-          {submitError && <button className="mc-link" onClick={submitSession}>Retry submission</button>}
-          <button className="mc-link" onClick={onClose}>{submitError ? 'Leave without submitting' : 'Back to quick mocks'}</button>
+          <p>{submitError}</p>
+          <button className="mc-link" onClick={submitSession}>Retry submission</button>
+          <button className="mc-link" onClick={onClose}>Leave without submitting</button>
         </section>
       </div>
     );

@@ -138,8 +138,6 @@
 .mc-difficulty { margin-top:22px; padding-block:16px; border-block:1px solid var(--line); display:flex; gap:8px; justify-content:space-around; text-align:center; font-size:12px; text-transform:capitalize; }
 .mc-difficulty strong { margin-top:4px; display:block; text-transform:none; }
 .mc-breakdown .mc-timing { display:flex; gap:6px; align-items:center; padding-top:6px; }
-.mc-report { width: var(--wrap); margin: 24px auto 86px; }
-.mc-report>p { font: 500 14px/1.6 "Study Poppins",sans-serif; color: var(--muted); }
 .mc-dialog {
   margin:auto; background:var(--panel); color:var(--ink); padding:24px; border-radius:22px;
   border:1px solid var(--line); width:min(464px,100% - 24px); max-width:none; max-height:calc(100dvh - 32px);
@@ -273,13 +271,12 @@ body.mock-test-active .is-bottom { display:none; }
   .mc-exam > header + div button { padding-inline:6px; font-size:11px; }
 }
 
-/* The exam overlays and both kinds of report share the dashboard surfaces. */
+/* The exam overlays share the dashboard surfaces. */
 .is-shell :is(.mc-player, .mc-player main, .mc-exam, .mc-exam > header + div) {
   background: var(--paper) !important;
   color: var(--ink) !important;
 }
-.is-shell :is(.mc-player > header,.mc-player main footer,.mc-player aside,.mc-exam > header),
-.is-shell .mc-report div[class*="from-[#"][class*="to-[#"] {
+.is-shell :is(.mc-player > header,.mc-player main footer,.mc-player aside,.mc-exam > header) {
   background: var(--panel) !important;
   border-color: var(--line) !important;
 }
@@ -299,21 +296,8 @@ body.mock-test-active .is-bottom { display:none; }
 .is-shell .mc-exam button[class~="bg-cyan-500"],
 .is-shell .mc-player main footer > div:last-child button:last-child,
 .is-shell .mc-player button.bg-gradient-to-r,
-.is-shell :is(.mc-player,.mc-report) button.bg-purple-500,
+.is-shell .mc-player button.bg-purple-500,
 .is-shell .mc-player button[aria-pressed="true"] > span:first-child,
 .is-shell .mc-exam button[aria-pressed="true"]:enabled > div > span:first-child {
   background: #0069c6 !important; border-color: #0069c6 !important; color: white !important; box-shadow:none;
-}
-.mc-report .mc-back {
-  display: flex; align-items: center; gap: 8px; font: 500 14px/1.4 "Study Poppins",sans-serif;
-  color: var(--blue); min-height: 44px; margin-bottom: 8px;
-}
-.mc-report .mc-back:hover { text-decoration: underline; }
-.mc-stats small { color: var(--muted); font-size: .7em; font-weight: 500; }
-.mc-report .mc-stats > div { min-width: 0; padding: 14px 9px; }
-@media (max-width: 620px) {
-  .mc-report { margin-top:10px; }
-  .mc-report .mc-stats { gap:6px; }
-  .mc-report .mc-stats > div { padding:12px 2px; }
-  .mc-report .mc-stats > div > span:first-child { font-size:clamp(14px,4.3vw,18px); white-space:nowrap; }
 }

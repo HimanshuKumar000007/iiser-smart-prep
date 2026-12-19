@@ -85,7 +85,8 @@ export function PYQHub({ route, entitlement, onNavigate, nextAction }: Props) {
   const report = view === 'results' && (resultId || id);
   const { data, loading, error, refresh } = useStudentResource(report ? null : '/api/student/pyq-summary', parseSummary);
   const review = (key: string) => onNavigate('pyqs:results:' + key);
-  if (report) return <PYQResults id={report} onNavigate={onNavigate} nextAction={nextAction}/>;
+  if (report) return <PYQResults id={report} onNavigate={onNavigate}
+    nextAction={nextAction?.route?.startsWith('/smart-lessons/') && (entitlement.loading || !entitlement.isPro) ? undefined : nextAction}/>;
   if (session) return <PYQPlayer session={session} exit={() => setSession(undefined)} review={review}/>;
 
   const locked = (s: Selection) => s.pro && !entitlement.isPro;
