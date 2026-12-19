@@ -1,0 +1,212 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "phy_motion_straight",
+  "subject": "Physics",
+  "classLevel": "Class 11",
+  "title": "Motion in a Straight Line",
+  "heroHeadingHtml": "Motion in a <span><em>Straight Line</em></span>",
+  "pageTitle": "Motion in a Straight Line | IISER IAT 2027 Physics Notes",
+  "articleHeadline": "Motion in a Straight Line – IAT Physics Notes",
+  "metaDescription": "Revise 1D kinematics for IISER IAT 2027: displacement, x–t and v–t graphs, constant-acceleration equations, relative velocity, worked examples and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/physics/iat-motion-in-straight-line-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/physics/iat-motion-in-straight-line-short-notes.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/chapter2/chapter2Data.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/chapter2/formulaVaultData.ts",
+    "sourceAnchors": [
+      "Motion in a Straight Line",
+      "Instantaneous Velocity and Speed",
+      "KINEMATIC_EQUATIONS_TABLE",
+      "SIGN_CONVENTION_MATRIX",
+      "pyq-ms-1"
+    ],
+    "excludedFromPublic": [
+      "Complete Detailed Read tabs",
+      "Full Formula Vault dataset",
+      "Interactive motion graph simulator",
+      "Full Concept Map & chapter question bank"
+    ]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3APhysics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253APhysics",
+    "ctaLabel": "Explore Physics in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers core 1D kinematics concepts, graphs and worked examples. Open the <strong>Smart Lessons catalog</strong> inside your dashboard to explore complete modules, the interactive motion-graph simulator, Formula Vault and tracked practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Every motion problem begins by fixing a reference frame, origin and positive axis. This foundational Class 11 chapter teaches how displacement, velocity, acceleration and motion graphs connect in one dimension—and why turning points separate distance from displacement.",
+  "outcomes": [
+    "Choose a clear origin and sign convention to distinguish distance (scalar) from displacement (vector).",
+    "Separate average vs instantaneous velocity and speed, including turning points where v = 0.",
+    "Read slopes and signed areas accurately across x–t, v–t and a–t motion graphs.",
+    "Apply constant-acceleration kinematic equations strictly when acceleration is uniform.",
+    "Compute one-dimensional relative velocity v_AB = v_A − v_B for moving frames."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "Motion graphs",
+      "heading": "Reading x–t, v–t and a–t graphs together",
+      "summary": "Motion graphs turn algebra into geometry. For any particle moving along a straight line x(t), instantaneous velocity is the slope v = dx/dt of the position–time graph, and instantaneous acceleration is the slope a = dv/dt of the velocity–time graph. Going the other way, the signed area under a v–t curve equals displacement Δx, while the total unsigned area equals path distance.",
+      "diagramId": "msl_graphs",
+      "principleTitle": "Speeding up vs slowing down",
+      "principleText": "Negative acceleration (a < 0) does NOT automatically mean slowing down. An object speeds up whenever velocity and acceleration share the same sign (v·a > 0) and slows down when they point in opposite directions (v·a < 0).",
+      "limitation": "Kinematic equations such as v = u + at and s = ut + ½at² fail whenever acceleration varies with time or position; use calculus (v = dx/dt, a = dv/dt = v dv/dx) instead."
+    },
+    {
+      "tocLabel": "Sign convention & relative velocity",
+      "heading": "Sign conventions and 1D relative velocity",
+      "summary": "Define one positive direction (say +x right or upward) and assign signs consistently to position, displacement, velocity and acceleration. For two objects A and B moving along the same line, the velocity of A relative to B is v_AB = v_A − v_B (and relative acceleration is a_AB = a_A − a_B), an essential NCERT framework for meeting, overtaking and closing-speed problems.",
+      "diagramId": "msl_signs"
+    }
+  ],
+  "revisionHighlights": [
+    {
+      "label": "Reference frame & position",
+      "text": "Position x(t) is meaningful only relative to a chosen origin and axis; displacement Δx = x₂ − x₁ depends only on start and end points."
+    },
+    {
+      "label": "Distance vs displacement",
+      "text": "Distance ≥ |displacement|, with equality only when motion never reverses direction along the line."
+    },
+    {
+      "label": "Free fall convention",
+      "text": "With upward positive, a = −g ≈ −9.8 m/s² throughout ascent, peak (v = 0) and descent—acceleration does not vanish at the highest point."
+    },
+    {
+      "label": "Stopping distance scaling",
+      "text": "Under constant braking deceleration, v² = u² − 2as gives stopping distance s ∝ u². Doubling speed quadruples stopping distance."
+    },
+    {
+      "label": "Relative velocity shortcuts",
+      "text": "Same-direction speeds subtract in magnitude (|v_A − v_B|); opposite-direction closing speeds add (|v_A| + |v_B|)."
+    }
+  ],
+  "commonMistakes": [
+    {
+      "title": "Using v_avg = (u + v)/2 for non-uniform acceleration",
+      "detail": "That shortcut holds strictly when acceleration is constant. In general, v_avg = total displacement / total time."
+    },
+    {
+      "title": "Equating displacement with total distance after a reversal",
+      "detail": "Whenever v(t) changes sign, integrate or add |Δx| piecewise over each interval between turning points."
+    },
+    {
+      "title": "Assuming a = 0 when v = 0 instantaneously",
+      "detail": "A ball thrown straight up has v = 0 at the peak, yet a = −g still pulls it downward."
+    },
+    {
+      "title": "Confusing graph slope with vertical height",
+      "detail": "A steep negative x–t slope near x = 0 means fast motion toward −x, not zero speed."
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Instantaneous velocity & acceleration",
+      "expression": "v = dx/dt ,   a = dv/dt = v (dv/dx)",
+      "variables": "x = position (m), v = velocity (m/s), a = acceleration (m/s²), t = time (s).",
+      "condition": "Always valid for differentiable 1D motion, including variable acceleration."
+    },
+    {
+      "name": "Velocity–time relation",
+      "expression": "v = u + at",
+      "variables": "u = initial velocity at t = 0 (m/s), v = velocity at time t (m/s).",
+      "condition": "Requires constant acceleration a throughout interval [0, t]."
+    },
+    {
+      "name": "Position–time relation",
+      "expression": "Δx = ut + ½at²",
+      "variables": "Δx = signed displacement x − x₀ (m). Keep consistent sign for u, a and Δx.",
+      "condition": "Constant acceleration only; Δx is displacement, not total distance if v reverses sign."
+    },
+    {
+      "name": "Velocity–displacement relation",
+      "expression": "v² − u² = 2a Δx",
+      "variables": "Eliminates time t when speed changes from u to v across signed displacement Δx.",
+      "condition": "Constant acceleration only; check sign of v after taking the square root."
+    },
+    {
+      "name": "Displacement in the nth second",
+      "expression": "sₙ = u + ½a(2n − 1)",
+      "variables": "sₙ = displacement strictly between t = (n − 1) s and t = n s (m).",
+      "condition": "Constant acceleration; numerically assumes unit time step of 1 s."
+    },
+    {
+      "name": "1D relative velocity",
+      "expression": "v_AB = v_A − v_B",
+      "variables": "Velocity of object A measured in the rest frame of object B (m/s).",
+      "condition": "Non-relativistic speeds (|v| ≪ c); signed along the same 1D axis."
+    }
+  ],
+  "table": {
+    "heading": "Graph slope & area cheat sheet",
+    "tocLabel": "Graph reference",
+    "columns": ["Graph", "Slope gives", "Signed area gives", "Horizontal line means"],
+    "monoCol": 1,
+    "rows": [
+      ["Position–time (x–t)", "Instantaneous velocity v", "No direct kinematic meaning", "Object is at rest (v = 0)"],
+      ["Velocity–time (v–t)", "Instantaneous acceleration a", "Displacement Δx (|area| = distance)", "Uniform velocity (a = 0)"],
+      ["Acceleration–time (a–t)", "Jerk da/dt", "Change in velocity Δv = v − u", "Constant acceleration"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example 1 · Non-uniform acceleration & turning points",
+      "title": "Total distance vs displacement from x(t)",
+      "problem": "A particle moves along the x-axis with position x(t) = 2t³ − 9t² + 12t + 4 (x in m, t in s). Find both its net displacement and total distance travelled from t = 0 s to t = 3 s.",
+      "steps": [
+        "Concept: Motion reverses whenever instantaneous velocity v(t) = 0 and changes sign.",
+        "Differentiate: v(t) = dx/dt = 6t² − 18t + 12 = 6(t − 1)(t − 2). Turning points occur at t = 1 s and t = 2 s (both inside [0, 3]).",
+        "Evaluate positions: x(0) = 4 m; x(1) = 2 − 9 + 12 + 4 = 9 m; x(2) = 16 − 36 + 24 + 4 = 8 m; x(3) = 54 − 81 + 36 + 4 = 13 m.",
+        "Net displacement: Δx = x(3) − x(0) = 13 − 4 = +9 m.",
+        "Total distance: |x(1) − x(0)| + |x(2) − x(1)| + |x(3) − x(2)| = |5| + |−1| + |5| = 11 m."
+      ],
+      "answer": "Displacement = +9 m; Total distance = 11 m.",
+      "interpretation": "Because the particle moves backward by 1 m between t = 1 s and t = 2 s, distance exceeds displacement by 2 × 1 m = 2 m."
+    },
+    {
+      "tag": "Worked example 2 · 1D relative velocity",
+      "title": "Meeting time of two trains moving toward each other",
+      "problem": "Two trains A and B are initially 360 m apart on parallel straight tracks. Train A moves at +20 m/s and Train B moves toward A at −16 m/s (both at constant velocity). When do their fronts meet, and how far does A travel?",
+      "steps": [
+        "Given: Initial separation d = 360 m, v_A = +20 m/s, v_B = −16 m/s (zero acceleration).",
+        "Relative velocity: v_AB = v_A − v_B = 20 − (−16) = +36 m/s.",
+        "Meeting time: t = d / |v_AB| = 360 / 36 = 10 s.",
+        "Distance travelled by A: x_A = 20 m/s × 10 s = 200 m."
+      ],
+      "answer": "t = 10 s; Train A travels 200 m.",
+      "interpretation": "Checking Train B: 16 m/s × 10 s = 160 m, and 200 m + 160 m = 360 m."
+    }
+  ],
+  "practiceQuestion": {
+    "id": "msl_q1",
+    "requireCheckButton": true,
+    "prompt": "A particle moves along the x-axis with velocity v = −6 m/s and constant acceleration a = −2 m/s². Which statement correctly describes its motion at that instant?",
+    "options": [
+      { "value": "a", "label": "Slowing down while moving in the +x direction" },
+      { "value": "b", "label": "Speeding up while moving in the −x direction" },
+      { "value": "c", "label": "At rest momentarily before reversing" },
+      { "value": "d", "label": "Moving at constant speed along −x" }
+    ],
+    "correct": "b",
+    "feedback": {
+      "a": "Since v = −6 m/s is negative, the particle is moving in the −x direction, not +x.",
+      "b": "Correct! Velocity (v < 0) and acceleration (a < 0) point in the same (−x) direction, so speed increases (v·a = +12 > 0) while moving along −x.",
+      "c": "The particle has v = −6 m/s ≠ 0, so it is not at rest.",
+      "d": "Because a = −2 m/s² ≠ 0, the velocity magnitude is increasing by 2 m/s each second."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Units and Measurements", "desc": "SI units, dimensions & error analysis", "href": "/smart_notes/subjects/short-notes/physics/iat-units-and-measurements-short-notes" },
+    { "label": "Motion in a Plane", "desc": "Vectors, projectile & circular motion", "href": "/smart_notes/subjects/short-notes/physics/iat-motion-in-plane-short-notes" },
+    { "label": "Physics Formula Sheet", "desc": "Quick equation sheet across chapters", "href": "/news/iiser-iat-formula-sheet?subject=physics#physics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past kinematics problems", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

@@ -1,0 +1,225 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "bio_biotech",
+  "subject": "Biology",
+  "classLevel": "Class 12",
+  "title": "Biotechnology and Its Applications",
+  "heroHeadingHtml": "Biotechnology <span><em>&amp; Applications</em></span>",
+  "pageTitle": "Biotechnology & PCR | IISER IAT 2027 Biology Notes",
+  "articleHeadline": "Biotechnology and Its Applications – IAT Biology Notes",
+  "metaDescription": "Revise Unit 9 Biotechnology for IISER IAT 2027: recombinant DNA, restriction enzymes, pBR322 vector, PCR steps, gel electrophoresis, Bt cotton and insulin.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/biology/iat-biology-biotechnology-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/biology/iat-biology-biotechnology-short-notes.html",
+  "datePublished": "2024-04-01",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "lessonsCatalogFile": "frontend/src/data/lessons.ts",
+    "sourceAnchors": [
+      "bio_biotech",
+      "Biotechnology and Its Applications"
+    ],
+    "excludedFromPublic": [
+      "Dedicated bio-biotech dashboard module (not yet built under smart-lessons/)",
+      "Full chapter quiz bank"
+    ]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3ABiology",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253ABiology",
+    "ctaLabel": "Explore Biology in dashboard",
+    "heroNote": "Free public revision preview.",
+    "ctaCopyHtml": "This unit is indexed in <code>lessons.ts</code> (<code>bio_biotech</code>); a dedicated interactive module under <code>smart-lessons/</code> is planned. Explore available Biology units inside the <strong>Smart Lessons catalog</strong>.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Biotechnology puts molecular biology to work—cutting DNA at palindromic sites with restriction endonucleases, pasting inserts into plasmid vectors like pBR322, amplifying target DNA via PCR, separating fragments by gel electrophoresis and expressing therapeutic proteins like human insulin.",
+  "outcomes": [
+    "Trace the complete recombinant DNA pipeline: isolation → restriction cutting → ligation → transformation → selection → expression.",
+    "Differentiate palindromic restriction sites, sticky vs blunt ends, and pBR322 selectable markers (ampᴿ, tetᴿ).",
+    "Sequence the three PCR steps (denaturation, annealing, extension) and explain why Taq polymerase is required.",
+    "Contrast DNA amplification (PCR), fragment separation (gel electrophoresis) and applications (Bt cotton, insulin, RNAi)."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Core concept preview",
+      "tocLabel": "PCR & gel electrophoresis",
+      "heading": "Amplification (PCR) versus separation (gel electrophoresis)",
+      "summary": "PCR (Polymerase Chain Reaction) uses thermostable Taq polymerase (from Thermus aquaticus) across repeated temperature cycles: Denaturation (~94 °C, splits dsDNA into ssDNA), Annealing (~50–60 °C, primers bind 3′ target ends) and Extension (~72 °C, 5′→3′ DNA synthesis). Agarose gel electrophoresis is a SEPARATE step: negatively charged DNA migrates toward the positive anode (+), and smaller fragments sieve farther.",
+      "diagramId": "bio_pcr_rdna",
+      "principleTitle": "Insertional inactivation & blue–white screening",
+      "principleText": "If foreign DNA inserts into the lacZ (β-galactosidase) gene inside a plasmid, transformants with the recombinant insert form WHITE colonies (enzyme inactivated, X-gal stays clear), while non-recombinants with intact lacZ turn BLUE!",
+      "limitation": "PCR exponentially amplifies target DNA (2ⁿ ideally per n cycles), NOT proteins, and requires prior sequence knowledge to design flanking primers."
+    }
+  ],
+  "revisionHighlights": [
+    {
+      "label": "Restriction endonucleases",
+      "text": "Cut BOTH strands at specific palindromic recognition sequences (e.g., EcoRI: 5′-GAATTC-3′, leaving sticky ends). DNA ligase seals sugar–phosphate nicks."
+    },
+    {
+      "label": "Cloning vector essentials",
+      "text": "Requires: (1) ori (origin of replication), (2) selectable marker (e.g., ampᴿ / tetᴿ), and (3) single unique cloning sites."
+    },
+    {
+      "label": "Human insulin (Humulin)",
+      "text": "Eli Lilly (1983) expressed separate A and B chains in E. coli and linked them via disulfide bonds — skipping the C-peptide removed from pro-insulin!"
+    },
+    {
+      "label": "Bt cotton (cry genes)",
+      "text": "cryIAc & cryIIAb control cotton bollworms; cryIAb targets corn borer. Protoxin activates ONLY inside alkaline insect gut pH."
+    },
+    {
+      "label": "RNA interference (RNAi)",
+      "text": "dsRNA triggers silencing of specific mRNA in eukaryotes (used against Meloidogyne incognita nematode in tobacco roots)."
+    }
+  ],
+  "commonMistakes": [
+    {
+      "title": "Saying DNA migrates toward the negative cathode (−)",
+      "detail": "DNA carries negative phosphate charges, so it migrates toward the POSITIVE anode (+)!"
+    },
+    {
+      "title": "Confusing amplification, separation and expression",
+      "detail": "PCR amplifies DNA; gel electrophoresis separates fragments by size; host cells express the gene into protein."
+    },
+    {
+      "title": "Thinking Bt protoxin harms humans with acidic stomachs",
+      "detail": "Cry protoxin requires the ALKALINE gut pH of target insects to solubilise and form toxic pores."
+    },
+    {
+      "title": "Forgetting mature human insulin lacks C-peptide",
+      "detail": "Pro-insulin = A + B + C chains; mature active insulin = A + B chains linked by disulfide bridges."
+    }
+  ],
+  "formulasHeading": "Core biotechnology rules & checkpoints",
+  "formulasTocLabel": "rDNA checkpoints",
+  "formulas": [
+    {
+      "name": "Ideal PCR amplification",
+      "expression": "Copies after n cycles = N₀ × 2ⁿ",
+      "variables": "N₀ = initial dsDNA templates; n = thermal cycles.",
+      "condition": "Assumes 100% efficiency, non-limiting dNTPs/primers."
+    },
+    {
+      "name": "Palindromic DNA check",
+      "expression": "5′-GAATTC-3′   /   3′-CTTAAG-5′   (EcoRI)",
+      "variables": "Reads identically 5′→3′ on BOTH strands.",
+      "condition": "Same sequence only when read antiparallel 5′→3′."
+    },
+    {
+      "name": "Fragment count (cut sites)",
+      "expression": "Linear DNA with k sites → k + 1  |  Circular plasmid with k sites → k",
+      "variables": "Single enzyme cutting at k unique sites.",
+      "condition": "Complete digestion."
+    }
+  ],
+  "table": {
+    "heading": "Core rDNA toolkit: component & exact role",
+    "tocLabel": "Toolkit table",
+    "columns": [
+      "Tool / Step",
+      "Category",
+      "Primary function"
+    ],
+    "monoCol": 0,
+    "rows": [
+      [
+        "EcoRI / HindIII",
+        "Restriction endonuclease",
+        "Cut dsDNA at specific palindromic sites"
+      ],
+      [
+        "DNA ligase",
+        "Joining enzyme",
+        "Forms phosphodiester bonds sealing DNA"
+      ],
+      [
+        "Taq polymerase",
+        "Thermostable enzyme",
+        "Extends primers at ~72 °C in PCR"
+      ],
+      [
+        "Ethidium bromide + UV",
+        "Staining / detection",
+        "Visualises DNA bands in agarose gel"
+      ]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Quantitative walkthrough · Restriction mapping & PCR",
+      "title": "Fragment counts and theoretical PCR yield",
+      "problem": "(a) A circular plasmid has 3 EcoRI sites, whereas a linear DNA molecule has 3 EcoRI sites. How many fragments form upon complete digestion of each? (b) Starting from 1 dsDNA template, how many copies exist theoretically after 10 ideal PCR cycles?",
+      "steps": [
+        "(a) Circular plasmid: k cuts yield k fragments → 3 fragments.",
+        "Linear DNA: k cuts yield k + 1 fragments → 3 + 1 = 4 fragments.",
+        "(b) Ideal PCR doubles each cycle: N = 1 × 2¹⁰ = 1,024 copies."
+      ],
+      "answer": "(a) Plasmid: 3 fragments · Linear DNA: 4 fragments. (b) 1,024 copies.",
+      "interpretation": "In a closed ring, the first cut only linearises the circle (1 piece!), so every subsequent cut adds 1 more fragment."
+    }
+  ],
+  "practiceQuestion": {
+    "id": "b9_q1",
+    "requireCheckButton": true,
+    "prompt": "Why does standard PCR use Taq polymerase instead of E. coli DNA polymerase?",
+    "options": [
+      {
+        "value": "a",
+        "label": "Taq polymerase synthesises DNA in the 3′→5′ direction"
+      },
+      {
+        "value": "b",
+        "label": "Taq polymerase remains active after repeated ~94 °C denaturation steps"
+      },
+      {
+        "value": "c",
+        "label": "Taq polymerase cuts palindromic DNA without primers"
+      },
+      {
+        "value": "d",
+        "label": "Taq polymerase amplifies proteins directly from mRNA"
+      }
+    ],
+    "correct": "b",
+    "feedback": {
+      "a": "ALL known DNA polymerases synthesise strictly in the 5′→3′ direction.",
+      "b": "Correct! Isolated from thermophilic Thermus aquaticus, Taq polymerase withstands the ~94 °C denaturation step without denaturing.",
+      "c": "Restriction enzymes cut palindromes; Taq polymerase still requires primers to extend DNA.",
+      "d": "PCR amplifies DNA targets only, never proteins."
+    }
+  },
+  "relatedLinks": [
+    {
+      "label": "Genetics & Evolution",
+      "desc": "Unit 7: DNA structure, replication & genetic code",
+      "href": "/smart_notes/subjects/short-notes/biology/iat-biology-genetics-and-evolution-short-notes"
+    },
+    {
+      "label": "Biology in Human Welfare",
+      "desc": "Unit 8: microbes, antibiotics & immunity",
+      "href": "/smart_notes/subjects/short-notes/biology/iat-biology-biology-in-human-welfare-short-notes"
+    },
+    {
+      "label": "Cell, Biomolecules & Cell Cycle",
+      "desc": "Unit 3: nucleic acids & enzyme kinetics",
+      "href": "/smart_notes/subjects/short-notes/biology/iat-biology-cell-structure-and-functions-short-notes"
+    },
+    {
+      "label": "IAT Previous-Year Questions",
+      "desc": "Practise past biology questions",
+      "href": "/pyqs/pyq"
+    },
+    {
+      "label": "IAT Syllabus Checklist",
+      "desc": "Verify Class 12 syllabus scope",
+      "href": "/news/iat-syllabus-2026-checklist"
+    },
+    {
+      "label": "Quick & Chapter Mock Tests",
+      "desc": "Timed biology topic drills",
+      "href": "/mock_test/quick_mock_homepage"
+    }
+  ]
+}

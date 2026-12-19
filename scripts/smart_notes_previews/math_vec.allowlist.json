@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "math_vec",
+  "subject": "Mathematics",
+  "classLevel": "Class 12",
+  "title": "Vectors",
+  "heroHeadingHtml": "Vector Algebra <span><em>&amp; Products</em></span>",
+  "pageTitle": "Vectors, Dot & Cross Product | IISER IAT 2027 Maths",
+  "articleHeadline": "Vectors – IAT Mathematics Notes",
+  "metaDescription": "Revise Vectors for IISER IAT 2027: components, unit vectors, dot product, scalar projection, cross product, area of parallelogram, coplanarity and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/math/iat-mathematics-vectors-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/math/iat-mathematics-vectors-short-notes.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/math-vectors/mathVectorsData.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/math-vectors/formulaVaultData.ts",
+    "sourceAnchors": ["MATH_VECTORS_MODULES", "Introduction to Vectors and Scalars", "FORMULA_VAULT_CARDS", "MASTER_REFERENCE_TABLES"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive 3D vector projection lab", "Full Concept Map & chapter question bank"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3AMathematics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253AMathematics",
+    "ctaLabel": "Explore Maths in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers unit vectors, dot/cross products, scalar projection and area/coplanarity rules. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for full modules and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Vectors unite algebra and 3D geometry—and carry straight into Physics mechanics, torque and electromagnetism. Master unit vectors, direction cosines, dot products, scalar projections, cross products and geometric area/volume tests.",
+  "outcomes": [
+    "Compute magnitude |a|, unit vector â = a/|a| and direction cosines satisfying l² + m² + n² = 1.",
+    "Use dot product a·b = |a||b|cos θ for angle, perpendicularity (a·b = 0) and scalar projection.",
+    "Compute cross product a × b (3 × 3 determinant), verify right-hand orientation and compute triangle/parallelogram areas.",
+    "Apply Lagrange's identity |a × b|² + (a · b)² = |a|²|b|² and scalar triple product for coplanarity."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "Projection & cross product",
+      "heading": "Scalar projection vs perpendicular vector product",
+      "summary": "The dot product measures directional alignment and always outputs a SCALAR: dividing a · b by |b| extracts the signed scalar projection of a onto b. The cross product measures spanning area and always outputs a VECTOR perpendicular to both a and b via the right-hand rule—anti-commutatively (b × a = −(a × b)).",
+      "diagramId": "math_vector_proj",
+      "principleTitle": "Right-hand cyclic triad & parallel/perpendicular tests",
+      "principleText": "î × ĵ = k̂,  ĵ × k̂ = î,  k̂ × î = ĵ (reverse order flips sign!). Two non-zero vectors satisfy a ⊥ b ⇔ a · b = 0, and a ∥ b ⇔ a × b = 0 (or proportional components).",
+      "limitation": "Vector cross product is NOT associative: a × (b × c) ≠ (a × b) × c in general, and division by a vector (a / b) is undefined!"
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "Projection of a on b", "text": "Scalar: (a · b) / |b| (watch denominator: divide by the vector projected ONTO!). Vector: [(a·b)/|b|²] b." },
+    { "label": "Triangle vs parallelogram", "text": "Adjacent sides a, b: Parallelogram area = |a × b|; Triangle area = ½ |a × b|." },
+    { "label": "Unit vector perp. to both", "text": "n̂ = ± (a × b) / |a × b| (two opposite directions exist unless orientation is given!)." },
+    { "label": "Coplanarity (STP)", "text": "Three vectors a, b, c are coplanar iff [a b c] = a · (b × c) = 0." },
+    { "label": "Lagrange's identity", "text": "|a × b|² + (a · b)² = |a|² |b|² (useful shortcut avoiding angle computation!)." }
+  ],
+  "commonMistakes": [
+    { "title": "Dividing by |a| instead of |b| for 'projection of a on b'", "detail": "Think 'shadow of a falling ONTO b' ⇒ unit vector b̂ ⇒ a · b̂ = (a · b) / |b|." },
+    { "title": "Forgetting the ½ in triangle area", "detail": "|a × b| is the PARALLELOGRAM area; a triangle spanned by a and b has area ½|a × b|." },
+    { "title": "Assuming a × b = b × a", "detail": "Swapping vectors negates the direction: b × a = −(a × b)." },
+    { "title": "Giving only one sign for 'a unit vector perpendicular to a and b'", "detail": "Both +(a×b)/|a×b| and −(a×b)/|a×b| are perpendicular unit vectors." }
+  ],
+  "formulas": [
+    { "name": "Dot product & angle", "expression": "a · b = a₁b₁ + a₂b₂ + a₃b₃ = |a| |b| cos θ", "variables": "Scalar output.", "condition": "a ⊥ b ⇔ a · b = 0 (non-zero vectors)." },
+    { "name": "Scalar projection of a on b", "expression": "proj_b(a) = (a · b) / |b|", "variables": "Negative when angle θ > 90°.", "condition": "b ≠ 0." },
+    { "name": "Cross product magnitude", "expression": "|a × b| = |a| |b| sin θ", "variables": "Direction follows right-hand rule.", "condition": "a ∥ b ⇔ a × b = 0." },
+    { "name": "Lagrange's identity", "expression": "|a × b|² + (a · b)² = |a|² |b|²", "variables": "Links sin²θ + cos²θ = 1.", "condition": "All vectors in ℝ³." }
+  ],
+  "table": {
+    "heading": "Dot product vs cross product summary",
+    "tocLabel": "Dot vs cross table",
+    "columns": ["Property", "Dot product (a · b)", "Cross product (a × b)"],
+    "monoCol": 0,
+    "rows": [
+      ["Result type", "Scalar", "Vector (⊥ to both)"],
+      ["Order swap", "Commutative (a·b = b·a)", "Anti-commutative (b×a = −a×b)"],
+      ["Self product", "a · a = |a|²", "a × a = 0"],
+      ["Zero test (non-zero)", "a ⊥ b (90°)", "a ∥ b (0° or 180°)"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · Cross product & Lagrange check",
+      "title": "Projection and area spanned by a = 2î + ĵ − k̂ and b = î − 2ĵ + 2k̂",
+      "problem": "For a = (2, 1, −1) and b = (1, −2, 2), compute (a) scalar projection of a on b, (b) a × b, and (c) verify Lagrange's identity.",
+      "steps": [
+        "Dot product: a · b = 2(1) + 1(−2) + (−1)(2) = 2 − 2 − 2 = −2.",
+        "|a|² = 4 + 1 + 1 = 6;  |b|² = 1 + 4 + 4 = 9 ⇒ |b| = 3.",
+        "(a) Scalar projection of a on b = (a · b) / |b| = −2 / 3.",
+        "(b) a × b = (1·2 − (−1)(−2),  (−1)·1 − 2·2,  2(−2) − 1·1) = (0, −5, −5) ⇒ |a × b|² = 0 + 25 + 25 = 50.",
+        "(c) Lagrange check: |a × b|² + (a · b)² = 50 + (−2)² = 54 = 6 × 9 = |a|²|b|². Exact!"
+      ],
+      "answer": "proj_b(a) = −2/3; a × b = −5ĵ − 5k̂; area of parallelogram = 5√2.",
+      "interpretation": "Negative projection simply means the angle between a and b is obtuse (> 90°)."
+    }
+  ],
+  "practiceQuestion": {
+    "id": "m8_q1",
+    "requireCheckButton": true,
+    "prompt": "If |a| = 3, |b| = 4 and |a · b| = 6, what is the magnitude of the cross product |a × b|?",
+    "options": [
+      { "value": "a", "label": "6" },
+      { "value": "b", "label": "6√3" },
+      { "value": "c", "label": "10" },
+      { "value": "d", "label": "12" }
+    ],
+    "correct": "b",
+    "feedback": {
+      "a": "6 = |a · b| (at θ = 60°, cos 60° = 1/2, sin 60° = √3/2).",
+      "b": "Correct! By Lagrange's identity, |a × b|² = |a|²|b|² − (a·b)² = 9(16) − 36 = 144 − 36 = 108 ⇒ |a × b| = √108 = 6√3.",
+      "c": "Check subtraction: 144 − 36 = 108, not 100.",
+      "d": "12 is |a||b| (only when θ = 90° and a·b = 0)."
+    }
+  },
+  "relatedLinks": [
+    { "label": "3D Geometry", "desc": "Apply vector products to skew lines & planes", "href": "/smart_notes/subjects/short-notes/math/iat-mathematics-three-dimensional-geometry-short-notes" },
+    { "label": "Matrices & Determinants", "desc": "3 × 3 determinants compute cross & triple products", "href": "/smart_notes/subjects/short-notes/math/iat-matrices-&-determinants-short-notes" },
+    { "label": "Maths Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=math#mathematics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past mathematics questions", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

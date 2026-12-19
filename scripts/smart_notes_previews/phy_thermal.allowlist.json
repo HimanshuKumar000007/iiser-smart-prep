@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "phy_thermal",
+  "subject": "Physics",
+  "classLevel": "Class 11",
+  "title": "Thermal Properties of Matter",
+  "heroHeadingHtml": "Thermal Properties <span><em>of Matter</em></span>",
+  "pageTitle": "Thermal Properties | IISER IAT 2027 Physics Notes",
+  "articleHeadline": "Thermal Properties of Matter – IAT Physics Notes",
+  "metaDescription": "Revise thermal physics for IISER IAT 2027: temperature scales, expansion, calorimetry, latent heat, heating curves, heat transfer, radiation and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/physics/iat-thermal-properties-of-matter-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/physics/iat-thermal-properties-of-matter-short-notes.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/chapter10/chapter10Data.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/chapter10/formulaVaultData.ts",
+    "sourceAnchors": ["Thermal Properties of Matter", "TEMP_SCALES_TABLE", "Calorimetry", "Change of State", "PRACTICE_QUESTIONS"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive thermal lab", "Full Concept Map & chapter question bank"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3APhysics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253APhysics",
+    "ctaLabel": "Explore Physics in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers temperature scales, expansion, calorimetry, latent heat and heat transfer. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for full modules, the Formula Vault and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Heat flows spontaneously down temperature gradients, expanding solids, raising temperatures and driving phase changes. Revise thermometry, linear/area/volume expansion, calorimetry, latent heat, Fourier conduction, radiation and Newton's cooling.",
+  "outcomes": [
+    "Convert temperatures across Celsius, Fahrenheit and Kelvin scales (noting ΔT in °C equals ΔT in K).",
+    "Relate linear (α), area (β ≈ 2α) and volumetric (γ ≈ 3α) thermal expansion coefficients for isotropic solids.",
+    "Solve calorimetry mixture problems including latent heat of fusion and vaporization across phase plateaus.",
+    "Compute steady-state conductive heat current H = kAΔT/L and series thermal resistance.",
+    "Apply Stefan–Boltzmann radiation (P = eσAT⁴), Wien's displacement law (λ_m T = b) and Newton's cooling."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "Heating curve & latent heat",
+      "heading": "Sensible heat vs latent heat during phase changes",
+      "summary": "Adding heat to a substance either raises its temperature (sensible heat Q = mcΔT, raising average molecular kinetic energy) or changes its phase at constant temperature (latent heat Q = mL, increasing intermolecular potential energy). For water at 1 atm, boiling absorbs L_v = 2.26 × 10⁶ J/kg—nearly seven times the latent heat of fusion L_f = 3.34 × 10⁵ J/kg—so steam burns transfer far more energy per gram than boiling water.",
+      "diagramId": "thermal_heating_curve",
+      "principleTitle": "Calorimetry conservation principle",
+      "principleText": "In an insulated calorimeter with zero heat leak to surroundings, heat lost by hotter bodies equals heat gained by colder bodies: Σ Q_lost = Σ Q_gained (always check whether final equilibrium lands on a 0 °C or 100 °C plateau!).",
+      "limitation": "Stefan–Boltzmann (T⁴) and Wien's displacement law strictly require absolute temperature T in kelvins (K), never °C. Newton's law of cooling holds only for small excess temperature ΔT above ambient."
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "Expansion ratios", "text": "For isotropic solids, β = 2α and γ = 3α (hence α : β : γ = 1 : 2 : 3). Cavities expand exactly like solid material of the same shape." },
+    { "label": "Anomalous water expansion", "text": "Water contracts when warmed from 0 °C to 4 °C, reaching maximum density (1000 kg/m³) at 4 °C." },
+    { "label": "Thermal resistance", "text": "R_th = L / (kA). Slabs in series add resistances: R_eq = R₁ + R₂." },
+    { "label": "Wien's displacement law", "text": "Hotter blackbodies peak at shorter wavelengths: λ_m T = b ≈ 2.898 × 10⁻³ m·K (blue stars are hotter than red stars)." },
+    { "label": "Kelvin vs Celsius steps", "text": "T(K) = T(°C) + 273.15, while temperature differences satisfy ΔT(K) = ΔT(°C)." }
+  ],
+  "commonMistakes": [
+    { "title": "Plugging Celsius into Stefan's T⁴ law", "detail": "Doubling T from 27 °C to 54 °C is NOT doubling absolute temperature (300 K → 327 K, only +9%). Always convert to K." },
+    { "title": "Assuming a cavity inside a heated metal sheet shrinks", "detail": "Thermal expansion scales every linear dimension outward uniformly, so holes and cavities EXPAND." },
+    { "title": "Mixing ice and water without checking if all ice melts", "detail": "Compare heat available to cool water to 0 °C with heat required to melt all ice (m_ice L_f) before writing a single T_final equation." },
+    { "title": "Forgetting that thermal radiation needs no medium", "detail": "Conduction and convection require matter; radiation travels across vacuum at speed c." }
+  ],
+  "formulas": [
+    { "name": "Temperature conversion", "expression": "T_F = (9/5)T_C + 32 ,   T_K = T_C + 273.15", "variables": "T_C (°C), T_F (°F), T_K (K). Note ΔT_K = ΔT_C.", "condition": "Exact linear scale conversions." },
+    { "name": "Thermal expansion", "expression": "ΔL = α L ΔT ,   ΔV = γ V ΔT ,   γ ≈ 3α", "variables": "α, γ in K⁻¹ (or °C⁻¹).", "condition": "Isotropic solid, small fractional expansion." },
+    { "name": "Sensible & latent heat", "expression": "Q = m c ΔT ,   Q = m L", "variables": "c in J/(kg·K), L in J/kg.", "condition": "Single phase (mcΔT); isothermal phase transition (mL)." },
+    { "name": "Fourier conduction", "expression": "H = dQ/dt = k A (T_H − T_C) / L", "variables": "k = thermal conductivity (W/(m·K)), A = area (m²), L = thickness (m).", "condition": "Steady-state 1D conduction with insulated sides." },
+    { "name": "Stefan–Boltzmann radiation", "expression": "P = e σ A T⁴ ,   P_net = e σ A (T⁴ − T₀⁴)", "variables": "σ = 5.67 × 10⁻⁸ W/(m²·K⁴), emissivity 0 ≤ e ≤ 1.", "condition": "T and T₀ MUST be in kelvins (K)." },
+    { "name": "Wien's displacement law", "expression": "λ_m T = b ≈ 2.898 × 10⁻³ m·K", "variables": "λ_m = peak emission wavelength (m), T in K.", "condition": "Ideal blackbody thermal spectrum." }
+  ],
+  "table": {
+    "heading": "Three modes of heat transfer",
+    "tocLabel": "Heat transfer",
+    "columns": ["Mode", "Medium required?", "Dominant mechanism", "Key dependence"],
+    "monoCol": 0,
+    "rows": [
+      ["Conduction", "Yes (mostly solids)", "Lattice vibrations & free electrons", "H = kAΔT / L"],
+      ["Convection", "Yes (fluids)", "Bulk buoyancy-driven flow", "Flow & fluid properties"],
+      ["Radiation", "No (vacuum OK)", "Electromagnetic waves (IR/visible)", "P = eσAT⁴"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · Calorimetry with phase change",
+      "title": "Mixing ice at 0 °C with warm water",
+      "problem": "100 g of ice at 0 °C is dropped into 200 g of water at 60 °C inside an insulated vessel. Given c_w = 4.2 J/(g·°C) and L_f = 336 J/g, find the final equilibrium temperature.",
+      "steps": [
+        "Step 1 — Check if all ice melts: Energy needed to melt 100 g ice = m_i L_f = 100 × 336 = 33,600 J.",
+        "Max heat available from cooling 200 g water from 60 °C to 0 °C = 200 × 4.2 × 60 = 50,400 J.",
+        "Since 50,400 J > 33,600 J, ALL ice melts and leftover heat warms 300 g total water above 0 °C.",
+        "Balance: 33,600 + 100(4.2)(T − 0) = 200(4.2)(60 − T) ⇒ 33,600 + 420T = 50,400 − 840T.",
+        "Solve: 1,260T = 16,800 ⇒ T = 16,800 / 1,260 = 13.3 °C."
+      ],
+      "answer": "Final temperature T = 13.3 °C (all ice melted).",
+      "interpretation": "Always perform the phase-check first; if ice mass had been 200 g (needing 67,200 J > 50,400 J), the mixture would stay pinned at 0 °C with unmelted ice remaining."
+    }
+  ],
+  "practiceQuestion": {
+    "id": "therm_q1",
+    "requireCheckButton": true,
+    "prompt": "A blackbody at absolute temperature T radiates power P. If its temperature is raised to 2T (surface area unchanged), what is its new radiated power?",
+    "options": [
+      { "value": "a", "label": "2P" },
+      { "value": "b", "label": "4P" },
+      { "value": "c", "label": "8P" },
+      { "value": "d", "label": "16P" }
+    ],
+    "correct": "d",
+    "feedback": {
+      "a": "Power is not linear in T—Stefan–Boltzmann scales as the fourth power T⁴.",
+      "b": "4P corresponds to T², not T⁴.",
+      "c": "8P corresponds to T³.",
+      "d": "Correct! By P = σAT⁴, replacing T with 2T multiplies power by 2⁴ = 16, giving 16P."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Mechanical Properties of Fluids", "desc": "Pressure, Bernoulli & capillarity", "href": "/smart_notes/subjects/short-notes/physics/iat-mechanical-properties-of-fluids-short-notes" },
+    { "label": "Thermodynamics", "desc": "First law, P–V processes & Carnot engine", "href": "/smart_notes/subjects/short-notes/physics/iat-thermodynamics-short-notes" },
+    { "label": "Physics Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=physics#physics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past physics problems", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

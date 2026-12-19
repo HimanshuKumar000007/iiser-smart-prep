@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "math_prob",
+  "subject": "Mathematics",
+  "classLevel": "Class 11 & 12",
+  "title": "Statistics and Probability",
+  "heroHeadingHtml": "Statistics &amp; <span><em>Probability</em></span>",
+  "pageTitle": "Statistics & Probability | IISER IAT 2027 Maths Notes",
+  "articleHeadline": "Statistics and Probability – IAT Mathematics Notes",
+  "metaDescription": "Revise Statistics and Probability for IISER IAT 2027: mean deviation, variance, SD, CV, conditional probability, independence vs exclusivity, Bayes' theorem.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/math/iat-mathematics-statistics,-robability-&-Llnear-programming",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/math/iat-mathematics-statistics,-robability-&-Llnear-programming.html",
+  "datePublished": "2024-03-24",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/math-stats-prob/mathStatsProbData.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/math-stats-prob/formulaVaultData.ts",
+    "sourceAnchors": ["MATH_STATS_PROB_MODULES", "Variance and Standard Deviation of Ungrouped Data", "Conditional Probability", "Independent and Dependent Events", "Bayes' Theorem and Reverse Conditional Probability"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive Bayes probability tree lab", "Full Concept Map & chapter question bank", "Linear Programming & random-variable/binomial distributions (not yet in current mathStatsProbData.ts source)"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3AMathematics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253AMathematics",
+    "ctaLabel": "Explore Maths in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers Statistics (dispersion, variance, SD, CV) and Probability through Total Probability &amp; Bayes' Theorem from our verified Smart Lessons module. Note: Linear Programming and random-variable distributions are not yet included in that source module. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for full modules and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Two datasets with the same mean can have wildly different spread—and two events that cannot happen together are strongly dependent, NOT independent! Master dispersion, variance scaling laws, conditional probability, Total Probability and Bayes' Theorem. (Legacy URL kept for bookmarks; current verified dashboard source covers Statistics and Probability through Bayes' Theorem only.)",
+  "outcomes": [
+    "Compute mean deviation, variance σ², standard deviation σ and coefficient of variation CV, including shift/scale laws.",
+    "Apply Kolmogorov axioms, addition theorem and conditional probability P(A | B) = P(A ∩ B) / P(B).",
+    "Separate mutually exclusive events (P(A ∩ B) = 0) from independent events (P(A ∩ B) = P(A) P(B)).",
+    "Use probability trees, Total Probability and Bayes' Theorem to reverse conditional probabilities cleanly."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "Probability tree & Bayes' theorem",
+      "heading": "Reversing conditional probability with a branching tree",
+      "summary": "A probability tree breaks a random experiment into mutually exclusive, exhaustive partitions (like choosing Bag I or Bag II) followed by conditional branches (drawing Red or Blue). Multiplying along a branch yields the joint probability P(Bᵢ ∩ R); summing all Red branches gives total probability P(R). Bayes' Theorem simply divides the matching branch by that sum: P(B₁ | R) = P(B₁ ∩ R) / P(R).",
+      "diagramId": "math_prob_tree",
+      "principleTitle": "Shift and scale invariance of variance & SD",
+      "principleText": "For Y = aX + b: adding a constant b shifts the mean (Ȳ = aX̄ + b) while leaving spread UNCHANGED. Scaling by a multiplies variance by a² and standard deviation by |a|: Var(aX + b) = a² Var(X) and σ(aX + b) = |a| σ(X).",
+      "limitation": "This module covers verified Part A Statistics and Part B Probability through Bayes' Theorem. Linear Programming and discrete random-variable distributions (e.g., Binomial) are NOT part of the current Smart Lessons source file."
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "Mean deviation property", "text": "MD(a) = (1/n) Σ |xᵢ − a| is minimised when taken about the MEDIAN of the dataset." },
+    { "label": "Variance shortcut", "text": "σ² = (1/n) Σ xᵢ² − x̄² (mean of squares minus square of mean; units are squared!)." },
+    { "label": "Coefficient of variation", "text": "CV = (σ / x̄) × 100% (dimensionless; lower CV implies more consistent data when x̄ > 0)." },
+    { "label": "Addition & conditional", "text": "P(A ∪ B) = P(A) + P(B) − P(A ∩ B);  P(A | B) = P(A ∩ B) / P(B) for P(B) > 0." },
+    { "label": "At-least-one shortcut", "text": "For independent events: P(at least one) = 1 − P(none) = 1 − ∏[1 − P(Aᵢ)]." }
+  ],
+  "commonMistakes": [
+    { "title": "Equating mutually exclusive with independent", "detail": "If P(A) > 0 and P(B) > 0 with A ∩ B = ∅, then P(A ∩ B) = 0 ≠ P(A)P(B) — mutually exclusive events are DEPENDENT!" },
+    { "title": "Confusing P(A | B) with P(B | A)", "detail": "P(disease | positive test) ≠ P(positive test | disease) — always include the base rate via Bayes' Theorem!" },
+    { "title": "Multiplying SD by a instead of |a| when scaling", "detail": "If Y = −3X + 5, then σ_Y = |−3| σ_X = 3 σ_X (SD is never negative!) and Var(Y) = 9 Var(X)." },
+    { "title": "Forgetting to divide variance by a² vs forgetting mean-of-squares order", "detail": "Variance σ² = E[x²] − (E[x])², NEVER (E[x])² − E[x²] (variance is always ≥ 0!)." }
+  ],
+  "formulas": [
+    { "name": "Variance & SD (ungrouped)", "expression": "σ² = (1/n) Σ(xᵢ − x̄)² = (1/n) Σ xᵢ² − x̄²  |  σ = √σ²", "variables": "x̄ = arithmetic mean; σ has same unit as x.", "condition": "σ² ≥ 0 always." },
+    { "name": "Linear transform laws", "expression": "Var(aX + b) = a² Var(X)  |  σ(aX + b) = |a| σ(X)", "variables": "Y = aX + b, a, b ∈ ℝ.", "condition": "Constant shift b cancels out of spread." },
+    { "name": "Conditional & independence", "expression": "P(A | B) = P(A ∩ B) / P(B)  |  Indep. ⟺ P(A ∩ B) = P(A) P(B)", "variables": "Also check P(Aᶜ ∩ Bᶜ) = P(Aᶜ)P(Bᶜ).", "condition": "P(B) > 0 for conditional form." },
+    { "name": "Bayes' Theorem", "expression": "P(Bₖ | A) = P(Bₖ) P(A | Bₖ) / Σᵢ P(Bᵢ) P(A | Bᵢ)", "variables": "{B₁, …, Bₙ} partitions sample space S.", "condition": "P(A) > 0, pairwise disjoint exhaustive Bᵢ." }
+  ],
+  "table": {
+    "heading": "Mutually exclusive vs independent events",
+    "tocLabel": "Exclusive vs independent",
+    "columns": ["Property", "Mutually exclusive", "Independent"],
+    "monoCol": 1,
+    "rows": [
+      ["Defining equation", "A ∩ B = ∅  (P = 0)", "P(A ∩ B) = P(A) · P(B)"],
+      ["Union P(A ∪ B)", "P(A) + P(B)", "P(A) + P(B) − P(A)P(B)"],
+      ["Conditional P(A | B)", "0  (if P(B) > 0)", "P(A)  (unchanged!)"],
+      ["Can both hold?", "Only if P(A) = 0 or P(B) = 0", "Generally NO for non-zero events"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · Bayes' Theorem",
+      "title": "Finding which bag produced a drawn red ball",
+      "problem": "Bag I contains 3 red and 2 blue balls. Bag II contains 1 red and 4 blue balls. One bag is chosen uniformly at random and a ball drawn from it is red. Find the probability that it came from Bag I.",
+      "steps": [
+        "Define partition events: P(B₁) = P(B₂) = 1/2 (uniform bag choice).",
+        "Read conditional likelihoods: P(R | B₁) = 3/5 and P(R | B₂) = 1/5.",
+        "Total probability of drawing Red: P(R) = (1/2)(3/5) + (1/2)(1/5) = 3/10 + 1/10 = 4/10 = 2/5.",
+        "Apply Bayes' Theorem: P(B₁ | R) = [(1/2)(3/5)] / (4/10) = (3/10) / (4/10) = 3/4."
+      ],
+      "answer": "P(Bag I | Red) = 3/4 = 0.75 (75%).",
+      "interpretation": "Posterior check: P(B₁ | R) + P(B₂ | R) = 3/4 + 1/4 = 1. Equal priors make the posterior ratio equal the likelihood ratio 3 : 1!"
+    }
+  ],
+  "practiceQuestion": {
+    "id": "m14_q1",
+    "requireCheckButton": true,
+    "prompt": "Events A and B satisfy P(A) = 0.4, P(B) = 0.5 and A ∩ B = ∅ (mutually exclusive). Which statement is TRUE?",
+    "options": [
+      { "value": "a", "label": "A and B are independent" },
+      { "value": "b", "label": "P(A | B) = 0.4" },
+      { "value": "c", "label": "A and B are dependent" },
+      { "value": "d", "label": "P(A ∪ B) = 0.7" }
+    ],
+    "correct": "c",
+    "feedback": {
+      "a": "Check the test: P(A ∩ B) = 0, whereas P(A)P(B) = 0.4 × 0.5 = 0.20 ≠ 0.",
+      "b": "Because A and B cannot both occur, knowing B happened makes P(A | B) = 0, not 0.4.",
+      "c": "Correct! Since P(A) > 0, P(B) > 0 and P(A ∩ B) = 0 ≠ P(A)P(B) = 0.20, mutually exclusive events are strongly DEPENDENT.",
+      "d": "For mutually exclusive events, P(A ∪ B) = P(A) + P(B) = 0.4 + 0.5 = 0.9, not 0.7."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Sets, Relations & Functions", "desc": "Set operations powering events and partitions", "href": "/smart_notes/subjects/short-notes/math/iat-mathematics-sets-and-logic-short-notes" },
+    { "label": "Counting & Binomial Theorem", "desc": "Combinations nCr for classical probability", "href": "/smart_notes/subjects/short-notes/math/iat-mathematics-basic-counting-techniques-short-notes" },
+    { "label": "Maths Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=math#mathematics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past mathematics questions", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "phy_mech_solid",
+  "subject": "Physics",
+  "classLevel": "Class 11",
+  "title": "Mechanical Properties of Solids",
+  "heroHeadingHtml": "Mechanical Properties <span><em>of Solids</em></span>",
+  "pageTitle": "Properties of Solids | IISER IAT 2027 Physics Notes",
+  "articleHeadline": "Mechanical Properties of Solids – IAT Physics Notes",
+  "metaDescription": "Revise elasticity for IISER IAT 2027: stress, strain, Hooke's law, Young's, bulk and shear moduli, stress-strain curve, elastic energy, worked example and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/physics/iat-mechanical-properties-of-solids-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/physics/iat-mechanical-properties-of-solids-short-notes.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/chapter8/chapter8Data.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/chapter8/formulaVaultData.ts",
+    "sourceAnchors": ["Mechanical Properties of Solids", "STRESS_STRAIN_TABLE", "ELASTIC_MODULI_TABLE", "STRESS_STRAIN_CURVE_TABLE", "PRACTICE_QUESTIONS"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive stress-strain lab", "Full Concept Map & chapter question bank"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3APhysics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253APhysics",
+    "ctaLabel": "Explore Physics in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers stress, strain, Hooke's law, elastic moduli and the stress–strain curve. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for full modules, the Formula Vault and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Real solids deform under load and store elastic energy through stretched atomic bonds. Revise stress and strain types, Hooke's law, Young's, bulk and shear moduli, Poisson's ratio, elastic energy density and the ductile stress–strain curve.",
+  "outcomes": [
+    "Calculate longitudinal, shear and volumetric stress (N/m² = Pa) and corresponding dimensionless strains.",
+    "Apply Hooke's law σ = Yε strictly within the proportional limit.",
+    "Distinguish proportional limit (end of linearity) from elastic limit (onset of permanent set).",
+    "Compare Young's modulus Y, bulk modulus B (and compressibility 1/B) and shear modulus G across solids, liquids and gases.",
+    "Compute stored elastic potential energy U = ½FΔL and energy density u = ½ × stress × strain."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "Stress–strain curve",
+      "heading": "Reading the ductile stress–strain curve",
+      "summary": "Loading a ductile metal wire smoothly produces five key landmarks. From O to A (proportional limit), stress grows linearly with strain and Hooke's law holds exactly. Between A and B (elastic limit or yield point), the curve bends slightly yet the wire still returns to its original length when unloaded. Past B, irreversible plastic deformation occurs through dislocation slip, peaking at ultimate tensile strength D before necking leads to fracture at E.",
+      "diagramId": "solid_stress_strain",
+      "principleTitle": "Elasticity means recovery, not stretchability",
+      "principleText": "In physics, steel has a much higher Young's modulus (~200 GPa) than rubber (~0.001–0.1 GPa): for the same applied stress, steel deforms far less and returns vigorously—so steel is MORE elastic than rubber.",
+      "limitation": "Brittle materials (glass, cast iron) show virtually no plastic region between the elastic limit and fracture. Elastomers (rubber) recover large strains without obeying a linear Hookean law."
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "Stress vs pressure", "text": "Both share unit Pa (N/m²) and dimension [M L⁻¹ T⁻²], but stress is an internal restoring force per unit area (a tensor), while fluid pressure is isotropic compression." },
+    { "label": "Moduli applicability", "text": "Young's (Y) and shear (G) moduli apply to solids only; bulk modulus B = −ΔP/(ΔV/V) applies to solids, liquids and gases." },
+    { "label": "Wire elongation scaling", "text": "ΔL = FL/(AY). Doubling length L doubles stretch; doubling radius r quadruples area A and cuts stretch to one-fourth." },
+    { "label": "Self-weight elongation", "text": "A uniform hanging rod of weight W stretches by ΔL = WL/(2AY)—half the stretch of a rod carrying W at its bottom tip." },
+    { "label": "Energy density", "text": "Elastic potential energy per unit volume within the proportional limit is u = ½ × stress × strain = ½ Y ε² = σ² / (2Y)." }
+  ],
+  "commonMistakes": [
+    { "title": "Confusing proportional limit with elastic limit", "detail": "Linearity ends at A (proportional limit); full recovery ends slightly later at B (elastic limit)." },
+    { "title": "Saying rubber is more elastic than steel", "detail": "Elasticity measures resistance to deformation and restoring strength (large Y). Steel beats rubber by orders of magnitude." },
+    { "title": "Ignoring the minus sign in bulk modulus", "detail": "Increasing pressure (ΔP > 0) compresses volume (ΔV < 0), so B = −ΔP/(ΔV/V) stays positive." },
+    { "title": "Using ½FΔL outside the linear elastic zone", "detail": "The triangular area formula applies only when F varies linearly with ΔL (Hooke's law)." }
+  ],
+  "formulas": [
+    { "name": "Stress & longitudinal strain", "expression": "σ = F / A ,   ε = ΔL / L", "variables": "σ in Pa (N/m²); ε is dimensionless.", "condition": "Uniform axial load on cross-section A." },
+    { "name": "Young's modulus (stretch)", "expression": "Y = σ / ε = (F L) / (A ΔL)", "variables": "Y in Pa (steel ≈ 2.0 × 10¹¹ Pa).", "condition": "Solids within the proportional limit." },
+    { "name": "Bulk modulus & compressibility", "expression": "B = −ΔP / (ΔV / V) ,   κ = 1 / B", "variables": "ΔP = pressure change (Pa), ΔV/V = fractional volume change.", "condition": "Isotropic hydrostatic pressure; all phases." },
+    { "name": "Shear modulus (modulus of rigidity)", "expression": "G = τ / θ = (F_∥ / A) / (Δx / L)", "variables": "Δx = lateral shift over height L (small angle θ ≈ Δx/L).", "condition": "Solids only; ideal fluids cannot sustain static shear stress." },
+    { "name": "Poisson's ratio", "expression": "ν = −(Δr / r) / (ΔL / L)", "variables": "Ratio of lateral contraction strain to axial stretch strain.", "condition": "Dimensionless; typically 0 < ν < 0.5 for ordinary solids." },
+    { "name": "Elastic energy & density", "expression": "U = ½ F ΔL ,   u = ½ σ ε = σ² / (2Y)", "variables": "U in joules (J), u in J/m³.", "condition": "Within proportional limit (linear F–ΔL)." }
+  ],
+  "table": {
+    "heading": "Elastic moduli compared",
+    "tocLabel": "Moduli summary",
+    "columns": ["Modulus", "Strain type", "Valid states", "Typical relation"],
+    "monoCol": 0,
+    "rows": [
+      ["Young's (Y)", "Longitudinal (ΔL/L)", "Solids", "Y = FL / (AΔL)"],
+      ["Shear (G)", "Shearing angle (θ)", "Solids only", "G = F_∥L / (AΔx)"],
+      ["Bulk (B)", "Volumetric (−ΔV/V)", "Solids, liquids, gases", "B = −VΔP / ΔV"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · Wire elongation & energy",
+      "title": "Extension and stored energy in a loaded steel wire",
+      "problem": "A steel wire of length L = 2.0 m and cross-sectional area A = 1.0 × 10⁻⁶ m² (Y = 2.0 × 10¹¹ Pa) carries a tensile load F = 200 N within its proportional limit. Find its elongation ΔL and elastic potential energy U.",
+      "steps": [
+        "Given: F = 200 N, L = 2.0 m, A = 1.0 × 10⁻⁶ m², Y = 2.0 × 10¹¹ Pa.",
+        "Elongation: ΔL = FL / (AY) = (200 × 2.0) / (1.0 × 10⁻⁶ × 2.0 × 10¹¹) = 400 / (2.0 × 10⁵) = 2.0 × 10⁻³ m = 2.0 mm.",
+        "Elastic energy: U = ½ F ΔL = ½ × 200 × 2.0 × 10⁻³ = 0.20 J.",
+        "Sanity check strain: ε = 2.0 × 10⁻³ / 2.0 = 1.0 × 10⁻³ (0.1%), well inside steel's linear limit."
+      ],
+      "answer": "ΔL = 2.0 mm; U = 0.20 J.",
+      "interpretation": "Note that the load drops potential energy FΔL = 0.40 J while the wire stores half of it (0.20 J) as elastic strain energy—the other half dissipates as heat/oscillation if released suddenly."
+    }
+  ],
+  "practiceQuestion": {
+    "id": "solid_q1",
+    "requireCheckButton": true,
+    "prompt": "Two wires of the same material carry the same tensile force F. Wire B has twice the length and twice the radius of Wire A. What is the ratio of their elongations ΔL_B / ΔL_A?",
+    "options": [
+      { "value": "a", "label": "1 / 2" },
+      { "value": "b", "label": "1" },
+      { "value": "c", "label": "2" },
+      { "value": "d", "label": "4" }
+    ],
+    "correct": "a",
+    "feedback": {
+      "a": "Correct! ΔL = FL/(πr²Y) ∝ L/r². Doubling L multiplies by 2, and doubling r divides by 4, giving ΔL_B/ΔL_A = 2/4 = 1/2.",
+      "b": "Remember cross-sectional area scales as r², not r.",
+      "c": "You doubled length without dividing by r² = 4.",
+      "d": "Check whether radius is in the numerator or denominator: thicker wires stretch less."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Gravitation", "desc": "Inverse-square forces & orbits", "href": "/smart_notes/subjects/short-notes/physics/iat-gravitation-short-notes" },
+    { "label": "Mechanical Properties of Fluids", "desc": "Pressure, Bernoulli, viscosity & capillarity", "href": "/smart_notes/subjects/short-notes/physics/iat-mechanical-properties-of-fluids-short-notes" },
+    { "label": "Physics Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=physics#physics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past physics problems", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

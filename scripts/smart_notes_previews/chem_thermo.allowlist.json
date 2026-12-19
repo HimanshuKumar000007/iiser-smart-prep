@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "chem_thermo",
+  "subject": "Chemistry",
+  "classLevel": "Class 11",
+  "title": "Thermodynamics",
+  "heroHeadingHtml": "Chemical <span><em>Thermodynamics</em></span>",
+  "pageTitle": "Chemical Thermodynamics | IISER IAT 2027 Chemistry Notes",
+  "articleHeadline": "Thermodynamics – IAT Chemistry Notes",
+  "metaDescription": "Revise chemical thermodynamics for IISER IAT 2027: IUPAC sign convention, enthalpy, Hess's law, calorimetry, entropy, Gibbs energy, spontaneity and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/chemistry/iat-chemistry-thermodynamics-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/chemistry/iat-chemistry-thermodynamics-short-notes.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "formulasStyle": "chemistry",
+  "formulasHeading": "Essential thermodynamic equations",
+  "formulasTocLabel": "Thermodynamic equations",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/chem-thermo/chemThermoData.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/chem-thermo/formulaVaultData.ts",
+    "sourceAnchors": ["CHEM_CH7_MODULES", "Thermodynamic Terms and Fundamental Concepts", "FORMULA_VAULT_CARDS", "MASTER_REFERENCE_TABLES"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive Hess & Gibbs spontaneity calculator", "Full Concept Map & chapter question bank"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3AChemistry",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253AChemistry",
+    "ctaLabel": "Explore Chemistry in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers IUPAC sign conventions, ΔH vs ΔU, Hess's law, entropy and ΔG spontaneity. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for full modules, Formula Vaults and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Thermodynamics predicts whether a chemical reaction is energetically feasible—NOT how fast it occurs. Master the IUPAC Chemistry sign convention (ΔU = q + w), enthalpy, Hess's law, bond energies, entropy and the Gibbs energy spontaneity criterion.",
+  "outcomes": [
+    "Apply the IUPAC Chemistry convention (ΔU = q + w; w = −P_ext ΔV) without confusing it with Physics.",
+    "Distinguish extensive properties (U, H, S, V, G) from intensive properties (T, P, density, molar quantities).",
+    "Convert between ΔH and ΔU using ΔH = ΔU + Δn_g RT.",
+    "Compute reaction enthalpy via Hess's law (formation enthalpies: products − reactants; bond enthalpies: reactants − products).",
+    "Determine temperature-dependent spontaneity from ΔG = ΔH − TΔS and link ΔG° to equilibrium constant K."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "IUPAC work sign convention",
+      "heading": "Why Chemistry writes ΔU = q + w (not q − W)",
+      "summary": "In Chemistry (IUPAC), EVERY form of energy transferred INTO the system is positive, and every form leaving is negative. Heat absorbed by the reaction is q > 0; work done ON the system during compression (ΔV < 0) is w = −P_ext ΔV > 0. Conversely, an expanding gas pushes against the surroundings and loses energy as work (w < 0). Combining enthalpy (H = U + PV), entropy (S) and temperature yields Gibbs energy ΔG = ΔH − TΔS, which must be negative for spontaneous change at constant T and P.",
+      "diagramId": "chem_thermo_sign",
+      "principleTitle": "Feasibility is NOT reaction speed",
+      "principleText": "A huge negative ΔG° (such as diamond → graphite, or H₂ + ½O₂ → H₂O at 25 °C) guarantees thermodynamic feasibility only. High activation energy can stall the reaction indefinitely—speed belongs to Chemical Kinetics, not Thermodynamics.",
+      "limitation": "Use standard-state ΔG° = −RT ln K carefully: K predicts the equilibrium ratio, while ΔG (without degree symbol) governs actual instantaneous direction via ΔG = ΔG° + RT ln Q."
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "Formation vs bond enthalpy", "text": "Δ_rH° = ΣΔ_fH°(products) − ΣΔ_fH°(reactants). Bond energies reverse it: Δ_rH ≈ ΣBE(bonds broken) − ΣBE(bonds formed)." },
+    { "label": "ΔH vs ΔU gases", "text": "ΔH = ΔU + Δn_g RT, where Δn_g counts GASEOUS moles ONLY (ignore solids and pure liquids!)." },
+    { "label": "Reversible isothermal work", "text": "w_rev = −2.303 nRT log(V₂ / V₁) = −2.303 nRT log(P₁ / P₂) (negative for expansion V₂ > V₁)." },
+    { "label": "Standard state elements", "text": "Δ_fH° = 0 for elements in their most stable reference state (O₂(g), C(graphite), Br₂(l))—NOT diamond or O₃." },
+    { "label": "Bomb vs coffee-cup", "text": "Constant V (bomb calorimeter) measures q_v = ΔU; constant P (open cup) measures q_p = ΔH." }
+  ],
+  "commonMistakes": [
+    { "title": "Importing Physics' ΔU = q − W formula into Chemistry numericals", "detail": "In Chemistry, compression gives w > 0 and expansion gives w < 0, so ΔU = q + w." },
+    { "title": "Computing Δ_rH from bond energies as (products − reactants)", "detail": "Breaking bonds costs energy (+); forming bonds releases energy (−). Therefore bond enthalpy uses Reactants − Products." },
+    { "title": "Including solids/liquids inside Δn_g", "detail": "For CaCO₃(s) → CaO(s) + CO₂(g), Δn_g = 1 − 0 = +1 (not 2 − 1)." },
+    { "title": "Calling every exothermic reaction spontaneous at all temperatures", "detail": "If ΔH < 0 AND ΔS < 0, ΔG = ΔH − TΔS turns positive above T = ΔH / ΔS (non-spontaneous at high T)." }
+  ],
+  "formulas": [
+    { "name": "First law (IUPAC Chemistry)", "expression": "ΔU = q + w ,  w_irrev = −P_ext ΔV", "variables": "Heat/work into system are positive.", "condition": "Opposite sign convention from Physics." },
+    { "name": "Enthalpy–internal energy link", "expression": "ΔH = ΔU + Δn_g R T", "variables": "Δn_g = (gas prod.) − (gas react.); R = 8.314 J mol⁻¹ K⁻¹.", "condition": "Ideal gas behaviour at constant T." },
+    { "name": "Gibbs energy & spontaneity", "expression": "ΔG = ΔH − T ΔS ,  ΔG° = −R T ln K", "variables": "Convert ΔH (kJ) and ΔS (J/K) to matching units!", "condition": "Constant T and P." },
+    { "name": "Reversible isothermal gas work", "expression": "w_rev = −2.303 n R T log₁₀(V₂ / V₁)", "variables": "At T = const, ΔU = 0 so q = −w.", "condition": "Ideal gas, quasi-static reversible path." }
+  ],
+  "table": {
+    "heading": "Four spontaneity cases of ΔG = ΔH − TΔS",
+    "tocLabel": "Spontaneity matrix",
+    "columns": ["ΔH", "ΔS", "Sign of ΔG = ΔH − TΔS", "Spontaneous when"],
+    "monoCol": 2,
+    "rows": [
+      ["− (exothermic)", "+ (more disorder)", "Always −", "All temperatures"],
+      ["+ (endothermic)", "− (less disorder)", "Always +", "Never (non-spontaneous)"],
+      ["− (exothermic)", "− (less disorder)", "− at low T, + at high T", "T < ΔH / ΔS"],
+      ["+ (endothermic)", "+ (more disorder)", "+ at low T, − at high T", "T > ΔH / ΔS"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · ΔH vs ΔU & Gibbs crossover",
+      "title": "Finding ΔG and crossover temperature",
+      "problem": "For a reaction at 300 K, ΔH = +60.0 kJ mol⁻¹ and ΔS = +150 J K⁻¹ mol⁻¹. Calculate ΔG at 300 K, decide spontaneity, and find the minimum temperature above which the reaction becomes spontaneous.",
+      "steps": [
+        "Match units first! ΔS = +150 J K⁻¹ mol⁻¹ = +0.150 kJ K⁻¹ mol⁻¹.",
+        "ΔG = ΔH − TΔS = 60.0 − 300 × 0.150 = 60.0 − 45.0 = +15.0 kJ mol⁻¹.",
+        "Since ΔG > 0, the reaction is NON-spontaneous at 300 K.",
+        "Crossover (ΔG = 0): T_eq = ΔH / ΔS = 60.0 / 0.150 = 400 K."
+      ],
+      "answer": "ΔG(300 K) = +15.0 kJ mol⁻¹ (non-spontaneous); spontaneous above 400 K.",
+      "interpretation": "Unit mismatch between kJ (ΔH) and J/K (ΔS) is the single most common error in Gibbs numericals—always convert ΔS to kJ K⁻¹ first."
+    }
+  ],
+  "practiceQuestion": {
+    "id": "ch5_q1",
+    "requireCheckButton": true,
+    "prompt": "Using IUPAC Chemistry convention, a gas absorbs 300 J of heat and expands against a constant external pressure of 2.0 atm from 1.0 L to 2.0 L (take 1 L·atm = 101.3 J). What is ΔU of the gas?",
+    "options": [
+      { "value": "a", "label": "+502.6 J" },
+      { "value": "b", "label": "+97.4 J" },
+      { "value": "c", "label": "−97.4 J" },
+      { "value": "d", "label": "+202.6 J" }
+    ],
+    "correct": "b",
+    "feedback": {
+      "a": "That adds expansion work (+202.6 J) as if the gas were compressed instead of expanding.",
+      "b": "Correct! q = +300 J (absorbed). Expansion work w = −P_ext ΔV = −2.0 × 1.0 L·atm = −202.6 J. Therefore ΔU = q + w = 300 − 202.6 = +97.4 J.",
+      "c": "Check the sign: heat absorbed (+300 J) exceeds work done out (−202.6 J).",
+      "d": "202.6 J is |w|, not ΔU."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Equilibrium", "desc": "Linking ΔG° = −RT ln K to Q vs K & Le Chatelier", "href": "/smart_notes/subjects/short-notes/chemistry/iat-chemistry-equilibrium-short-notes" },
+    { "label": "Thermodynamics (Physics)", "desc": "Compare Physics P–V engine convention", "href": "/smart_notes/subjects/short-notes/physics/iat-thermodynamics-short-notes" },
+    { "label": "Chemistry Formula Sheet", "desc": "Quick reference across physical & organic chapters", "href": "/news/iiser-iat-formula-sheet?subject=chemistry#chemistry-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past chemistry questions", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

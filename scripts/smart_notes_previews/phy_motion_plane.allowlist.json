@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "phy_motion_plane",
+  "subject": "Physics",
+  "classLevel": "Class 11",
+  "title": "Motion in a Plane",
+  "heroHeadingHtml": "Motion in a <span><em>Plane</em></span>",
+  "pageTitle": "Motion in a Plane | IISER IAT 2027 Physics Notes",
+  "articleHeadline": "Motion in a Plane – IAT Physics Notes",
+  "metaDescription": "Revise 2D motion for IISER IAT 2027: vector resolution, projectile formulas, uniform circular motion, centripetal acceleration, worked example and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/physics/iat-motion-in-plane-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/physics/iat-motion-in-plane-short-notes.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/chapter3/chapter3Data.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/chapter3/formulaVaultData.ts",
+    "sourceAnchors": [
+      "Motion in a Plane",
+      "Resolution of Vectors",
+      "Projectile Motion",
+      "Uniform Circular Motion",
+      "pyq_3_01"
+    ],
+    "excludedFromPublic": [
+      "Complete Detailed Read tabs",
+      "Full Formula Vault dataset",
+      "Interactive 2D plane-motion visualiser",
+      "Full Concept Map & chapter question bank"
+    ]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3APhysics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253APhysics",
+    "ctaLabel": "Explore Physics in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers vector resolution, projectile motion and uniform circular motion. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for complete modules, the interactive 2D visualiser, Formula Vault and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Two-dimensional motion becomes tractable when you split position, velocity and acceleration into independent perpendicular components along x and y. This Class 11 chapter covers vector algebra, ideal projectile motion, relative velocity in 2D and uniform circular motion.",
+  "outcomes": [
+    "Distinguish true vectors (obeying the triangle law) from directional scalars such as electric current.",
+    "Resolve a vector into orthogonal components A_x = A cos θ and A_y = A sin θ.",
+    "Analyse ideal projectile motion by coupling constant horizontal velocity with vertical free fall.",
+    "Apply time-of-flight, max-height and range formulae only under their level-ground assumptions.",
+    "Explain why uniform circular motion has inward centripetal acceleration a_c = v²/r despite constant speed."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "Projectile motion",
+      "heading": "Independent axes in ideal projectile motion",
+      "summary": "When air resistance is negligible and gravity g is uniform downward, launching a particle at speed u and angle θ above the horizontal produces two uncoupled 1D motions: constant velocity along x (a_x = 0, v_x = u cos θ) and constant downward acceleration along y (a_y = −g, v_y = u sin θ − gt). Eliminating time t yields the parabolic trajectory y = x tan θ − g x² / (2u² cos² θ).",
+      "diagramId": "mop_vector_projectile",
+      "principleTitle": "Level-ground assumption",
+      "principleText": "The textbook formulas T = 2u sin θ / g and R = u² sin(2θ) / g hold strictly when the projectile lands at the same vertical height from which it was launched, with uniform g and zero drag.",
+      "limitation": "If launching from a cliff or landing on an elevated target (y_final ≠ 0), do NOT use R = u² sin(2θ)/g—solve y(t) = y₀ + (u sin θ)t − ½gt² for flight time first, then compute x = (u cos θ)t."
+    },
+    {
+      "tocLabel": "Uniform circular motion",
+      "heading": "Uniform circular motion and centripetal acceleration",
+      "summary": "A particle travelling at constant speed v around a circle of radius r changes its velocity direction continuously. The instantaneous acceleration points strictly toward the centre (perpendicular to v) with magnitude a_c = v²/r = ω²r, where v = ωr relates linear and angular speed.",
+      "diagramId": "mop_ucm"
+    }
+  ],
+  "revisionHighlights": [
+    {
+      "label": "Vector addition condition",
+      "text": "A quantity is a vector only if it has magnitude, direction AND obeys vector addition laws (parallelogram/triangle law). Electric current is a scalar."
+    },
+    {
+      "label": "At maximum height",
+      "text": "Vertical velocity v_y = 0, horizontal speed stays u cos θ (minimum speed of flight), and downward acceleration remains g."
+    },
+    {
+      "label": "Complementary angles",
+      "text": "For level-ground launches at the same speed u, angles θ and (90° − θ) yield identical horizontal range R; θ = 45° maximizes R to u²/g."
+    },
+    {
+      "label": "2D relative velocity",
+      "text": "For river-boat or rain-man problems, subtract vectors component-wise: v_AB = v_A − v_B. Minimum crossing time always occurs when heading straight across the bank."
+    },
+    {
+      "label": "Non-uniform circular motion",
+      "text": "When speed also changes along a circle, total acceleration is a = √(a_c² + a_t²), where a_t = dv/dt changes speed and a_c = v²/r turns direction."
+    }
+  ],
+  "commonMistakes": [
+    {
+      "title": "Saying velocity is zero at a projectile's highest point",
+      "detail": "Only v_y vanishes at peak height. For oblique launches (θ < 90°), horizontal velocity v_x = u cos θ stays non-zero."
+    },
+    {
+      "title": "Using R = u² sin(2θ)/g for elevated launches",
+      "detail": "Launching off a building adds extra vertical drop time, invalidating symmetric level-ground range and total time formulas."
+    },
+    {
+      "title": "Assuming acceleration vanishes at constant speed",
+      "detail": "Acceleration measures the rate of change of the velocity vector. Turning around a circle at constant speed requires a_c = v²/r ≠ 0."
+    },
+    {
+      "title": "Forgetting unit conversion in angular speed",
+      "detail": "Relations v = ωr and a_c = ω²r require ω in rad/s (multiply rev/s by 2π, or rpm by 2π/60)."
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Vector resolution & magnitude",
+      "expression": "A = A_x î + A_y ĵ ,   |A| = √(A_x² + A_y²)",
+      "variables": "A_x = A cos θ, A_y = A sin θ for angle θ measured from the +x axis.",
+      "condition": "Standard Cartesian right-handed orthonormal axes."
+    },
+    {
+      "name": "Resultant of two vectors",
+      "expression": "R = √(A² + B² + 2AB cos φ)",
+      "variables": "φ = angle between tails of vectors A and B (0° ≤ φ ≤ 180°).",
+      "condition": "Range: |A − B| ≤ R ≤ A + B."
+    },
+    {
+      "name": "Time of flight (level ground)",
+      "expression": "T = (2u sin θ) / g",
+      "variables": "u = launch speed (m/s), θ = angle above horizontal, g = 9.8 m/s².",
+      "condition": "Level ground (Δy = 0), uniform g, negligible air resistance."
+    },
+    {
+      "name": "Maximum height",
+      "expression": "H = (u² sin² θ) / (2g)",
+      "variables": "Peak height measured vertically above launch elevation (m).",
+      "condition": "Uniform g, no air drag, upward launch (0° ≤ θ ≤ 90°)."
+    },
+    {
+      "name": "Horizontal range (level ground)",
+      "expression": "R = (u² sin 2θ) / g",
+      "variables": "Horizontal distance travelled before returning to launch height (m).",
+      "condition": "Level ground only (Δy = 0); R_max = u²/g at θ = 45°."
+    },
+    {
+      "name": "Centripetal acceleration",
+      "expression": "a_c = v² / r = ω² r",
+      "variables": "v = speed (m/s), r = radius (m), ω = angular speed (rad/s).",
+      "condition": "Directed radially inward along −r̂; perpendicular to velocity."
+    }
+  ],
+  "table": {
+    "heading": "Ideal projectile benchmarks (level ground)",
+    "tocLabel": "Projectile table",
+    "columns": ["Launch angle θ", "Peak height H", "Range R", "Speed at peak"],
+    "monoCol": 2,
+    "rows": [
+      ["30°", "u² / (8g)", "(√3 / 2) u² / g", "(√3 / 2) u"],
+      ["45°", "u² / (4g)", "u² / g (maximum)", "u / √2"],
+      ["60°", "(3 / 8) u² / g", "(√3 / 2) u² / g", "u / 2"],
+      ["90° (vertical)", "u² / (2g)", "0", "0"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · Level-ground projectile",
+      "title": "Flight time, maximum height, range and peak speed",
+      "problem": "A ball is projected from level ground with speed u = 20 m/s at θ = 30° above the horizontal. Taking g = 10 m/s² and ignoring air resistance, calculate its time of flight, peak height, horizontal range and speed at the highest point.",
+      "steps": [
+        "Given: u = 20 m/s, θ = 30° (sin 30° = 0.50, cos 30° = √3/2 ≈ 0.866, sin 60° = √3/2), g = 10 m/s², level ground.",
+        "Components: u_x = 20 cos 30° = 10√3 ≈ 17.32 m/s; u_y = 20 sin 30° = 10 m/s.",
+        "Time of flight: T = 2u_y / g = 2(10) / 10 = 2.0 s.",
+        "Maximum height: H = u_y² / (2g) = 100 / 20 = 5.0 m.",
+        "Horizontal range: R = u_x T = 10√3 × 2.0 = 20√3 ≈ 34.64 m.",
+        "Speed at peak: Since v_y = 0, speed = v_x = u_x = 10√3 ≈ 17.32 m/s."
+      ],
+      "answer": "T = 2.0 s, H = 5.0 m, R = 20√3 m (≈ 34.6 m), v_peak = 10√3 m/s (≈ 17.3 m/s).",
+      "interpretation": "Notice that a complementary launch at 60° gives the exact same range (20√3 m) with a higher apex (15 m) and longer flight time (2√3 s)."
+    }
+  ],
+  "practiceQuestion": {
+    "id": "pyq_3_01",
+    "requireCheckButton": true,
+    "prompt": "Which of the following physical quantities has both magnitude and direction, yet is classified as a SCALAR because it does not obey the triangle law of vector addition?",
+    "options": [
+      { "value": "a", "label": "Electric current" },
+      { "value": "b", "label": "Magnetic dipole moment" },
+      { "value": "c", "label": "Torque" },
+      { "value": "d", "label": "Angular momentum" }
+    ],
+    "correct": "a",
+    "feedback": {
+      "a": "Correct! Currents entering a wire junction add algebraically regardless of the angle between wires—they do not obey vector addition laws, so electric current is a scalar.",
+      "b": "Magnetic dipole moment is a vector (axial vector) pointing along the area normal.",
+      "c": "Torque τ = r × F is a vector (cross product) obeying vector addition.",
+      "d": "Angular momentum L = r × p is a vector obeying vector addition."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Motion in a Straight Line", "desc": "1D kinematics, graphs & relative velocity", "href": "/smart_notes/subjects/short-notes/physics/iat-motion-in-straight-line-short-notes" },
+    { "label": "Laws of Motion", "desc": "FBDs, friction & circular dynamics", "href": "/smart_notes/subjects/short-notes/physics/iat-laws-of-motion-short-notes" },
+    { "label": "Physics Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=physics#physics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise official past questions", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

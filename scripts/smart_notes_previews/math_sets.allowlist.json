@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "math_sets",
+  "subject": "Mathematics",
+  "classLevel": "Class 11",
+  "title": "Sets, Relations and Functions",
+  "heroHeadingHtml": "Sets, Relations <span><em>&amp; Functions</em></span>",
+  "pageTitle": "Sets, Relations & Functions | IISER IAT 2027 Maths Notes",
+  "articleHeadline": "Sets, Relations and Functions – IAT Mathematics Notes",
+  "metaDescription": "Revise Sets, Relations and Functions for IISER IAT 2027: power sets, Venn diagrams, equivalence relations, domain vs codomain vs range, bijections and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/math/iat-mathematics-sets-and-logic-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/math/iat-mathematics-sets-and-logic-short-notes.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/math-sets/mathSetsData.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/math-sets/formulaVaultData.ts",
+    "sourceAnchors": ["MATH_SETS_MODULES", "Sets and Their Representations", "FORMULA_VAULT_CARDS", "MASTER_REFERENCE_TABLES"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive Venn & relation matrix lab", "Full Concept Map & chapter question bank"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "free_after_login",
+    "dashboardUrl": "/dashboard-react/index.html?chapter=math_sets",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3Fchapter%3Dmath_sets",
+    "ctaLabel": "Open free complete lesson",
+    "heroNote": "Free public revision preview. Complete Chapter 1 lesson is free after sign-in.",
+    "ctaCopyHtml": "This public preview covers set operations, equivalence relations, domain/codomain/range and bijective invertibility. Sign in for free access to the complete <strong>Sets, Relations and Functions</strong> lesson inside the dashboard.",
+    "ctaNote": "Chapter 1 of each subject is free for signed-in students; remaining chapters may require a Pro Pass."
+  },
+  "intro": "Every branch of modern mathematics speaks the language of sets, relations and functions. Master power sets, inclusion–exclusion, equivalence relations, the critical distinction between codomain and range, function composition and invertibility.",
+  "outcomes": [
+    "Count subsets (2ⁿ) and non-empty proper subsets, and apply De Morgan's laws cleanly.",
+    "Solve two- and three-set counting problems via inclusion–exclusion without double-counting.",
+    "Test relations for reflexive, symmetric and transitive properties (equivalence relations).",
+    "Distinguish domain, codomain and range, and verify when f⁻¹ exists (bijection: one-one + onto)."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "Venn sets & function mappings",
+      "heading": "Inclusion–exclusion and domain vs codomain vs range",
+      "summary": "A function f: X → Y assigns EVERY element of its domain X to a UNIQUE element inside codomain Y. Its range f(X) is the subset of Y actually hit by outputs—and range may be strictly smaller than codomain (e.g., f: ℝ → ℝ, f(x) = x² has codomain ℝ but range [0, ∞)). Only when f is both one-one (injective) and onto (surjective, meaning range = codomain) does the inverse function f⁻¹: Y → X exist.",
+      "diagramId": "math_sets_venn",
+      "principleTitle": "Same rule, different domain/codomain = different function!",
+      "principleText": "f(x) = x² is NEITHER injective nor surjective on ℝ → ℝ, yet becomes strictly BIJECTIVE (invertible as √x) when restricted to [0, ∞) → [0, ∞).",
+      "limitation": "Composition is NOT commutative in general: (g ∘ f)(x) = g(f(x)) usually differs from (f ∘ g)(x), and the range of f must sit inside the domain of g."
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "Power set & subsets", "text": "If n(A) = k, then n(P(A)) = 2^k subsets; proper subsets = 2^k − 1 (excluding A itself)." },
+    { "label": "Total relations A → B", "text": "With n(A) = p, n(B) = q: Cartesian product has pq pairs; total relations = 2^(pq); total functions = q^p." },
+    { "label": "De Morgan's laws", "text": "(A ∪ B)′ = A′ ∩ B′  and  (A ∩ B)′ = A′ ∪ B′ (union flips to intersection under complement)." },
+    { "label": "Inverse of composition", "text": "(g ∘ f)⁻¹ = f⁻¹ ∘ g⁻¹ (shoes-and-socks reversal rule!)." },
+    { "label": "Equivalence relation", "text": "Reflexive (aRa) + Symmetric (aRb ⇒ bRa) + Transitive (aRb & bRc ⇒ aRc) partitions A into disjoint classes." }
+  ],
+  "commonMistakes": [
+    { "title": "Confusing codomain with range", "detail": "In f: ℝ → ℝ defined by f(x) = x², codomain is ℝ, NOT [0, ∞)—so the function is NOT onto." },
+    { "title": "Writing total functions from A to B as p^q instead of q^p", "detail": "Each of the p inputs in A independently picks one of q outputs in B ⇒ q × q × … = q^p." },
+    { "title": "Reversing composition wrong: (g ∘ f)⁻¹ = g⁻¹ ∘ f⁻¹", "detail": "Always reverse the order: (g ∘ f)⁻¹ = f⁻¹ ∘ g⁻¹." },
+    { "title": "Forgetting ∅ is a subset of every set", "detail": "∅ ⊆ A always (giving n(P(∅)) = 2⁰ = 1, namely {∅}), though ∅ ∈ A is false unless ∅ is listed as an element!" }
+  ],
+  "formulas": [
+    { "name": "Two-set inclusion–exclusion", "expression": "n(A ∪ B) = n(A) + n(B) − n(A ∩ B)", "variables": "Disjoint sets: n(A ∩ B) = 0.", "condition": "Finite sets." },
+    { "name": "Three-set inclusion–exclusion", "expression": "n(A∪B∪C) = Σn(A) − Σn(A∩B) + n(A∩B∩C)", "variables": "Adds back triple overlap once.", "condition": "Finite sets." },
+    { "name": "Function counts (|A| = p, |B| = q)", "expression": "All: q^p  |  One-one (p ≤ q): q! / (q − p)!  |  Bijections (p = q): p!", "variables": "If p > q, zero one-one functions exist.", "condition": "Finite sets A and B." },
+    { "name": "Symmetric difference", "expression": "A Δ B = (A − B) ∪ (B − A) = (A ∪ B) − (A ∩ B)", "variables": "Elements in EXACTLY one of A or B.", "condition": "Commutative & associative." }
+  ],
+  "table": {
+    "heading": "Checking properties of a relation R on set A",
+    "tocLabel": "Relation tests",
+    "columns": ["Property", "Condition (for all a, b, c ∈ A)", "Classic example"],
+    "monoCol": 1,
+    "rows": [
+      ["Reflexive", "(a, a) ∈ R for every a ∈ A", "a ≤ a on ℝ"],
+      ["Symmetric", "(a, b) ∈ R ⇒ (b, a) ∈ R", "Line l₁ ∥ l₂"],
+      ["Transitive", "(a, b), (b, c) ∈ R ⇒ (a, c) ∈ R", "a < b < c ⇒ a < c"],
+      ["Equivalence", "All three properties hold", "Congruence modulo n"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · Function composition & inverse",
+      "title": "Finding (g ∘ f)(x) and verifying f⁻¹(x)",
+      "problem": "Given bijections f: ℝ → ℝ, f(x) = 2x + 3 and g: ℝ → ℝ, g(x) = x − 5, find (g ∘ f)(x), f⁻¹(x), and confirm (g ∘ f)⁻¹(x) = (f⁻¹ ∘ g⁻¹)(x).",
+      "steps": [
+        "(g ∘ f)(x) = g(2x + 3) = (2x + 3) − 5 = 2x − 2.",
+        "Solve y = 2x + 3 ⇒ x = (y − 3)/2, so f⁻¹(x) = (x − 3)/2. Similarly g⁻¹(x) = x + 5.",
+        "Direct inverse of y = 2x − 2: x = (y + 2)/2 ⇒ (g ∘ f)⁻¹(x) = (x + 2)/2.",
+        "Check reverse composition: (f⁻¹ ∘ g⁻¹)(x) = f⁻¹(x + 5) = ((x + 5) − 3)/2 = (x + 2)/2. Exact match!"
+      ],
+      "answer": "(g ∘ f)(x) = 2x − 2; f⁻¹(x) = (x − 3)/2; (g ∘ f)⁻¹(x) = (x + 2)/2.",
+      "interpretation": "Note that (f ∘ g)(x) = 2(x − 5) + 3 = 2x − 7 ≠ 2x − 2, proving composition is non-commutative."
+    }
+  ],
+  "practiceQuestion": {
+    "id": "m1_q1",
+    "requireCheckButton": true,
+    "prompt": "If set A has 3 elements and set B has 4 elements, how many ONE-ONE (injective) functions exist from A into B?",
+    "options": [
+      { "value": "a", "label": "12" },
+      { "value": "b", "label": "24" },
+      { "value": "c", "label": "64" },
+      { "value": "d", "label": "81" }
+    ],
+    "correct": "b",
+    "feedback": {
+      "a": "12 = 3 × 4 is |A × B|, the number of ordered pairs in the Cartesian product.",
+      "b": "Correct! First input has 4 choices, second has 3, third has 2: P(4, 3) = 4 × 3 × 2 = 24 injective functions.",
+      "c": "64 = 4³ is the TOTAL number of functions from A to B (allowing repeated outputs).",
+      "d": "81 = 3⁴ counts total functions from B into A (reversed direction)."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Counting & Binomial Theorem", "desc": "Permutations, combinations & Pascal's triangle", "href": "/smart_notes/subjects/short-notes/math/iat-mathematics-basic-counting-techniques-short-notes" },
+    { "label": "Trigonometry & ITF", "desc": "Restricted domains create invertible trig branches", "href": "/smart_notes/subjects/short-notes/math/iat-trignometric-function-short-notes" },
+    { "label": "Maths Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=math#mathematics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past mathematics questions", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

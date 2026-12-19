@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "phy_mech_fluid",
+  "subject": "Physics",
+  "classLevel": "Class 11",
+  "title": "Mechanical Properties of Fluids",
+  "heroHeadingHtml": "Mechanical Properties <span><em>of Fluids</em></span>",
+  "pageTitle": "Properties of Fluids | IISER IAT 2027 Physics Notes",
+  "articleHeadline": "Mechanical Properties of Fluids – IAT Physics Notes",
+  "metaDescription": "Revise fluid mechanics for IISER IAT 2027: pressure, Pascal's law, buoyancy, continuity, Bernoulli's principle, viscosity, surface tension, capillarity and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/physics/iat-mechanical-properties-of-fluids-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/physics/iat-mechanical-properties-of-fluids-short-notes.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/chapter9/chapter9Data.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/chapter9/formulaVaultData.ts",
+    "sourceAnchors": ["Mechanical Properties of Fluids", "PRESSURE_TABLE", "FLOW_TABLE", "Bernoulli", "PRACTICE_QUESTIONS"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive fluid flow lab", "Full Concept Map & chapter question bank"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3APhysics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253APhysics",
+    "ctaLabel": "Explore Physics in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers fluid statics, continuity, Bernoulli's principle, viscosity and capillarity. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for full modules, the Formula Vault and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Unlike solids, fluids flow under any shear stress. Master hydrostatic pressure, Pascal's law, Archimedes' buoyancy, continuity and Bernoulli's principle, viscous Stokes drag, terminal velocity, surface tension and capillary rise.",
+  "outcomes": [
+    "Compute gauge and absolute hydrostatic pressure P = P₀ + ρgh and apply Pascal's principle in hydraulic lifts.",
+    "Use Archimedes' principle F_b = ρ_fluid V_sub g to determine buoyancy and floating fractions.",
+    "Apply continuity (A₁v₁ = A₂v₂) and Bernoulli's equation stating all ideal-fluid assumptions.",
+    "Compute viscous drag F = 6πηrv and terminal velocity v_t for spheres falling slowly in viscous fluids.",
+    "Relate surface tension T to excess pressure inside drops/bubbles and capillary rise h = 2T cos θ / (ρgr)."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "Bernoulli & capillarity",
+      "heading": "Bernoulli's principle along a streamline & capillary rise",
+      "summary": "Conservation of mass for steady, incompressible flow gives the continuity equation A₁v₁ = A₂v₂: squeezing flow through a narrower pipe speeds it up. Applying work–energy conservation per unit volume along a streamline yields Bernoulli's equation P + ½ρv² + ρgh = const. At a constant elevation, faster speed means lower static pressure. At small scales, intermolecular cohesion drives surface tension T (energy per unit area) and capillary rise (θ < 90°) or depression (θ > 90°).",
+      "diagramId": "fluid_bernoulli_capillary",
+      "principleTitle": "Exact assumptions behind Bernoulli's equation",
+      "principleText": "Bernoulli holds strictly for: (1) steady/streamline flow, (2) incompressible fluid (ρ = const), (3) non-viscous flow (zero friction loss), and (4) along a single streamline (or everywhere if irrotational).",
+      "limitation": "Do NOT apply Bernoulli blindly to turbulent wakes, strongly viscous blood flow in narrow capillaries, or compressible supersonic gas shocks."
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "Hydrostatic paradox", "text": "Static pressure P = P₀ + ρgh depends only on vertical depth h, fluid density ρ and g—not on container shape or total volume." },
+    { "label": "Pascal's principle", "text": "External pressure added to an enclosed incompressible fluid transmits equally in all directions: F₂/A₂ = F₁/A₁ (force multiplies, work does not)." },
+    { "label": "Floating fraction", "text": "For a body floating in equilibrium: V_sub / V_total = ρ_body / ρ_fluid." },
+    { "label": "Torricelli efflux", "text": "Water leaving a small hole at depth h below a wide open tank surface emerges at v = √(2gh), matching free-fall speed from height h." },
+    { "label": "Drop vs soap bubble", "text": "A liquid drop has 1 free surface (ΔP = 2T/R); a soap bubble in air has 2 free surfaces (ΔP = 4T/R)." }
+  ],
+  "commonMistakes": [
+    { "title": "Using ρ_body instead of ρ_fluid in buoyant force", "detail": "Upthrust equals the weight of DISPLACED FLUID: F_b = ρ_fluid · V_sub · g." },
+    { "title": "Forgetting the 2 surfaces of a soap bubble", "detail": "An air-filled soap bubble has inner and outer film surfaces, doubling excess pressure from 2T/R to 4T/R." },
+    { "title": "Thinking faster flow increases pressure inside the same pipe", "detail": "In a horizontal pipe, higher speed reduces static pressure P so P + ½ρv² stays constant." },
+    { "title": "Applying Stokes' law to turbulent high-speed spheres", "detail": "F = 6πηrv holds only for smooth, laminar flow around a small sphere (low Reynolds number)." }
+  ],
+  "formulas": [
+    { "name": "Hydrostatic pressure", "expression": "P = P₀ + ρ g h", "variables": "P₀ = surface pressure (Pa), ρ = fluid density (kg/m³), h = depth (m).", "condition": "Static incompressible fluid at uniform g." },
+    { "name": "Continuity equation", "expression": "A₁ v₁ = A₂ v₂", "variables": "A = cross-sectional area (m²), v = flow speed (m/s).", "condition": "Steady, incompressible flow with no leaks." },
+    { "name": "Bernoulli's equation", "expression": "P + ½ρv² + ρgh = const", "variables": "All three terms carry units of Pa = J/m³.", "condition": "Steady, incompressible, non-viscous, along a streamline." },
+    { "name": "Stokes' law & terminal velocity", "expression": "F_d = 6πηrv ,   v_t = (2 r² (ρ_s − ρ_f) g) / (9η)", "variables": "η = dynamic viscosity (Pa·s), r = sphere radius (m).", "condition": "Laminar flow around a rigid sphere." },
+    { "name": "Excess pressure (drop / bubble)", "expression": "ΔP_drop = 2T/R ,   ΔP_bubble = 4T/R", "variables": "T = surface tension (N/m = J/m²), R = radius (m).", "condition": "Spherical liquid drop (1 surface) vs soap bubble in air (2 surfaces)." },
+    { "name": "Capillary rise", "expression": "h = (2 T cos θ) / (ρ g r)", "variables": "θ = contact angle, r = tube radius (m). Negative h = depression (e.g., mercury).", "condition": "Narrow cylindrical tube where meniscus is spherical." }
+  ],
+  "table": {
+    "heading": "Key fluid mechanics regimes",
+    "tocLabel": "Fluid regimes",
+    "columns": ["Phenomenon", "Governing equation", "Key scaling"],
+    "monoCol": 1,
+    "rows": [
+      ["Torricelli hole efflux", "v = √(2gh)", "Independent of fluid density"],
+      ["Terminal speed (Stokes)", "v_t ∝ r² / η", "4× faster if radius doubles"],
+      ["Capillary rise (Jurin)", "h ∝ 1 / r", "Higher in narrower tubes"],
+      ["Hydraulic press", "F₂ = F₁ (A₂ / A₁)", "Energy conserved (F₁d₁ = F₂d₂)"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · Horizontal Venturi pipe",
+      "title": "Pressure drop in a narrowed water pipe",
+      "problem": "Water (ρ = 1000 kg/m³) flows steadily through a horizontal pipe from a wide section (A₁ = 4.0 cm², v₁ = 2.0 m/s, P₁ = 1.50 × 10⁵ Pa) into a narrow section (A₂ = 2.0 cm²). Ignoring viscosity, find v₂ and P₂.",
+      "steps": [
+        "Continuity: v₂ = v₁(A₁ / A₂) = 2.0 × (4.0 / 2.0) = 4.0 m/s.",
+        "Horizontal Bernoulli: P₂ = P₁ + ½ρ(v₁² − v₂²).",
+        "Compute dynamic pressure difference: ½ × 1000 × (4.0 − 16.0) = 500 × (−12.0) = −6,000 Pa.",
+        "Find P₂: P₂ = 150,000 − 6,000 = 144,000 Pa = 1.44 × 10⁵ Pa."
+      ],
+      "answer": "v₂ = 4.0 m/s; P₂ = 1.44 × 10⁵ Pa (a drop of 6.0 kPa).",
+      "interpretation": "Kinetic energy per unit volume quadruples when speed doubles, reducing static pressure by exactly 6.0 kPa."
+    }
+  ],
+  "practiceQuestion": {
+    "id": "fluid_q1",
+    "requireCheckButton": true,
+    "prompt": "A solid wooden block of density 600 kg/m³ floats peacefully in water of density 1000 kg/m³. What fraction of the block's volume remains ABOVE the water surface?",
+    "options": [
+      { "value": "a", "label": "40%" },
+      { "value": "b", "label": "60%" },
+      { "value": "c", "label": "50%" },
+      { "value": "d", "label": "30%" }
+    ],
+    "correct": "a",
+    "feedback": {
+      "a": "Correct! Submerged fraction = ρ_block/ρ_water = 600/1000 = 60%, so 100% − 60% = 40% remains ABOVE water.",
+      "b": "60% is the submerged fraction below water—re-read carefully: the question asks for the fraction ABOVE the surface.",
+      "c": "50% would correspond to a block of density 500 kg/m³.",
+      "d": "Check: V_sub/V = 600/1000 = 0.60, leaving 0.40 (40%) exposed."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Mechanical Properties of Solids", "desc": "Stress, strain & bulk modulus", "href": "/smart_notes/subjects/short-notes/physics/iat-mechanical-properties-of-solids-short-notes" },
+    { "label": "Thermal Properties of Matter", "desc": "Expansion, calorimetry & heat transfer", "href": "/smart_notes/subjects/short-notes/physics/iat-thermal-properties-of-matter-short-notes" },
+    { "label": "Physics Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=physics#physics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past physics problems", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

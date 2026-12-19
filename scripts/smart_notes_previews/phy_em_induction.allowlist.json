@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "phy_em_induction",
+  "subject": "Physics",
+  "classLevel": "Class 12",
+  "title": "Electromagnetic Induction",
+  "heroHeadingHtml": "Electromagnetic <span><em>Induction</em></span>",
+  "pageTitle": "EM Induction | IISER IAT 2027 Physics Notes",
+  "articleHeadline": "Electromagnetic Induction – IAT Physics Notes",
+  "metaDescription": "Revise Electromagnetic Induction for IISER IAT 2027: magnetic flux, Faraday's law, Lenz's law, motional EMF, self/mutual inductance, inductor energy and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/physics/iat-electromagnetic-induction-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/physics/iat-electromagnetic-induction-short-notes.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/chapter20/chapter20Data.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/chapter20/formulaVaultData.ts",
+    "sourceAnchors": ["Electromagnetic Induction", "TABLE_02_MAGNETIC_FLUX", "TABLE_03_FARADAYS_LAW", "Motional EMF", "PRACTICE_QUESTIONS"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive Faraday induction lab", "Full Concept Map & chapter question bank"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3APhysics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253APhysics",
+    "ctaLabel": "Explore Physics in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers magnetic flux, Faraday–Lenz law, motional EMF and inductance. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for full modules, the Formula Vault and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Changing magnetic flux induces electric fields and EMFs. Master flux linkage, Faraday's law, Lenz's law and energy conservation, motional EMF in sliding/rotating rods, self and mutual inductance, inductor energy and AC generators.",
+  "outcomes": [
+    "Compute magnetic flux Φ_B = B A cos θ (weber, Wb) checking θ relative to the area normal.",
+    "Apply Faraday's law ε = −N dΦ_B/dt and determine induced current direction cleanly with Lenz's law.",
+    "Calculate motional EMF ε = Blv (translating rod) and ε = ½Bωl² (pivoted rotating rod).",
+    "Evaluate self-inductance L (ε = −L dI/dt), mutual inductance M and magnetic energy U = ½LI².",
+    "Write the peak EMF ε₀ = NBAω for an AC generator coil rotating in a uniform field."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "Faraday & Lenz's law",
+      "heading": "Induced current direction via Lenz's law",
+      "summary": "Faraday's law states that induced EMF equals the negative rate of change of magnetic flux linkage: ε = −N dΦ_B/dt. The minus sign encodes Lenz's law: induced current ALWAYS flows in the direction whose own magnetic field opposes the CHANGE in magnetic flux that produced it—ensuring energy conservation (pushing a magnet toward a coil requires mechanical work, which becomes electrical Joule heat). Moving the N-pole toward a coil increases downward flux, inducing an upward B-field (CCW current from above).",
+      "diagramId": "emi_lenz_loop",
+      "principleTitle": "Three ways flux Φ_B = BA cos θ can change",
+      "principleText": "An EMF is induced whenever B changes (time-varying magnet/coil), area A changes (sliding rod on rails), OR angle θ changes (rotating generator coil). Constant large flux with zero rate of change induces ZERO EMF.",
+      "limitation": "Lenz's law opposes the CHANGE in flux (dΦ/dt), not the flux Φ itself. When a magnet pulls AWAY, the coil pulls it back to resist the decrease in flux."
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "Flux angle trap", "text": "θ in Φ_B = BA cos θ is measured between B and the area NORMAL (perpendicular to coil plane), NOT the plane itself." },
+    { "label": "Induced charge", "text": "Total induced charge q = N |ΔΦ_B| / R depends ONLY on total flux change and resistance—NOT on how fast the change happens." },
+    { "label": "Solenoid self-inductance", "text": "L = μ₀ n² A l = μ₀ N² A / l (SI unit: henry, 1 H = 1 Wb/A)." },
+    { "label": "Magnetic energy density", "text": "Inductor stores U = ½LI²; magnetic energy density in space is u_B = B² / (2μ₀)." },
+    { "label": "Rotating rod EMF", "text": "A conducting rod of length l spun about one end at angular speed ω perpendicular to B develops ε = ½Bωl²." }
+  ],
+  "commonMistakes": [
+    { "title": "Saying strong steady B induces a large EMF", "detail": "Faraday's law responds strictly to dΦ_B/dt. Static flux creates zero EMF regardless of magnitude." },
+    { "title": "Measuring θ from the plane of the coil in Φ_B = BA cos θ", "detail": "When B is parallel to the coil plane (θ = 90° to normal), flux is ZERO, not BA." },
+    { "title": "Assuming Lenz's law always opposes B itself", "detail": "If flux is DECREASING, the induced field points in the SAME direction as B to oppose the drop." },
+    { "title": "Forgetting the factor of ½ in a rotating rod's EMF", "detail": "Different segments move at speeds v = ωr ranging from 0 to ωl, averaging to ½ωl → ε = ½Bωl²." }
+  ],
+  "formulas": [
+    { "name": "Magnetic flux", "expression": "Φ_B = B · A = B A cos θ", "variables": "Φ_B in webers (Wb = T·m²); θ from area normal.", "condition": "Uniform B over flat area A." },
+    { "name": "Faraday–Lenz law", "expression": "ε = −N (dΦ_B / dt)", "variables": "N = turns; ε in volts (V).", "condition": "Any time-varying flux linkage." },
+    { "name": "Motional EMF (rod)", "expression": "ε = B l v  (sliding) ,   ε = ½ B ω l²  (rotating)", "variables": "l = rod length (m), v in m/s, ω in rad/s.", "condition": "B, l and velocity mutually perpendicular." },
+    { "name": "Self & mutual inductance", "expression": "ε_L = −L (dI/dt) ,   L_sol = μ₀ n² A l", "variables": "L, M in henrys (H = V·s/A).", "condition": "Long ideal solenoid, linear core." },
+    { "name": "Inductor energy & density", "expression": "U = ½ L I² ,   u_B = B² / (2 μ₀)", "variables": "U in joules (J), u_B in J/m³.", "condition": "Vacuum/air core for u_B." },
+    { "name": "AC generator EMF", "expression": "ε(t) = N B A ω sin(ωt)", "variables": "Peak EMF ε₀ = N B A ω.", "condition": "Uniform B, constant angular speed ω." }
+  ],
+  "table": {
+    "heading": "Inductor vs capacitor analogies",
+    "tocLabel": "L vs C summary",
+    "columns": ["Property", "Capacitor (C)", "Inductor (L)"],
+    "monoCol": 1,
+    "rows": [
+      ["Stored energy", "½ C V² (electric)", "½ L I² (magnetic)"],
+      ["Energy density", "½ ε₀ E²", "B² / (2 μ₀)"],
+      ["Opposes sudden change in", "Voltage V", "Current I"],
+      ["Induced relation", "I = C dV/dt", "ε = −L dI/dt"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · Faraday's law in a coil",
+      "title": "Average induced EMF and current in a shrinking field",
+      "problem": "A 50-turn coil of cross-sectional area A = 0.020 m² and resistance R = 5.0 Ω sits with its axis parallel to a uniform magnetic field (θ = 0°). The field drops uniformly from 0.80 T to 0.20 T in Δt = 0.10 s. Find the magnitude of the induced EMF and current.",
+      "steps": [
+        "Initial & final flux: Φ₁ = 0.80 × 0.020 = 0.016 Wb; Φ₂ = 0.20 × 0.020 = 0.004 Wb.",
+        "Flux change magnitude: |ΔΦ| = 0.016 − 0.004 = 0.012 Wb.",
+        "Induced EMF: |ε| = N |ΔΦ| / Δt = 50 × 0.012 / 0.10 = 6.0 V.",
+        "Induced current: I = |ε| / R = 6.0 / 5.0 = 1.2 A."
+      ],
+      "answer": "|ε| = 6.0 V; I = 1.2 A.",
+      "interpretation": "Total charge circulated is q = I × Δt = 1.2 × 0.10 = 0.12 C, matching N|ΔΦ|/R = 50 × 0.012 / 5.0 = 0.12 C."
+    }
+  ],
+  "practiceQuestion": {
+    "id": "emi_q1",
+    "requireCheckButton": true,
+    "prompt": "A coil has self-inductance L = 0.40 H. If the steady current flowing through it doubles from 2.0 A to 4.0 A, what is the change in magnetic energy stored in the inductor?",
+    "options": [
+      { "value": "a", "label": "0.80 J" },
+      { "value": "b", "label": "1.60 J" },
+      { "value": "c", "label": "2.40 J" },
+      { "value": "d", "label": "3.20 J" }
+    ],
+    "correct": "c",
+    "feedback": {
+      "a": "0.80 J is the initial energy U₁ = ½(0.40)(2²) = 0.80 J.",
+      "b": "1.60 J would double linearly, not quadratically—energy scales with I².",
+      "c": "Correct! U₁ = ½(0.40)(4) = 0.80 J and U₂ = ½(0.40)(16) = 3.20 J, so ΔU = 3.20 − 0.80 = 2.40 J.",
+      "d": "3.20 J is the final energy U₂, not the increase ΔU = U₂ − U₁."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Magnetism and Matter", "desc": "Dipoles, susceptibility & magnetic materials", "href": "/smart_notes/subjects/short-notes/physics/iat-magnetism-and-matter-short-notes" },
+    { "label": "Alternating Current", "desc": "RMS values, LCR phasors, resonance & transformers", "href": "/smart_notes/subjects/short-notes/physics/iat-alternating-current-short-notes" },
+    { "label": "Physics Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=physics#physics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past physics problems", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

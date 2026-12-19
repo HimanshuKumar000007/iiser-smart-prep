@@ -1,0 +1,213 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "phy_rotation",
+  "subject": "Physics",
+  "classLevel": "Class 11",
+  "title": "System of Particles and Rotational Motion",
+  "heroHeadingHtml": "System of Particles <span><em>&amp; Rotational Motion</em></span>",
+  "pageTitle": "Rotational Motion | IISER IAT 2027 Physics Notes",
+  "articleHeadline": "System of Particles and Rotational Motion – IAT Physics Notes",
+  "metaDescription": "Revise Rotational Motion for IISER IAT 2027: centre of mass, torque, moment of inertia, angular momentum, pure rolling, worked examples and practice MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/physics/iat-system-of-particles-and-rotational-motion",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/physics/iat-system-of-particles-and-rotational-motion.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/chapter6/chapter6Data.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/chapter6/formulaVaultData.ts",
+    "sourceAnchors": [
+      "System of Particles and Rotational Motion",
+      "Torque and Angular Momentum",
+      "MOMENT_OF_INERTIA_TABLE",
+      "CONSERVATION_CONDITIONS_TABLE",
+      "PRACTICE_QUESTIONS"
+    ],
+    "excludedFromPublic": [
+      "Complete Detailed Read tabs",
+      "Full Formula Vault dataset",
+      "Interactive rotational visualiser",
+      "Full Concept Map & chapter question bank"
+    ]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3APhysics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253APhysics",
+    "ctaLabel": "Explore Physics in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers centre of mass, torque, moment of inertia, angular momentum and pure rolling. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for complete modules, the interactive rotational visualiser, Formula Vault and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Extended bodies translate through their centre of mass and rotate about axes according to how their mass is distributed. Master centre of mass, torque and lever arms, moment of inertia, angular momentum conservation, rigid-body equilibrium and rolling without slipping.",
+  "outcomes": [
+    "Locate the centre of mass for discrete particle systems and symmetric continuous bodies.",
+    "Compute torque τ = r × F using the perpendicular lever arm r⊥ = r sin φ and right-hand rule.",
+    "Recall standard moments of inertia and explain how I depends on both mass and axis choice.",
+    "Apply τ_net = Iα (fixed axis) and angular momentum conservation when net external torque is zero.",
+    "Apply the pure-rolling constraint v_cm = ωR and total kinetic energy ½mv_cm² + ½I_cm ω²."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "Torque & lever arm",
+      "heading": "Torque, lever arm and rotational equilibrium",
+      "summary": "Torque measures the turning effect of a force about a chosen pivot O: τ = r × F, with magnitude τ = r F sin φ = F r⊥, where r⊥ = r sin φ is the perpendicular distance from O to the force's line of action. A rigid body is in complete static equilibrium ONLY when BOTH translational equilibrium (ΣF_ext = 0) AND rotational equilibrium (Στ_ext = 0) hold simultaneously.",
+      "diagramId": "rot_torque_lever",
+      "principleTitle": "When τ = Iα and L conservation apply",
+      "principleText": "For rotation about a fixed axis (or symmetry axis through the centre of mass), τ_net = Iα and L = Iω. If the net external torque about the chosen axis is zero (Στ_ext = 0), total angular momentum L stays conserved—even if I changes internally (e.g., skater pulling arms in).",
+      "limitation": "Do not treat I as an intrinsic property of a body like mass m. Moving the axis away from the centre of mass by distance d increases I via the parallel-axis theorem: I = I_cm + Md²."
+    },
+    {
+      "tocLabel": "Pure rolling",
+      "heading": "Rolling without slipping on fixed ground",
+      "summary": "Pure rolling combines forward translation of the centre of mass (v_cm) with rotation about the centre of mass (ω) so that the bottom contact point has zero instantaneous velocity relative to the ground: v_cm = ωR (and a_cm = αR). Consequently, the topmost point moves forward at 2v_cm. For flat 2D laminas in the x–y plane, the perpendicular-axis theorem adds I_z = I_x + I_y (this does not apply to 3D bodies).",
+      "diagramId": "rot_rolling"
+    }
+  ],
+  "revisionHighlights": [
+    {
+      "label": "Centre of mass motion",
+      "text": "The centre of mass moves as if all system mass were concentrated there and all external forces acted on it: M a_cm = F_ext. Internal forces cancel pairwise."
+    },
+    {
+      "label": "Static vs rotational equilibrium",
+      "text": "A couple (equal, opposite, non-collinear forces) gives ΣF = 0 (translational equilibrium) yet Στ ≠ 0 (it rotates the body)."
+    },
+    {
+      "label": "Parallel vs perpendicular axis",
+      "text": "Parallel-axis theorem (I = I_cm + Md²) works for any 3D rigid body. Perpendicular-axis theorem (I_z = I_x + I_y) works strictly for flat 2D laminas."
+    },
+    {
+      "label": "Rotational kinetic energy",
+      "text": "K_rot = ½Iω² = L² / (2I). When L is conserved and I decreases, ω increases and K_rot INCREASES (internal work done by the body)."
+    },
+    {
+      "label": "Incline rolling race",
+      "text": "Solid sphere (I = 2/5 MR²) rolls faster down an incline than a solid cylinder (1/2 MR²), which beats a thin ring (MR²), independent of mass and radius."
+    }
+  ],
+  "commonMistakes": [
+    {
+      "title": "Computing τ = rF without sin φ",
+      "detail": "Only the perpendicular component F sin φ (or lever arm r sin φ) contributes to torque. Forces directed along the line through the pivot exert zero torque."
+    },
+    {
+      "title": "Applying I_z = I_x + I_y to a solid sphere or cylinder",
+      "detail": "The perpendicular-axis theorem is valid strictly for thin planar laminas lying in the x–y plane."
+    },
+    {
+      "title": "Claiming the contact point has zero acceleration in pure rolling",
+      "detail": "Its instantaneous VELOCITY is zero, but its centripetal acceleration is ω²R upward toward the centre."
+    },
+    {
+      "title": "Using translational inertia m instead of I in rotational energy",
+      "detail": "A rolling wheel stores BOTH translational (½mv_cm²) and rotational (½I_cm ω²) kinetic energy."
+    }
+  ],
+  "formulas": [
+    {
+      "name": "Centre of mass (discrete)",
+      "expression": "x_cm = (Σ mᵢ xᵢ) / (Σ mᵢ)",
+      "variables": "mᵢ = mass of particle i (kg), xᵢ = position coordinate (m).",
+      "condition": "Same form applies independently to y_cm and z_cm."
+    },
+    {
+      "name": "Torque about a pivot",
+      "expression": "τ = r × F ,   |τ| = r F sin φ = F r⊥",
+      "variables": "τ in N·m (vector); φ = angle between r and F.",
+      "condition": "Do not confuse N·m (torque, vector) with J (work, scalar)."
+    },
+    {
+      "name": "Moment of inertia",
+      "expression": "I = Σ mᵢ rᵢ² ,   I = I_cm + Md² (parallel axis)",
+      "variables": "rᵢ = perpendicular distance from chosen rotation axis (m); I in kg·m².",
+      "condition": "Parallel-axis shift d connects parallel axes through CM and new point."
+    },
+    {
+      "name": "Fixed-axis rotational dynamics",
+      "expression": "τ_net = I α ,   α = dω / dt",
+      "variables": "τ_net in N·m, I in kg·m², α = angular acceleration (rad/s²).",
+      "condition": "Fixed rotation axis or principal/symmetry axis through the CM."
+    },
+    {
+      "name": "Angular momentum & conservation",
+      "expression": "L = r × p = I ω ,   dL/dt = τ_ext",
+      "variables": "L in kg·m²/s (= J·s); ω in rad/s.",
+      "condition": "L is conserved strictly when Στ_ext = 0 about the same reference axis."
+    },
+    {
+      "name": "Pure rolling (no slipping)",
+      "expression": "v_cm = ω R ,   K_total = ½mv_cm² + ½I_cm ω²",
+      "variables": "R = wheel radius (m), ω in rad/s, I_cm = MOI about CM axis.",
+      "condition": "Rolling without slipping on a stationary flat or inclined surface."
+    }
+  ],
+  "table": {
+    "heading": "Standard moments of inertia (uniform bodies, mass M)",
+    "tocLabel": "MOI table",
+    "columns": ["Body", "Axis location", "Moment of inertia I"],
+    "monoCol": 2,
+    "rows": [
+      ["Thin circular ring (radius R)", "Through centre, ⊥ plane", "M R²"],
+      ["Solid circular disc / cylinder (R)", "Symmetry axis through centre", "½ M R²"],
+      ["Thin uniform rod (length L)", "Through centre, ⊥ rod", "(1/12) M L²"],
+      ["Thin uniform rod (length L)", "Through one end, ⊥ rod", "(1/3) M L²"],
+      ["Solid sphere (radius R)", "Through centre (diameter)", "(2/5) M R²"],
+      ["Hollow spherical shell (radius R)", "Through centre (diameter)", "(2/3) M R²"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example 1 · Discrete centre of mass",
+      "title": "Finding x_cm of a two-particle system",
+      "problem": "Two particles of masses m₁ = 2.0 kg and m₂ = 6.0 kg sit along the x-axis at x₁ = 2.0 m and x₂ = 10.0 m. Find the coordinate of their centre of mass.",
+      "steps": [
+        "Given: m₁ = 2.0 kg, x₁ = 2.0 m; m₂ = 6.0 kg, x₂ = 10.0 m.",
+        "Formula: x_cm = (m₁ x₁ + m₂ x₂) / (m₁ + m₂).",
+        "Substitute: x_cm = (2.0 × 2.0 + 6.0 × 10.0) / (2.0 + 6.0) = (4.0 + 60.0) / 8.0 = 64.0 / 8.0 = 8.0 m."
+      ],
+      "answer": "x_cm = 8.0 m.",
+      "interpretation": "Because m₂ is 3 times heavier than m₁, the centre of mass sits 3 times closer to m₂ (2.0 m away) than to m₁ (6.0 m away)."
+    },
+    {
+      "tag": "Worked example 2 · Angular momentum conservation",
+      "title": "Spinning disc when angular inertia decreases",
+      "problem": "A rotating turntable and student have initial moment of inertia I₁ = 6.0 kg·m² and spin at ω₁ = 2.0 rad/s. Pulling arms inward reduces the moment of inertia to I₂ = 4.0 kg·m² with negligible external torque. Find the new angular speed ω₂ and the ratio of final to initial rotational kinetic energy.",
+      "steps": [
+        "Given: Στ_ext = 0 ⇒ L₁ = L₂ ⇒ I₁ ω₁ = I₂ ω₂.",
+        "Solve for ω₂: ω₂ = (I₁ / I₂) ω₁ = (6.0 / 4.0) × 2.0 = 3.0 rad/s.",
+        "Kinetic energies: K₁ = ½ I₁ ω₁² = ½(6.0)(4.0) = 12.0 J; K₂ = ½ I₂ ω₂² = ½(4.0)(9.0) = 18.0 J.",
+        "Ratio: K₂ / K₁ = 18.0 / 12.0 = 1.5 (equals I₁ / I₂)."
+      ],
+      "answer": "ω₂ = 3.0 rad/s; K₂ / K₁ = 1.5 (+6.0 J gained).",
+      "interpretation": "The extra 6.0 J comes from internal muscular work done to pull the masses radially inward, supplying the required inward force as the radius shrinks."
+    }
+  ],
+  "practiceQuestion": {
+    "id": "rot_q1",
+    "requireCheckButton": true,
+    "prompt": "A solid cylinder of mass M and radius R rolls without slipping along a level floor with centre-of-mass speed v. What fraction of its total kinetic energy is rotational kinetic energy?",
+    "options": [
+      { "value": "a", "label": "1 / 4" },
+      { "value": "b", "label": "1 / 3" },
+      { "value": "c", "label": "1 / 2" },
+      { "value": "d", "label": "2 / 3" }
+    ],
+    "correct": "b",
+    "feedback": {
+      "a": "1/4 omits the scaling carefully: K_rot = ½(½MR²)(v/R)² = ¼Mv², while K_total = ½Mv² + ¼Mv² = ¾Mv², giving (1/4)/(3/4) = 1/3.",
+      "b": "Correct! K_trans = ½Mv², K_rot = ½(½MR²)(v/R)² = ¼Mv², and K_total = ¾Mv². Therefore K_rot / K_total = (1/4)/(3/4) = 1/3.",
+      "c": "1/2 applies to a thin circular ring (I = MR²), where K_trans and K_rot are equal.",
+      "d": "2/3 is the translational fraction (K_trans / K_total) of a rolling solid cylinder, not the rotational fraction."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Work, Energy and Power", "desc": "Energy conservation & collisions", "href": "/smart_notes/subjects/short-notes/physics/iat-work-energy-and-power-short-notes" },
+    { "label": "Gravitation", "desc": "Kepler's laws & angular momentum", "href": "/smart_notes/subjects/short-notes/physics/iat-gravitation-short-notes" },
+    { "label": "Physics Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=physics#physics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise official past questions", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

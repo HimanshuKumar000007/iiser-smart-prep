@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "chem_electrochemistry",
+  "subject": "Chemistry",
+  "classLevel": "Class 12",
+  "title": "Electrochemistry",
+  "heroHeadingHtml": "Electrochemistry <span><em>&amp; Cells</em></span>",
+  "pageTitle": "Electrochemistry & Nernst | IISER IAT 2027 Chemistry",
+  "articleHeadline": "Electrochemistry – IAT Chemistry Notes",
+  "metaDescription": "Revise Electrochemistry for IISER IAT 2027: Daniell galvanic cell, anode vs cathode signs, Nernst equation, conductance, Kohlrausch, Faraday's laws and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/chemistry/iat-chemistry-electrochemistry-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/chemistry/iat-chemistry-electrochemistry-short-notes.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "formulasStyle": "chemistry",
+  "formulasHeading": "Cell EMF, Nernst & Faraday laws",
+  "formulasTocLabel": "Electrochemistry equations",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/chem-electrochemistry/chemElectrochemistryData.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/chem-electrochemistry/formulaVaultData.ts",
+    "sourceAnchors": ["CHEM_CH11_MODULES", "Galvanic Cells & The Daniell Cell Architecture", "FORMULA_VAULT_CARDS", "MASTER_REFERENCE_TABLES"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive Nernst & electrolysis lab", "Full Concept Map & chapter question bank"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3AChemistry",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253AChemistry",
+    "ctaLabel": "Explore Chemistry in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers galvanic vs electrolytic polarity, the Nernst equation, Kohlrausch's law and Faraday's laws. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for full modules and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Electrochemistry bridges chemical energy and electrical energy through redox electron flow. Master galvanic vs electrolytic polarities, the Daniell cell, standard electrode potentials, the Nernst equation, molar conductivity (Kohlrausch) and Faraday's electrolysis laws.",
+  "outcomes": [
+    "Trace electrodes, salt bridge ions and electron flow in a Daniell galvanic cell (E°_cell = +1.10 V).",
+    "Never mix up galvanic (anode −, cathode +) vs electrolytic (anode +, cathode −) polarity while keeping AN OX / RED CAT.",
+    "Apply the Nernst equation at 298 K: E_cell = E°_cell − (0.0591/n) log Q.",
+    "Use Kohlrausch's law Λ°_m(weak) = Λ°_m(cations) + Λ°_m(anions) and Faraday's law m = (M · I · t) / (n · F)."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "Daniell galvanic cell",
+      "heading": "Electrons, salt-bridge ions and galvanic vs electrolytic signs",
+      "summary": "In the Daniell galvanic cell — Zn(s) | ZnSO₄(aq) || CuSO₄(aq) | Cu(s) — spontaneous oxidation at the zinc anode releases 2 electrons (leaving Zn²⁺ ions in solution), so electrons travel externally from Zn (−) to Cu (+), where Cu²⁺ reduces to metallic copper. The salt bridge (KNO₃/KCl in agar) maintains electrical neutrality: anions migrate toward the anode compartment (to balance excess Zn²⁺) and cations toward the cathode compartment (replacing consumed Cu²⁺).",
+      "diagramId": "chem_daniell_cell",
+      "principleTitle": "Intensive E° values do NOT scale with stoichiometry",
+      "principleText": "Doubling a half-reaction (e.g., 2Cu²⁺ + 4e⁻ → 2Cu) leaves E° strictly unchanged (+0.34 V)! To combine half-reactions cleanly, add ΔG° = −nFE° values instead of adding half-cell potentials directly.",
+      "limitation": "In aqueous electrolysis, competing water oxidation/reduction and overpotential determine products—do not assume pure molten-salt products when water is present (e.g., Na⁺ is NOT reduced in dilute aqueous NaCl!)."
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "Standard cell EMF", "text": "E°_cell = E°_cathode(red) − E°_anode(red). For Daniell: +0.34 − (−0.76) = +1.10 V." },
+    { "label": "Gibbs & equilibrium", "text": "ΔG° = −n F E°_cell (F = 96,485 C mol⁻¹ ≈ 96,500 C mol⁻¹). At equilibrium, E_cell = 0." },
+    { "label": "Strong vs weak Λ_m dilution", "text": "Both rise on dilution! Strong electrolytes rise slightly (less inter-ionic drag); weak electrolytes jump sharply (α ↑)." },
+    { "label": "Faraday constant", "text": "1 Faraday = charge of 1 mol e⁻ ≈ 96,500 C. 1 mol Al³⁺ requires 3 F (289,500 C)." },
+    { "label": "Corrosion protection", "text": "Coating iron with Zn (galvanisation) offers sacrificial protection even if scratched because E°(Zn²⁺/Zn) < E°(Fe²⁺/Fe)." }
+  ],
+  "commonMistakes": [
+    { "title": "Calling the anode positive in a galvanic cell", "detail": "Galvanic: Anode is (−), Cathode is (+). Electrolytic: Anode is (+), Cathode is (−). Oxidation ALWAYS stays at the anode." },
+    { "title": "Doubling E° when multiplying a half-reaction by 2", "detail": "E° is an intensive potential (J/C); only n and ΔG° multiply by 2." },
+    { "title": "Writing Nernst with log([Reactants]/[Products]) AND a minus sign", "detail": "Use −(0.0591/n) log([Products]/[Reactants]) — pure solids/liquids are excluded (activity = 1)." },
+    { "title": "Mixing up conductivity κ (falls on dilution) with molar conductivity Λ_m (rises on dilution)", "detail": "Fewer ions per mL lowers κ, while larger volume V containing 1 mole raises Λ_m = κ × 1000 / M." }
+  ],
+  "formulas": [
+    { "name": "Cell potential & Gibbs energy", "expression": "E°_cell = E°_cathode − E°_anode ,  ΔG° = −n F E°_cell", "variables": "Both in standard reduction potentials (IUPAC).", "condition": "F ≈ 96,500 C mol⁻¹." },
+    { "name": "Nernst equation (298 K)", "expression": "E_cell = E°_cell − (0.0591 / n) log₁₀ Q", "variables": "Q = [anode ion]^a / [cathode ion]^b.", "condition": "298.15 K (25 °C)." },
+    { "name": "Molar conductivity", "expression": "Λ_m = (κ × 1000) / M   (S cm² mol⁻¹)", "variables": "κ in S cm⁻¹, M in mol L⁻¹.", "condition": "Unit consistency critical (use 1000 for cm³)." },
+    { "name": "Faraday's first law", "expression": "m = (M_molar × I × t) / (n × F)", "variables": "I in A, t in seconds, n = e⁻ per ion.", "condition": "100% current efficiency." }
+  ],
+  "table": {
+    "heading": "Galvanic vs electrolytic cell comparison",
+    "tocLabel": "Cell polarity comparison",
+    "columns": ["Feature", "Galvanic (voltaic) cell", "Electrolytic cell"],
+    "monoCol": 0,
+    "rows": [
+      ["Energy conversion", "Chemical → Electrical", "Electrical → Chemical"],
+      ["ΔG / E_cell", "ΔG < 0, E_cell > 0 (spontaneous)", "ΔG > 0 (driven externally)"],
+      ["Anode sign & process", "Negative (−) · Oxidation", "Positive (+) · Oxidation"],
+      ["Cathode sign & process", "Positive (+) · Reduction", "Negative (−) · Reduction"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · Nernst equation & Faraday deposition",
+      "title": "Non-standard Daniell cell EMF at 298 K",
+      "problem": "Find the EMF of Zn(s) | Zn²⁺(0.10 M) || Cu²⁺(0.010 M) | Cu(s) at 298 K, given E°(Zn²⁺/Zn) = −0.76 V and E°(Cu²⁺/Cu) = +0.34 V.",
+      "steps": [
+        "Overall reaction (n = 2): Zn(s) + Cu²⁺(aq) → Zn²⁺(aq) + Cu(s).",
+        "Standard EMF: E°_cell = E°_cathode − E°_anode = +0.34 − (−0.76) = +1.10 V.",
+        "Reaction quotient: Q = [Zn²⁺] / [Cu²⁺] = 0.10 / 0.010 = 10.",
+        "Nernst (298 K): E_cell = 1.10 − (0.0591 / 2) log₁₀(10) = 1.10 − 0.02955 = 1.07 V."
+      ],
+      "answer": "E_cell ≈ +1.07 V.",
+      "interpretation": "Higher product [Zn²⁺] relative to reactant [Cu²⁺] opposes the forward reaction, lowering EMF slightly from 1.10 V to 1.07 V."
+    }
+  ],
+  "practiceQuestion": {
+    "id": "ch9_q1",
+    "requireCheckButton": true,
+    "prompt": "A steady current of 9.65 A passes through molten AlCl₃ for 1,000 seconds (Al = 27 g mol⁻¹, F = 96,500 C mol⁻¹). What mass of aluminium metal is deposited at the cathode?",
+    "options": [
+      { "value": "a", "label": "0.90 g" },
+      { "value": "b", "label": "2.70 g" },
+      { "value": "c", "label": "1.35 g" },
+      { "value": "d", "label": "8.10 g" }
+    ],
+    "correct": "a",
+    "feedback": {
+      "a": "Correct! Q = I·t = 9.65 × 1000 = 9,650 C = 0.10 F. Since Al³⁺ + 3e⁻ → Al (n = 3), moles Al = 0.10 / 3 mol ⇒ mass = (0.10 / 3) × 27 = 0.90 g.",
+      "b": "2.70 g forgets to divide by n = 3 electrons per Al³⁺ ion.",
+      "c": "1.35 g divides by n = 2 instead of n = 3.",
+      "d": "8.10 g multiplies by 3 instead of dividing by 3."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Redox Reactions", "desc": "Oxidation numbers & balanced half-reactions", "href": "/smart_notes/subjects/short-notes/chemistry/iat-redox-reactions-short-notes" },
+    { "label": "Chemical Kinetics", "desc": "Rate laws, half-life & Arrhenius activation energy", "href": "/smart_notes/subjects/short-notes/chemistry/iat-chemistry-chemical-kinetics-short-notes" },
+    { "label": "Chemistry Formula Sheet", "desc": "Quick reference across physical & organic chapters", "href": "/news/iiser-iat-formula-sheet?subject=chemistry#chemistry-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past chemistry questions", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "phy_potential_cap",
+  "subject": "Physics",
+  "classLevel": "Class 12",
+  "title": "Electrostatic Potential and Capacitance",
+  "heroHeadingHtml": "Potential &amp; <span><em>Capacitance</em></span>",
+  "pageTitle": "Potential & Capacitance | IISER IAT 2027 Physics",
+  "articleHeadline": "Electrostatic Potential and Capacitance – IAT Physics Notes",
+  "metaDescription": "Revise Electrostatic Potential and Capacitance for IISER IAT 2027: V vs E, equipotentials, parallel-plate capacitors, combinations, dielectrics, energy and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/physics/iat-electrostatic-potential-and-capacitance-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/physics/iat-electrostatic-potential-and-capacitance-short-notes.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/chapter16/chapter16Data.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/chapter16/formulaVaultData.ts",
+    "sourceAnchors": ["Electrostatic Potential and Capacitance", "EQUIPOTENTIAL_SURFACES_TABLE", "POTENTIAL_ENERGY_TABLE", "Electrostatics of Conductors", "PRACTICE_QUESTIONS"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive capacitor simulator", "Full Concept Map & chapter question bank"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3APhysics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253APhysics",
+    "ctaLabel": "Explore Physics in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers electrostatic potential, equipotential geometry, capacitors and dielectrics. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for full modules, the Formula Vault and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Potential replaces vector field integrals with scalar energy accounting. Revise the relationship E = −dV/dr, equipotential surfaces, electrostatic shielding, parallel-plate capacitors, series/parallel combinations, dielectrics and stored energy.",
+  "outcomes": [
+    "Distinguish scalar electric potential V (volts) from vector electric field E (V/m = N/C).",
+    "Explain why field lines cross equipotentials perpendicularly and zero work moves a charge along an equipotential.",
+    "Combine capacitors in series (1/C_eq = Σ 1/Cᵢ) and parallel (C_eq = Σ Cᵢ) accurately.",
+    "Predict how inserting a dielectric affects C, Q, V, E and U depending on battery connected vs disconnected.",
+    "Compute stored energy U = ½CV² = Q²/(2C) and field energy density u = ½ε₀E²."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "Equipotentials & capacitors",
+      "heading": "Equipotential geometry and parallel-plate capacitance",
+      "summary": "Electric field points strictly downhill in potential: E = −dV/dr. Consequently, equipotential surfaces (where V is constant) always cross field lines at 90°, and moving any charge along an equipotential takes zero electrostatic work. Between two large plates of area A separated by d, the uniform field E = ΔV/d stores charge Q = C ΔV with capacitance C = κε₀A/d. Filling the gap with a linear dielectric of constant κ reduces the internal field by κ and multiplies capacitance by κ.",
+      "diagramId": "cap_equipotential",
+      "principleTitle": "V = 0 does NOT imply E = 0 (and vice versa)",
+      "principleText": "Midway between +q and −q, scalar potential V = 0 while field E ≠ 0. Conversely, inside a charged conducting shell, field E = 0 while potential V = kQ/R is constant and non-zero.",
+      "limitation": "Parallel-plate formula C = ε₀A/d neglects edge fringing fields (valid when d ≪ √A). Dielectric breakdown occurs if E exceeds the material's dielectric strength."
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "Work by external agent", "text": "W_ext = q(V_f − V_i) = ΔU (moving slowly without changing kinetic energy)." },
+    { "label": "Capacitors vs resistors", "text": "Capacitors add directly in PARALLEL (C_eq = C₁ + C₂) and reciprocally in SERIES (1/C_eq = 1/C₁ + 1/C₂)—opposite to resistors." },
+    { "label": "Dielectric (battery disconnected)", "text": "Charge Q stays FIXED; C → κC; V → V/κ; E → E/κ; energy U = Q²/(2C) → U/κ (decreases!)." },
+    { "label": "Dielectric (battery connected)", "text": "Voltage V stays FIXED; C → κC; Q → κQ; E stays V/d; energy U = ½CV² → κU (increases!)." },
+    { "label": "Conductor electrostatic equilibrium", "text": "Interior E = 0; entire conductor volume and surface form an equipotential." }
+  ],
+  "commonMistakes": [
+    { "title": "Assuming E = 0 whenever V = 0", "detail": "E is the spatial gradient (−dV/dr), not the value of V itself. On a dipole's equatorial plane, V = 0 everywhere yet E ≠ 0." },
+    { "title": "Using C_eq = C₁ + C₂ for capacitors in series", "detail": "Series capacitors share the same charge Q and add voltages (V = V₁ + V₂), so 1/C_eq = 1/C₁ + 1/C₂." },
+    { "title": "Forgetting whether the battery stays connected when inserting a dielectric", "detail": "Battery connected fixes V (energy U rises); battery disconnected fixes Q (energy U falls)." },
+    { "title": "Saying charging a capacitor converts 100% of battery work into stored energy", "detail": "A battery delivers W = QV while the capacitor stores ½QV—the other half dissipates as heat in wire resistance." }
+  ],
+  "formulas": [
+    { "name": "Point-charge potential", "expression": "V = k Q / r = Q / (4πε₀ r)", "variables": "Scalar (keep sign of Q!); unit: 1 V = 1 J/C.", "condition": "Reference V(∞) = 0." },
+    { "name": "Field–potential relation", "expression": "E_x = −∂V / ∂x ,   ΔV = −∫ E · dr", "variables": "Uniform field: ΔV = −E d cos θ.", "condition": "Conservative electrostatic field." },
+    { "name": "Dipole potential (r ≫ a)", "expression": "V = (k p cos θ) / r²", "variables": "θ from p vector; V = 0 on equatorial plane (θ = 90°).", "condition": "Far-field limit r ≫ a." },
+    { "name": "Parallel-plate capacitance", "expression": "C = Q / V = κ ε₀ A / d", "variables": "C in farads (F); κ ≥ 1 dielectric constant.", "condition": "Neglecting edge fringing (d ≪ √A)." },
+    { "name": "Series & parallel", "expression": "1/C_s = 1/C₁ + 1/C₂ ,   C_p = C₁ + C₂", "variables": "Series: same Q; Parallel: same V.", "condition": "Initially uncharged ideal capacitors." },
+    { "name": "Energy & energy density", "expression": "U = ½CV² = Q²/(2C) = ½QV ,   u = ½κ ε₀ E²", "variables": "U in J, u in J/m³.", "condition": "Linear dielectric medium." }
+  ],
+  "table": {
+    "heading": "Inserting a dielectric (κ > 1): connected vs isolated",
+    "tocLabel": "Dielectric rules",
+    "columns": ["Quantity", "Battery disconnected (Q fixed)", "Battery connected (V fixed)"],
+    "monoCol": 0,
+    "rows": [
+      ["Capacitance C", "κ C₀ (increases)", "κ C₀ (increases)"],
+      ["Charge Q", "Q₀ (unchanged)", "κ Q₀ (increases)"],
+      ["Potential diff V", "V₀ / κ (decreases)", "V₀ (unchanged)"],
+      ["Stored energy U", "U₀ / κ (decreases)", "κ U₀ (increases)"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · Mixed capacitor network",
+      "title": "Equivalent capacitance and stored energy",
+      "problem": "Two capacitors C₁ = 4 μF and C₂ = 12 μF are connected in series, and that combination is placed in parallel with C₃ = 5 μF across a 10 V battery. Find C_eq and the total stored energy U.",
+      "steps": [
+        "Series branch (C₁, C₂): C_s = (C₁ C₂) / (C₁ + C₂) = (4 × 12) / (4 + 12) = 48 / 16 = 3.0 μF.",
+        "Parallel with C₃: C_eq = C_s + C₃ = 3.0 + 5.0 = 8.0 μF.",
+        "Total energy: U = ½ C_eq V² = ½ × (8.0 × 10⁻⁶) × 10² = 4.0 × 10⁻⁴ J = 0.40 mJ."
+      ],
+      "answer": "C_eq = 8.0 μF; U = 0.40 mJ (400 μJ).",
+      "interpretation": "In the series branch, the smaller capacitor (4 μF) holds three times more voltage (7.5 V) than the larger capacitor (12 μF, 2.5 V) since both store equal charge Q = 30 μC."
+    }
+  ],
+  "practiceQuestion": {
+    "id": "cap_q1",
+    "requireCheckButton": true,
+    "prompt": "A parallel-plate capacitor is charged to voltage V₀ and then DISCONNECTED from the battery. A dielectric slab of constant κ = 2 is slid gently between its plates to fill the gap completely. What happens to the stored energy U?",
+    "options": [
+      { "value": "a", "label": "It doubles (2 U₀)" },
+      { "value": "b", "label": "It halves (U₀ / 2)" },
+      { "value": "c", "label": "It stays unchanged (U₀)" },
+      { "value": "d", "label": "It drops to one-fourth (U₀ / 4)" }
+    ],
+    "correct": "b",
+    "feedback": {
+      "a": "2 U₀ happens when the battery stays CONNECTED (fixed V).",
+      "b": "Correct! With the battery disconnected, charge Q₀ is fixed while C doubles (2 C₀). From U = Q₀²/(2C), energy halves to U₀ / 2.",
+      "c": "The field pulls the dielectric inward, doing positive work that reduces stored electrostatic energy.",
+      "d": "C scales linearly with κ = 2, not κ² = 4."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Electric Charges and Fields", "desc": "Coulomb's law, dipoles & Gauss's law", "href": "/smart_notes/subjects/short-notes/physics/iat-electric-charges-and-fields-short-notes" },
+    { "label": "Current Electricity", "desc": "Drift velocity, Ohm's law & Kirchhoff rules", "href": "/smart_notes/subjects/short-notes/physics/iat-current-electricity-short-notes" },
+    { "label": "Physics Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=physics#physics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past physics problems", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}

@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 2,
+  "chapterId": "phy_semiconductor",
+  "subject": "Physics",
+  "classLevel": "Class 12",
+  "title": "Semiconductor Electronics",
+  "heroHeadingHtml": "Semiconductor <span><em>Electronics</em></span>",
+  "pageTitle": "Semiconductors & Diodes | IISER IAT 2027 Physics",
+  "articleHeadline": "Semiconductor Electronics – IAT Physics Notes",
+  "metaDescription": "Revise Semiconductors for IISER IAT 2027: energy bands, intrinsic and extrinsic doping, p-n junction, bias I-V curve, rectifiers, worked example and MCQ.",
+  "canonicalUrl": "https://iisersmartprep.space/smart_notes/subjects/short-notes/physics/iat-semiconductor-electronics-short-notes",
+  "outputFile": "frontend/smart_notes/subjects/short-notes/physics/iat-semiconductor-electronics-short-notes.html",
+  "datePublished": "2024-03-16",
+  "dateModified": "2026-12-16",
+  "sourceManifest": {
+    "chapterDataFile": "frontend/src/components/smart-lessons/chapter28/chapter28Data.ts",
+    "formulaVaultFile": "frontend/src/components/smart-lessons/chapter28/formulaVaultData.ts",
+    "sourceAnchors": ["Semiconductor Electronics", "MASTER_REFERENCE_TABLES", "Intrinsic Semiconductors", "The p–n Junction", "PRACTICE_QUESTIONS"],
+    "excludedFromPublic": ["Complete Detailed Read tabs", "Full Formula Vault dataset", "Interactive p–n diode simulator", "Full Concept Map & chapter question bank"]
+  },
+  "access": {
+    "publicPreview": true,
+    "dashboardAccess": "catalog_gated",
+    "dashboardUrl": "/dashboard-react/index.html?returnTo=smart_lessons%3APhysics",
+    "loginRedirectUrl": "/login?redirect=%2Fdashboard-react%2Findex.html%3FreturnTo%3Dsmart_lessons%253APhysics",
+    "ctaLabel": "Explore Physics in dashboard",
+    "heroNote": "Free public revision preview. Sign in to view lesson availability in the Smart Lessons catalog.",
+    "ctaCopyHtml": "This public preview covers energy bands, doping, p–n junction biasing and rectifiers. Open the <strong>Smart Lessons catalog</strong> inside your dashboard for full modules, the Formula Vault and scored practice.",
+    "ctaNote": "Lesson access follows your SmartPrep account plan (first chapter per subject is free after sign-in; remaining chapters may require a Pro Pass)."
+  },
+  "intro": "Modern electronics relies on precisely controlling charge carrier concentrations inside silicon and germanium crystals. Revise energy bands, intrinsic vs extrinsic doping (n-type and p-type), p–n junction depletion layers, I–V diode characteristics and rectifiers.",
+  "outcomes": [
+    "Classify conductors, semiconductors (E_g ~ 0.7–1.1 eV) and insulators (E_g > 3 eV) using band gaps.",
+    "Distinguish intrinsic (n_e = n_h = n_i) from pentavalent n-type and trivalent p-type semiconductors via n_e n_h = n_i².",
+    "Explain depletion region formation, barrier potential and charge neutrality across a p–n junction.",
+    "Interpret forward-bias (~0.7 V Si knee) vs reverse-bias (µA saturation current) I–V curves.",
+    "Compare half-wave and full-wave bridge/centre-tap rectifier outputs and ripple frequencies."
+  ],
+  "coreConcepts": [
+    {
+      "eyebrow": "Detailed Read preview",
+      "tocLabel": "Diode I–V characteristic",
+      "heading": "Forward bias, reverse bias and p–n diode rectification",
+      "summary": "Joining p-type and n-type silicon drives majority holes and electrons across the interface by diffusion, leaving behind fixed ionised donor/acceptor cores that form the carrier-free depletion region and built-in potential barrier. Connecting p to positive (+, forward bias) opposes the barrier, narrows the depletion layer, and turns the diode strongly ON above the knee voltage (~0.7 V for Si, ~0.3 V for Ge). Reversing polarity widens the depletion layer, blocking majority flow and leaving only tiny µA minority leakage current—enabling AC-to-DC rectification.",
+      "diagramId": "semi_diode_iv",
+      "principleTitle": "Electrically neutral extrinsic crystals",
+      "principleText": "An n-type silicon crystal has excess FREE electrons (donated by group-15 P, As, Sb), yet remains STRICTLY ELECTRICALLY NEUTRAL overall because each extra electron is balanced by an immobile +1 donor ion.",
+      "limitation": "This preview aligns with the current NCERT/dashboard syllabus covering band theory, doping, p–n junction diodes and rectifiers (logic gates, BJTs and Zener regulators are outside the current Chapter 28 dashboard source)."
+    }
+  ],
+  "revisionHighlights": [
+    { "label": "Band gaps (300 K)", "text": "Silicon E_g ≈ 1.1 eV; Germanium E_g ≈ 0.7 eV; Diamond (insulator) E_g ≈ 5.4 eV." },
+    { "label": "Mass-action law", "text": "In thermal equilibrium, n_e · n_h = n_i² holds for BOTH intrinsic and doped semiconductors." },
+    { "label": "Temperature effect", "text": "Heating a semiconductor creates more electron–hole pairs, INCREASING conductivity (negative α_R)." },
+    { "label": "Doping types", "text": "Group-15 pentavalent (P, As, Sb) → n-type (majority e⁻). Group-13 trivalent (B, Al, In) → p-type (majority holes)." },
+    { "label": "Rectifier frequencies", "text": "For 50 Hz AC input: half-wave ripple frequency = 50 Hz; full-wave ripple frequency = 100 Hz (2f)." }
+  ],
+  "commonMistakes": [
+    { "title": "Saying n-type silicon is negatively charged", "detail": "Every free donor electron is paired with a fixed positive nucleus/ion inside the lattice, so net charge is ZERO." },
+    { "title": "Expecting resistance of Si to rise with temperature like copper", "detail": "Extra thermally excited carriers overwhelm slightly more scattering, so semiconductor resistance FALLS as T rises." },
+    { "title": "Drawing identical current scales for forward and reverse diode curves", "detail": "Forward current is measured in milliamperes (mA); reverse saturation current is roughly 1000× smaller in microamperes (µA)." },
+    { "title": "Saying a full-wave rectifier has output ripple frequency f", "detail": "Both positive and negative half-cycles become positive pulses, doubling ripple frequency to 2f." }
+  ],
+  "formulas": [
+    { "name": "Intrinsic carrier equality", "expression": "n_e = n_h = n_i", "variables": "Equal electron and hole densities (m⁻³).", "condition": "Pure undoped crystal in thermal equilibrium." },
+    { "name": "Mass-action law (doped)", "expression": "n_e · n_h = n_i²", "variables": "n-type: n_e ≈ N_d ≫ n_h; p-type: n_h ≈ N_a ≫ n_e.", "condition": "Non-degenerate semiconductor in equilibrium." },
+    { "name": "Semiconductor conductivity", "expression": "σ = e (n_e μ_e + n_h μ_h)", "variables": "μ_e, μ_h = carrier mobilities (typically μ_e > μ_h).", "condition": "Uniform ohmic drift at low field." },
+    { "name": "Rectifier ripple frequency", "expression": "f_half = f_in ,   f_full = 2 f_in", "variables": "For 50 Hz mains: 50 Hz (half), 100 Hz (full).", "condition": "Before smoothing capacitor filter." },
+    { "name": "Ideal diode rule", "expression": "Forward: R ≈ 0 (or V_k ≈ 0.7 V) ,   Reverse: I ≈ 0", "variables": "Si knee ≈ 0.7 V, Ge knee ≈ 0.3 V.", "condition": "Below reverse breakdown voltage V_BR." }
+  ],
+  "table": {
+    "heading": "Conductors vs semiconductors vs insulators",
+    "tocLabel": "Band-gap comparison",
+    "columns": ["Class", "Band gap E_g", "Resistance vs T", "Typical example"],
+    "monoCol": 1,
+    "rows": [
+      ["Conductor (metal)", "0 eV (overlapping)", "R increases with T", "Cu, Al, Ag"],
+      ["Semiconductor", "~0.7 – 1.1 eV", "R decreases with T", "Si (1.1 eV), Ge (0.7 eV)"],
+      ["Insulator", "> 3 eV", "Very high R", "Diamond, quartz, glass"]
+    ]
+  },
+  "workedExamples": [
+    {
+      "tag": "Worked example · Mass-action doping calculation",
+      "title": "Finding minority hole concentration in doped silicon",
+      "problem": "Pure silicon at 300 K has intrinsic carrier density n_i = 1.5 × 10¹⁶ m⁻³. It is doped uniformly with pentavalent phosphorus donors at concentration N_d = 4.5 × 10²² m⁻³. Identify the semiconductor type and calculate the equilibrium hole density n_h.",
+      "steps": [
+        "Pentavalent donor (Group 15) creates excess free electrons ⇒ n-type semiconductor.",
+        "Majority electron density: n_e ≈ N_d = 4.5 × 10²² m⁻³ (since N_d ≫ n_i).",
+        "Mass-action law: n_h = n_i² / n_e = (1.5 × 10¹⁶)² / (4.5 × 10²²).",
+        "Compute: n_h = (2.25 × 10³²) / (4.5 × 10²²) = 5.0 × 10⁹ m⁻³."
+      ],
+      "answer": "n-type silicon; n_e ≈ 4.5 × 10²² m⁻³, n_h = 5.0 × 10⁹ m⁻³.",
+      "interpretation": "Doping increases electrons by 3 million times while suppressing minority holes by the exact same factor—yet net electric charge stays zero."
+    }
+  ],
+  "practiceQuestion": {
+    "id": "semi_q1",
+    "requireCheckButton": true,
+    "prompt": "A 50 Hz AC mains voltage is fed into a full-wave bridge rectifier (without a filter capacitor). What is the fundamental frequency of the pulsating DC output?",
+    "options": [
+      { "value": "a", "label": "25 Hz" },
+      { "value": "b", "label": "50 Hz" },
+      { "value": "c", "label": "100 Hz" },
+      { "value": "d", "label": "0 Hz (pure flat DC)" }
+    ],
+    "correct": "c",
+    "feedback": {
+      "a": "Rectification never halves the input frequency.",
+      "b": "50 Hz is the ripple frequency of a HALF-wave rectifier, which blocks every negative half-cycle.",
+      "c": "Correct! A full-wave rectifier flips every negative half-cycle upward, producing 2 identical pulses per input cycle: f_out = 2 × 50 Hz = 100 Hz.",
+      "d": "Without a capacitor/filter, the output is pulsating DC, not flat."
+    }
+  },
+  "relatedLinks": [
+    { "label": "Nuclei", "desc": "Binding energy, decay law, fission & fusion", "href": "/smart_notes/subjects/short-notes/physics/iat-nuclei-short-notes" },
+    { "label": "Units and Measurements", "desc": "Restart full Physics revision from Chapter 1", "href": "/smart_notes/subjects/short-notes/physics/iat-units-and-measurements-short-notes" },
+    { "label": "Physics Formula Sheet", "desc": "Quick equation summary across chapters", "href": "/news/iiser-iat-formula-sheet?subject=physics#physics-formulas" },
+    { "label": "IAT Previous-Year Questions", "desc": "Practise past physics problems", "href": "/pyqs/pyq" },
+    { "label": "IAT Syllabus Checklist", "desc": "Track Class 11–12 coverage", "href": "/news/iat-syllabus-2026-checklist" },
+    { "label": "Quick & Chapter Mock Tests", "desc": "Timed topic drills", "href": "/mock_test/quick_mock_homepage" }
+  ]
+}
