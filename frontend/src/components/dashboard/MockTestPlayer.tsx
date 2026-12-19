@@ -3,6 +3,7 @@ import { Clock, CheckCircle2, ChevronLeft, ChevronRight, Bookmark, ArrowRight, R
 import { deviceKey, draftKey, readDraft, storageOwner } from './mockLibrary';
 import { cn, getApiBase } from '../../lib/utils';
 import { MockTestIndex, MockQuestion } from '../../data/mockTests';
+import { RichQuestionText, QuestionFigure } from './QuestionRichContent';
 
 const API_BASE = getApiBase();
 
@@ -480,21 +481,15 @@ export function MockTestPlayer({
               }
             `}} />
 
-            <h2 
-              className="text-base md:text-xl leading-relaxed text-white/90 font-medium font-sans mock-question-text"
-              dangerouslySetInnerHTML={{ __html: questions[currentIndex].question }}
-            />
+            <h2 className="text-base md:text-xl leading-relaxed text-white/90 font-medium font-sans mock-question-text">
+              <RichQuestionText text={questions[currentIndex].question} />
+            </h2>
 
             {/* Optional Question Image */}
-            {questions[currentIndex].image && (
-              <div className="p-4 bg-white/5 border border-white/10 rounded-2xl max-w-sm overflow-hidden shadow-2xl transition-all duration-300 hover:border-cyan-500/30 hover:shadow-[0_0_30px_rgba(6,182,212,0.15)] group">
-                <img 
-                  src={questions[currentIndex].image} 
-                  alt={`Question ${questions[currentIndex].id}`} 
-                  className="rounded-xl w-full h-auto object-contain bg-[#f8fafc] p-4 transition-transform duration-300 group-hover:scale-[1.02] block mx-auto"
-                />
-              </div>
-            )}
+            <QuestionFigure
+              src={questions[currentIndex].image || (questions[currentIndex] as any).imageUrl}
+              alt={`Question ${questions[currentIndex].id}`}
+            />
 
             {/* OPTIONS */}
             <div className="space-y-3 pt-4">
@@ -539,7 +534,9 @@ export function MockTestPlayer({
                       )}>
                         {String.fromCharCode(65 + oIdx)}
                       </span>
-                      <span className="text-sm font-sans pt-0.5" dangerouslySetInnerHTML={{ __html: opt }} />
+                      <span className="text-sm font-sans pt-0.5">
+                        <RichQuestionText text={opt} />
+                      </span>
                     </div>
 
                     {isReviewMode && (
@@ -570,10 +567,9 @@ export function MockTestPlayer({
             {isReviewMode && (
               <div className="mt-6 p-5 rounded-2xl bg-white/5 border border-white/5 space-y-2 animate-in fade-in slide-in-from-bottom-2 duration-300">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-cyan-400">Explanation</h4>
-                <div 
-                  className="text-sm text-white/70 leading-relaxed font-sans" 
-                  dangerouslySetInnerHTML={{ __html: questions[currentIndex].explanation || '' }} 
-                />
+                <div className="text-sm text-white/70 leading-relaxed font-sans">
+                  <RichQuestionText text={questions[currentIndex].explanation || ''} />
+                </div>
               </div>
             )}
           </div>

@@ -129,10 +129,11 @@ async function getAttemptDetails(userId, resultId) {
     questionTimes[row.question_id] = row.time_taken_seconds || 0;
   }
 
-  // Load backend questions list to enrich dynamic PYQ reviews
+  // Load backend questions list to enrich dynamic PYQ and Quick Mock reviews
   const fs = require('fs');
   const path = require('path');
   let pyqQuestions = [];
+  let quickQuestions = [];
   try {
     const pyqPath = path.join(__dirname, '../data/pyqQuestions.json');
     if (fs.existsSync(pyqPath)) {
@@ -141,9 +142,21 @@ async function getAttemptDetails(userId, resultId) {
   } catch (err) {
     console.error("Failed to load pyqQuestions.json in mockHistory service:", err);
   }
+  if (parent.mock_id && parent.mock_id.startsWith("qm_")) {
+    try {
+      const qmPath = path.join(__dirname, '../data/quickMockQuestions.json');
+      if (fs.existsSync(qmPath)) {
+        const qmBank = JSON.parse(fs.readFileSync(qmPath, 'utf8'));
+        quickQuestions = Array.isArray(qmBank[parent.mock_id]) ? qmBank[parent.mock_id] : [];
+      }
+    } catch (err) {
+      console.error("Failed to load quickMockQuestions.json in mockHistory service:", err);
+    }
+  }
 
   const attemptsList = childRows.map(row => {
-    const matched = pyqQuestions.find(q => q.id === row.question_id);
+    const matched = pyqQuestions.find(q => q.id === row.question_id)
+      || quickQuestions.find(q => q.id === row.question_id);
     return {
       id: row.id,
       mock_result_id: row.mock_result_id,
@@ -155,6 +168,7 @@ async function getAttemptDetails(userId, resultId) {
       subject: matched ? matched.subject : (row.subject || 'Unknown'),
       difficulty: matched ? matched.difficulty : 'Medium',
       question: matched ? matched.question : `Question ID: ${row.question_id}`,
+      image: matched ? (matched.image || matched.imageUrl || null) : null,
       correct_answer: matched ? matched.correct : 0,
       explanation: matched ? matched.explanation : null,
       options: matched ? matched.options : []

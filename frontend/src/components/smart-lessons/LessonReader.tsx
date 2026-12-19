@@ -120,9 +120,11 @@ interface Props {
   onNavigate?: (view: string) => void;
   /** When true, bypasses the 90% scroll gate and opens the quiz section immediately. */
   startAtQuiz?: boolean;
+  completedLessons?: string[];
+  onLessonCompleted?: (chapterId: string, completed: boolean) => void;
 }
 
-export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = false }: Props) {
+export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = false, completedLessons, onLessonCompleted }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const startTimeRef = useRef(Date.now());
 
@@ -149,6 +151,15 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
   const [pendingPayload, setPendingPayload] = useState<any | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [manualCompleted, setManualCompleted] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(`lesson_${lessonId}`) === 'completed';
+    } catch {
+      return false;
+    }
+  });
+  const [completionSaving, setCompletionSaving] = useState(false);
+  const [completionError, setCompletionError] = useState<string | null>(null);
 
   const [masteryInfo, setMasteryInfo] = useState<any>(null);
   const [loadingMastery, setLoadingMastery] = useState(false);
@@ -173,6 +184,68 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
     ncertEnough: 'Partial',
     pyqFrequency: 0.84,
     bestRevisionOrder: 3,
+  };
+
+  useEffect(() => {
+    const cleanId = lesson.id;
+    const fromBackend = Array.isArray(completedLessons) && (
+      completedLessons.includes(`lesson_${cleanId}`) || completedLessons.includes(cleanId)
+    );
+    let fromLocal = false;
+    try {
+      fromLocal = localStorage.getItem(`lesson_${cleanId}`) === 'completed';
+      if (fromBackend) {
+        localStorage.setItem(`lesson_${cleanId}`, 'completed');
+      }
+    } catch {
+      // Ignore storage access failures
+    }
+    setManualCompleted(fromBackend || fromLocal);
+    setCompletionError(null);
+  }, [lesson.id, completedLessons]);
+
+  const handleToggleChapterCompletion = async (nextCompleted: boolean) => {
+    if (completionSaving || isCurrentLessonLocked) return;
+    const token = localStorage.getItem('IAT_TOKEN');
+    if (!token) return;
+
+    setCompletionSaving(true);
+    setCompletionError(null);
+    const apiBase = getApiBase();
+
+    try {
+      const res = await fetch(`${apiBase}/api/lesson/session/complete`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          chapterId: lesson.id,
+          subject: lesson.subject,
+          completed: nextCompleted,
+          scrollProgress: nextCompleted ? 100 : scrollProgress
+        })
+      });
+
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.message || body.error || 'Could not update lesson completion');
+      }
+
+      try {
+        localStorage.setItem(`lesson_${lesson.id}`, nextCompleted ? 'completed' : 'in_progress');
+      } catch {
+        // Ignore storage write failures
+      }
+      setManualCompleted(nextCompleted);
+      setRefreshTrigger(prev => prev + 1);
+      onLessonCompleted?.(lesson.id, nextCompleted);
+    } catch (err: any) {
+      setCompletionError(err?.message || 'Could not save chapter status. Please try again.');
+    } finally {
+      setCompletionSaving(false);
+    }
   };
 
   const { isPro, loading: entitlementLoading } = entitlement;
@@ -649,8 +722,23 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
 
         // Execute existing chapter completion localStorage logic
         localStorage.setItem(`lesson_${lesson.id}`, 'completed');
+        setManualCompleted(true);
         setQuizFinished(true);
         setRefreshTrigger(prev => prev + 1);
+        onLessonCompleted?.(lesson.id, true);
+        void fetch(`${apiBase}/api/lesson/session/complete`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token || ''}`
+          },
+          body: JSON.stringify({
+            chapterId: lesson.id,
+            subject: lesson.subject,
+            completed: true,
+            scrollProgress: 100
+          })
+        }).catch(() => {});
       } else {
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.error || `Server returned status ${res.status}`);
@@ -715,8 +803,7 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
   };
 
   const scoreCount = quizScores.filter(s => s).length;
-  const savedStatus = localStorage.getItem(`lesson_${lesson.id}`);
-  const isCompleted = savedStatus === 'completed' || quizFinished;
+  const isCompleted = manualCompleted || quizFinished;
   // startAtQuiz bypasses the 90% scroll gate so the quiz section is immediately accessible
   const isQuizUnlocked = isCompleted || scrollProgress >= 90 || startAtQuiz;
 
@@ -808,7 +895,7 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
 
   /** Renders the lazy chapter detail component, or null if none matched. */
   function renderChapter() {
-    if (isUnitsLesson)              return <UnitsLessonDetail isCompleted={isCompleted} onNavigate={onNavigate} />;
+    if (isUnitsLesson)              return <UnitsLessonDetail isCompleted={isCompleted} onNavigate={onNavigate} onCompletionChange={(done) => { if (done && !manualCompleted) void handleToggleChapterCompletion(true); }} />;
     if (isMotionStraightLesson)     return <MotionStraightLessonDetail isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isMotionPlaneLesson)        return <MotionPlaneLessonDetail isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isMechanicsLesson)          return <MechanicsLessonDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
@@ -1455,6 +1542,41 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
       </div>
       </>
       )}
+
+      {/* ── Chapter Completion Tracker (persisted across Dashboard & Performance) ── */}
+      <div className={hasDetailComponent ? "lr-completion-wrap" : "mt-2"}>
+        <div className="lr-completion-bar" data-completed={isCompleted ? "true" : "false"}>
+          <div>
+            <p className="lr-completion-title">
+              {isCompleted ? `Completed: ${lesson.title}` : `Finished studying ${lesson.title}?`}
+            </p>
+            <p className="lr-completion-sub">
+              {isCompleted
+                ? "Counted toward your Smart Lessons progress and study streak."
+                : "Mark this chapter completed to update your dashboard and progress insights."}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="lr-completion-btn"
+            aria-pressed={isCompleted}
+            disabled={completionSaving}
+            onClick={() => void handleToggleChapterCompletion(!isCompleted)}
+          >
+            {isCompleted ? <CheckCircle className="w-4 h-4" /> : <Check className="w-4 h-4" />}
+            <span>
+              {completionSaving
+                ? "Saving..."
+                : isCompleted
+                  ? "Chapter completed"
+                  : "Mark chapter complete"}
+            </span>
+          </button>
+        </div>
+        {completionError && (
+          <p className="lr-completion-error" role="alert">{completionError}</p>
+        )}
+      </div>
 
       {/* ── Section 8: Bottom Navigation (Adjacent Chapters) ────────────────── */}
       <div className="flex items-center justify-between gap-2 sm:gap-4 pt-4 border-t border-white/5 min-w-0 max-w-full">

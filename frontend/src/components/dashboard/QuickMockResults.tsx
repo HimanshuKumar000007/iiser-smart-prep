@@ -20,6 +20,7 @@ interface QuickMockResultsProps {
       difficulty?: string;
       seconds?: number;
       question: string;
+      image?: string | null;
       options: string[];
       studentAnswer: number;
       correctAnswer: number;
@@ -44,7 +45,7 @@ export function QuickMockResults({ resultsPayload, onRetry, onChooseAnother, onE
       <button className="rr-btn" onClick={onExit}><LayoutGrid/>Mock centre</button>
     </>}
     questions={results.map((q, i) => ({
-      number: i + 1, question: q.question, subject: q.subject || chapterTitle, difficulty: q.difficulty,
+      number: i + 1, question: q.question, image: q.image ?? undefined, subject: q.subject || chapterTitle, difficulty: q.difficulty,
       selected: q.studentAnswer, answer: q.correctAnswer, explanation: q.explanation,
       status: q.isSkipped ? 'Skipped' : q.isCorrect ? 'Correct' : 'Wrong', options: q.options, seconds: q.seconds,
     }))}/>;

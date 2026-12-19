@@ -182,11 +182,15 @@ export function useMockResultAnalysis(resultId: string) {
       return;
     }
 
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 20000);
+
     try {
       const res = await fetch(`${API_BASE}/api/mock/results/${resultId}/analysis`, {
         headers: {
           Authorization: `Bearer ${token}`
-        }
+        },
+        signal: controller.signal
       });
 
       if (!res.ok) {
@@ -202,9 +206,14 @@ export function useMockResultAnalysis(resultId: string) {
       const json = await res.json();
       setData(json);
     } catch (err: any) {
-      console.warn('[useMockResultAnalysis] notice (using local fallback analysis):', err);
-      setError(err.message || "We couldn't load your result analysis.");
+      if (err?.name === 'AbortError') {
+        setError('Analysis request timed out. Showing local breakdown instead.');
+      } else {
+        console.warn('[useMockResultAnalysis] notice (using local fallback analysis):', err);
+        setError(err.message || "We couldn't load your result analysis.");
+      }
     } finally {
+      clearTimeout(timeoutId);
       setLoading(false);
     }
   }, [resultId]);

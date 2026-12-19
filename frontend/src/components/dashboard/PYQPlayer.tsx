@@ -1,28 +1,13 @@
-import { createElement, memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createElement, memo, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Clock3, Flag, Grid2X2, X } from 'lucide-react';
 import { formatTime } from './mockLibrary';
 import { MockDialog } from './QuickMockModal';
+import { QuestionFigure, RichQuestionText } from './QuestionRichContent';
 import { postSession, type Session } from './pyqData';
 
-// Render the paper's scientific notation, tables and hosted figures without copying arbitrary markup or attributes.
-const allowed = new Set(['br', 'b', 'i', 'strong', 'em', 'sub', 'sup', 'table', 'thead', 'tbody', 'tr', 'td', 'th']);
+// Render the paper's scientific notation, tables and hosted/local figures safely.
 export const PaperText = memo(function PaperText({ text }: { text: string }) {
-  if (!/[<&]/.test(text)) return <>{text}</>;
-  const template = document.createElement('template');
-  template.innerHTML = text;
-  const render = (node: Node, key: number): ReactNode => {
-    if (node.nodeType === Node.TEXT_NODE) return node.textContent;
-    if (!(node instanceof Element)) return null;
-    const tag = node.localName;
-    if (tag === 'img') {
-      const src = node.getAttribute('src') ?? '';
-      return src.startsWith('https://res.cloudinary.com/dhb8qmnxt/image/upload/') ?
-        <img key={key} src={src} alt={node.getAttribute('alt') || 'Question figure'} referrerPolicy="no-referrer"/> : null;
-    }
-    if (!allowed.has(tag)) return node.textContent;
-    return createElement(tag, { key }, tag === 'br' ? undefined : Array.from(node.childNodes, render));
-  };
-  return <>{Array.from(template.content.childNodes, render)}</>;
+  return <RichQuestionText text={text} />;
 });
 
 type Props = { session: Session; exit: () => void; review: (key: string) => void };
@@ -125,7 +110,10 @@ export function PYQPlayer({ session, exit, review }: Props) {
               <button className="mc-link" aria-pressed={flags[index]} onClick={() => setFlags(flags.map((f, i) => i === index ? !f : f))}>
                 <Flag size={15} fill={flags[index] ? 'currentColor' : 'none'}/>{flags[index] ? 'Flagged' : 'Flag'}
               </button></div>
-            <div className="pp-text" id="pp-question"><PaperText text={q.question}/></div>
+            <div className="pp-text" id="pp-question">
+              <PaperText text={q.question}/>
+              <QuestionFigure src={q.image} alt={`PYQ ${q.id} figure`} className="mt-3 p-3 bg-white border border-slate-200 rounded-2xl max-w-md overflow-hidden shadow-sm" />
+            </div>
             <div role="group" aria-labelledby="pp-question">{q.options.map((option, i) =>
               <button className="pp-answer" key={i} aria-pressed={answers[index] === i} onClick={() => {
                 if (Date.now() < end) setAnswers(answers.map((v, j) => j === index ? i : v));

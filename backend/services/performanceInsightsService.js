@@ -52,6 +52,21 @@ function calculatePerformanceInsights({
     }
   }
 
+  // Separate real assessment mocks (full mocks + quick mocks) from lesson_* marker rows
+  const realMockResults = (mockResults || []).filter(r =>
+    r &&
+    r.mock_title !== 'SMART_LESSON' &&
+    !(r.mock_id && r.mock_id.startsWith('lesson_')) &&
+    !(r.mock_id && r.mock_id.startsWith('pyq_')) &&
+    r.mock_id !== 'quick_mock'
+  );
+  const realMockQuestionAttempts = (mockQuestionAttempts || []).filter(mq =>
+    mq &&
+    !(mq.mock_id && mq.mock_id.startsWith('lesson_')) &&
+    !(mq.mock_id && mq.mock_id.startsWith('pyq_')) &&
+    mq.mock_id !== 'quick_mock'
+  );
+
   // 2. Calculate Mock indicators
   let mockAnalyticsRes = null;
   let mockLearningActionsRes = [];
@@ -59,11 +74,11 @@ function calculatePerformanceInsights({
 
   if (sources.mock === "available") {
     try {
-      mockAnalyticsRes = mockAnalytics.calculateAnalytics(mockResults, mockQuestionAttempts);
-      mockLearningActionsRes = mockLearningActions.calculateLearningActions(mockQuestionAttempts)?.learningActions || [];
+      mockAnalyticsRes = mockAnalytics.calculateAnalytics(realMockResults, realMockQuestionAttempts);
+      mockLearningActionsRes = mockLearningActions.calculateLearningActions(realMockQuestionAttempts)?.learningActions || [];
       mockRecs = mockRecommendations.calculateMockRecommendations({
-        results: mockResults,
-        attempts: mockQuestionAttempts,
+        results: realMockResults,
+        attempts: realMockQuestionAttempts,
         analytics: mockAnalyticsRes,
         learningActions: mockLearningActionsRes
       });
@@ -83,10 +98,10 @@ function calculatePerformanceInsights({
       mockLearningActions: mockLearningActionsRes,
       slsMastery: masteryRes?.mastery || [],
       activeLessons: lessonSessions,
-      mockAttemptsCount: mockResults.length,
+      mockAttemptsCount: realMockResults.length,
       evidence: {
         quizAttempts: parentAttempts,
-        mockResults,
+        mockResults: realMockResults,
         lessonSessions,
         revisions
       }
@@ -144,16 +159,18 @@ function calculatePerformanceInsights({
     }
   }
 
-  // 6. Lesson completions map
+  // 6. Lesson completions map (normalize away any 'lesson_' prefix so it matches learningCatalog chapterId)
   const completedSet = new Set();
   lessonSessions.forEach(l => {
     if (l.status === 'completed' || l.status === undefined) {
-      completedSet.add(l.chapter_id || l.id);
+      const id = String(l.chapter_id || l.id || '').replace(/^lesson_/, '');
+      if (id) completedSet.add(id);
     }
   });
   mockResults.forEach(r => {
     if (r.mock_title === 'SMART_LESSON' || (r.mock_id && r.mock_id.startsWith('lesson_'))) {
-      completedSet.add(r.mock_id);
+      const id = String(r.mock_id || '').replace(/^lesson_/, '');
+      if (id) completedSet.add(id);
     }
   });
 
@@ -190,17 +207,20 @@ function calculatePerformanceInsights({
   const lessonReadiness = HERO_SUBJECTS.reduce((sum, s) => sum + (subjectMap[s] ?? 0), 0) / HERO_SUBJECTS.length;
   const baselineReadiness = quizAccuracy !== null ? quizAccuracy : lessonReadiness;
   
+  const fullMockResults = realMockResults.filter(r => !r.mock_id?.startsWith('qm_'));
+  const readinessMocks = fullMockResults.length > 0 ? fullMockResults : realMockResults;
+
   let readinessScore = 0;
-  if (mockResults.length > 0) {
-    const latestMock = mockResults[mockResults.length - 1];
+  if (readinessMocks.length > 0) {
+    const latestMock = readinessMocks[readinessMocks.length - 1];
     const answered = latestMock.correct + latestMock.wrong;
-    const latestMockAccuracy = answered > 0 ? (latestMock.correct / answered) * 100 : (latestMock.score || 0);
+    const latestMockAccuracy = answered > 0 ? (latestMock.correct / answered) * 100 : 0;
     
-    const avgMockAccuracy = mockResults.reduce((sum, r) => {
+    const avgMockAccuracy = readinessMocks.reduce((sum, r) => {
       const ans = r.correct + r.wrong;
-      const acc = ans > 0 ? (r.correct / ans) * 100 : (r.score || 0);
+      const acc = ans > 0 ? (r.correct / ans) * 100 : 0;
       return sum + acc;
-    }, 0) / mockResults.length;
+    }, 0) / readinessMocks.length;
     
     // Composite readiness: 50% latest mock accuracy, 30% average mock accuracy, 20% baseline quiz/lesson readiness
     readinessScore = Math.round(latestMockAccuracy * 0.5 + avgMockAccuracy * 0.3 + baselineReadiness * 0.2);
@@ -208,29 +228,59 @@ function calculatePerformanceInsights({
     readinessScore = Math.round(baselineReadiness);
   }
 
-  // 8. Subject Performance
+  // 8. Subject Performance (aggregates answered questions across chapter quizzes, PYQs, Full Mocks and Quick Mocks; excludes skips)
+  const chapterSubjectLookup = {};
+  catalogArray.forEach(l => {
+    if (l && l.chapterId && l.subject) {
+      chapterSubjectLookup[l.chapterId] = l.subject;
+    }
+  });
+
+  const combinedQuestionAttempts = [...questionAttempts, ...realMockQuestionAttempts];
+
   const subjectPerformance = HERO_SUBJECTS.map(subj => {
     const subjectLessons = catalogArray.filter(l => l.subject === subj);
     const subjectLessonIds = new Set(subjectLessons.map(l => l.chapterId || l.id).filter(Boolean));
     const subjAttempts = parentAttempts.filter(pa => pa && (pa.subject === subj || (pa.chapter_id && subjectLessonIds.has(pa.chapter_id))));
-    
+    const subjQuestionRows = combinedQuestionAttempts.filter(qa => {
+      if (!qa) return false;
+      const resolvedSubj = qa.subject || (qa.chapter_id && chapterSubjectLookup[qa.chapter_id]);
+      return resolvedSubj === subj || (qa.chapter_id && subjectLessonIds.has(qa.chapter_id));
+    });
+
+    let answeredCount = 0;
+    let correctCount = 0;
+    subjQuestionRows.forEach(qa => {
+      const isAnswered = qa.selected_answer !== null && qa.selected_answer !== undefined && qa.selected_answer !== -1;
+      if (isAnswered) {
+        answeredCount++;
+        if (qa.is_correct) correctCount++;
+      }
+    });
+
     let score = 0;
     let status = 'NO EVIDENCE';
-    let attemptedChapters = 0;
-    let masteredChapters = 0;
+    const subjectMastery = (masteryRes?.mastery || []).filter(m => m.subject === subj);
+    const attemptedChapters = subjectMastery.filter(m => m.attemptCount > 0).length;
+    const masteredChapters = subjectMastery.filter(m => m.state === 'MASTERED' || m.state === 'STRONG').length;
 
-    if (subjAttempts.length > 0) {
-      const totalCorrect = subjAttempts.reduce((sum, a) => sum + (a.correct_answers || a.correct || 0), 0);
-      const totalQ = subjAttempts.reduce((sum, a) => sum + (a.total_questions || 0), 0);
-      score = totalQ > 0 ? Math.round((totalCorrect / totalQ) * 100) : 0;
-
-      const subjectMastery = (masteryRes?.mastery || []).filter(m => m.subject === subj);
-      attemptedChapters = subjectMastery.filter(m => m.attemptCount > 0).length;
-      masteredChapters = subjectMastery.filter(m => m.state === 'MASTERED' || m.state === 'STRONG').length;
-
+    if (answeredCount > 0) {
+      score = Math.round((correctCount / answeredCount) * 100);
       if (score >= 75) status = 'STRONG';
       else if (score >= 50) status = 'DEVELOPING';
       else status = 'NEEDS ATTENTION';
+    } else if (subjAttempts.length > 0) {
+      const totalCorrect = subjAttempts.reduce((sum, a) => sum + (a.correct_answers || a.correct || 0), 0);
+      const totalAnsweredParent = subjAttempts.reduce((sum, a) => sum + (a.correct_answers || a.correct || 0) + (a.wrong_answers || a.wrong || 0), 0);
+      if (totalAnsweredParent > 0) {
+        score = Math.round((totalCorrect / totalAnsweredParent) * 100);
+        if (score >= 75) status = 'STRONG';
+        else if (score >= 50) status = 'DEVELOPING';
+        else status = 'NEEDS ATTENTION';
+      } else {
+        score = subjectMap[subj] || 0;
+        status = score > 0 ? 'BUILDING EVIDENCE' : 'NO EVIDENCE';
+      }
     } else {
       score = subjectMap[subj] || 0;
       status = score > 0 ? 'BUILDING EVIDENCE' : 'NO EVIDENCE';
@@ -265,19 +315,20 @@ function calculatePerformanceInsights({
       };
     });
 
-  // 10. Performance Trend (Combine mock results & quiz attempts chronologically)
+  // 10. Performance Trend (Combine real mock results & quiz attempts chronologically)
   const trendPoints = [];
-  // Mock test points
-  mockResults.forEach((mr, idx) => {
+  // Mock test points (excluding lesson_* marker rows)
+  realMockResults.forEach((mr, idx) => {
+    const mrAnswered = (mr.correct || 0) + (mr.wrong || 0);
     trendPoints.push({
       name: mr.mock_title || `Mock #${idx + 1}`,
-      accuracy: mr.total_questions > 0 ? Math.round(((mr.correct || 0) / mr.total_questions) * 100) : mr.score,
+      accuracy: mrAnswered > 0 ? Math.round(((mr.correct || 0) / mrAnswered) * 100) : 0,
       date: new Date(mr.created_at).getTime(),
       type: 'Mock'
     });
   });
   // Quiz points (only if mocks are few)
-  if (mockResults.length < 5) {
+  if (realMockResults.length < 5) {
     parentAttempts.forEach(pa => {
       if (!pa) return;
       const matched = catalogArray.find(c => (c.chapterId || c.id) === pa.chapter_id);
@@ -329,7 +380,7 @@ function calculatePerformanceInsights({
     .map(m => ({ topic: m.chapterTitle, accuracy: `${m.latestAttemptAccuracy}%` }));
 
   // 12. Latest Mock
-  const latestMockObj = mockResults.length > 0 ? mockResults[mockResults.length - 1] : null;
+  const latestMockObj = realMockResults.length > 0 ? realMockResults[realMockResults.length - 1] : null;
 
   // 13. Deterministic Key Insights
   const insights = [];
@@ -356,9 +407,9 @@ function calculatePerformanceInsights({
       evidenceSource: "SUBJECT_PERFORMANCE"
     });
   }
-  if (mockResults.length >= 2) {
-    const prev = mockResults[mockResults.length - 2];
-    const cur = mockResults[mockResults.length - 1];
+  if (realMockResults.length >= 2) {
+    const prev = realMockResults[realMockResults.length - 2];
+    const cur = realMockResults[realMockResults.length - 1];
     if (cur.score > prev.score) {
       insights.push({
         type: "IMPROVEMENT",
@@ -376,7 +427,7 @@ function calculatePerformanceInsights({
   }
 
   // 14. Gated/locked properties based on evidence count
-  const totalMocksCompleted = mockResults.length;
+  const totalMocksCompleted = realMockResults.length;
   const evidenceLevel = questionAttempts.length + mockQuestionAttempts.length >= 20 ? 'SUFFICIENT' : 'BUILDING_EVIDENCE';
 
   return {

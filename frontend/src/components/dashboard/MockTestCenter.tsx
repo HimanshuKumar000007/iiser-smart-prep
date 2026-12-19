@@ -22,7 +22,7 @@ import {
 import './mockCenter.css';
 
 type Navigate = (view: string) => void;
-type Props = { onNavigate: Navigate; route: string; entitlement: Entitlement };
+type Props = { onNavigate: Navigate; route: string; entitlement: Entitlement; onActivityComplete?: () => void };
 type Report = ComponentProps<typeof MockTestResults>;
 type QuickResult = ComponentProps<typeof QuickMockResults>['resultsPayload'];
 type Result = Pick<Report, 'mockTest' | 'submissionResult' | 'selectedAnswers' | 'questionTimes'>;
@@ -93,7 +93,7 @@ function Confirm({ paper, close, begin }: { paper: Paper; close: () => void; beg
   );
 }
 
-export function MockTestCenter({ route, onNavigate, entitlement }: Props) {
+export function MockTestCenter({ route, onNavigate, entitlement, onActivityComplete }: Props) {
   const [, view, mockId, resultId] = route.split(':');
   const { isPro, loading: busy } = entitlement;
   const [tab, setTab] = useState<Tab>(tabs.find(t => t.id === view)?.id ?? 'mocks');
@@ -163,6 +163,7 @@ export function MockTestCenter({ route, onNavigate, entitlement }: Props) {
       setResult({ mockTest: active, submissionResult, selectedAnswers, questionTimes });
       setActive(null);
       void cloud.refresh();
+      onActivityComplete?.();
       top();
     }}/>;
   if (pending) return <div className="is-home mc-page">
@@ -191,7 +192,7 @@ export function MockTestCenter({ route, onNavigate, entitlement }: Props) {
     onExit={() => { setQuick(null); setQuickReport(null); setTab('mocks'); top(); }}/>;
   if (quick) return <QuickMockPlayer quickMockId={quick.id} chapterTitle={quick.title}
     onClose={() => { setQuick(null); switchTo('quick'); }}
-    onSubmitSuccess={data => { setQuickReport(data); top(); }}/>;
+    onSubmitSuccess={data => { setQuickReport(data); void cloud.refresh(); onActivityComplete?.(); top(); }}/>;
 
   const side = { history, open, known, navigate: onNavigate };
   const label = next.draft ? 'Resume mock' : next.attempts.length ? 'Retake mock' : 'Start mock';
@@ -234,7 +235,7 @@ export function MockTestCenter({ route, onNavigate, entitlement }: Props) {
               upgrade={() => onNavigate('subscription:mock_tests')} start={q => { setQuick(q); top(); }}/> :
               tab === 'analytics' ? <MockAnalytics {...side}/> :
               <MockHistory key={tab} rows={rows} history={history} past={tab === 'history'} start={choose}
-                review={open} busy={busy} known={known} library={() => switchTo('mocks')}/>}
+                review={open} busy={busy} known={known} syncing={syncing} library={() => switchTo('mocks')}/>}
           </div>
           <div className="mc-stack">
             {tab !== 'quick' && <section className="is-card mc-short">
@@ -243,7 +244,7 @@ export function MockTestCenter({ route, onNavigate, entitlement }: Props) {
               <SubjectChoices select={name => switchTo('quick', name)}/>
               <a href="/mock_test/quick_mock_homepage?filter=misc#library-workspace" className="mc-link">More practice tests<ArrowUpRight size={16}/></a>
             </section>}
-            <Latest {...side}/>
+            <Latest {...side} syncing={syncing}/>
             <section className="is-card mc-links">
               <button onClick={() => onNavigate('pyqs')}><FileText/>Previous papers<ArrowUpRight/></button>
               <button onClick={() => onNavigate('smart_lessons')}><BookOpen/>Smart Lessons<ArrowUpRight/></button>

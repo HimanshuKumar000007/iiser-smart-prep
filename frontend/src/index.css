@@ -461,6 +461,7 @@
 .light .bg-\[\#070913\],
 .light .bg-\[\#090b16\],
 .light .bg-\[\#090b18\],
+.light .bg-\[\#0C0E1A\],
 .light .bg-\[\#0C0E1B\],
 .light .bg-\[\#0C0D1E\],
 .light .bg-\[\#080916\] {
@@ -1232,5 +1233,114 @@ body.ai-tutor-active .mobile-nav-backdrop {
     scroll-behavior: auto !important;
   }
 }
+
+/* ── Smart Lesson chapter completion bar (dark + .light aware) ── */
+.lr-completion-wrap {
+  max-width: 56rem;
+  margin: 1.5rem auto 0.5rem;
+  padding: 0 1rem;
+}
+
+.lr-completion-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.875rem 1.25rem;
+  padding: 1rem 1.25rem;
+  border-radius: 1rem;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f8fafc;
+}
+
+.lr-completion-bar[data-completed="true"] {
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(6, 78, 59, 0.22);
+}
+
+.lr-completion-title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #f8fafc;
+}
+
+.lr-completion-sub {
+  margin: 0.2rem 0 0;
+  font-size: 0.8125rem;
+  color: #94a3b8;
+}
+
+.lr-completion-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1.125rem;
+  border-radius: 0.75rem;
+  border: 1px solid transparent;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: #2563eb;
+  color: #ffffff;
+  transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+
+.lr-completion-btn:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.lr-completion-btn[aria-pressed="true"] {
+  background: #059669;
+  color: #ffffff;
+}
+
+.lr-completion-btn[aria-pressed="true"]:hover:not(:disabled) {
+  background: #047857;
+}
+
+.lr-completion-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.lr-completion-error {
+  margin-top: 0.5rem;
+  font-size: 0.8125rem;
+  color: #f43f5e;
+}
+
+.light .lr-completion-bar {
+  background: #ffffff;
+  border-color: #dbe3ee;
+  color: #0f172a;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.light .lr-completion-bar[data-completed="true"] {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+}
+
+.light .lr-completion-title {
+  color: #0f172a;
+}
+
+.light .lr-completion-sub {
+  color: #475569;
+}
+
+.light .lr-completion-btn,
+.light .lr-completion-btn[aria-pressed="true"] {
+  color: #ffffff !important;
+}
+
+.light .lr-completion-error {
+  color: #be123c;
+}
+
 
 

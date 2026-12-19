@@ -6,12 +6,12 @@ import { formatTime, titleOf, type Entry } from './mockLibrary';
 import type { MockResultAnalysisData } from '../../hooks/useMockResultAnalysis';
 import { LESSONS_DATA } from '../../data/lessons';
 
-type Props = { history: Entry[]; open: (a: Entry) => void; navigate: (view: string) => void; known: boolean };
+type Props = { history: Entry[]; open: (a: Entry) => void; navigate: (view: string) => void; known: boolean; syncing?: boolean };
 
-export function Latest({ history, open, known, navigate }: Props) {
+export function Latest({ history, open, known, navigate, syncing }: Props) {
   const recent = history[0];
   return (
-    <section className="is-card mc-latest">
+    <section className="is-card mc-latest" aria-busy={syncing && !recent}>
       <h2><ChartNoAxesCombined size={19}/>Latest result</h2>
       {recent ? <>
         <div className="mc-score"><strong>{recent.marks}<small> / 240</small></strong>
@@ -23,6 +23,8 @@ export function Latest({ history, open, known, navigate }: Props) {
         <dl>{['Correct','Wrong','Skipped'].map((item, i) => <div key={item}><dt>{item}</dt>
           <dd>{[recent.correct, recent.wrong, recent.skipped][i]}</dd></div>)}</dl>
         <button className="mc-link" onClick={() => open(recent)}>View report<ArrowRight size={16}/></button>
+      </> : syncing ? <>
+        <p role="status">Syncing your latest mock result…</p>
       </> : <>
         <p>{known ? 'Finish a full mock to see your marks, accuracy and questions to revisit.' : 'Your latest result will appear once history is available.'}</p>
         <button className="mc-link" onClick={() => navigate('path')}>Plan a study session<ArrowRight size={16}/></button>

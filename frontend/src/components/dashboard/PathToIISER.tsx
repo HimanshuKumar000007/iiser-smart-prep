@@ -231,7 +231,14 @@ export function PathToIISER({ planner, onNavigate, dashboardData, slsData, actio
   const current = tasks.find(task => !task.done);
   const goals = goalsFor(plan);
   const goalKey = (id: string) => monday + ':' + id;
-  const goalsDone = goals.filter(g => data.checklist[goalKey(g.id)]).length;
+  const autoGoalDone: Record<string, boolean> = {
+    quiz: (slsData.analytics?.analytics?.overall?.totalAttempts ?? 0) > 0 || (dashboardData?.completed_lessons_count ?? 0) > 0,
+    paper: (dashboardData?.pyq_attempts ?? 0) > 0,
+    mock: (dashboardData?.total_attempts ?? 0) > 0 || (dashboardData?.best_score ?? 0) > 0,
+    review: false,
+  };
+  const isGoalDone = (id: string) => Boolean(data.checklist[goalKey(id)] || autoGoalDone[id]);
+  const goalsDone = goals.filter(g => isGoalDone(g.id)).length;
   const waiting = status === 'loading' || entitlement.loading || (loading && !plan.week);
   const temporary = status === 'unavailable' || status === 'temporary';
 
@@ -355,8 +362,8 @@ export function PathToIISER({ planner, onNavigate, dashboardData, slsData, actio
                 <span aria-live="polite">{goalsDone} / {goals.length}</span>
               </div>
               {goals.map(({ id, task }) => <div className="mp-row" key={id}>
-                <Mark label={task} done={!!data.checklist[goalKey(id)]} disabled={waiting}
-                  toggle={() => toggle('checklist', goalKey(id))}/><span>{task}</span>
+                <Mark label={task} done={isGoalDone(id)} disabled={waiting || !!autoGoalDone[id]}
+                  toggle={() => toggle('checklist', goalKey(id))}/><span>{task}{autoGoalDone[id] && !data.checklist[goalKey(id)] ? ' · Done' : ''}</span>
               </div>)}
             </section>
             <Balance tasks={week.flat()} onNavigate={onNavigate}/>

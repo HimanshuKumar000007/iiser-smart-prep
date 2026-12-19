@@ -55,11 +55,12 @@ const TYPE_RANK = {
 /**
  * Pure function to build the revision queue
  */
-function buildRevisionQueue(masteryList, recommendationsList, evaluationTimestamp) {
+function buildRevisionQueue(masteryList, recommendationsList, evaluationTimestamp, options = {}) {
   const evalTime = Number(evaluationTimestamp);
   if (isNaN(evalTime)) {
     throw new Error("evaluationTimestamp must be a valid epoch millisecond number");
   }
+  const isChapterAllowed = typeof options?.isChapterAllowed === "function" ? options.isChapterAllowed : null;
 
   const rawMastery = Array.isArray(masteryList) ? masteryList : [];
   const rawRecs = Array.isArray(recommendationsList) ? recommendationsList : [];
@@ -210,6 +211,7 @@ function buildRevisionQueue(masteryList, recommendationsList, evaluationTimestam
   const seenIds = new Set();
   const uniqueItems = [];
   candidates.forEach(c => {
+    if (isChapterAllowed && !isChapterAllowed(c.chapterId, c.subject)) return;
     if (!seenIds.has(c.id)) {
       seenIds.add(c.id);
       uniqueItems.push(c);

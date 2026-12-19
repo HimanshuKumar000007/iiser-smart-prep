@@ -2104,10 +2104,12 @@ app.get("/api/dashboard-summary", authMiddleware, async (req, res) => {
       throw userError;
     }
 
-    // 2. Fetch all mock results and quiz attempts in parallel
-    const [mockResultsRes, quizAttemptsRes] = await Promise.all([
+    // 2. Fetch mock results, quiz attempts, per-question mock attempts, and lesson sessions in parallel
+    const [mockResultsRes, quizAttemptsRes, mockQuestionRes, lessonSessionsRes] = await Promise.all([
       supabase.from("mock_results").select("*").eq("user_id", user_id).order("created_at", { ascending: false }),
-      supabase.from("chapter_quiz_attempts").select("*").eq("user_id", user_id)
+      supabase.from("chapter_quiz_attempts").select("*").eq("user_id", user_id),
+      supabase.from("mock_question_attempts").select("mock_result_id, subject, selected_answer, is_correct, mock_id").eq("user_id", user_id),
+      supabase.from("student_lesson_sessions").select("chapter_id, status, last_active_at").eq("user_id", user_id)
     ]);
 
     if (mockResultsRes.error) throw mockResultsRes.error;
@@ -2115,6 +2117,8 @@ app.get("/api/dashboard-summary", authMiddleware, async (req, res) => {
 
     const results = mockResultsRes.data || [];
     const quizAttempts = quizAttemptsRes.data || [];
+    const mockQuestionAttempts = (!mockQuestionRes.error && mockQuestionRes.data) ? mockQuestionRes.data : [];
+    const lessonSessions = (!lessonSessionsRes.error && lessonSessionsRes.data) ? lessonSessionsRes.data : [];
 
     const allResults = [...results];
     quizAttempts.forEach(pa => {
@@ -2122,19 +2126,26 @@ app.get("/api/dashboard-summary", authMiddleware, async (req, res) => {
         allResults.push({ created_at: pa.created_at || pa.started_at });
       }
     });
+    lessonSessions.forEach(ls => {
+      if (ls.last_active_at) {
+        allResults.push({ created_at: ls.last_active_at });
+      }
+    });
 
     // 3. Separate mock tests from lessons
-    const lessonResults = allResults.filter(r => 
+    const lessonResults = results.filter(r => 
       r.mock_title === 'SMART_LESSON' || 
       (r.mock_id && r.mock_id.startsWith('lesson_'))
     );
-    const mockTests = allResults.filter(r => 
+    const mockTests = results.filter(r => 
       r.score !== undefined && 
       r.score !== null &&
       r.mock_title !== 'SMART_LESSON' && 
       !(r.mock_id && r.mock_id.startsWith('lesson_')) &&
-      !(r.mock_id && r.mock_id.startsWith('pyq_'))
+      !(r.mock_id && r.mock_id.startsWith('pyq_')) &&
+      r.mock_id !== 'quick_mock'
     );
+    const fullMocks = mockTests.filter(r => !(r.mock_id && r.mock_id.startsWith('qm_')));
 
     // 4. Calculate streak days from all activity dates
     let streak_days = 0;
@@ -2174,43 +2185,81 @@ app.get("/api/dashboard-summary", authMiddleware, async (req, res) => {
 
     // 5. Mock test stats
     const total_attempts = mockTests.length;
-    const best_score = mockTests.length > 0 ? Math.max(...mockTests.map(r => r.score)) : 0;
+    const pyq_attempts = results.filter(r => r.mock_id && r.mock_id.startsWith('pyq_')).length;
+    const best_score = fullMocks.length > 0 ? Math.max(...fullMocks.map(r => r.score)) : 0;
     const totalCorrect = mockTests.reduce((sum, r) => sum + (r.correct || 0), 0);
     const totalAnswered = mockTests.reduce((sum, r) => sum + (r.correct || 0) + (r.wrong || 0), 0);
     const accuracy = totalAnswered > 0 ? Math.round((totalCorrect / totalAnswered) * 100) : 0;
     const last_mock_date = mockTests.length > 0 ? mockTests[0].created_at : null;
-    const recentMocks = mockTests.slice(0, 5).map(m => ({ 
+    const recentMocks = fullMocks.slice(0, 5).map(m => ({ 
       score: m.score, 
       date: m.created_at 
     })).reverse(); // order ascending for charts typically
 
-    // 6. Smart lesson stats
-    const completed_lessons = [...new Set(lessonResults.map(l => l.mock_id))];
+    // 6. Smart lesson stats (merge legacy mock_results lesson_ rows and student_lesson_sessions completed rows)
+    const completedLessonsSet = new Set();
+    lessonResults.forEach(l => {
+      if (!l.mock_id) return;
+      completedLessonsSet.add(l.mock_id.startsWith('lesson_') ? l.mock_id : `lesson_${l.mock_id}`);
+    });
+    lessonSessions.forEach(s => {
+      if (s.status === 'completed' && s.chapter_id) {
+        const cleanId = String(s.chapter_id).replace(/^lesson_/, '');
+        completedLessonsSet.add(`lesson_${cleanId}`);
+      }
+    });
+    const completed_lessons = Array.from(completedLessonsSet);
     const total_study_time = lessonResults.reduce((sum, l) => sum + (l.time_taken || 0), 0);
 
-    // 7. Subject-wise performance (excluding lessons)
+    // 7. Subject-wise performance computed from actual per-question attempts (answered questions only)
     const subjectStats = {};
-    mockTests.forEach(result => {
-      const subject = result.subject || "General";
-      if (!subjectStats[subject]) {
-        subjectStats[subject] = { attempts: 0, total_score: 0, total_correct: 0, total_questions: 0 };
-      }
-      subjectStats[subject].attempts++;
-      subjectStats[subject].total_score += result.score || 0;
-      subjectStats[subject].total_correct += result.correct || 0;
-      subjectStats[subject].total_questions += result.total_questions || 0;
-    });
+    const mockTestResultIds = new Set(mockTests.map(m => m.id).filter(Boolean));
+    const questionRowsForMocks = mockQuestionAttempts.filter(qa =>
+      qa &&
+      mockTestResultIds.has(qa.mock_result_id) &&
+      !(qa.mock_id && (qa.mock_id.startsWith('pyq_') || qa.mock_id.startsWith('lesson_')))
+    );
 
-    const subject_performance = Object.entries(subjectStats).map(([subject, stats]) => ({
-      subject,
-      attempts: stats.attempts,
-      accuracy: stats.total_questions > 0 ? Math.round((stats.total_correct / stats.total_questions) * 100) : 0
-    }));
+    if (questionRowsForMocks.length > 0) {
+      questionRowsForMocks.forEach(qa => {
+        const subject = qa.subject;
+        if (!subject || subject === 'Unknown') return;
+        const isAnswered = qa.selected_answer !== null && qa.selected_answer !== undefined && qa.selected_answer !== -1;
+        if (!subjectStats[subject]) {
+          subjectStats[subject] = { attemptIds: new Set(), total_correct: 0, total_answered: 0 };
+        }
+        subjectStats[subject].attemptIds.add(qa.mock_result_id);
+        if (isAnswered) {
+          subjectStats[subject].total_answered++;
+          if (qa.is_correct) subjectStats[subject].total_correct++;
+        }
+      });
+    } else {
+      mockTests.forEach(result => {
+        const subject = result.subject || "General";
+        if (!subjectStats[subject]) {
+          subjectStats[subject] = { attemptIds: new Set(), total_correct: 0, total_answered: 0 };
+        }
+        if (result.id) subjectStats[subject].attemptIds.add(result.id);
+        else subjectStats[subject].attemptIds.add(`row_${subjectStats[subject].attemptIds.size}`);
+        subjectStats[subject].total_correct += result.correct || 0;
+        subjectStats[subject].total_answered += (result.correct || 0) + (result.wrong || 0);
+      });
+    }
+
+    const subject_performance = Object.entries(subjectStats)
+      .filter(([, stats]) => stats.total_answered > 0)
+      .map(([subject, stats]) => ({
+        subject,
+        attempts: stats.attemptIds.size,
+        accuracy: Math.round((stats.total_correct / stats.total_answered) * 100)
+      }));
 
     res.json({
       name: user?.name || user?.email?.split('@')[0] || "Aspirant",
       accuracy,
       total_attempts,
+      pyq_attempts,
       streak_days,
       best_score,
       subject_performance,
@@ -2641,8 +2690,8 @@ async function fetchUserAttemptData(user_id) {
         if (mr.id) mockResultDateMap.set(mr.id, mr.created_at);
       });
 
-      const validMockResults = rawMockResults.filter(mr => mr.mock_id !== "quick_mock" && !mr.mock_id?.startsWith("qm_"));
-      const validMockQuestionAttempts = rawMockQuestionAttempts.filter(mq => mq.mock_id !== "quick_mock" && !mq.mock_id?.startsWith("qm_"));
+      const validMockResults = rawMockResults.filter(mr => mr.mock_id !== "quick_mock" && mr.mock_title !== "SMART_LESSON" && !mr.mock_id?.startsWith("lesson_"));
+      const validMockQuestionAttempts = rawMockQuestionAttempts.filter(mq => mq.mock_id !== "quick_mock" && !mq.mock_id?.startsWith("lesson_"));
 
       const simulatedQuestionAttempts = validMockQuestionAttempts.map(a => {
         const attemptDate = mockResultDateMap.get(a.mock_result_id) || new Date().toISOString();
@@ -2922,8 +2971,11 @@ app.get("/api/sls/revision-queue", authMiddleware, async (req, res) => {
       return res.status(500).json({ error: "Failed to retrieve student revision queue" });
     }
 
-    // Fetch parent attempts and question attempts in parallel via helper
-    const [attemptsResult, questionsResult] = await fetchUserAttemptData(user_id);
+    // Fetch parent/question attempts and user entitlement in parallel
+    const [[attemptsResult, questionsResult], userEntRes] = await Promise.all([
+      fetchUserAttemptData(user_id),
+      supabase.from("users").select("plan, is_pro, plan_expiry").eq("id", user_id).maybeSingle()
+    ]);
 
     if (attemptsResult.error) {
       console.error("Supabase error fetching chapter quiz attempts for revision queue:", attemptsResult.error);
@@ -2933,6 +2985,13 @@ app.get("/api/sls/revision-queue", authMiddleware, async (req, res) => {
       console.error("Supabase error fetching question attempts for revision queue:", questionsResult.error);
       return res.status(500).json({ error: "Failed to retrieve student revision queue" });
     }
+
+    const entUser = userEntRes?.data;
+    const entPlan = String(entUser?.plan || (!entUser && userEntRes?.error ? req.user?.plan : "") || "").toUpperCase();
+    const entIsProPlan = entPlan === "PRO" || entPlan === "MONTHLY" || entPlan === "SIX_MONTH" || entPlan === "ANNUAL";
+    const entIsProFlag = entUser?.is_pro === true || entIsProPlan;
+    const entExpired = entUser?.plan_expiry && new Date(entUser.plan_expiry).getTime() <= Date.now();
+    const hasProAccess = Boolean(entIsProFlag && !entExpired);
 
     const parentAttempts = attemptsResult.data || [];
     const questionAttempts = questionsResult.data || [];
@@ -2949,12 +3008,13 @@ app.get("/api/sls/revision-queue", authMiddleware, async (req, res) => {
     // 4. Generate Mastery States
     const masteryRes = slsMasteryEngine.generateMasteryStates(analyticsRes, weaknessRes, parentAttempts, learningCatalog);
 
-    // 5. Generate Revision Queue (eval timestamp defaults to current server timestamp)
+    // 5. Generate Revision Queue (filter Pro-locked chapters out for non-Pro accounts)
     const evaluationTimestamp = Date.now();
     const queue = slsRevisionEngine.buildRevisionQueue(
       masteryRes.mastery,
       recommendationsRes.recommendations,
-      evaluationTimestamp
+      evaluationTimestamp,
+      { isChapterAllowed: hasProAccess ? null : (chapterId, subject) => isFreeLesson(chapterId, subject) }
     );
 
     // Calculate queue summary
@@ -3014,14 +3074,27 @@ app.post("/api/lesson/session", authMiddleware, lessonAccess, async (req, res) =
       return res.status(400).json({ error: "Missing required fields chapterId or subject" });
     }
 
+    const { data: existingSession } = await supabase
+      .from("student_lesson_sessions")
+      .select("status, scroll_progress")
+      .eq("user_id", userId)
+      .eq("chapter_id", chapterId)
+      .maybeSingle();
+
+    const alreadyCompleted = existingSession?.status === 'completed';
+    const nextStatus = alreadyCompleted ? 'completed' : (status || 'started');
+    const nextProgress = alreadyCompleted
+      ? 100
+      : Math.max(Number(scrollProgress) || 0, Number(existingSession?.scroll_progress) || 0);
+
     const { data, error } = await supabase
       .from("student_lesson_sessions")
       .upsert([{
         user_id: userId,
         chapter_id: chapterId,
         subject,
-        scroll_progress: scrollProgress || 0,
-        status: status || 'started',
+        scroll_progress: nextProgress,
+        status: nextStatus,
         last_active_at: new Date().toISOString()
       }], { onConflict: "user_id,chapter_id" })
       .select();
@@ -3048,11 +3121,23 @@ app.patch("/api/lesson/session/progress", authMiddleware, lessonAccess, async (r
       return res.status(400).json({ error: "Missing chapterId or scrollProgress" });
     }
 
-    const status = scrollProgress === 100 ? 'viewed_to_end' : 'in_progress';
+    const { data: existingSession } = await supabase
+      .from("student_lesson_sessions")
+      .select("status, scroll_progress")
+      .eq("user_id", userId)
+      .eq("chapter_id", chapterId)
+      .maybeSingle();
+
+    const alreadyCompleted = existingSession?.status === 'completed';
+    const status = alreadyCompleted ? 'completed' : (scrollProgress === 100 ? 'viewed_to_end' : 'in_progress');
+    const nextProgress = alreadyCompleted
+      ? 100
+      : Math.max(Number(scrollProgress) || 0, Number(existingSession?.scroll_progress) || 0);
+
     const { error } = await supabase
       .from("student_lesson_sessions")
       .update({
-        scroll_progress: scrollProgress,
+        scroll_progress: nextProgress,
         status,
         last_active_at: new Date().toISOString()
       })
@@ -3065,6 +3150,87 @@ app.patch("/api/lesson/session/progress", authMiddleware, lessonAccess, async (r
   } catch (error) {
     console.error("Lesson progress update error:", error);
     res.status(500).json({ error: "Failed to update lesson progress" });
+  }
+});
+
+// Mark or unmark lesson completion in Supabase (syncs student_lesson_sessions + mock_results)
+app.post("/api/lesson/session/complete", authMiddleware, lessonAccess, async (req, res) => {
+  try {
+    const userId = req.user.id || req.user.userId;
+    if (!userId) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+
+    const { chapterId, subject, completed = true, scrollProgress } = req.body;
+    if (!chapterId || !subject) {
+      return res.status(400).json({ error: "Missing required fields chapterId or subject" });
+    }
+
+    const cleanChapterId = String(chapterId).replace(/^lesson_/, '');
+    const lessonMockId = `lesson_${cleanChapterId}`;
+    const isComplete = completed !== false;
+    const nowIso = new Date().toISOString();
+
+    const { error: upsertErr } = await supabase
+      .from("student_lesson_sessions")
+      .upsert([{
+        user_id: userId,
+        chapter_id: cleanChapterId,
+        subject,
+        scroll_progress: isComplete ? 100 : Math.min(95, Math.max(0, Number(scrollProgress) || 0)),
+        status: isComplete ? 'completed' : 'in_progress',
+        last_active_at: nowIso
+      }], { onConflict: "user_id,chapter_id" });
+
+    if (upsertErr) throw upsertErr;
+
+    if (isComplete) {
+      const { data: existingLessonRow, error: lookupErr } = await supabase
+        .from("mock_results")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("mock_id", lessonMockId)
+        .maybeSingle();
+
+      if (lookupErr) throw lookupErr;
+
+      if (!existingLessonRow) {
+        const { error: insertErr } = await supabase
+          .from("mock_results")
+          .insert([{
+            user_id: userId,
+            mock_id: lessonMockId,
+            mock_title: "SMART_LESSON",
+            score: 100,
+            total_questions: 1,
+            correct: 1,
+            wrong: 0,
+            skipped: 0,
+            time_taken: 0,
+            subject,
+            difficulty: "Standard"
+          }]);
+        if (insertErr) throw insertErr;
+      }
+    } else {
+      const { error: deleteErr } = await supabase
+        .from("mock_results")
+        .delete()
+        .eq("user_id", userId)
+        .eq("mock_id", lessonMockId);
+      if (deleteErr) throw deleteErr;
+    }
+
+    res.json({
+      success: true,
+      chapterId: cleanChapterId,
+      lessonMockId,
+      completed: isComplete,
+      status: isComplete ? 'completed' : 'in_progress'
+    });
+  } catch (error) {
+    console.error("Lesson session completion error:", error);
+    res.status(500).json({ error: "Failed to save lesson completion" });
   }
 });
 
@@ -3840,6 +4006,7 @@ app.post("/api/pyq/session/start", authMiddleware, starterOrPro(isFreePaperReque
     const clientQuestions = selectedQuestions.map(q => ({
       id: q.id,
       question: q.question,
+      image: q.image || q.imageUrl || null,
       options: q.options,
       subject: q.subject,
       chapterId: q.chapterId,

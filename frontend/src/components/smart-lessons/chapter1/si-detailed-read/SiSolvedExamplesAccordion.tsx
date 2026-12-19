@@ -9,10 +9,10 @@ export function SiSolvedExamplesAccordion() {
   const [activeFilter, setActiveFilter] = useState<'All' | 'Level 1' | 'Level 2' | 'Level 3'>('All');
   const [openMap, setOpenMap] = useState<Record<string, boolean>>(() => {
     // Default open first 2 essential examples
-    return { 'ex-01': true, 'ex-05': false, 'ex-06': false, 'ex-03': false };
+    return { 'ex-01': true, 'ex-03': false, 'ex-05': false, 'ex-06': false };
   });
 
-  const CORE_EXAMPLE_IDS = ['ex-01', 'ex-05', 'ex-06', 'ex-03'];
+  const CORE_EXAMPLE_IDS = ['ex-01', 'ex-03', 'ex-05', 'ex-06'];
 
   const toggleExample = (id: string) => {
     setOpenMap((prev) => ({ ...prev, [id]: !prev[id] }));

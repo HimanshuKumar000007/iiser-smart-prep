@@ -13,15 +13,19 @@ interface Props {
   lessonId?: string;
   /** When true, opens the chapter at the quiz section with scroll gate bypassed. */
   startAtQuiz?: boolean;
+  completedLessons?: string[];
+  onLessonCompleted?: (chapterId: string, completed: boolean) => void;
 }
 
-export function SmartLesson({ entitlement, onNavigate, lessonId, startAtQuiz }: Props) {
+export function SmartLesson({ entitlement, onNavigate, lessonId, startAtQuiz, completedLessons, onLessonCompleted }: Props) {
   return (
     <LessonReader
       entitlement={entitlement}
       lessonId={lessonId || 'phy_thermo'}
       onNavigate={onNavigate}
       startAtQuiz={startAtQuiz}
+      completedLessons={completedLessons}
+      onLessonCompleted={onLessonCompleted}
     />
   );
 }

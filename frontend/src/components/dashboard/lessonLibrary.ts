@@ -62,7 +62,7 @@ export function libraryData(data: DashboardData | null, sls: SlsDashboardData, i
   const reviews: StudyLink[] = [];
   for (const review of sls.revision?.revisionQueue ?? []) {
     const entry = byId.get(review?.chapterId);
-    if (!entry || typeof review.isDue !== 'boolean' || reviews.some(item => item.entry === entry)) continue;
+    if (!entry || entry.locked || typeof review.isDue !== 'boolean' || reviews.some(item => item.entry === entry)) continue;
     if (!review.isDue && (!review.nextReviewAt || !Number.isFinite(Date.parse(review.nextReviewAt)))) continue;
     reviews.push({ entry, detail: review.isDue ? 'Due now' : reportDate(review.nextReviewAt!), due: review.isDue });
   }
@@ -70,7 +70,7 @@ export function libraryData(data: DashboardData | null, sls: SlsDashboardData, i
   const recommendations: StudyLink[] = [];
   for (const rec of [...(sls.recommendations?.recommendations ?? [])].filter(r => Number.isFinite(r?.priorityScore)).sort((a, b) => b.priorityScore - a.priorityScore)) {
     const entry = rec.chapterId && byId.get(rec.chapterId);
-    if (!entry || recommendations.some(r => r.entry === entry)) continue;
+    if (!entry || entry.locked || recommendations.some(r => r.entry === entry)) continue;
     const retry = rec.actionType === 'RETRY_CHAPTER_QUIZ';
     const detail = retry ? 'Retry quiz' : rec.actionType === 'CONTINUE_LEARNING' ? 'Continue reading' : 'Review chapter';
     recommendations.push({ entry, detail, retry });

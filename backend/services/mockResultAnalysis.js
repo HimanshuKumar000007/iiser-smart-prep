@@ -464,14 +464,30 @@ async function analyzeMockResult(userId, resultId) {
   const insights = [];
 
   // Insight 1: Strongest subject
+  const formatSubjectList = (items) => {
+    if (items.length <= 1) return items[0] || "";
+    if (items.length === 2) return `${items[0]} and ${items[1]}`;
+    return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
+  };
   const validSubjectsForInsight = subjectBreakdown.filter(s => s.answeredQuestions >= 5 && s.correct > 0);
-  if (validSubjectsForInsight.length > 0) {
-    const sortedSubjs = [...validSubjectsForInsight].sort((a, b) => b.accuracy - a.accuracy || a.subject.localeCompare(b.subject));
-    const strongest = sortedSubjs[0];
+  const sortedStrongSubjects = [...validSubjectsForInsight].sort((a, b) =>
+    b.accuracy - a.accuracy || b.answeredQuestions - a.answeredQuestions || a.subject.localeCompare(b.subject)
+  );
+  const topStrongAccuracy = sortedStrongSubjects.length > 0 ? sortedStrongSubjects[0].accuracy : null;
+  const tiedStrongSubjects = sortedStrongSubjects.filter(s => s.accuracy === topStrongAccuracy);
+
+  if (tiedStrongSubjects.length === 1) {
+    const strongest = tiedStrongSubjects[0];
     insights.push({
       category: "strength",
       type: "success",
       text: `${strongest.subject} was your strongest evaluated subject with ${strongest.accuracy}% accuracy across ${strongest.answeredQuestions} answered questions.`
+    });
+  } else if (tiedStrongSubjects.length > 1) {
+    insights.push({
+      category: "strength",
+      type: "success",
+      text: `${formatSubjectList(tiedStrongSubjects.map(s => s.subject))} tied as your strongest evaluated subjects with ${topStrongAccuracy}% accuracy.`
     });
   } else {
     insights.push({
@@ -896,12 +912,14 @@ async function analyzeMockResult(userId, resultId) {
   } else if (evidenceState === "LIMITED") {
     dynamicSummary = `You attempted ${answeredQuestions} of ${totalQuestions} questions. Answer more questions to build a reliable performance profile.`;
   } else {
-    const strongestSubject = validSubjectsForInsight.length > 0
-      ? [...validSubjectsForInsight].sort((a, b) => b.accuracy - a.accuracy || a.subject.localeCompare(b.subject))[0].subject
+    const strongestSubject = tiedStrongSubjects.length === 1
+      ? tiedStrongSubjects[0].subject
       : null;
 
     if (accuracy < 50 && weakestChapter) {
       dynamicSummary = `You attempted ${answeredQuestions} questions and answered ${correct} correctly. Your highest revision priority is ${weakestChapter.chapterTitle}.`;
+    } else if (tiedStrongSubjects.length > 1 && accuracy >= 70) {
+      dynamicSummary = `You answered ${correct} of ${answeredQuestions} attempted questions correctly, with ${formatSubjectList(tiedStrongSubjects.map(s => s.subject))} tied at ${topStrongAccuracy}% accuracy.`;
     } else if (strongestSubject && accuracy >= 70) {
       dynamicSummary = `You answered ${correct} of ${answeredQuestions} attempted questions correctly. ${strongestSubject} was your strongest evaluated subject.`;
     } else if (accuracy >= 85 && !weakestChapter) {

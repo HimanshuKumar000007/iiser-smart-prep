@@ -472,6 +472,12 @@ function DashboardApp() {
                 onNavigate={handleNavigate}
                 lessonId={lessonId}
                 startAtQuiz={startAtQuiz}
+                completedLessons={dashboardData?.completed_lessons}
+                onLessonCompleted={() => {
+                  refreshDashboard();
+                  refreshSls();
+                  refreshActionPlan();
+                }}
               />
             </div>
           );
@@ -489,7 +495,8 @@ function DashboardApp() {
               loading={dashboardLoading || slsLoading || actionPlanLoading}
             />
           ) : isMocks ? (
-            <MockTestCenter key={currentView} route={currentView} onNavigate={handleNavigate} entitlement={entitlement}/>
+            <MockTestCenter key={currentView} route={currentView} onNavigate={handleNavigate} entitlement={entitlement}
+              onActivityComplete={() => { refreshDashboard(); refreshSls(); refreshActionPlan(); }}/>
           ) : isPapers ? (
             <PYQHub key={currentView} route={currentView} entitlement={entitlement} onNavigate={handleNavigate}
               nextAction={!actionPlanLoading && !actionPlanError && actionPlan?.hasData ? actionPlan.primaryAction : undefined}/>
@@ -550,6 +557,7 @@ function DashboardApp() {
                 errors={slsErrors}
                 summaryError={dashboardError}
                 planError={actionPlanError}
+                pro={entitlement.isPro}
                 onRefresh={() => { refreshDashboard(); refreshSls(); refreshActionPlan(); }}
                 onNavigate={handleNavigate}
               />

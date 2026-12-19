@@ -10,10 +10,11 @@ interface Props {
   review: (row: Entry) => void;
   busy: boolean;
   known: boolean;
+  syncing?: boolean;
   library: () => void;
 }
 const pageSize = 7;
-export function MockHistory({ rows, history, past, start, review, busy, known, library }: Props) {
+export function MockHistory({ rows, history, past, start, review, busy, known, syncing, library }: Props) {
   const [status, setStatus] = useState(filters[0]);
   const [query, setQuery] = useState('');
   const [pageIndex, setPage] = useState(0);
@@ -48,8 +49,8 @@ export function MockHistory({ rows, history, past, start, review, busy, known, l
       {past && !!history.length && <p className="mc-note">Full-length attempts, newest first. Marks include negative marking.</p>}
       {count === 0 && <div className="mc-empty" role="status">
         {past && !history.length ? <>
-          <h3>{known ? 'Your first result will appear here' : 'Waiting for your test history'}</h3>
-          <button className="mc-link" onClick={library}>Browse full mocks<ArrowRight size={15}/></button>
+          <h3>{syncing ? 'Loading your test history…' : known ? 'Your first result will appear here' : 'Waiting for your test history'}</h3>
+          {!syncing && <button className="mc-link" onClick={library}>Browse full mocks<ArrowRight size={15}/></button>}
         </> : <><h3>No matching mocks</h3><button className="mc-link" onClick={reset}><X size={15}/>Clear filters</button></>}
       </div>}
       {past ? attempts.slice(from, from + pageSize).map(attempt => (

@@ -190,13 +190,18 @@ function calculateAnalytics(results, attempts) {
   let weakestSubject = null;
 
   if (activeSubjects.length > 0) {
-    // Strongest: accuracy DESC, subject ASC
-    const sortedStrong = [...activeSubjects].sort((a, b) => b.accuracy - a.accuracy || a.subject.localeCompare(b.subject));
-    // Weakest: accuracy ASC, subject ASC
-    const sortedWeak = [...activeSubjects].sort((a, b) => a.accuracy - b.accuracy || a.subject.localeCompare(b.subject));
+    // Strongest: accuracy DESC, answeredCount DESC, subject ASC
+    const sortedStrong = [...activeSubjects].sort((a, b) => b.accuracy - a.accuracy || (b.answeredCount || 0) - (a.answeredCount || 0) || a.subject.localeCompare(b.subject));
+    // Weakest: accuracy ASC, answeredCount DESC, subject ASC
+    const sortedWeak = [...activeSubjects].sort((a, b) => a.accuracy - b.accuracy || (b.answeredCount || 0) - (a.answeredCount || 0) || a.subject.localeCompare(b.subject));
 
-    strongestSubject = { subject: sortedStrong[0].subject, accuracy: sortedStrong[0].accuracy };
-    weakestSubject = { subject: sortedWeak[0].subject, accuracy: sortedWeak[0].accuracy };
+    const maxAcc = sortedStrong[0].accuracy;
+    const minAcc = sortedWeak[0].accuracy;
+    const tiedStrong = sortedStrong.filter(s => s.accuracy === maxAcc).map(s => s.subject);
+    const tiedWeak = sortedWeak.filter(s => s.accuracy === minAcc).map(s => s.subject);
+
+    strongestSubject = { subject: sortedStrong[0].subject, accuracy: maxAcc, tiedSubjects: tiedStrong };
+    weakestSubject = { subject: sortedWeak[0].subject, accuracy: minAcc, tiedSubjects: tiedWeak };
   }
 
   // 5. Time Management

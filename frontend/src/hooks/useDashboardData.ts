@@ -70,6 +70,7 @@ export interface DashboardSummaryRaw {
   name: string;
   accuracy: number;
   total_attempts: number;
+  pyq_attempts?: number;
   streak_days: number;
   best_score: number;
   subject_performance: SubjectPerformance[];

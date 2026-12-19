@@ -84,7 +84,7 @@ function Subjects({ data, dashboardData, onNavigate }: Props & { data: Insights 
         <button aria-pressed={lessons} onClick={() => setLessons(true)}>Lessons</button>
       </div>
     </div>
-    <p>{lessons ? 'Smart Lessons completed' : 'Share of quiz and PYQ questions answered correctly. Skips count toward the total.'}</p>
+    <p>{lessons ? 'Smart Lessons completed' : 'Share of answered questions you got right across quizzes, PYQs, and mocks.'}</p>
     <div>{subjects.map(({ name, icon: Icon, tone }) => {
       const catalogue = LESSONS_DATA.filter(l => l.subject === name);
       const done = catalogue.filter(l => completed.has('lesson_' + l.id)).length;

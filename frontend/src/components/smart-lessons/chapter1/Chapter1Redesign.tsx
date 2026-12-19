@@ -26,9 +26,10 @@ export type Chapter1TabType = 'read' | 'notes' | 'formulas' | 'concept_map' | 'p
 interface Chapter1RedesignProps {
   onNavigate?: (view: string) => void;
   isCompleted?: boolean;
+  onCompletionChange?: (completed: boolean) => void;
 }
 
-export function Chapter1Redesign({ onNavigate }: Chapter1RedesignProps) {
+export function Chapter1Redesign({ onNavigate, onCompletionChange }: Chapter1RedesignProps) {
   // ── State Persistence ──────────────────────────────────────────────────────
   const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
     try {
@@ -155,16 +156,17 @@ export function Chapter1Redesign({ onNavigate }: Chapter1RedesignProps) {
   };
 
   const handleToggleComplete = (index = currentConceptIndex) => {
-    setCompletedConcepts((prev) => {
-      const next = [...prev];
-      next[index] = !next[index];
-      try {
-        localStorage.setItem('chapter1_completed_concepts', JSON.stringify(next));
-      } catch (err) {
-        console.error(err);
-      }
-      return next;
-    });
+    const next = [...completedConcepts];
+    next[index] = !next[index];
+    setCompletedConcepts(next);
+    try {
+      localStorage.setItem('chapter1_completed_concepts', JSON.stringify(next));
+    } catch (err) {
+      console.error(err);
+    }
+    if (next.length === CONCEPTS.length && next.every(Boolean)) {
+      onCompletionChange?.(true);
+    }
   };
 
   const handleTabChange = (tab: Chapter1TabType) => {

@@ -35,7 +35,7 @@ export function parseSummary(value: unknown) {
   return { ...s, accuracy: validPercent(s.accuracy) ? s.accuracy : null, recent };
 }
 
-export type Question = { id: string; subject: string; year: number; question: string; options: string[] };
+export type Question = { id: string; subject: string; year: number; question: string; image?: string | null; options: string[] };
 export type Session = { sessionId: string; questions: Question[]; timed: boolean; selection: Selection };
 export function parseSession(input: unknown, selection: Selection, timed: boolean): Session {
   const r = input as { success: boolean; sessionId: string; questions: Question[] };
@@ -66,7 +66,7 @@ export async function postSession(action: 'start' | 'submit', body: object, owne
 }
 
 type Answer = {
-  question_id: string; question_order: number; question: string; subject: string; options: string[];
+  question_id: string; question_order: number; question: string; image?: string | null; subject: string; options: string[];
   difficulty?: string; time_taken_seconds?: number;
   correct_answer: number; selected_answer: number; is_correct: boolean; explanation: string | null;
 };

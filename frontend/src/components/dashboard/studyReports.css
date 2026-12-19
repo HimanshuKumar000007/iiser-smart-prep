@@ -71,7 +71,8 @@ body:has(.pp-player[open]) { overflow:hidden; }
   border:1px solid var(--line); margin:10px 0; padding:12px 15px; font-size:14px;
 }
 .pp-answer b { display:grid; place-items:center; border-radius:10px; background:var(--wash); width:33px; height:33px; flex:none; font-weight:600; }
-.pp-answer[aria-pressed=true], button.pp-answer:hover { border-color:var(--blue); background:var(--soft); }
+button.pp-answer:hover { border-color:color-mix(in srgb,var(--blue) 45%,var(--line)); background:var(--wash); }
+.pp-answer[aria-pressed=true] { border-color:var(--blue); background:var(--soft); font-weight:500; }
 .pp-answer[aria-pressed=true] b { background:#006dce; color:white; }
 .pp-jump { display:grid; grid-template-columns:repeat(auto-fit,minmax(44px,1fr)); gap:8px; }
 .pp-jump button { display:flex; justify-content:center; align-items:center; min-height:43px; border:1px solid var(--line); border-radius:9px; }

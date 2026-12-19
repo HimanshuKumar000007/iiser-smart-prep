@@ -12,6 +12,7 @@ import {
   subjects, type Analysis, type Attempt,
 } from './insightData';
 import { parsePerformance, readinessExplanation, readinessTarget, usePreparation } from './performanceData';
+import { freeLessonIds } from '../../data/lessons';
 import './insights.css';
 
 type Navigate = (view: string) => void;
@@ -24,6 +25,7 @@ type Props = {
   summaryError: string | null;
   planError: string | null;
   lessonsStale: boolean;
+  pro?: boolean;
   onRefresh: () => void;
   onNavigate: Navigate;
 };
@@ -156,11 +158,15 @@ function Coach({ plan, error, navigate }: { plan: StudentActionPlan | null; erro
   </section>;
 }
 
-function Topics({ lessons, failed, navigate }: {
-  lessons: SlsDashboardData; failed: boolean; navigate: Navigate;
+function Topics({ lessons, failed, navigate, pro }: {
+  lessons: SlsDashboardData; failed: boolean; navigate: Navigate; pro?: boolean;
 }) {
   const { entries, measured, invalid } = useMemo(() => getPriorities(lessons), [lessons]);
-  const { reviews, mastery } = useMemo(() => getReviews(lessons), [lessons]);
+  const { reviews: rawReviews, mastery } = useMemo(() => getReviews(lessons), [lessons]);
+  const reviews = useMemo(
+    () => (pro === false ? rawReviews.filter(item => freeLessonIds.has(item.id)) : rawReviews),
+    [rawReviews, pro]
+  );
   return <section id="weak-area-report" tabIndex={-1} className="is-card ir-topics">
     <div className="ir-head">
       <h2><Target/> Topics to strengthen</h2>
@@ -178,7 +184,9 @@ function Topics({ lessons, failed, navigate }: {
               <h3>{row.title}</h3>
               <small>{row.subject} · {row.count} {row.unit === 'questions' ? 'questions' : row.count === 1 ? 'attempt' : 'attempts'}{row.due && ' · Due now'}</small>
               <div className="ir-links">
-                <button aria-label={'Revise ' + row.title} onClick={() => navigate(route)}>Revise</button>
+                {(pro !== false || freeLessonIds.has(row.chapter)) && (
+                  <button aria-label={'Revise ' + row.title} onClick={() => navigate(route)}>Revise</button>
+                )}
                 <button aria-label={'Practise ' + row.title + ' in a quick mock'} onClick={() => navigate('mock_tests:quick:' + row.chapter)}>Quick mock</button>
               </div>
             </div>
@@ -262,7 +270,7 @@ function Performance({ papers, error, navigate }: { papers: Attempt[]; error: bo
 
 export function DetailedInsights(props: Props) {
   const {
-    data, lessons, plan, loading, errors, summaryError, planError, lessonsStale,
+    data, lessons, plan, loading, errors, summaryError, planError, lessonsStale, pro,
     onRefresh, onNavigate,
   } = props;
   const preparation = usePreparation();
@@ -307,7 +315,7 @@ export function DetailedInsights(props: Props) {
           pending={preparation.loading || history.loading || analysis.loading}
           failed={!!(preparation.error || preparation.data?.complete === false || summaryError || history.error || analysis.error)} navigate={onNavigate}/>
         <Coach plan={plan} error={!!planError || !!partial} navigate={onNavigate}/>
-        <Topics lessons={lessons} failed={!!errors.weaknesses} navigate={onNavigate}/>
+        <Topics lessons={lessons} failed={!!errors.weaknesses} navigate={onNavigate} pro={pro}/>
         {loadingHistory ? <div className="is-card ir-status" role="status">Loading full mock history…</div> :
           <Performance papers={history.data ?? []} error={!!(history.error || summaryError)} navigate={onNavigate}/>}
       </div>}

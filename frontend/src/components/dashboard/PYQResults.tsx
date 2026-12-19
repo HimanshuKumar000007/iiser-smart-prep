@@ -30,7 +30,7 @@ export function PYQResults({ id, onNavigate, nextAction }: Props) {
     notice={<>{status}{data.rows.length !== data.totalQuestions && <p role="status">Some question details are unavailable.</p>}</>}
     actions={<button className="rr-btn" onClick={() => onNavigate('analytics')}>Performance<ArrowUpRight/></button>}
     questions={data.rows.map(a => ({
-      number: a.question_order, subject: a.subject, question: a.question, options: a.options,
+      number: a.question_order, subject: a.subject, question: a.question, image: a.image ?? undefined, options: a.options,
       selected: a.selected_answer, answer: a.correct_answer, explanation: a.explanation, difficulty: difficultyLabel(a),
       seconds: a.time_taken_seconds, status: a.selected_answer === -1 ? 'Skipped' : a.is_correct ? 'Correct' : 'Wrong',
     }))}/>;

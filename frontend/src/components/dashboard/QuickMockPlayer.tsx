@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Clock, X, ArrowLeft, ArrowRight, CheckCircle2, Bookmark, BookmarkCheck, AlertTriangle } from 'lucide-react';
 import { cn, getApiBase } from '../../lib/utils';
+import { QuestionFigure, RichQuestionText } from './QuestionRichContent';
 
 interface QuickMockPlayerProps {
   quickMockId: string;
@@ -29,6 +30,11 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const startTimeRef = useRef<number | null>(null);
+  const submissionIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    submissionIdRef.current = null;
+  }, [quickMockId]);
 
   // Manage body class to hide MobileNav during mock test
   useEffect(() => {
@@ -166,9 +172,16 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
 
     const token = localStorage.getItem('IAT_TOKEN');
 
+    if (!submissionIdRef.current) {
+      submissionIdRef.current = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `qm-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    }
+
     const formattedAnswers = questions.map(q => ({
       questionId: q.id,
-      selectedAnswer: selectedAnswers[q.id] !== undefined ? selectedAnswers[q.id] : -1
+      selectedAnswer: selectedAnswers[q.id] !== undefined ? selectedAnswers[q.id] : -1,
+      timeTakenSeconds: Math.round((questionMs.current[q.id] ?? 0) / 1000)
     }));
 
     const timeTaken = Math.min(1800, Math.round((Date.now() - (startTimeRef.current ?? Date.now())) / 1000));
@@ -177,7 +190,12 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
       const res = await fetch(API_BASE + '/api/quick-mock/session/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-        body: JSON.stringify({ quickMockId, answers: formattedAnswers, timeTaken }),
+        body: JSON.stringify({
+          quickMockId,
+          answers: formattedAnswers,
+          timeTaken,
+          submissionId: submissionIdRef.current
+        }),
       });
       const data = res.ok && await res.json();
       if (!data?.success || data.quickMockId !== quickMockId || data.questionCount !== questions.length ||
@@ -309,7 +327,7 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
                         : marked
                         ? "bg-amber-500/10 border-amber-500/30 text-amber-400"
                         : answered
-                        ? "bg-indigo-500/10 border-indigo-500/20 text-indigo-400"
+                        ? "bg-emerald-500/15 border-emerald-500/45 text-emerald-700 dark:text-emerald-300"
                         : "bg-white/5 border-white/5 text-white/40 hover:border-white/10"
                     )}
                   >
@@ -321,7 +339,7 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
           </div>
           <div className="mt-auto space-y-2.5 pt-4 border-t border-white/5 text-[11px] text-white/40">
             <div className="flex items-center gap-2"><div className="w-2.5 h-2.5 rounded bg-purple-500 border border-purple-400" /> Active</div>
-            <div className="flex items-center gap-2"><div className="w-2.5 h-2.5 rounded bg-indigo-500/10 border border-indigo-500/20" /> Answered</div>
+            <div className="flex items-center gap-2"><div className="w-2.5 h-2.5 rounded bg-emerald-500/15 border border-emerald-500/45" /> Answered</div>
             <div className="flex items-center gap-2"><div className="w-2.5 h-2.5 rounded bg-amber-500/10 border border-amber-500/30" /> Marked for Review</div>
             <div className="flex items-center gap-2"><div className="w-2.5 h-2.5 rounded bg-white/5 border border-white/5" /> Unattempted</div>
           </div>
@@ -347,16 +365,13 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
 
             {/* Question Text */}
             <div className="space-y-4">
-              {currentQuestion.question?.includes('<img') || currentQuestion.question?.includes('<br') ? (
-                <div 
-                  className="text-base md:text-lg text-white leading-relaxed font-medium"
-                  dangerouslySetInnerHTML={{ __html: currentQuestion.question }}
-                />
-              ) : (
-                <p className="text-base md:text-lg text-white leading-relaxed font-medium">
-                  {currentQuestion.question}
-                </p>
-              )}
+              <div className="text-base md:text-lg text-white leading-relaxed font-medium">
+                <RichQuestionText text={currentQuestion.question || ''} />
+              </div>
+              <QuestionFigure
+                src={currentQuestion.image || currentQuestion.imageUrl}
+                alt={`Quick mock question ${currentIndex + 1} diagram`}
+              />
             </div>
 
             {/* Options grid */}
@@ -385,14 +400,9 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
                     )}>
                       {alphabet}
                     </span>
-                    {opt.includes('<img') ? (
-                      <span 
-                        className="text-sm font-medium leading-relaxed" 
-                        dangerouslySetInnerHTML={{ __html: opt }} 
-                      />
-                    ) : (
-                      <span className="text-sm font-medium leading-relaxed">{opt}</span>
-                    )}
+                    <span className="text-sm font-medium leading-relaxed">
+                      <RichQuestionText text={opt} />
+                    </span>
                   </button>
                 );
               })}
@@ -470,15 +480,15 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="relative w-full max-w-sm p-6 rounded-2xl bg-[#0C0E1A] border border-white/5 text-center space-y-4 shadow-2xl"
+              className="relative w-full max-w-sm p-6 rounded-2xl bg-[#0C0E1A] border border-white/10 text-center space-y-4 shadow-2xl"
             >
               <div className="w-10 h-10 rounded-full bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mx-auto">
                 <AlertTriangle className="w-5 h-5 text-rose-400" />
               </div>
               <div>
                 <h3 className="font-bold text-white text-base">Abandon Practice Mock?</h3>
-                <p className="text-xs text-white/50 mt-1">
-                  Leaving will immediately discard your current mock progress. EPHEMERAL results will not be saved.
+                <p className="text-xs text-white/60 mt-1">
+                  Leaving before submitting will discard your current answers.
                 </p>
               </div>
               <div className="flex gap-2">
@@ -509,7 +519,7 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="relative w-full max-w-sm p-6 rounded-2xl bg-[#0C0E1A] border border-white/5 text-center space-y-4 shadow-2xl"
+              className="relative w-full max-w-sm p-6 rounded-2xl bg-[#0C0E1A] border border-white/10 text-center space-y-4 shadow-2xl"
             >
               <div className="w-10 h-10 rounded-full bg-purple-500/10 border border-purple-500/20 flex items-center justify-center mx-auto">
                 <CheckCircle2 className="w-5 h-5 text-purple-400" />

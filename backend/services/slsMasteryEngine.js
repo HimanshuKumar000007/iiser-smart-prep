@@ -116,9 +116,15 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
   // 1. Accuracy Component (max 50)
   const accuracyContrib = weightedAccuracy * MASTERY_CONFIG.WEIGHTS.ACCURACY;
 
-  // 2. Consistency Component (max 20)
+  // 2. Consistency Component (max 20) — require 2+ attempts or 5+ questions before full consistency bonus
+  const totalQuestionsInChapter = chAttempts.reduce((sum, a) => sum + (a.total_questions || 0), 0);
   const stdDev = calculateStdDev(accuracies);
-  const consistencyContrib = Math.max(0, 20 - stdDev * MASTERY_CONFIG.CONSISTENCY_PENALTY_FACTOR);
+  const rawConsistency = Math.max(0, 20 - stdDev * MASTERY_CONFIG.CONSISTENCY_PENALTY_FACTOR);
+  const consistencyContrib = (attempts >= 2 || totalQuestionsInChapter >= 5)
+    ? rawConsistency
+    : totalQuestionsInChapter < 3
+      ? 0
+      : Math.round(rawConsistency * (totalQuestionsInChapter / 5));
 
   // 3. Improvement Component (max 15)
   const improvementContrib = Math.max(0, Math.min(15, improvementPercentagePoints));
