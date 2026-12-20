@@ -199,9 +199,9 @@ describe('Phase 1 Technical SEO & Routing Regression Suite', () => {
     assert.match(robots, /^Sitemap:\s*https:\/\/iisersmartprep\.space\/sitemap\.xml\s*$/m);
   });
 
-  test('sitemap.xml matches root copy, contains 109 unique extensionless URLs, and uses varied Git lastmod dates', () => {
+  test('sitemap.xml matches root copy, contains 108 unique extensionless URLs, and uses varied Git lastmod dates', () => {
     assert.equal(sitemapXml, fs.readFileSync(rootSitemapPath, 'utf8'));
-    assert.equal(sitemapEntries.length, 109);
+    assert.equal(sitemapEntries.length, 108);
 
     const locs = new Set();
     const lastmods = new Set();
@@ -217,7 +217,7 @@ describe('Phase 1 Technical SEO & Routing Regression Suite', () => {
     assert.ok(lastmods.size >= 3, `Expected historical lastmod variety across sitemap, got ${lastmods.size} distinct dates`);
   });
 
-  test('all 109 sitemap pages resolve on disk with self-canonicals, indexability, metadata, H1, and unlocked viewports', () => {
+  test('all 108 sitemap pages resolve on disk with self-canonicals, indexability, metadata, H1, and unlocked viewports', () => {
     for (const entry of sitemapEntries) {
       const urlPath = new URL(entry.loc).pathname;
       const htmlFile = resolveFrontendHtml(urlPath);
@@ -423,7 +423,7 @@ describe('Phase 1 Technical SEO & Routing Regression Suite', () => {
       for (const route of [
         '/', '/news-and-announcements', '/smart_notes/smart_notes_home',
         '/mock_test/full_mock_test_homepage', '/mock_test/quick_mock_homepage',
-        '/pyqs/pyq', '/pyqs/pyq-download', '/iiser-iat-college-predictor',
+        '/pyqs/pyq', '/iiser-iat-college-predictor',
         '/iat-planner-pro', '/news/iat-2026-notification',
       ]) {
         const resp = await fetch(`${baseUrl}${route}`, { redirect: 'manual' });

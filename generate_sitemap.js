@@ -14,7 +14,6 @@ const corePages = [
   { loc: '/features', priority: '0.9', changefreq: 'weekly' },
   { loc: '/smart_notes/smart_notes_home', priority: '0.9', changefreq: 'weekly' },
   { loc: '/pyqs/pyq', priority: '0.9', changefreq: 'weekly' },
-  { loc: '/pyqs/pyq-download', priority: '0.85', changefreq: 'monthly' },
   { loc: '/mock_test/full_mock_test_homepage', priority: '0.9', changefreq: 'weekly' },
   { loc: '/mock_test/quick_mock_homepage', priority: '0.9', changefreq: 'weekly' },
   { loc: '/iiser-iat-college-predictor', priority: '0.9', changefreq: 'weekly' },
