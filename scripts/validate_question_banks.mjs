@@ -1,47 +1,57 @@
 /**
  * Automated Question Bank Validator
  * Fails non-zero on:
- * - missing/blank/duplicate options
- * - placeholder options ("not fully visible", "different combination", "option showing", "option with", "[ ]")
+ * - missing/blank/duplicate options (including HTML-empty wrappers and duplicate image src options)
+ * - placeholder options ("not fully visible", "different combination", "option showing", "option with", "[ ]", "tbd")
  * - figure-referencing stems lacking `image`/`imageUrl` or `<img>`/`<svg>`
  * - raw ASCII '_' subscripts in PYQ text/options outside HTML tags/LaTeX
- * - local `/assets/diagrams/*.svg` references whose SVG file is missing or malformed
+ * - local `/assets/...` diagram references that are missing, malformed SVG, or mismatched mockXX_qYY filenames
+ * - duplicate question stems within each Full Mock file, within each Quick Mock set, and across PYQs
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const errors = [];
 
-const FIGURE_STEM_RE = /\b(shown above|shown below|shown in|in the figure|adjacent figure|given figure|following figure|see figure|figure\s+[a-z0-9]|circuit shown|circuit diagram|graph shown|graph above|diagram below|diagram above|diagram shows|given graph|following graph|given diagram|above figure|figure shows|referred diagram|refer to the figure|in the diagram|diagram of|represented in the graph|below shows|image-based|provided below|curves?\s+a\b|shaded\s+(?:surface|region))\b/i;
-const PLACEHOLDER_RE = /(not fully visible|not visible|\bdifferent combination\b(?!s)|option showing|option with|ratio involving logarithms|different logarithmic ratio|\[\s*\]|\btbd\b)/i;
-const RAW_PYQ_SUB_RE = /[A-Za-z0-9]_[A-Za-z0-9]/;
+export const FIGURE_STEM_RE = /\b(shown above|shown below|shown in|in the figure|adjacent figure|given figure|following figure|see figure|figure\s+[a-z0-9]|circuit shown|circuit diagram|graph shown|graph above|diagram below|diagram above|diagram shows|given graph|following graph|given diagram|above figure|figure shows|referred diagram|refer to the figure|in the diagram|diagram of|represented in the graph|below shows|image-based|provided below|curves?\s+a\b|shaded\s+(?:surface|region))\b/i;
+export const PLACEHOLDER_RE = /(not fully visible|not visible|\bdifferent combination\b(?!s)|option showing|option with|ratio involving logarithms|different logarithmic ratio|\[\s*\]|\btbd\b)/i;
+export const RAW_PYQ_SUB_RE = /[A-Za-z0-9]_[A-Za-z0-9]/;
 
-function stripTagsAndLatex(s) {
+export function stripTagsAndLatex(s) {
   return String(s || '')
     .replace(/<[^>]+>/g, ' ')
     .replace(/\$[^$]*\$/g, ' ')
     .replace(/\\\([^)]*\\\)/g, ' ');
 }
 
-function checkImageRef(bankName, qid, img) {
+export function checkImageRef(bankName, qid, img, mockNum = null, errList = []) {
   if (!img) return;
-  if (img.startsWith('/assets/diagrams/')) {
+  if (img.startsWith('/assets/')) {
     const abs = path.join(ROOT, 'frontend', img.replace(/^\//, ''));
     if (!fs.existsSync(abs)) {
-      errors.push(`[${bankName}] ${qid}: Missing local diagram file ${abs}`);
-    } else {
+      errList.push(`[${bankName}] ${qid}: Missing local diagram file ${abs}`);
+    } else if (img.endsWith('.svg')) {
       const content = fs.readFileSync(abs, 'utf8');
       if (!content.includes('<svg') || !content.includes('</svg>')) {
-        errors.push(`[${bankName}] ${qid}: Malformed SVG at ${abs}`);
+        errList.push(`[${bankName}] ${qid}: Malformed SVG at ${abs}`);
+      }
+      if (mockNum !== null) {
+        const mm = path.basename(img).match(/^mock(\d+)_q(\d+)_/);
+        if (mm && (Number(mm[1]) !== mockNum || Number(mm[2]) !== Number(qid))) {
+          errList.push(`[${bankName}] ${qid}: Mismatched local mock diagram filename ${img} for mock ${mockNum} Q${qid}`);
+        }
       }
     }
   }
 }
 
-function canonicalOptionKey(raw) {
+export function canonicalOptionKey(raw) {
   const s = String(raw || '').trim();
+  const imgMatch = s.match(/<img\b[^>]*src=['"]([^'"]+)['"]/i);
+  if (imgMatch && !s.replace(/<img\b[^>]*>/gi, '').trim()) {
+    return `img:${imgMatch[1].trim()}`;
+  }
   if (/<img\b/i.test(s) || /<svg\b/i.test(s)) {
     return s.replace(/\s+/g, ' ');
   }
@@ -85,46 +95,56 @@ function canonicalOptionKey(raw) {
   return norm;
 }
 
-function checkQuestion(bankName, q, { checkRawSub = false, checkFigurePrompt = false } = {}) {
+export function checkQuestion(bankName, q, { checkRawSub = false, checkFigurePrompt = false, mockNum = null, errList = [] } = {}) {
   const qid = q.id ?? 'unknown';
   const question = String(q.question || '');
   const opts = Array.isArray(q.options) ? q.options : [];
 
   if (!question.trim()) {
-    errors.push(`[${bankName}] ${qid}: Empty question text`);
+    errList.push(`[${bankName}] ${qid}: Empty question text`);
   }
   if (opts.length !== 4) {
-    errors.push(`[${bankName}] ${qid}: Expected 4 options, found ${opts.length}`);
+    errList.push(`[${bankName}] ${qid}: Expected 4 options, found ${opts.length}`);
   }
   const normalizedOpts = opts.map((o) => String(o || '').trim());
-  if (normalizedOpts.some((o) => !o)) {
-    errors.push(`[${bankName}] ${qid}: Blank option found`);
+  const hasBlankOption = normalizedOpts.some(
+    (o) => !o || (!/<img\b|<svg\b/i.test(o) && !o.replace(/<[^>]+>/g, '').replace(/\$/g, '').trim())
+  );
+  if (hasBlankOption) {
+    errList.push(`[${bankName}] ${qid}: Blank option found`);
   }
   const canonicalOpts = normalizedOpts.map(canonicalOptionKey);
   if (new Set(normalizedOpts).size !== normalizedOpts.length || new Set(canonicalOpts).size !== canonicalOpts.length) {
-    errors.push(`[${bankName}] ${qid}: Duplicate options: ${JSON.stringify(normalizedOpts)}`);
+    errList.push(`[${bankName}] ${qid}: Duplicate options: ${JSON.stringify(normalizedOpts)}`);
   }
   if (!Number.isInteger(q.correct) || q.correct < 0 || q.correct >= opts.length) {
-    errors.push(`[${bankName}] ${qid}: Invalid correct index ${q.correct}`);
+    errList.push(`[${bankName}] ${qid}: Invalid correct index ${q.correct}`);
   }
   for (const field of [question, ...normalizedOpts]) {
     if (PLACEHOLDER_RE.test(field)) {
-      errors.push(`[${bankName}] ${qid}: Placeholder text found in "${field.slice(0, 80)}"`);
+      errList.push(`[${bankName}] ${qid}: Placeholder text found in "${field.slice(0, 80)}"`);
     }
   }
   if (checkRawSub) {
     for (const field of [question, ...normalizedOpts, String(q.explanation || '')]) {
       const cleaned = stripTagsAndLatex(field);
       if (RAW_PYQ_SUB_RE.test(cleaned)) {
-        errors.push(`[${bankName}] ${qid}: Raw underscore subscript in "${cleaned.match(RAW_PYQ_SUB_RE)[0]}"`);
+        errList.push(`[${bankName}] ${qid}: Raw underscore subscript in "${cleaned.match(RAW_PYQ_SUB_RE)[0]}"`);
       }
     }
   }
 
   const img = q.image || q.imageUrl || null;
-  checkImageRef(bankName, qid, img);
-  const inlineImgs = [...question.matchAll(/src=['"]([^'"]+)['"]/g)].map((m) => m[1]);
-  inlineImgs.forEach((src) => checkImageRef(bankName, qid, src));
+  checkImageRef(bankName, qid, img, mockNum, errList);
+  for (const field of [question, ...normalizedOpts]) {
+    for (const m of field.matchAll(/<img\b[^>]*src=['"]([^'"]*)['"]/gi)) {
+      if (!m[1].trim()) {
+        errList.push(`[${bankName}] ${qid}: Empty <img> src found`);
+      } else {
+        checkImageRef(bankName, qid, m[1], mockNum, errList);
+      }
+    }
+  }
 
   const hasMedia = Boolean(
     img ||
@@ -133,62 +153,80 @@ function checkQuestion(bankName, q, { checkRawSub = false, checkFigurePrompt = f
     normalizedOpts.some((o) => /<img\b|<svg\b/i.test(o))
   );
   if (!hasMedia && (FIGURE_STEM_RE.test(question) || (checkFigurePrompt && q.imagePrompt))) {
-    errors.push(`[${bankName}] ${qid}: Figure-referencing question lacks media: "${question.slice(0, 90)}"`);
+    errList.push(`[${bankName}] ${qid}: Figure-referencing question lacks media: "${question.slice(0, 90)}"`);
   }
+  return errList;
 }
 
-// 1. Validate all 45 Full Mock Tests
-const mockDir = path.join(ROOT, 'frontend', 'src', 'data', 'mockTests');
-const mockFiles = fs.readdirSync(mockDir).filter((f) => /^iat_full_\d+\.json$/.test(f)).sort();
-let fullCount = 0;
-for (const file of mockFiles) {
-  const data = JSON.parse(fs.readFileSync(path.join(mockDir, file), 'utf8'));
-  const qs = Array.isArray(data) ? data : (data.questions || []);
-  if (qs.length !== 60) {
-    errors.push(`[${file}] Expected 60 questions, found ${qs.length}`);
-  }
+export function validateQuestionArray(bankName, qs, opts = {}, errList = []) {
   const seenStems = new Set();
   for (const q of qs) {
-    fullCount++;
-    const stemKey = String(q.question || '').trim().toLowerCase();
+    const stemKey = String(q.question || '').trim().toLowerCase().replace(/\s+/g, ' ');
     if (seenStems.has(stemKey)) {
-      errors.push(`[${file}] ${q.id}: Duplicate question stem within mock`);
+      errList.push(`[${bankName}] ${q.id}: Duplicate question stem`);
     }
     seenStems.add(stemKey);
-    checkQuestion(file, q);
+    checkQuestion(bankName, q, { ...opts, errList });
   }
+  return errList;
 }
 
-// 2. Validate Quick Mocks
-const qmPath = path.join(ROOT, 'backend', 'data', 'quickMockQuestions.json');
-const qmData = JSON.parse(fs.readFileSync(qmPath, 'utf8'));
-let qmCount = 0;
-for (const [setId, qs] of Object.entries(qmData)) {
-  if (!Array.isArray(qs) || qs.length !== 16) {
-    errors.push(`[QuickMock:${setId}] Expected 16 questions, found ${qs?.length}`);
-    continue;
+export function validateAllBanks() {
+  const errors = [];
+
+  // 1. Validate all 45 Full Mock Tests
+  const mockDir = path.join(ROOT, 'frontend', 'src', 'data', 'mockTests');
+  const mockFiles = fs.readdirSync(mockDir).filter((f) => /^iat_full_\d+\.json$/.test(f)).sort();
+  let fullCount = 0;
+  for (const file of mockFiles) {
+    const mockNum = Number(file.match(/\d+/)[0]);
+    const data = JSON.parse(fs.readFileSync(path.join(mockDir, file), 'utf8'));
+    const qs = Array.isArray(data) ? data : (data.questions || []);
+    if (qs.length !== 60) {
+      errors.push(`[${file}] Expected 60 questions, found ${qs.length}`);
+    }
+    fullCount += qs.length;
+    validateQuestionArray(file, qs, { mockNum }, errors);
   }
-  for (const q of qs) {
-    qmCount++;
-    checkQuestion(`QuickMock:${setId}`, q);
+
+  // 2. Validate Quick Mocks
+  const qmPath = path.join(ROOT, 'backend', 'data', 'quickMockQuestions.json');
+  const qmData = JSON.parse(fs.readFileSync(qmPath, 'utf8'));
+  let qmCount = 0;
+  for (const [setId, qs] of Object.entries(qmData)) {
+    if (!Array.isArray(qs) || qs.length !== 16) {
+      errors.push(`[QuickMock:${setId}] Expected 16 questions, found ${qs?.length}`);
+      continue;
+    }
+    qmCount += qs.length;
+    validateQuestionArray(`QuickMock:${setId}`, qs, {}, errors);
   }
+
+  // 3. Validate PYQs
+  const pyqPath = path.join(ROOT, 'backend', 'data', 'pyqQuestions.json');
+  const pyqs = JSON.parse(fs.readFileSync(pyqPath, 'utf8'));
+  validateQuestionArray('PYQ', pyqs, { checkRawSub: true }, errors);
+
+  return {
+    errors,
+    fullCount,
+    mockFileCount: mockFiles.length,
+    qmCount,
+    qmSetCount: Object.keys(qmData).length,
+    pyqCount: pyqs.length
+  };
 }
 
-// 3. Validate PYQs
-const pyqPath = path.join(ROOT, 'backend', 'data', 'pyqQuestions.json');
-const pyqs = JSON.parse(fs.readFileSync(pyqPath, 'utf8'));
-for (const q of pyqs) {
-  checkQuestion('PYQ', q, { checkRawSub: true });
-}
-
-if (errors.length > 0) {
-  console.error(`❌ Question bank validation FAILED with ${errors.length} error(s):`);
-  for (const err of errors.slice(0, 60)) {
-    console.error('  -', err);
+if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
+  const { errors, fullCount, mockFileCount, qmCount, qmSetCount, pyqCount } = validateAllBanks();
+  if (errors.length > 0) {
+    console.error(`❌ Question bank validation FAILED with ${errors.length} error(s):`);
+    for (const err of errors.slice(0, 60)) {
+      console.error('  -', err);
+    }
+    process.exit(1);
   }
-  process.exit(1);
+  console.log(
+    `✅ Question bank validation PASSED: ${fullCount} Full Mock Qs (${mockFileCount} papers), ${qmCount} Quick Mock Qs (${qmSetCount} sets), ${pyqCount} PYQs.`
+  );
 }
-
-console.log(
-  `✅ Question bank validation PASSED: ${fullCount} Full Mock Qs (${mockFiles.length} papers), ${qmCount} Quick Mock Qs (${Object.keys(qmData).length} sets), ${pyqs.length} PYQs.`
-);

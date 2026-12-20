@@ -48,6 +48,7 @@ const mockRecommendations = require("./services/mockRecommendations");
 const studentActionOrchestrator = require("./services/studentActionOrchestrator");
 const studyCoachPresenter = require("./services/studyCoachPresenter");
 const performanceInsightsService = require("./services/performanceInsightsService");
+const { attemptDataCache, CACHE_DURATION, invalidateAttemptDataCache } = require("./services/attemptCache");
 // (mailer import removed)
 
 
@@ -1876,6 +1877,7 @@ app.post("/api/mock/submit", authMiddleware, mockAccessMiddleware, async (req, r
     }
 
     const result = await mockSubmission.submitMock(userId, req.body);
+    invalidateAttemptDataCache(userId);
 
     res.json({
       success: true,
@@ -2621,6 +2623,8 @@ app.post("/api/chapter-quiz/submit", authMiddleware, quizSubmitRateLimiter, quiz
       console.error("Failed to update lesson session on quiz submission:", sessionErr);
     }
 
+    invalidateAttemptDataCache(user_id);
+
     res.json({ success: true, attempt_id: quizAttemptId });
 
   } catch (error) {
@@ -2631,9 +2635,7 @@ app.post("/api/chapter-quiz/submit", authMiddleware, quizSubmitRateLimiter, quiz
 
 // 4️⃣ STUDENT PERFORMANCE ANALYTICS ENGINE (PROTECTED)
 // ── SLS Data Retrieval Helper ────────────────────────────
-// Simple in-memory cache for user attempt data to de-duplicate concurrent mount fetches
-const attemptDataCache = new Map();
-const CACHE_DURATION = 1500; // 1.5 seconds
+// Shared attemptDataCache imported from ./services/attemptCache so submissions invalidate immediately.
 
 function chapterQuizQueries(userId) {
   return [
@@ -3228,6 +3230,8 @@ app.post("/api/lesson/session/complete", authMiddleware, lessonAccess, async (re
         .eq("mock_id", lessonMockId);
       if (deleteErr) throw deleteErr;
     }
+
+    invalidateAttemptDataCache(userId);
 
     res.json({
       success: true,
@@ -4192,6 +4196,8 @@ app.post("/api/pyq/session/submit", authMiddleware, starterOrPro(isFreePaperSubm
       await supabase.from("mock_results").delete().eq("id", parentId);
       throw insertChildrenErr;
     }
+
+    invalidateAttemptDataCache(userId);
 
     // Trigger action resolution inside action orchestrator recalculations if needed
     res.json({

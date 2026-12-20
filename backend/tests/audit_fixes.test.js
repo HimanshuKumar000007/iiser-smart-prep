@@ -8,23 +8,48 @@ const jwt = require("jsonwebtoken");
 process.env.SUPABASE_URL = process.env.SUPABASE_URL || "http://127.0.0.1:54321";
 process.env.SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "stub-service-role-key";
 process.env.JWT_SECRET = process.env.JWT_SECRET || "audit-test-secret";
+process.env.RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID || "rzp_test_stub";
+process.env.RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET || "rzp_secret_stub";
 
 function createInMemorySupabase(seed = {}) {
   const tables = {
     users: [...(seed.users || [])],
     mock_results: [...(seed.mock_results || [])],
     mock_question_attempts: [...(seed.mock_question_attempts || [])],
-    student_lesson_sessions: [...(seed.student_lesson_sessions || [])]
+    student_lesson_sessions: [...(seed.student_lesson_sessions || [])],
+    chapter_quiz_attempts: [...(seed.chapter_quiz_attempts || [])],
+    question_attempts: [...(seed.question_attempts || [])],
+    student_revisions: [...(seed.student_revisions || [])],
+    user_study_plans: [...(seed.user_study_plans || [])],
+    user_stats: [...(seed.user_stats || [])],
+    payments: [...(seed.payments || [])]
   };
+
+  function evalOrExpr(row, expr) {
+    return String(expr).split(",").some(clause => {
+      const m = clause.trim().match(/^([^.]+)\.(eq|neq|is|like|ilike|gte|lte)\.(.+)$/);
+      if (!m) return false;
+      const [, col, op, rawVal] = m;
+      const val = rawVal === "null" ? null : rawVal === "true" ? true : rawVal === "false" ? false : rawVal;
+      if (op === "eq" || op === "is") return row[col] === val;
+      if (op === "neq") return row[col] !== val;
+      if (op === "like") return String(row[col] || "").startsWith(String(val).replace(/%$/, ""));
+      if (op === "ilike") return String(row[col] || "").toLowerCase().includes(String(val).replace(/%/g, "").toLowerCase());
+      if (op === "gte") return row[col] >= val;
+      if (op === "lte") return row[col] <= val;
+      return false;
+    });
+  }
 
   function makeBuilder(tableName) {
     const state = {
       filters: [],
       orders: [],
+      limitN: null,
       singleMode: null,
       action: "select",
       payload: null,
-      deleteMode: false
+      upsertOpts: null
     };
 
     const runQuery = () => {
@@ -32,10 +57,10 @@ function createInMemorySupabase(seed = {}) {
       let rows = table.filter(row =>
         state.filters.every(([col, val, op]) => {
           if (op === "neq") return row[col] !== val;
-          if (op === "like") {
-            const prefix = String(val).replace(/%$/, "");
-            return String(row[col] || "").startsWith(prefix);
-          }
+          if (op === "like") return String(row[col] || "").startsWith(String(val).replace(/%$/, ""));
+          if (op === "in") return Array.isArray(val) && val.includes(row[col]);
+          if (op === "gte") return row[col] >= val;
+          if (op === "or") return evalOrExpr(row, val);
           return row[col] === val;
         })
       );
@@ -48,6 +73,24 @@ function createInMemorySupabase(seed = {}) {
         }));
         table.push(...toInsert);
         rows = toInsert;
+      } else if (state.action === "upsert") {
+        const cols = state.upsertOpts?.onConflict ? String(state.upsertOpts.onConflict).split(",").map(s => s.trim()) : ["id"];
+        const list = Array.isArray(state.payload) ? state.payload : [state.payload];
+        const out = [];
+        for (const item of list) {
+          const existing = table.find(r => cols.every(c => r[c] !== undefined && r[c] === item[c]));
+          if (existing) {
+            Object.assign(existing, item);
+            out.push(existing);
+          } else {
+            const rec = { created_at: new Date().toISOString(), id: crypto.randomUUID(), ...item };
+            table.push(rec);
+            out.push(rec);
+          }
+        }
+        rows = out;
+      } else if (state.action === "update") {
+        for (const r of rows) Object.assign(r, state.payload);
       } else if (state.action === "delete") {
         tables[tableName] = table.filter(row => !rows.includes(row));
         return { data: rows, error: null };
@@ -65,6 +108,10 @@ function createInMemorySupabase(seed = {}) {
         });
       }
 
+      if (typeof state.limitN === "number") {
+        rows = rows.slice(0, state.limitN);
+      }
+
       if (state.singleMode === "single") {
         if (rows.length !== 1) return { data: null, error: { message: "Row not found" } };
         return { data: rows[0], error: null };
@@ -78,11 +125,17 @@ function createInMemorySupabase(seed = {}) {
     const builder = {
       select() { return builder; },
       insert(payload) { state.action = "insert"; state.payload = payload; return builder; },
+      upsert(payload, opts) { state.action = "upsert"; state.payload = payload; state.upsertOpts = opts; return builder; },
+      update(payload) { state.action = "update"; state.payload = payload; return builder; },
       delete() { state.action = "delete"; return builder; },
       eq(col, val) { state.filters.push([col, val, "eq"]); return builder; },
       neq(col, val) { state.filters.push([col, val, "neq"]); return builder; },
       like(col, val) { state.filters.push([col, val, "like"]); return builder; },
+      in(col, val) { state.filters.push([col, val, "in"]); return builder; },
+      gte(col, val) { state.filters.push([col, val, "gte"]); return builder; },
+      or(expr) { state.filters.push([null, expr, "or"]); return builder; },
       order(col, opts = {}) { state.orders.push({ col, ascending: opts.ascending !== false }); return builder; },
+      limit(n) { state.limitN = n; return builder; },
       single() { state.singleMode = "single"; return Promise.resolve(runQuery()); },
       maybeSingle() { state.singleMode = "maybeSingle"; return Promise.resolve(runQuery()); },
       then(resolve, reject) { return Promise.resolve(runQuery()).then(resolve, reject); }
@@ -96,9 +149,16 @@ function createInMemorySupabase(seed = {}) {
   };
 }
 
+const path = require("node:path");
+const BACKEND_ROOT = path.resolve(__dirname, "..");
+
 function loadWithSupabaseStub(modulePath, supabaseStub) {
   const originalLoad = Module._load;
-  delete require.cache[require.resolve(modulePath)];
+  for (const key of Object.keys(require.cache)) {
+    if (key.startsWith(BACKEND_ROOT) && !key.includes(`${path.sep}node_modules${path.sep}`) && !key.includes(`${path.sep}tests${path.sep}`)) {
+      delete require.cache[key];
+    }
+  }
   Module._load = function (request, parent, isMain) {
     if (request === "@supabase/supabase-js") {
       return { createClient: supabaseStub.createClient };
@@ -437,4 +497,191 @@ test("Round 2: chapter_id=null PYQ subject accuracy (32%), skip exclusion in que
   assert.equal(res.overview.questionsSolved, 19, `Expected 15+4=19 answered questions (skips excluded), got ${res.overview.questionsSolved}`);
   assert.equal(res.weakTopics[0].topic, "Some Basic Concepts of Chemistry");
   assert.equal(res.weakTopics[0].accuracy, "20%");
+});
+
+test("validate_question_banks catches placeholder/duplicate options, blank HTML options, missing/mismatched figures, and duplicate questions", async () => {
+  const { checkQuestion, validateQuestionArray } = await import("../../scripts/validate_question_banks.mjs");
+
+  const placeholderErrs = checkQuestion("Mock01", {
+    id: 1, question: "Pick the complex", options: ["A", "B", "C", "Option D not fully visible"], correct: 0
+  });
+  assert.ok(placeholderErrs.some(e => e.includes("Placeholder text")), `Expected placeholder error, got ${JSON.stringify(placeholderErrs)}`);
+
+  const dupImgErrs = checkQuestion("Mock01", {
+    id: 2, question: "Pick graph", options: ["<img src='a.png' alt='1'>", "<img src='a.png' alt='2'>", "<img src='c.png' alt='3'>", "<img src='d.png' alt='4'>"], correct: 0
+  });
+  assert.ok(dupImgErrs.some(e => e.includes("Duplicate options")), `Expected duplicate image option error, got ${JSON.stringify(dupImgErrs)}`);
+
+  const blankErrs = checkQuestion("Mock01", {
+    id: 3, question: "Blank test", options: ["1", "<p>   </p>", "3", "4"], correct: 0
+  });
+  assert.ok(blankErrs.some(e => e.includes("Blank option")), `Expected blank option error, got ${JSON.stringify(blankErrs)}`);
+
+  const missingFigErrs = checkQuestion("Mock01", {
+    id: 4, question: "In the given figure, find the net flux.", options: ["1", "2", "3", "4"], correct: 0
+  });
+  assert.ok(missingFigErrs.some(e => e.includes("lacks media")), `Expected missing figure error, got ${JSON.stringify(missingFigErrs)}`);
+
+  const mismatchFigErrs = checkQuestion("iat_full_01.json", {
+    id: 5, question: "From the graph shown below", image: "/assets/diagrams/mock02_q14_decay.svg", options: ["1", "2", "3", "4"], correct: 0
+  }, { mockNum: 1 });
+  assert.ok(mismatchFigErrs.some(e => e.includes("Mismatched local mock diagram")), `Expected mismatched figure error, got ${JSON.stringify(mismatchFigErrs)}`);
+
+  const dupQErrs = validateQuestionArray("QuickMock:qm_phy_units_01", [
+    { id: "q1", question: "Find SI unit of force.", options: ["N", "J", "W", "Pa"], correct: 0 },
+    { id: "q2", question: "  find  si unit of force. ", options: ["N", "J", "W", "Pa"], correct: 0 }
+  ]);
+  assert.ok(dupQErrs.some(e => e.includes("Duplicate question stem")), `Expected duplicate stem error, got ${JSON.stringify(dupQErrs)}`);
+});
+
+test("Round 2 stub-backend E2E numbers: fresh account baseline -> quick mock -> starter lesson -> starter revision unlocked", async () => {
+  const userId = "f0f0f0f0-1111-4111-8111-111111111111";
+  const freeUser = { id: userId, email: "fresh-proof@example.com", name: "Fresh Proof", plan: "FREE", is_pro: false, plan_expiry: null };
+  const stub = createInMemorySupabase({ users: [freeUser] });
+  const token = jwt.sign({ id: userId, email: freeUser.email, plan: "FREE" }, process.env.JWT_SECRET, { expiresIn: "1h" });
+
+  let capturedServer = null;
+  const origListen = express.application.listen;
+  const prevPort = process.env.PORT;
+  process.env.PORT = "0";
+  express.application.listen = function () {
+    capturedServer = origListen.call(this, 0, "127.0.0.1");
+    return capturedServer;
+  };
+  try {
+    loadWithSupabaseStub("../server", stub);
+    if (!capturedServer.listening) {
+      await new Promise(resolve => capturedServer.once("listening", resolve));
+    }
+    const base = `http://127.0.0.1:${capturedServer.address().port}`;
+    const api = async (method, p, body) => {
+      const res = await fetch(`${base}${p}`, {
+        method,
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: body ? JSON.stringify(body) : undefined
+      });
+      return { status: res.status, data: await res.json() };
+    };
+
+    // 1. BEFORE (Fresh account)
+    const [bDash, bHist, bMastery, bRev, bPlan, bInsights] = await Promise.all([
+      api("GET", "/api/dashboard-summary"),
+      api("GET", "/api/mock/history"),
+      api("GET", "/api/sls/mastery"),
+      api("GET", "/api/sls/revision-queue"),
+      api("GET", "/api/user/study-plan"),
+      api("GET", "/api/student/performance-insights")
+    ]);
+    const bUnits = bMastery.data.mastery.find(m => m.chapterId === "phy_units");
+    const beforeNums = {
+      historyCount: bHist.data.history.length,
+      totalAttempts: bDash.data.total_attempts,
+      accuracy: bDash.data.accuracy,
+      streakDays: bDash.data.streak_days,
+      studyTimeSec: bDash.data.total_study_time,
+      completedLessons: bDash.data.completed_lessons.length,
+      masteryHasData: bMastery.data.hasData,
+      unitsMastery: bUnits?.masteryScore ?? 0,
+      unitsState: bUnits?.state,
+      revisionCount: bRev.data.revisionQueue.length,
+      planExists: bPlan.data.exists,
+      insightsQuestionsSolved: bInsights.data.overview.questionsSolved,
+      insightsReadiness: bInsights.data.overview.readiness,
+      insightsWeakTopics: bInsights.data.weakTopics.length
+    };
+    assert.deepEqual(beforeNums, {
+      historyCount: 0, totalAttempts: 0, accuracy: 0, streakDays: 0, studyTimeSec: 0,
+      completedLessons: 0, masteryHasData: false, unitsMastery: 0, unitsState: "NEW",
+      revisionCount: 0, planExists: false, insightsQuestionsSolved: 0,
+      insightsReadiness: 0, insightsWeakTopics: 0
+    });
+
+    // 2. AFTER Quick Mock (qm_phy_units_01: 12 correct, 2 wrong, 2 skipped, 300s) + Pro chapter attempt check
+    const qmData = require("../data/quickMockQuestions.json").qm_phy_units_01;
+    const answers = qmData.map((q, i) => ({
+      questionId: q.id,
+      selectedAnswer: i < 12 ? q.correct : i < 14 ? (q.correct + 1) % 4 : -1,
+      timeTakenSeconds: 20
+    }));
+    const qmSubmit = await api("POST", "/api/quick-mock/session/submit", {
+      quickMockId: "qm_phy_units_01",
+      answers,
+      timeTaken: 300
+    });
+    assert.equal(qmSubmit.status, 200);
+
+    // Also add a completed Pro chapter attempt (0s time) to ensure starter chapter remains unlocked while Pro chapter is filtered
+    stub.tables.chapter_quiz_attempts.push({
+      id: "qa-pro-1",
+      user_id: userId,
+      chapter_id: "phy_electrostatics",
+      subject: "Physics",
+      total_questions: 10,
+      correct_answers: 1,
+      wrong_answers: 9,
+      unanswered_answers: 0,
+      total_time_seconds: 0,
+      created_at: new Date().toISOString()
+    });
+
+    const [mDash, mHist, mMastery, mRev] = await Promise.all([
+      api("GET", "/api/dashboard-summary"),
+      api("GET", "/api/mock/history"),
+      api("GET", "/api/sls/mastery"),
+      api("GET", "/api/sls/revision-queue")
+    ]);
+    const aUnits = mMastery.data.mastery.find(m => m.chapterId === "phy_units");
+    assert.equal(mHist.data.history.length, 1);
+    assert.equal(mHist.data.history[0].mockId, "qm_phy_units_01");
+    assert.equal(mDash.data.total_attempts, 1);
+    assert.equal(mDash.data.total_study_time, 300);
+    assert.ok(aUnits.attemptCount >= 1 && aUnits.masteryScore > 0, `Expected phy_units mastery > 0, got ${JSON.stringify(aUnits)}`);
+    assert.ok(mRev.data.revisionQueue.some(r => r.chapterId === "phy_units"), "Starter chapter phy_units must appear in free user revisionQueue");
+    assert.ok(!mRev.data.revisionQueue.some(r => r.chapterId === "phy_electrostatics"), "Pro chapter phy_electrostatics must remain filtered for free user");
+
+    // 3. AFTER Lesson completion (phy_units)
+    const lesComp = await api("POST", "/api/lesson/session/complete", {
+      chapterId: "phy_units", subject: "Physics", completed: true, scrollProgress: 100
+    });
+    assert.equal(lesComp.status, 200);
+    const [fDash, fInsights] = await Promise.all([
+      api("GET", "/api/dashboard-summary"),
+      api("GET", "/api/student/performance-insights")
+    ]);
+    assert.deepEqual(fDash.data.completed_lessons, ["lesson_phy_units"]);
+    assert.equal(fInsights.data.overview.questionsSolved, 14);
+    assert.ok(fInsights.data.overview.readiness > 0, "Readiness should reflect completed starter activity");
+
+    console.log("STUB_P0_BEFORE_AFTER=" + JSON.stringify({
+      before: beforeNums,
+      afterQuickMock: {
+        historyCount: mHist.data.history.length,
+        mockId: mHist.data.history[0].mockId,
+        mockScore: mHist.data.history[0].score,
+        totalAttempts: mDash.data.total_attempts,
+        accuracy: mDash.data.accuracy,
+        studyTimeSec: mDash.data.total_study_time,
+        unitsMastery: aUnits.masteryScore,
+        unitsState: aUnits.state,
+        unitsAttempts: aUnits.attemptCount,
+        revisionCount: mRev.data.revisionQueue.length,
+        revisionChapters: mRev.data.revisionQueue.map(r => r.chapterId)
+      },
+      afterLesson: {
+        completedLessons: fDash.data.completed_lessons,
+        completedLessonsCount: fDash.data.completed_lessons.length,
+        insightsQuestionsSolved: fInsights.data.overview.questionsSolved,
+        insightsReadiness: fInsights.data.overview.readiness,
+        insightsMocksCompleted: fInsights.data.overview.mocksCompleted
+      }
+    }));
+  } finally {
+    express.application.listen = origListen;
+    if (prevPort === undefined) delete process.env.PORT;
+    else process.env.PORT = prevPort;
+    if (capturedServer) {
+      capturedServer.close();
+      if (typeof capturedServer.closeAllConnections === "function") capturedServer.closeAllConnections();
+    }
+  }
 });

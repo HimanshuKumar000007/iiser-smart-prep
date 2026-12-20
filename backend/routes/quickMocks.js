@@ -81,6 +81,7 @@ const quickMockCatalog = require('../data/quickMockCatalog.json');
 const quickMockQuestions = require('../data/quickMockQuestions.json');
 const learningCatalog = require('../data/learningCatalog.json');
 const { isFreeQuick } = require('../services/starterAccess');
+const { invalidateAttemptDataCache } = require('../services/attemptCache');
 
 function getQuickMockMeta(chapterId) {
   const fromLearning = learningCatalog && learningCatalog[chapterId];
@@ -453,6 +454,8 @@ router.post('/api/quick-mock/session/submit', authMiddleware, quickAccess, async
       await supabase.from("mock_results").delete().eq("id", parentId);
       throw insertAttemptsErr;
     }
+
+    invalidateAttemptDataCache(userId);
 
     const totalAnswered = correctCount + wrongCount;
     // All skipped returns null accuracy

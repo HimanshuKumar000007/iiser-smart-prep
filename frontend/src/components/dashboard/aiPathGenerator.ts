@@ -227,8 +227,9 @@ export function scheduleWeek(
   const todayKey = dateKey(now);
   const rawAnchor = anchorIso || snapshot.plan.createdAt;
   const parsedAnchor = rawAnchor ? new Date(rawAnchor) : null;
-  const anchorOnToday = parsedAnchor && !Number.isNaN(parsedAnchor.getTime()) && dateKey(parsedAnchor) === todayKey;
-  const anchorMinutes = anchorOnToday ? parsedAnchor.getHours() * 60 + parsedAnchor.getMinutes() : 7 * 60;
+  const anchorDate = parsedAnchor && !Number.isNaN(parsedAnchor.getTime()) ? parsedAnchor : now;
+  const anchorOnToday = dateKey(anchorDate) === todayKey;
+  const anchorMinutes = anchorOnToday ? anchorDate.getHours() * 60 + anchorDate.getMinutes() : 7 * 60;
   const week = days.map((blocks, i) => {
     const key = dateKey(dates[i]);
     if (key < startKey) return [] as Session[];
