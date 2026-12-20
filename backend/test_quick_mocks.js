@@ -153,7 +153,8 @@ async function runSuite() {
     const submitData = await resSubmit.json();
     assert(submitData.success === true, "Submit success should be true");
     assert(submitData.assessmentType === "QUICK_MOCK", "Assessment type mismatch");
-    assert(submitData.mockResultId === submissionId, "mockResultId should match submissionId");
+    assert(submitData.practiceOnly === true, "Quick mock must be marked practiceOnly");
+    assert(submitData.mockResultId === undefined, "Stateless quick mock must not return mockResultId");
     assert(submitData.correct === 10, "Correct count mismatch (should be 10)");
     assert(submitData.wrong === 3, "Wrong count mismatch (should be 3)");
     assert(submitData.skipped === 3, "Skipped count mismatch (should be 3)");
@@ -181,38 +182,15 @@ async function runSuite() {
 
     console.log("-> Pass (Test 4)");
 
-    // 6. Test Database Persistence & Idempotency
-    console.log("Test 5: Asserting Quick Mock persisted once cleanly and retry is idempotent...");
-
-    const resRetry = await fetch(`${API_URL}/api/quick-mock/session/submit`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${TEST_TOKEN}`
-      },
-      body: JSON.stringify({
-        quickMockId: "qm_math_trig_01",
-        submissionId,
-        timeTaken: 420,
-        answers
-      })
-    });
-    assert(resRetry.ok, `Idempotent retry failed: ${resRetry.statusText}`);
-    const retryData = await resRetry.json();
-    assert(retryData.mockResultId === submissionId, "Retry should return existing mockResultId");
-    assert(retryData.correct === 10 && retryData.wrong === 3 && retryData.skipped === 3, "Retry counts should match original");
+    // 6. Test Practice-Only Non-Persistence
+    console.log("Test 5: Asserting Quick Mock performs zero DB writes to mock_results/mock_question_attempts...");
 
     const [userResults, userAttempts] = await Promise.all([
       supabase.from("mock_results").select("id, mock_id, score").eq("user_id", TEST_USER_ID),
       supabase.from("mock_question_attempts").select("id, chapter_id").eq("user_id", TEST_USER_ID)
     ]);
-    assert((userResults.data || []).length === 1, `Expected 1 mock_results row, got ${(userResults.data || []).length}`);
-    assert(userResults.data[0].mock_id === "qm_math_trig_01", "Persisted mock_id mismatch");
-    assert((userAttempts.data || []).length === 16, `Expected 16 mock_question_attempts rows, got ${(userAttempts.data || []).length}`);
-    assert(userAttempts.data.every(a => a.chapter_id === "math_trig"), "All 16 attempts must record chapter_id = math_trig");
-
-    await supabase.from("mock_question_attempts").delete().eq("user_id", TEST_USER_ID);
-    await supabase.from("mock_results").delete().eq("user_id", TEST_USER_ID);
+    assert((userResults.data || []).length === 0, `Expected 0 mock_results rows, got ${(userResults.data || []).length}`);
+    assert((userAttempts.data || []).length === 0, `Expected 0 mock_question_attempts rows, got ${(userAttempts.data || []).length}`);
 
     console.log("-> Pass (Test 5)");
 

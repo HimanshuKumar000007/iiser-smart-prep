@@ -76,12 +76,10 @@ async function requirePro(req, res, next) {
 }
 
 // Load production compiled datasets
-const crypto = require('crypto');
 const quickMockCatalog = require('../data/quickMockCatalog.json');
 const quickMockQuestions = require('../data/quickMockQuestions.json');
 const learningCatalog = require('../data/learningCatalog.json');
 const { isFreeQuick } = require('../services/starterAccess');
-const { invalidateAttemptDataCache } = require('../services/attemptCache');
 
 function getQuickMockMeta(chapterId) {
   const fromLearning = learningCatalog && learningCatalog[chapterId];
@@ -117,73 +115,10 @@ router.get('/api/quick-mocks/catalog', authMiddleware, async (req, res) => {
     }
 
     const chaptersList = quickMockCatalog[subKey] || [];
-    const userId = req.user.id || req.user.userId;
-    const statsByMockId = new Map();
-
-    if (userId) {
-      const { data: qmResults, error: qmErr } = await supabase
-        .from('mock_results')
-        .select('mock_id, score, correct, wrong, total_questions, created_at')
-        .eq('user_id', userId)
-        .like('mock_id', 'qm_%');
-
-      if (!qmErr && Array.isArray(qmResults)) {
-        for (const r of qmResults) {
-          if (!r || !r.mock_id) continue;
-          const prev = statsByMockId.get(r.mock_id);
-          const score = Number(r.score) || 0;
-          const correct = Number(r.correct) || 0;
-          const total = Number(r.total_questions) || 16;
-          if (!prev) {
-            statsByMockId.set(r.mock_id, { attempts: 1, bestScore: score, bestCorrect: correct, bestTotal: total, lastAttemptAt: r.created_at || null });
-          } else {
-            prev.attempts += 1;
-            if (score > prev.bestScore || (score === prev.bestScore && correct > prev.bestCorrect)) {
-              prev.bestScore = score;
-              prev.bestCorrect = correct;
-              prev.bestTotal = total;
-            }
-          }
-        }
-      }
-    }
-
-    const enrichedChapters = chaptersList.map(ch => {
-      let completedSets = 0;
-      let chapterBestScore = null;
-      let chapterBestCorrect = null;
-      let chapterBestTotal = 16;
-
-      const mocks = (ch.mocks || []).map(m => {
-        const st = statsByMockId.get(m.id);
-        if (st) {
-          completedSets += 1;
-          if (chapterBestScore === null || st.bestScore > chapterBestScore) {
-            chapterBestScore = st.bestScore;
-            chapterBestCorrect = st.bestCorrect;
-            chapterBestTotal = st.bestTotal;
-          }
-          return { ...m, attempts: st.attempts, bestScore: st.bestScore, bestCorrect: st.bestCorrect, bestTotal: st.bestTotal, completed: true };
-        }
-        return { ...m, attempts: 0, completed: false };
-      });
-
-      const bestPct = chapterBestCorrect !== null && chapterBestTotal > 0
-        ? Math.round((chapterBestCorrect / chapterBestTotal) * 100)
-        : null;
-
-      return {
-        ...ch,
-        mocks,
-        completedSets,
-        ...(chapterBestScore !== null ? { bestScore: chapterBestScore, bestCorrect: chapterBestCorrect, bestTotal: chapterBestTotal, bestPct } : {})
-      };
-    });
-
     res.json({
       success: true,
       subject,
-      chapters: enrichedChapters
+      chapters: chaptersList
     });
   } catch (err) {
     console.error("GET /api/quick-mocks/catalog error:", err);
@@ -242,7 +177,7 @@ router.post('/api/quick-mock/session/submit', authMiddleware, quickAccess, async
       return res.status(401).json({ error: "Unauthorized" });
     }
 
-    const { quickMockId, answers, timeTaken, submissionId, questionTimes } = req.body;
+    const { quickMockId, answers, timeTaken, questionTimes } = req.body;
     if (!quickMockId) {
       return res.status(400).json({ error: "Missing quickMockId parameter" });
     }
@@ -269,69 +204,7 @@ router.post('/api/quick-mock/session/submit', authMiddleware, quickAccess, async
 
     const chapterSubject = chapterMeta.subject || questionsList[0]?.subject || "General";
 
-    // Idempotency check when client retries with the same submissionId
-    const parentId = submissionId || crypto.randomUUID();
-    if (submissionId) {
-      const { data: existingParent, error: parentErr } = await supabase
-        .from("mock_results")
-        .select("*")
-        .eq("id", submissionId)
-        .maybeSingle();
-
-      if (parentErr) throw parentErr;
-
-      if (existingParent) {
-        if (existingParent.user_id !== userId || existingParent.mock_id !== quickMockId) {
-          return res.status(409).json({ error: "This submission ID is already in use." });
-        }
-        const { data: existingAttempts } = await supabase
-          .from("mock_question_attempts")
-          .select("*")
-          .eq("mock_result_id", existingParent.id)
-          .order("question_order", { ascending: true });
-        const attemptByQ = new Map((existingAttempts || []).map(a => [a.question_id, a]));
-        const existingResults = questionsList.map(q => {
-          const a = attemptByQ.get(q.id);
-          const studentAnswer = a && a.selected_answer !== null && a.selected_answer !== undefined ? a.selected_answer : -1;
-          const isSkipped = studentAnswer === -1;
-          const isCorrect = !isSkipped && studentAnswer === q.correct;
-          return {
-            id: q.id,
-            question: q.question,
-            image: q.image || q.imageUrl || null,
-            subject: q.subject || chapterSubject,
-            difficulty: q.difficulty || "Medium",
-            options: q.options,
-            studentAnswer,
-            correctAnswer: q.correct,
-            explanation: q.explanation,
-            isCorrect,
-            isSkipped
-          };
-        });
-        const answered = (existingParent.correct || 0) + (existingParent.wrong || 0);
-        const existingAccuracy = answered > 0
-          ? parseFloat((((existingParent.correct || 0) / answered) * 100).toFixed(2))
-          : null;
-
-        return res.json({
-          success: true,
-          mockResultId: existingParent.id,
-          assessmentType: "QUICK_MOCK",
-          quickMockId,
-          chapterId,
-          questionCount: 16,
-          correct: existingParent.correct || 0,
-          wrong: existingParent.wrong || 0,
-          skipped: existingParent.skipped || 0,
-          accuracy: existingAccuracy,
-          timeTaken: existingParent.time_taken || 0,
-          results: existingResults
-        });
-      }
-    }
-
-    // Map canonical questions by ID for strict lookup
+    // Map canonical questions by ID for strict stateless practice grading
     const canonicalMap = {};
     questionsList.forEach(q => {
       canonicalMap[q.id] = q;
@@ -369,9 +242,8 @@ router.post('/api/quick-mock/session/submit', authMiddleware, quickAccess, async
     let wrongCount = 0;
     let skippedCount = 0;
     let summedQuestionTime = 0;
-    const questionAttemptRows = [];
 
-    const results = questionsList.map((q, idx) => {
+    const results = questionsList.map((q) => {
       const studentAnswer = submittedAnswersMap[q.id] !== undefined ? submittedAnswersMap[q.id] : -1;
       const isSkipped = studentAnswer === -1 || studentAnswer === null || studentAnswer === undefined;
       const isCorrect = !isSkipped && studentAnswer === q.correct;
@@ -390,23 +262,6 @@ router.post('/api/quick-mock/session/submit', authMiddleware, quickAccess, async
       const qTime = Math.max(0, Math.round(rawQTime));
       summedQuestionTime += qTime;
 
-      questionAttemptRows.push({
-        mock_result_id: parentId,
-        user_id: userId,
-        mock_id: quickMockId,
-        question_id: q.id,
-        chapter_id: chapterId,
-        topic_id: q.topicId || null,
-        subject: q.subject || chapterSubject,
-        difficulty: q.difficulty || "Medium",
-        selected_answer: isSkipped ? null : studentAnswer,
-        correct_answer: q.correct,
-        is_correct: isCorrect,
-        time_taken_seconds: qTime,
-        estimated_time_seconds: 90,
-        question_order: idx + 1
-      });
-
       return {
         id: q.id,
         question: q.question,
@@ -423,40 +278,6 @@ router.post('/api/quick-mock/session/submit', authMiddleware, quickAccess, async
     });
 
     const resolvedTimeTaken = Math.max(0, Number(timeTaken) || summedQuestionTime || 0);
-    const mockTitle = chapterMeta.chapterTitle && chapterMeta.chapterTitle !== chapterId
-      ? `Quick Mock: ${chapterMeta.chapterTitle}`
-      : quickMockId;
-
-    const { error: insertParentErr } = await supabase
-      .from("mock_results")
-      .insert([{
-        id: parentId,
-        user_id: userId,
-        mock_id: quickMockId,
-        mock_title: mockTitle,
-        score: correctCount,
-        total_questions: questionsList.length,
-        correct: correctCount,
-        wrong: wrongCount,
-        skipped: skippedCount,
-        time_taken: resolvedTimeTaken,
-        subject: chapterSubject,
-        difficulty: "Mixed"
-      }]);
-
-    if (insertParentErr) throw insertParentErr;
-
-    const { error: insertAttemptsErr } = await supabase
-      .from("mock_question_attempts")
-      .insert(questionAttemptRows);
-
-    if (insertAttemptsErr) {
-      await supabase.from("mock_results").delete().eq("id", parentId);
-      throw insertAttemptsErr;
-    }
-
-    invalidateAttemptDataCache(userId);
-
     const totalAnswered = correctCount + wrongCount;
     // All skipped returns null accuracy
     const accuracy = totalAnswered > 0
@@ -465,11 +286,11 @@ router.post('/api/quick-mock/session/submit', authMiddleware, quickAccess, async
 
     res.json({
       success: true,
-      mockResultId: parentId,
       assessmentType: "QUICK_MOCK",
+      practiceOnly: true,
       quickMockId,
       chapterId,
-      questionCount: 16,
+      questionCount: questionsList.length,
       correct: correctCount,
       wrong: wrongCount,
       skipped: skippedCount,

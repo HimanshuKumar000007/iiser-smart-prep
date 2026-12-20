@@ -132,11 +132,9 @@ export function parseReview(value: unknown, mockId: string, resultId: string): R
 
 export type Variant = {
   id: string; variant: number; status: string; questionCount: number; durationMinutes: number;
-  attempts?: number; bestScore?: number; bestCorrect?: number; bestTotal?: number; completed?: boolean;
 };
 export type Chapter = {
   chapterId: string; chapterTitle: string; mocks: Variant[];
-  completedSets?: number; bestScore?: number; bestCorrect?: number; bestTotal?: number; bestPct?: number;
 };
 export function parseChapters(value: unknown) {
   const response = value as { success: boolean; chapters: Chapter[] };

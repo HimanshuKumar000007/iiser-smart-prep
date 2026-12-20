@@ -1955,7 +1955,10 @@ app.get("/api/mock/analytics", authMiddleware, async (req, res) => {
     if (resultsRes.error) throw resultsRes.error;
     if (attemptsRes.error) throw attemptsRes.error;
 
-    const result = mockAnalytics.calculateAnalytics(resultsRes.data, attemptsRes.data);
+    const filteredResults = (resultsRes.data || []).filter(r => r && r.mock_id !== "quick_mock" && !String(r.mock_id || "").startsWith("qm_"));
+    const filteredAttempts = (attemptsRes.data || []).filter(a => a && a.mock_id !== "quick_mock" && !String(a.mock_id || "").startsWith("qm_"));
+
+    const result = mockAnalytics.calculateAnalytics(filteredResults, filteredAttempts);
     res.json(result);
   } catch (error) {
     console.error("Mock analytics endpoint error:", error);
@@ -2025,7 +2028,8 @@ app.get("/api/user-progress/:user_id", authMiddleware, async (req, res) => {
 
     if (error) throw error;
 
-    res.json({ success: true, data });
+    const filteredData = (data || []).filter(r => r && r.mock_id !== "quick_mock" && !String(r.mock_id || "").startsWith("qm_"));
+    res.json({ success: true, data: filteredData });
 
   } catch (error) {
     console.error("Progress fetch error:", error);
@@ -2038,13 +2042,15 @@ app.get("/api/user-stats/:user_id", authMiddleware, async (req, res) => {
   try {
     const user_id = req.user.id || req.user.userId;
 
-    const { data: results, error } = await supabase
+    const { data: rawResults, error } = await supabase
       .from("mock_results")
       .select("*")
       .eq("user_id", user_id)
       .order("created_at", { ascending: true });
 
     if (error) throw error;
+
+    const results = (rawResults || []).filter(r => r && r.mock_id !== "quick_mock" && !String(r.mock_id || "").startsWith("qm_"));
 
     if (!results || results.length === 0) {
       return res.json({
@@ -2117,9 +2123,10 @@ app.get("/api/dashboard-summary", authMiddleware, async (req, res) => {
     if (mockResultsRes.error) throw mockResultsRes.error;
     if (quizAttemptsRes.error) throw quizAttemptsRes.error;
 
-    const results = mockResultsRes.data || [];
+    const results = (mockResultsRes.data || []).filter(r => r && r.mock_id !== 'quick_mock' && !(r.mock_id && r.mock_id.startsWith('qm_')));
     const quizAttempts = quizAttemptsRes.data || [];
-    const mockQuestionAttempts = (!mockQuestionRes.error && mockQuestionRes.data) ? mockQuestionRes.data : [];
+    const mockQuestionAttempts = ((!mockQuestionRes.error && mockQuestionRes.data) ? mockQuestionRes.data : [])
+      .filter(qa => qa && qa.mock_id !== 'quick_mock' && !(qa.mock_id && qa.mock_id.startsWith('qm_')));
     const lessonSessions = (!lessonSessionsRes.error && lessonSessionsRes.data) ? lessonSessionsRes.data : [];
 
     const allResults = [...results];
@@ -2694,8 +2701,8 @@ async function fetchUserAttemptData(user_id) {
         if (mr.id) mockResultDateMap.set(mr.id, mr.created_at);
       });
 
-      const validMockResults = rawMockResults.filter(mr => mr.mock_id !== "quick_mock" && mr.mock_title !== "SMART_LESSON" && !mr.mock_id?.startsWith("lesson_"));
-      const validMockQuestionAttempts = rawMockQuestionAttempts.filter(mq => mq.mock_id !== "quick_mock" && !mq.mock_id?.startsWith("lesson_"));
+      const validMockResults = rawMockResults.filter(mr => mr.mock_id !== "quick_mock" && !mr.mock_id?.startsWith("qm_") && mr.mock_title !== "SMART_LESSON" && !mr.mock_id?.startsWith("lesson_"));
+      const validMockQuestionAttempts = rawMockQuestionAttempts.filter(mq => mq.mock_id !== "quick_mock" && !mq.mock_id?.startsWith("qm_") && !mq.mock_id?.startsWith("lesson_"));
 
       const simulatedQuestionAttempts = validMockQuestionAttempts.map(a => {
         const attemptDate = mockResultDateMap.get(a.mock_result_id) || new Date().toISOString();
@@ -3664,9 +3671,9 @@ app.get("/api/student/performance-insights", authMiddleware, async (req, res) =>
       console.error("Error fetching mock question attempts in insights");
     }
 
-    // Separate real mocks from PYQs
-    const mockResults = rawMockResults.filter(mr => !mr.mock_id?.startsWith("pyq_"));
-    const mockQuestionAttempts = rawMockQuestionAttempts.filter(mq => !mq.mock_id?.startsWith("pyq_"));
+    // Separate real mocks (exclude Quick Mocks and PYQs)
+    const mockResults = rawMockResults.filter(mr => mr.mock_id !== "quick_mock" && !mr.mock_id?.startsWith("qm_") && !mr.mock_id?.startsWith("pyq_"));
+    const mockQuestionAttempts = rawMockQuestionAttempts.filter(mq => mq.mock_id !== "quick_mock" && !mq.mock_id?.startsWith("qm_") && !mq.mock_id?.startsWith("pyq_"));
     const pyqQuestionAttempts = rawMockQuestionAttempts.filter(mq => mq.mock_id?.startsWith("pyq_"));
 
     // Map raw PYQ attempts into questionAttempts format (preserving subject for chapter_id: null PYQs)
@@ -3687,12 +3694,13 @@ app.get("/api/student/performance-insights", authMiddleware, async (req, res) =>
       answered_at: a.created_at || new Date().toISOString()
     }));
 
-    // Group answered PYQ + Mock/Quick-Mock chapter attempts by (mock_result_id, chapter_id)
+    // Group answered PYQ + Mock chapter attempts by (mock_result_id, chapter_id)
     const parentMap = {};
     const validChapterAttempts = rawMockQuestionAttempts.filter(a =>
       a &&
       a.chapter_id &&
       a.mock_id !== "quick_mock" &&
+      !a.mock_id?.startsWith("qm_") &&
       !(a.mock_id && a.mock_id.startsWith("lesson_"))
     );
     validChapterAttempts.forEach(a => {

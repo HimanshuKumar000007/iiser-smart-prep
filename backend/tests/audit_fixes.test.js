@@ -172,10 +172,24 @@ function loadWithSupabaseStub(modulePath, supabaseStub) {
   }
 }
 
-test("Quick Mock persists idempotently to mock_results & mock_question_attempts and enriches review", async () => {
+test("Quick Mock grades statelessly for practice without DB writes, catalog badges, or history lookup", async () => {
   const userId = "11111111-1111-4111-8111-111111111111";
+  const legacyQmId = crypto.randomUUID();
   const stub = createInMemorySupabase({
-    users: [{ id: userId, plan: "FREE", is_pro: false, plan_expiry: null }]
+    users: [{ id: userId, plan: "FREE", is_pro: false, plan_expiry: null }],
+    mock_results: [{
+      id: legacyQmId,
+      user_id: userId,
+      mock_id: "qm_phy_units_01",
+      mock_title: "Quick Mock: Units",
+      score: 10,
+      total_questions: 16,
+      correct: 10,
+      wrong: 4,
+      skipped: 2,
+      time_taken: 200,
+      created_at: "2026-12-19T00:00:00.000Z"
+    }]
   });
 
   const quickMocksRouter = loadWithSupabaseStub("../routes/quickMocks", stub);
@@ -213,8 +227,7 @@ test("Quick Mock persists idempotently to mock_results & mock_question_attempts 
     const q9 = startJson.questions.find(q => q.id === "qm_phy_units_01_q09");
     assert.ok(q9?.image?.startsWith("/assets/diagrams/"), `Expected local diagram for q09, got ${q9?.image}`);
 
-    // 3. Submit Quick Mock & verify persistence
-    const submissionId = crypto.randomUUID();
+    // 3. Submit Quick Mock & verify stateless grading (0 new DB writes)
     const answers = startJson.questions.map((q, idx) => ({
       questionId: q.id,
       selectedAnswer: idx < 8 ? 0 : -1,
@@ -224,43 +237,34 @@ test("Quick Mock persists idempotently to mock_results & mock_question_attempts 
     const submitRes = await fetch(`${baseUrl}/api/quick-mock/session/submit`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ quickMockId: "qm_phy_units_01", answers, timeTaken: 120, submissionId })
+      body: JSON.stringify({ quickMockId: "qm_phy_units_01", answers, timeTaken: 120 })
     });
     assert.equal(submitRes.status, 200);
     const submitJson = await submitRes.json();
-    assert.equal(submitJson.mockResultId, submissionId);
-    assert.equal(stub.tables.mock_results.length, 1);
-    assert.equal(stub.tables.mock_question_attempts.length, 16);
-    assert.equal(stub.tables.mock_results[0].mock_id, "qm_phy_units_01");
-    assert.equal(stub.tables.mock_results[0].subject, "Physics");
+    assert.equal(submitJson.practiceOnly, true);
+    assert.equal(submitJson.mockResultId, undefined);
+    assert.equal(submitJson.questionCount, 16);
+    assert.equal(submitJson.skipped, 8);
+    assert.equal(submitJson.results.length, 16);
+    assert.equal(stub.tables.mock_results.length, 1, "Quick Mock must not insert into mock_results");
+    assert.equal(stub.tables.mock_question_attempts.length, 0, "Quick Mock must not insert into mock_question_attempts");
 
-    // 4. Retry submit with same submissionId is idempotent (0 duplicates)
-    const retryRes = await fetch(`${baseUrl}/api/quick-mock/session/submit`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ quickMockId: "qm_phy_units_01", answers, timeTaken: 120, submissionId })
-    });
-    assert.equal(retryRes.status, 200);
-    assert.equal(stub.tables.mock_results.length, 1);
-    assert.equal(stub.tables.mock_question_attempts.length, 16);
+    // 4. MockHistory filters out any legacy qm_* rows and rejects getAttemptDetails for qm_*
+    const hist = await mockHistory.getHistory(userId);
+    assert.equal(hist.history.length, 0, "Quick Mocks must be excluded from mockHistory");
+    await assert.rejects(() => mockHistory.getAttemptDetails(userId, legacyQmId), err => err && err.status === 404);
 
-    // 5. History lookup enriches Quick Mock question text & diagram image
-    const details = await mockHistory.getAttemptDetails(userId, submissionId);
-    assert.equal(details.attempts.length, 16);
-    const enrichedQ9 = details.attempts.find(a => a.question_id === "qm_phy_units_01_q09");
-    assert.ok(enrichedQ9.question.length > 10);
-    assert.ok(enrichedQ9.image?.startsWith("/assets/diagrams/"));
-
-    // 6. Catalog endpoint enriches chapter & set completion + best score
+    // 5. Catalog endpoint returns clean catalog with zero completion/best badges
     const catalogRes = await fetch(`${baseUrl}/api/quick-mocks/catalog?subject=Physics`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     assert.equal(catalogRes.status, 200);
     const catalogJson = await catalogRes.json();
     const phyUnits = catalogJson.chapters.find(c => c.chapterId === "phy_units");
-    assert.equal(phyUnits.completedSets, 1);
-    assert.equal(phyUnits.mocks[0].completed, true);
-    assert.equal(phyUnits.mocks[0].attempts, 1);
+    assert.equal(phyUnits.completedSets, undefined);
+    assert.equal(phyUnits.bestScore, undefined);
+    assert.equal(phyUnits.mocks[0].completed, undefined);
+    assert.equal(phyUnits.mocks[0].attempts, undefined);
   } finally {
     server.close();
   }
@@ -360,7 +364,7 @@ test("performanceInsightsService matches lesson_* prefixes, separates lesson mar
   const physicsScore = insights.subjectPerformance.find(s => s.name === "Physics")?.score;
   assert.equal(physicsScore, 75);
 
-  // Case C: A 1/16 Quick Mock (100% on 1 question) alongside a 20% Full Mock does not inflate readiness to 68%
+  // Case C: Legacy Quick Mock (100% on qm_phy_units_01) alongside a 20% Full Mock is completely excluded from insights & questionsSolved
   const readinessWithQuick = calculatePerformanceInsights({
     userObj: { id: "u1", name: "Test" },
     parentAttempts: [],
@@ -369,10 +373,14 @@ test("performanceInsightsService matches lesson_* prefixes, separates lesson mar
       { id: "m1", mock_id: "IAT_FULL_01", mock_title: "IAT Full Mock 01", score: 0, total_questions: 60, correct: 4, wrong: 16, skipped: 40, created_at: "2026-12-19T00:00:00.000Z" },
       { id: "q1", mock_id: "qm_phy_units_01", mock_title: "Quick Mock", score: 1, total_questions: 16, correct: 1, wrong: 0, skipped: 15, created_at: "2026-12-19T00:05:00.000Z" }
     ],
-    mockQuestionAttempts: [],
+    mockQuestionAttempts: [
+      { id: "qa1", mock_result_id: "q1", mock_id: "qm_phy_units_01", question_id: "qm_phy_units_01_q01", subject: "Physics", chapter_id: "phy_units", selected_answer: 0, is_correct: true }
+    ],
     lessonSessions: [{ chapter_id: "phy_units", status: "completed" }],
     sources: { sls: "available", mock: "available", revision: "available", lessonSessions: "available" }
   });
+  assert.equal(readinessWithQuick.overview.mocksCompleted, 1);
+  assert.equal(readinessWithQuick.overview.questionsSolved, 0);
   assert.ok(readinessWithQuick.overview.readiness <= 25, `Expected full-mock-anchored readiness <= 25, got ${readinessWithQuick.overview.readiness}`);
 });
 
@@ -534,7 +542,7 @@ test("validate_question_banks catches placeholder/duplicate options, blank HTML 
   assert.ok(dupQErrs.some(e => e.includes("Duplicate question stem")), `Expected duplicate stem error, got ${JSON.stringify(dupQErrs)}`);
 });
 
-test("Round 2 stub-backend E2E numbers: fresh account baseline -> quick mock -> starter lesson -> starter revision unlocked", async () => {
+test("Practice-only Quick Mock writes 0 DB rows & 0 history/mastery while starter quiz + lesson update progress & revision", async () => {
   const userId = "f0f0f0f0-1111-4111-8111-111111111111";
   const freeUser = { id: userId, email: "fresh-proof@example.com", name: "Fresh Proof", plan: "FREE", is_pro: false, plan_expiry: null };
   const stub = createInMemorySupabase({ users: [freeUser] });
@@ -596,7 +604,7 @@ test("Round 2 stub-backend E2E numbers: fresh account baseline -> quick mock -> 
       insightsReadiness: 0, insightsWeakTopics: 0
     });
 
-    // 2. AFTER Quick Mock (qm_phy_units_01: 12 correct, 2 wrong, 2 skipped, 300s) + Pro chapter attempt check
+    // 2. AFTER Quick Mock (qm_phy_units_01: 12 correct, 2 wrong, 2 skipped, 300s) -> must remain practice-only!
     const qmData = require("../data/quickMockQuestions.json").qm_phy_units_01;
     const answers = qmData.map((q, i) => ({
       questionId: q.id,
@@ -609,67 +617,102 @@ test("Round 2 stub-backend E2E numbers: fresh account baseline -> quick mock -> 
       timeTaken: 300
     });
     assert.equal(qmSubmit.status, 200);
+    assert.equal(qmSubmit.data.practiceOnly, true);
+    assert.equal(qmSubmit.data.correct, 12);
+    assert.equal(qmSubmit.data.wrong, 2);
+    assert.equal(qmSubmit.data.skipped, 2);
+    assert.equal(stub.tables.mock_results.length, 0);
+    assert.equal(stub.tables.mock_question_attempts.length, 0);
 
-    // Also add a completed Pro chapter attempt (0s time) to ensure starter chapter remains unlocked while Pro chapter is filtered
-    stub.tables.chapter_quiz_attempts.push({
-      id: "qa-pro-1",
-      user_id: userId,
-      chapter_id: "phy_electrostatics",
-      subject: "Physics",
-      total_questions: 10,
-      correct_answers: 1,
-      wrong_answers: 9,
-      unanswered_answers: 0,
-      total_time_seconds: 0,
-      created_at: new Date().toISOString()
-    });
-
-    const [mDash, mHist, mMastery, mRev] = await Promise.all([
+    const [mDash, mHist, mMastery, mAnalytics, mInsights, mCatalog] = await Promise.all([
       api("GET", "/api/dashboard-summary"),
       api("GET", "/api/mock/history"),
       api("GET", "/api/sls/mastery"),
-      api("GET", "/api/sls/revision-queue")
+      api("GET", "/api/mock/analytics"),
+      api("GET", "/api/student/performance-insights"),
+      api("GET", "/api/quick-mocks/catalog?subject=Physics")
     ]);
     const aUnits = mMastery.data.mastery.find(m => m.chapterId === "phy_units");
-    assert.equal(mHist.data.history.length, 1);
-    assert.equal(mHist.data.history[0].mockId, "qm_phy_units_01");
-    assert.equal(mDash.data.total_attempts, 1);
-    assert.equal(mDash.data.total_study_time, 300);
-    assert.ok(aUnits.attemptCount >= 1 && aUnits.masteryScore > 0, `Expected phy_units mastery > 0, got ${JSON.stringify(aUnits)}`);
-    assert.ok(mRev.data.revisionQueue.some(r => r.chapterId === "phy_units"), "Starter chapter phy_units must appear in free user revisionQueue");
-    assert.ok(!mRev.data.revisionQueue.some(r => r.chapterId === "phy_electrostatics"), "Pro chapter phy_electrostatics must remain filtered for free user");
+    const catUnits = mCatalog.data.chapters.find(c => c.chapterId === "phy_units");
+    assert.equal(mHist.data.history.length, 0);
+    assert.equal(mDash.data.total_attempts, 0);
+    assert.equal(mDash.data.accuracy, 0);
+    assert.equal(mDash.data.streak_days, 0);
+    assert.equal(mDash.data.total_study_time, 0);
+    assert.equal(mAnalytics.data.analytics.overall.totalMocks, 0);
+    assert.equal(mInsights.data.overview.questionsSolved, 0);
+    assert.equal(aUnits.attemptCount, 0);
+    assert.equal(aUnits.masteryScore, 0);
+    assert.equal(catUnits.completedSets, undefined);
 
-    // 3. AFTER Lesson completion (phy_units)
+    // 3. AFTER Starter Chapter Quiz + Lesson completion (phy_units) + Pro chapter attempt filtered from free revision queue
+    stub.tables.chapter_quiz_attempts.push(
+      {
+        id: "qa-starter-1",
+        user_id: userId,
+        chapter_id: "phy_units",
+        subject: "Physics",
+        total_questions: 10,
+        correct_answers: 6,
+        wrong_answers: 4,
+        unanswered_answers: 0,
+        total_time_seconds: 180,
+        created_at: new Date().toISOString()
+      },
+      {
+        id: "qa-pro-1",
+        user_id: userId,
+        chapter_id: "phy_electrostatics",
+        subject: "Physics",
+        total_questions: 10,
+        correct_answers: 1,
+        wrong_answers: 9,
+        unanswered_answers: 0,
+        total_time_seconds: 0,
+        created_at: new Date().toISOString()
+      }
+    );
+    stub.tables.question_attempts.push(
+      { id: "sqa-1", user_id: userId, quiz_attempt_id: "qa-starter-1", chapter_id: "phy_units", question_id: "u-q1", subject: "Physics", selected_answer: 0, correct_answer: 0, is_correct: true, time_taken_seconds: 20, created_at: new Date().toISOString() },
+      { id: "sqa-2", user_id: userId, quiz_attempt_id: "qa-starter-1", chapter_id: "phy_units", question_id: "u-q2", subject: "Physics", selected_answer: 1, correct_answer: 0, is_correct: false, time_taken_seconds: 25, created_at: new Date().toISOString() }
+    );
+
     const lesComp = await api("POST", "/api/lesson/session/complete", {
       chapterId: "phy_units", subject: "Physics", completed: true, scrollProgress: 100
     });
     assert.equal(lesComp.status, 200);
-    const [fDash, fInsights] = await Promise.all([
+    const [fDash, fMastery, fRev, fInsights] = await Promise.all([
       api("GET", "/api/dashboard-summary"),
+      api("GET", "/api/sls/mastery"),
+      api("GET", "/api/sls/revision-queue"),
       api("GET", "/api/student/performance-insights")
     ]);
+    const fUnits = fMastery.data.mastery.find(m => m.chapterId === "phy_units");
     assert.deepEqual(fDash.data.completed_lessons, ["lesson_phy_units"]);
-    assert.equal(fInsights.data.overview.questionsSolved, 14);
+    assert.ok(fUnits.attemptCount >= 1 && fUnits.masteryScore > 0, `Expected phy_units mastery > 0 after chapter quiz, got ${JSON.stringify(fUnits)}`);
+    assert.ok(fRev.data.revisionQueue.some(r => r.chapterId === "phy_units"), "Starter chapter phy_units must appear in free user revisionQueue");
+    assert.ok(!fRev.data.revisionQueue.some(r => r.chapterId === "phy_electrostatics"), "Pro chapter phy_electrostatics must remain filtered for free user");
+    assert.equal(fInsights.data.overview.questionsSolved, 2);
     assert.ok(fInsights.data.overview.readiness > 0, "Readiness should reflect completed starter activity");
 
     console.log("STUB_P0_BEFORE_AFTER=" + JSON.stringify({
       before: beforeNums,
       afterQuickMock: {
+        practiceOnly: qmSubmit.data.practiceOnly,
         historyCount: mHist.data.history.length,
-        mockId: mHist.data.history[0].mockId,
-        mockScore: mHist.data.history[0].score,
         totalAttempts: mDash.data.total_attempts,
         accuracy: mDash.data.accuracy,
         studyTimeSec: mDash.data.total_study_time,
         unitsMastery: aUnits.masteryScore,
         unitsState: aUnits.state,
-        unitsAttempts: aUnits.attemptCount,
-        revisionCount: mRev.data.revisionQueue.length,
-        revisionChapters: mRev.data.revisionQueue.map(r => r.chapterId)
+        unitsAttempts: aUnits.attemptCount
       },
-      afterLesson: {
+      afterLessonAndStarterQuiz: {
         completedLessons: fDash.data.completed_lessons,
         completedLessonsCount: fDash.data.completed_lessons.length,
+        unitsMastery: fUnits.masteryScore,
+        revisionCount: fRev.data.revisionQueue.length,
+        revisionChapters: fRev.data.revisionQueue.map(r => r.chapterId),
         insightsQuestionsSolved: fInsights.data.overview.questionsSolved,
         insightsReadiness: fInsights.data.overview.readiness,
         insightsMocksCompleted: fInsights.data.overview.mocksCompleted

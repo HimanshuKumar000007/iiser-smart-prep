@@ -192,7 +192,7 @@ export function MockTestCenter({ route, onNavigate, entitlement, onActivityCompl
     onExit={() => { setQuick(null); setQuickReport(null); setTab('mocks'); top(); }}/>;
   if (quick) return <QuickMockPlayer quickMockId={quick.id} chapterTitle={quick.title}
     onClose={() => { setQuick(null); switchTo('quick'); }}
-    onSubmitSuccess={data => { setQuickReport(data); void cloud.refresh(); onActivityComplete?.(); top(); }}/>;
+    onSubmitSuccess={data => { setQuickReport(data); top(); }}/>;
 
   const side = { history, open, known, navigate: onNavigate };
   const label = next.draft ? 'Resume mock' : next.attempts.length ? 'Retake mock' : 'Start mock';
@@ -240,7 +240,7 @@ export function MockTestCenter({ route, onNavigate, entitlement, onActivityCompl
           <div className="mc-stack">
             {tab !== 'quick' && <section className="is-card mc-short">
               <h2><Zap size={18}/>Quick practice</h2>
-              <p>16 questions · 30 min</p>
+              <p>16 questions · 30 min · Practice only</p>
               <SubjectChoices select={name => switchTo('quick', name)}/>
               <a href="/mock_test/quick_mock_homepage?filter=misc#library-workspace" className="mc-link">More practice tests<ArrowUpRight size={16}/></a>
             </section>}

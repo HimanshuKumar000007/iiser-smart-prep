@@ -5,6 +5,7 @@ interface QuickMockResultsProps {
   resultsPayload: {
     success: boolean;
     assessmentType: string;
+    practiceOnly?: boolean;
     quickMockId: string;
     chapterId: string;
     chapterTitle: string;
@@ -36,7 +37,8 @@ interface QuickMockResultsProps {
 
 export function QuickMockResults({ resultsPayload, onRetry, onChooseAnother, onExit }: QuickMockResultsProps) {
   const { chapterTitle, results, timeTaken, wrong, skipped } = resultsPayload;
-  return <ResultReport type="Quick mock" title={chapterTitle} className="mc-report"
+  return <ResultReport type="Quick mock · Practice only" title={chapterTitle} className="mc-report"
+    notice={<div className="rr-box" role="status"><p><strong>Practice only</strong> — instant score and solutions for this session. Quick mocks aren’t saved to test history, accuracy, or mastery.</p></div>}
     counts={{ ...resultsPayload, totalTimeSeconds: timeTaken ?? 0 }}
     back="Back to quick mocks" onBack={onChooseAnother}
     next={wrong || skipped ? undefined : { title: 'Ready for a new set', label: 'Choose another', run: onChooseAnother }}

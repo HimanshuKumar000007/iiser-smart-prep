@@ -48,8 +48,11 @@ async function analyzeMockResult(userId, resultId) {
     throw { status: 404, message: "Mock result not found." };
   }
 
-  // Check ownership
+  // Check ownership and exclude practice-only Quick Mocks
   if (currentResult.user_id !== userId) {
+    throw { status: 404, message: "Mock result not found." };
+  }
+  if (currentResult.mock_id === "quick_mock" || String(currentResult.mock_id || "").startsWith("qm_")) {
     throw { status: 404, message: "Mock result not found." };
   }
 
@@ -62,8 +65,8 @@ async function analyzeMockResult(userId, resultId) {
 
   if (attemptsError) throw attemptsError;
 
-  // 3. Fetch historical results for comparison (excluding the current one)
-  const { data: history, error: historyError } = await supabase
+  // 3. Fetch historical results for comparison (excluding the current one and Quick Mocks)
+  const { data: rawHistory, error: historyError } = await supabase
     .from("mock_results")
     .select("*")
     .eq("user_id", userId)
@@ -71,6 +74,8 @@ async function analyzeMockResult(userId, resultId) {
     .order("created_at", { ascending: true });
 
   if (historyError) throw historyError;
+
+  const history = (rawHistory || []).filter(r => r && r.mock_id !== "quick_mock" && !String(r.mock_id || "").startsWith("qm_"));
 
   // ─── Calculations ─────────────────────────────────────────────────────────
   const totalQuestions = currentResult.total_questions || 60;

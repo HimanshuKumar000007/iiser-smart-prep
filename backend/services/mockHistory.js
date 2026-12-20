@@ -14,7 +14,7 @@ async function getHistory(userId) {
     throw { status: 401, message: "Unauthorized" };
   }
 
-  const { data: rows, error } = await supabase
+  const { data: rawRows, error } = await supabase
     .from("mock_results")
     .select("*")
     .eq("user_id", userId)
@@ -26,6 +26,7 @@ async function getHistory(userId) {
     throw error;
   }
 
+  const rows = (rawRows || []).filter(r => r && r.mock_id !== "quick_mock" && !String(r.mock_id || "").startsWith("qm_"));
   const totalMocks = rows.length;
   let bestScore = 0;
   let bestAccuracy = 0;
@@ -105,7 +106,7 @@ async function getAttemptDetails(userId, resultId) {
     .maybeSingle();
 
   if (parentErr) throw parentErr;
-  if (!parent) {
+  if (!parent || parent.mock_id === "quick_mock" || String(parent.mock_id || "").startsWith("qm_")) {
     throw { status: 404, message: "Mock result not found" };
   }
   if (parent.user_id !== userId) {
@@ -129,11 +130,10 @@ async function getAttemptDetails(userId, resultId) {
     questionTimes[row.question_id] = row.time_taken_seconds || 0;
   }
 
-  // Load backend questions list to enrich dynamic PYQ and Quick Mock reviews
+  // Load backend questions list to enrich dynamic PYQ reviews
   const fs = require('fs');
   const path = require('path');
   let pyqQuestions = [];
-  let quickQuestions = [];
   try {
     const pyqPath = path.join(__dirname, '../data/pyqQuestions.json');
     if (fs.existsSync(pyqPath)) {
@@ -142,21 +142,9 @@ async function getAttemptDetails(userId, resultId) {
   } catch (err) {
     console.error("Failed to load pyqQuestions.json in mockHistory service:", err);
   }
-  if (parent.mock_id && parent.mock_id.startsWith("qm_")) {
-    try {
-      const qmPath = path.join(__dirname, '../data/quickMockQuestions.json');
-      if (fs.existsSync(qmPath)) {
-        const qmBank = JSON.parse(fs.readFileSync(qmPath, 'utf8'));
-        quickQuestions = Array.isArray(qmBank[parent.mock_id]) ? qmBank[parent.mock_id] : [];
-      }
-    } catch (err) {
-      console.error("Failed to load quickMockQuestions.json in mockHistory service:", err);
-    }
-  }
 
   const attemptsList = childRows.map(row => {
-    const matched = pyqQuestions.find(q => q.id === row.question_id)
-      || quickQuestions.find(q => q.id === row.question_id);
+    const matched = pyqQuestions.find(q => q.id === row.question_id);
     return {
       id: row.id,
       mock_result_id: row.mock_result_id,

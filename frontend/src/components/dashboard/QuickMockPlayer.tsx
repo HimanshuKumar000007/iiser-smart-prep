@@ -3,7 +3,6 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Clock, X, ArrowLeft, ArrowRight, CheckCircle2, Bookmark, BookmarkCheck, AlertTriangle } from 'lucide-react';
 import { cn, getApiBase } from '../../lib/utils';
 import { extractQuestionImageUrls, preloadQuestionMedia, QuestionFigure, RichQuestionText } from './QuestionRichContent';
-import { invalidateStudentResources } from '../../hooks/useStudentResource';
 
 interface QuickMockPlayerProps {
   quickMockId: string;
@@ -209,7 +208,6 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
         const data = await res.json();
         if (!data?.success || data.quickMockId !== quickMockId || data.questionCount !== questions.length ||
             !Array.isArray(data.results) || data.results.length !== questions.length) throw new Error();
-        invalidateStudentResources();
         // Join the visible session metadata by ID. Grading still comes from the submission.
         const results = data.results.map((row: { id: string }) => {
           const item = questions.find(q => q.id === row.id);
@@ -291,7 +289,7 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
           </button>
           <div className="h-4 w-px bg-white/10" />
           <div>
-            <span className="text-[10px] text-purple-400 font-bold uppercase tracking-wider">Quick Mock Practice</span>
+            <span className="text-[10px] text-purple-400 font-bold uppercase tracking-wider">Quick Mock · Practice only</span>
             <h1 className="text-sm font-bold text-white truncate max-w-[200px] sm:max-w-xs">{chapterTitle}</h1>
           </div>
         </div>

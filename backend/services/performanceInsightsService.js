@@ -53,18 +53,20 @@ function calculatePerformanceInsights({
   }
 
   // Separate real assessment mocks (full mocks + quick mocks) from lesson_* marker rows
+  const isQuickMockId = (id) => id === 'quick_mock' || String(id || '').startsWith('qm_');
+
   const realMockResults = (mockResults || []).filter(r =>
     r &&
     r.mock_title !== 'SMART_LESSON' &&
     !(r.mock_id && r.mock_id.startsWith('lesson_')) &&
     !(r.mock_id && r.mock_id.startsWith('pyq_')) &&
-    r.mock_id !== 'quick_mock'
+    !isQuickMockId(r.mock_id)
   );
   const realMockQuestionAttempts = (mockQuestionAttempts || []).filter(mq =>
     mq &&
     !(mq.mock_id && mq.mock_id.startsWith('lesson_')) &&
     !(mq.mock_id && mq.mock_id.startsWith('pyq_')) &&
-    mq.mock_id !== 'quick_mock'
+    !isQuickMockId(mq.mock_id)
   );
 
   // 2. Calculate Mock indicators
@@ -114,12 +116,12 @@ function calculatePerformanceInsights({
   // 4. Questions Solved definition: unique answered chapter quiz / PYQ / mock questions (excludes explicit skips)
   const isAnsweredRow = (q) => q && q.question_id && q.selected_answer !== null && q.selected_answer !== -1;
   const uniqueSlsQuestions = new Set(questionAttempts.filter(isAnsweredRow).map(q => `${q.chapter_id || 'ch'}_${q.question_id}`));
-  const uniqueMockQuestions = new Set(mockQuestionAttempts.filter(isAnsweredRow).map(q => `${q.mock_id || q.mock_title || 'mock'}_${q.question_id}`));
+  const uniqueMockQuestions = new Set(mockQuestionAttempts.filter(q => isAnsweredRow(q) && !isQuickMockId(q.mock_id)).map(q => `${q.mock_id || q.mock_title || 'mock'}_${q.question_id}`));
   const questionsSolved = uniqueSlsQuestions.size + uniqueMockQuestions.size;
 
   // 5. Calculate Streak
   let streak_days = 0;
-  const allResults = [...mockResults];
+  const allResults = (mockResults || []).filter(r => r && !isQuickMockId(r.mock_id));
   parentAttempts.forEach(pa => {
     if (pa.created_at || pa.started_at) {
       allResults.push({ created_at: pa.created_at || pa.started_at });
@@ -208,8 +210,7 @@ function calculatePerformanceInsights({
   const lessonReadiness = HERO_SUBJECTS.reduce((sum, s) => sum + (subjectMap[s] ?? 0), 0) / HERO_SUBJECTS.length;
   const baselineReadiness = quizAccuracy !== null ? quizAccuracy : lessonReadiness;
   
-  const fullMockResults = realMockResults.filter(r => !r.mock_id?.startsWith('qm_'));
-  const readinessMocks = fullMockResults.length > 0 ? fullMockResults : realMockResults;
+  const readinessMocks = realMockResults;
 
   let readinessScore = 0;
   if (readinessMocks.length > 0) {
