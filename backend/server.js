@@ -1355,6 +1355,11 @@ app.post("/api/update-profile", authMiddleware, async (req, res) => {
   }
 });
 
+const {
+  classifyStudyPlanRow,
+  buildUpsertStudyPlanPayload,
+} = require('./services/studyPlanService');
+
 // ==============================================================================
 // 🎯 USER STUDY PLAN CLOUD SYNC APIS (Cross-Device Persistence)
 // ==============================================================================
@@ -1377,24 +1382,19 @@ app.get("/api/user/study-plan", authMiddleware, async (req, res) => {
       .maybeSingle();
 
     if (error) {
-      // If table doesn't exist yet or other DB notice, return gracefully
-      console.warn("[study-plan GET] DB notice:", error.message);
-      return res.json({ success: true, plan: null, exists: false, notice: error.message });
+      console.warn("[study-plan GET] DB error:", error.message);
+      return res.status(503).json({
+        success: false,
+        exists: false,
+        error: "Unable to load study plan preferences right now.",
+        notice: error.message
+      });
     }
 
-    if (!data) {
-      return res.json({ success: true, plan: null, exists: false });
-    }
-
+    const classified = classifyStudyPlanRow(data);
     res.json({
       success: true,
-      exists: true,
-      plan: data.plan_data,
-      checklist: data.checklist_state || {},
-      missionSteps: data.mission_steps || {},
-      dailySlots: data.daily_slots || {},
-      schedulePref: data.schedule_preference || "MORNING",
-      updatedAt: data.updated_at
+      ...classified
     });
   } catch (err) {
     console.error("[study-plan GET] error:", err);
@@ -1414,43 +1414,69 @@ app.post("/api/user/study-plan", authMiddleware, async (req, res) => {
       return res.status(401).json({ error: "Unauthorized: User ID not found" });
     }
 
-    const { plan, checklist, missionSteps, dailySlots, schedulePref } = req.body;
-    if (!plan || typeof plan !== "object") {
-      return res.status(400).json({ error: "Invalid payload: plan object is required" });
+    const { data: existingRow, error: existingErr } = await supabase
+      .from("user_study_plans")
+      .select("*")
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    if (existingErr) {
+      console.warn("[study-plan POST] pre-read DB error:", existingErr.message);
+      return res.status(503).json({
+        success: false,
+        cloudSynced: false,
+        error: "Unable to save study plan right now.",
+        notice: existingErr.message
+      });
     }
 
-    const upsertPayload = {
-      user_id: userId,
-      plan_data: plan,
-      checklist_state: checklist || {},
-      mission_steps: missionSteps || {},
-      daily_slots: dailySlots || {},
-      schedule_preference: schedulePref || "MORNING",
-      updated_at: new Date().toISOString()
-    };
+    const built = buildUpsertStudyPlanPayload({
+      userId,
+      existingRow,
+      body: req.body,
+      nowIso: new Date().toISOString()
+    });
 
-    const { data, error } = await supabase
+    if (built.error) {
+      return res.status(built.status || 400).json({ error: built.error });
+    }
+
+    if (built.skipOverwrite) {
+      return res.json({
+        success: true,
+        cloudSynced: true,
+        skipped: true,
+        ...built.existingState
+      });
+    }
+
+    const { error } = await supabase
       .from("user_study_plans")
-      .upsert(upsertPayload, { onConflict: "user_id" })
+      .upsert(built.upsertPayload, { onConflict: "user_id" })
       .select()
       .maybeSingle();
 
     if (error) {
-      console.warn("[study-plan POST] DB notice:", error.message);
-      // If table is missing, return 200 with cloudSynced: false so client doesn't break
-      return res.json({
-        success: true,
+      console.warn("[study-plan POST] DB error:", error.message);
+      return res.status(503).json({
+        success: false,
         cloudSynced: false,
-        notice: "Table pending migration: " + error.message,
-        updatedAt: upsertPayload.updated_at
+        error: "Failed to sync study plan to cloud",
+        notice: error.message,
+        updatedAt: built.upsertPayload.updated_at
       });
     }
 
     res.json({
       success: true,
       cloudSynced: true,
+      confirmed: built.confirmed,
+      personalisationStatus: built.personalisationStatus,
+      ...(built.confirmedAt ? { confirmedAt: built.confirmedAt } : {}),
+      ...(built.onboardingPreferences ? { onboardingPreferences: built.onboardingPreferences } : {}),
+      ...(built.plan ? { plan: built.plan } : {}),
       message: "Study plan synced successfully to cloud",
-      updatedAt: upsertPayload.updated_at
+      updatedAt: built.upsertPayload.updated_at
     });
   } catch (err) {
     console.error("[study-plan POST] error:", err);

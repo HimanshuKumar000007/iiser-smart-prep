@@ -487,7 +487,7 @@
         }
 
         const redirect = new URLSearchParams(window.location.search).get('redirect');
-        window.location.href = safeRedirectTarget(redirect);
+        window.location.href = await syncPendingOnboardingAndResolveDestination(data.token, redirect, false);
       } catch (err) {
         if (window.smartPrepAnalytics) {
           try {
@@ -543,7 +543,8 @@
         }
         showMsg('signup-success', 'Account created. Redirecting to your workspace...', 'success');
         const redirect = new URLSearchParams(window.location.search).get('redirect');
-        setTimeout(() => { window.location.href = safeRedirectTarget(redirect); }, 1000);
+        const dest = await syncPendingOnboardingAndResolveDestination(data.token, redirect, true);
+        setTimeout(() => { window.location.href = dest; }, 600);
       } catch (err) {
         if (window.smartPrepAnalytics) {
           window.smartPrepAnalytics.track('Signup Failed', { error: err.message });
@@ -686,9 +687,10 @@
 
         showMsg(activeErrorId, 'Success. Redirecting to your workspace...', 'success');
         const redirect = new URLSearchParams(window.location.search).get('redirect');
+        const dest = await syncPendingOnboardingAndResolveDestination(data.token, redirect, Boolean(data.isNewUser));
         setTimeout(() => {
-          window.location.href = safeRedirectTarget(redirect);
-        }, 500);
+          window.location.href = dest;
+        }, 400);
 
       } catch (err) {
         console.error('Google Auth Failed:', err);
@@ -699,6 +701,60 @@
     window.addEventListener('DOMContentLoaded', setupGoogleAuth);
     window.addEventListener('load', renderGoogleButtons);
 
+    async function syncPendingOnboardingAndResolveDestination(token, rawRedirect, isNewUser) {
+      try {
+        if (localStorage.getItem('onboarding_completed') === 'true' && token) {
+          let strong = [];
+          let weak = [];
+          try { strong = JSON.parse(localStorage.getItem('onboarding_strong') || '[]'); } catch (_) {}
+          try { weak = JSON.parse(localStorage.getItem('onboarding_weak') || '[]'); } catch (_) {}
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 3500);
+          const syncRes = await fetch(`${API_BASE}/user/study-plan`, {
+            method: 'POST',
+            signal: controller.signal,
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({
+              mode: 'onboarding',
+              onboardingPreferences: {
+                exam: localStorage.getItem('onboarding_exam') || 'iiser',
+                days: Number(localStorage.getItem('onboarding_days') || 5),
+                hours: Number(localStorage.getItem('onboarding_hours') || 3),
+                strong: Array.isArray(strong) ? strong : [],
+                weak: Array.isArray(weak) ? weak : [],
+                completedAt: localStorage.getItem('onboarding_completed_at') || new Date().toISOString()
+              }
+            })
+          }).finally(() => clearTimeout(timer));
+          if (syncRes && syncRes.ok) {
+            const syncJson = await syncRes.json().catch(() => null);
+            if (syncJson && syncJson.cloudSynced) {
+              for (const k of [
+                'onboarding_exam', 'onboarding_level', 'onboarding_days', 'onboarding_hours',
+                'onboarding_strong', 'onboarding_weak', 'onboarding_completed', 'onboarding_completed_at'
+              ]) {
+                localStorage.removeItem(k);
+              }
+            }
+          }
+        }
+      } catch (_) {}
+
+      const target = safeRedirectTarget(rawRedirect);
+      const isGenericDashboardTarget =
+        !rawRedirect ||
+        target === 'dashboard-react/index.html' ||
+        target === '/dashboard-react/index.html' ||
+        target === '/dashboard-react/';
+      if (isNewUser && isGenericDashboardTarget) {
+        return '/dashboard-react/index.html?returnTo=path';
+      }
+      return target;
+    }
+
     function clearOldProgressData() {
       const preserveKeys = [
         'onboarding_exam',
@@ -708,6 +764,7 @@
         'onboarding_strong',
         'onboarding_weak',
         'onboarding_completed',
+        'onboarding_completed_at',
         'theme',
         'dashboard_theme',
         'smartprep_theme',

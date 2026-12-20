@@ -151,6 +151,75 @@ body:has(.mp-editor[open]) { overflow: hidden; }
 .mp-fields select { padding: 0 8px; text-overflow: ellipsis; }
 .mp-fields fieldset [aria-pressed=true] { background: var(--soft); border-color: var(--blue); color: var(--blue); font-weight: 500; }
 .mp-fields p { font-size: 12px; line-height: 1.6; color: var(--muted); }
+.mp-setup-stack { display: flex; flex-direction: column; gap: var(--gap); max-width: 960px; }
+.mp-setup-hero { min-height: 196px; }
+.mp-setup-intro { width: 68%; }
+.mp-setup-lead { max-width: 540px; line-height: 1.6; font-size: 14px; color: var(--muted); }
+.mp-setup-card { padding: clamp(22px, 3cqi, 32px); }
+.mp-setup-head { margin-bottom: 20px; }
+.mp-setup-head h2 { font-size: 20px; margin-bottom: 6px; }
+.mp-setup-head p { font-size: 13px; color: var(--muted); line-height: 1.55; }
+.mp-prefill-box {
+  background: var(--soft); border: 1px solid color-mix(in srgb, var(--blue) 22%, var(--line));
+  border-radius: 14px; padding: 14px 16px; margin-bottom: 18px;
+}
+.mp-prefill-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.mp-prefill-top span { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--blue); }
+.mp-prefill-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.mp-prefill-chip {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 5px 10px;
+  font-size: 12px; color: var(--ink);
+}
+.mp-prefill-chip small { color: var(--muted); font-weight: 400; }
+.mp-setup-error { margin-bottom: 16px; border-color: color-mix(in srgb, #dc2626 40%, var(--line)); color: #b91c1c; }
+.dark .mp-setup-error { color: #fca5a5; }
+.mp-setup-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; }
+.mp-setup-fields label, .mp-setup-fields legend { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.mp-setup-fields legend { margin-bottom: 6px; padding: 0; }
+.mp-setup-fields select {
+  min-height: 44px; width: 100%; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--panel); color: var(--ink); font-weight: 400; font-size: 14px; padding: 0 10px;
+}
+.mp-opt { font-weight: 400; color: var(--muted); }
+.mp-stage-hint { font-size: 12px; font-weight: 400; color: var(--muted); line-height: 1.5; }
+.mp-seg { display: flex; flex-wrap: wrap; gap: 9px; }
+.mp-seg button {
+  flex: 1 1 110px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--panel); color: var(--ink); font-size: 13px; font-weight: 500;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+}
+.mp-seg button[aria-pressed=true] {
+  background: var(--soft); border-color: var(--blue); color: var(--blue); font-weight: 600;
+}
+.mp-setup-actions {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;
+  margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line);
+}
+.mp-setup-submit {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  min-height: 46px; padding: 0 22px; border-radius: 12px; background: #006dce; color: #fff;
+  font-size: 14px; font-weight: 600; box-shadow: 0 6px 15px -5px #0074dc59;
+}
+.mp-setup-submit:hover:not(:disabled) { background: #005bb2; }
+.mp-setup-submit:disabled { opacity: .65; }
+.mp-sync-error {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+  padding: 24px; max-width: 720px;
+}
+.mp-sync-error > svg { color: var(--blue); flex: none; }
+.mp-sync-error > div { flex: 1 1 260px; }
+.mp-sync-error h2 { margin-bottom: 4px; }
+.mp-sync-error p { font-size: 13px; color: var(--muted); }
+.mp-retry-btn {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 18px;
+  border-radius: 10px; background: #006dce; color: #fff; font-size: 13px; font-weight: 600;
+}
+.mp-focus-origin { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+@media (max-width: 640px) {
+  .mp-setup-fields { grid-template-columns: 1fr; }
+  .mp-setup-intro { width: 100%; padding-right: 16px; }
+  .mp-setup-submit { width: 100%; }
+}
 @media (max-width: 1023px) {
   .mp-mobile { display: block; font-size: 20px; }
   .mp-mark { width: 44px; }

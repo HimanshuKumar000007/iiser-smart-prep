@@ -1,177 +1,355 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getApiBase } from '../lib/utils';
 import { storageOwner } from '../components/dashboard/mockLibrary';
-import { emptyPlan, readPlan, type Snapshot } from '../components/dashboard/aiPathGenerator';
+import {
+  emptyPlan,
+  parseStudyPlanResponse,
+  type OnboardingPreferences,
+  type Period,
+  type Snapshot,
+  type StudyPlanResponse,
+} from '../components/dashboard/aiPathGenerator';
 
-type Status = 'loading' | 'ready' | 'unavailable' | 'temporary' | 'saving' | 'unsaved';
+export type PlannerPhase =
+  | 'loading'
+  | 'needs_personalisation'
+  | 'generating'
+  | 'ready'
+  | 'sync_failed';
+
+export type PlannerSyncState = 'idle' | 'saving' | 'unsaved';
+
 const endpoint = getApiBase() + '/api/user/study-plan';
 
-function starterCacheKey() {
-  const owner = storageOwner();
-  return owner ? 'smartprep_starter_plan_' + owner : null;
+const ONBOARDING_LOCAL_KEYS = [
+  'onboarding_exam',
+  'onboarding_days',
+  'onboarding_hours',
+  'onboarding_strong',
+  'onboarding_weak',
+  'onboarding_level',
+  'onboarding_completed',
+  'onboarding_completed_at',
+] as const;
+
+function clearStaleStarterStorage() {
+  try {
+    const owner = storageOwner();
+    if (owner) localStorage.removeItem('smartprep_starter_plan_' + owner);
+  } catch {
+    // Ignore storage access restrictions
+  }
 }
 
-function loadStarterCache(): Snapshot | null {
+export function readLocalOnboardingPreferences(): OnboardingPreferences | null {
   try {
-    const key = starterCacheKey();
-    if (!key) return null;
-    const raw = JSON.parse(localStorage.getItem(key) || 'null');
-    if (!raw?.plan?.id) return null;
-    return readPlan({ ...raw, success: true, exists: true });
+    if (localStorage.getItem('onboarding_completed') !== 'true') return null;
+    const examRaw = localStorage.getItem('onboarding_exam');
+    const exam = examRaw === 'both' || examRaw === 'nest' ? examRaw : 'iiser';
+    const rawHours = Number(localStorage.getItem('onboarding_hours'));
+    const rawDays = Number(localStorage.getItem('onboarding_days'));
+    const hours = Number.isFinite(rawHours) && rawHours > 0 ? Math.min(12, Math.max(1, Math.round(rawHours))) : null;
+    const days = Number.isFinite(rawDays) && rawDays > 0 ? Math.min(7, Math.max(1, Math.round(rawDays))) : null;
+    const strongParsed = JSON.parse(localStorage.getItem('onboarding_strong') || '[]');
+    const weakParsed = JSON.parse(localStorage.getItem('onboarding_weak') || '[]');
+    const completedAt = localStorage.getItem('onboarding_completed_at') || new Date().toISOString();
+    return {
+      exam,
+      days,
+      hours,
+      strong: Array.isArray(strongParsed) ? strongParsed : [],
+      weak: Array.isArray(weakParsed) ? weakParsed : [],
+      completedAt,
+    };
   } catch {
     return null;
   }
 }
 
-function writeStarterCache(snapshot: Snapshot) {
+export function clearLocalOnboardingPreferences() {
   try {
-    const key = starterCacheKey();
-    if (key) localStorage.setItem(key, JSON.stringify(snapshot));
+    for (const k of ONBOARDING_LOCAL_KEYS) localStorage.removeItem(k);
   } catch {
-    // Ignore storage quota errors in private browsing.
+    // Ignore
   }
 }
 
-async function request(token: string, value?: Snapshot) {
+async function requestStudyPlan(token: string, payload?: Record<string, unknown>): Promise<StudyPlanResponse & { cloudSynced?: boolean; error?: string }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 12000);
   try {
     const response = await fetch(endpoint, {
-      method: value ? 'POST' : 'GET', cache: 'no-store', signal: controller.signal,
-      headers: { Authorization: 'Bearer ' + token, ...(value && { 'Content-Type': 'application/json' }) },
-      body: value && JSON.stringify(value),
+      method: payload ? 'POST' : 'GET',
+      cache: 'no-store',
+      signal: controller.signal,
+      headers: {
+        Authorization: 'Bearer ' + token,
+        ...(payload ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: payload ? JSON.stringify(payload) : undefined,
     });
-    if (!response.ok) throw new Error('Study plan request failed');
-    return await response.json();
+    const body = await response.json().catch(() => null);
+    if (!response.ok) {
+      throw new Error(body?.error || body?.notice || 'Study plan request failed');
+    }
+    return body;
   } finally {
     clearTimeout(timer);
   }
 }
 
-// Keep pending changes alive while the student opens a reader or a mock.
-// Only this endpoint belongs to the planner. Lesson intelligence comes from App.
+// Keep pending edits alive across navigation between Dashboard, My Path, and Readers.
+// Never auto-generate or fall back to an unconfirmed 3-hour starter plan.
 export function useSlsMyPath(active: boolean) {
   const token = localStorage.getItem('IAT_TOKEN');
-  const [data, setData] = useState(emptyPlan);
-  const [status, setStatus] = useState<Status>('loading');
+  const [phase, setPhase] = useState<PlannerPhase>('loading');
+  const [syncState, setSyncState] = useState<PlannerSyncState>('idle');
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [data, setData] = useState<Snapshot>(emptyPlan);
+  const [onboardingPreferences, setOnboardingPreferences] = useState<OnboardingPreferences | null>(null);
+  const [isLegacyStarter, setIsLegacyStarter] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const session = useRef({ token, started: false, sending: false, seeded: false, pending: null as Snapshot | null });
+
+  const session = useRef({
+    token,
+    started: false,
+    sending: false,
+    creating: false,
+    pending: null as { snapshot: Snapshot; resolve?: (ok: boolean) => void }[] | null,
+  });
+
   useEffect(() => {
     if (token !== session.current.token) {
-      session.current = { token, started: false, sending: false, seeded: false, pending: null };
+      session.current = { token, started: false, sending: false, creating: false, pending: null };
       setData(emptyPlan());
-      setStatus('loading');
+      setOnboardingPreferences(null);
+      setIsLegacyStarter(false);
+      setSaveError(null);
+      setSyncState('idle');
+      setPhase('loading');
     }
     const owner = session.current;
     if (!active || owner.started) return;
-    if (!token) { setStatus('unavailable'); return; }
+    if (!token) {
+      setPhase('sync_failed');
+      setSaveError('Please log in again to load your study plan.');
+      return;
+    }
+
     owner.started = true;
-    setStatus('loading');
-    request(token).then(readPlan).then(snapshot => {
-      if (session.current !== owner) return;
-      if (!snapshot.plan.id) {
-        const cached = loadStarterCache();
-        if (cached) {
-          setData(cached);
-          setStatus('ready');
-          return;
+    clearStaleStarterStorage();
+    setPhase('loading');
+    setSaveError(null);
+
+    requestStudyPlan(token)
+      .then(parseStudyPlanResponse)
+      .then(async (parsed) => {
+        if (session.current !== owner) return;
+        let obs = parsed.onboardingPreferences;
+
+        // If user arrived right after pre-signup onboarding and login.html sync hasn't landed yet,
+        // promote & persist local onboarding choices to Supabase once without overriding confirmed plans.
+        if (parsed.personalisationStatus !== 'confirmed' && !obs) {
+          const localObs = readLocalOnboardingPreferences();
+          if (localObs) {
+            try {
+              const syncRes = await requestStudyPlan(token, {
+                mode: 'onboarding',
+                onboardingPreferences: localObs,
+              });
+              if (session.current !== owner) return;
+              if (syncRes?.cloudSynced) {
+                obs = syncRes.onboardingPreferences ?? localObs;
+                clearLocalOnboardingPreferences();
+              } else {
+                obs = localObs;
+              }
+            } catch {
+              obs = localObs;
+            }
+          }
+        } else if (parsed.personalisationStatus === 'confirmed' || obs) {
+          clearLocalOnboardingPreferences();
         }
-      }
-      setData(snapshot);
-      setStatus('ready');
-    }).catch(() => {
-      if (session.current !== owner) return;
-      const cached = loadStarterCache();
-      if (cached) {
-        setData(cached);
-        setStatus('ready');
-        return;
-      }
-      setStatus('unavailable');
-    });
+
+        if (session.current !== owner) return;
+        setOnboardingPreferences(obs);
+        setData(parsed.snapshot);
+        setIsLegacyStarter(parsed.personalisationStatus === 'legacy_starter');
+
+        if (parsed.confirmed) {
+          setPhase('ready');
+          setSyncState('idle');
+        } else {
+          setPhase('needs_personalisation');
+          setSyncState('idle');
+        }
+      })
+      .catch((err) => {
+        if (session.current !== owner) return;
+        setSaveError(err instanceof Error ? err.message : 'Unable to load your saved study plan.');
+        setPhase('sync_failed');
+      });
   }, [active, token, attempt]);
 
-  // The endpoint replaces the whole document. Serialise writes and collapse rapid edits.
-  async function flush() {
+  // Serialise confirmed post-ready updates and report failures honestly.
+  async function flushQueue() {
     const owner = session.current;
     if (owner.sending || !token || token !== owner.token) return;
     owner.sending = true;
-    setStatus('saving');
+    setSyncState('saving');
+    setSaveError(null);
+
     try {
-      while (owner.pending && session.current === owner) {
-        const value = owner.pending;
-        const result = await request(token, value);
-        if (!result?.success || result.cloudSynced !== true) throw new Error('Not saved');
-        if (value === owner.pending) owner.pending = null;
+      while (owner.pending && owner.pending.length > 0 && session.current === owner) {
+        const batch = owner.pending.splice(0, owner.pending.length);
+        const latest = batch[batch.length - 1];
+        try {
+          const res = await requestStudyPlan(token, {
+            mode: 'confirm',
+            ...latest.snapshot,
+          });
+          if (!res?.success || res.cloudSynced !== true) {
+            throw new Error(res?.error || 'Could not sync changes to the server.');
+          }
+          if (session.current === owner && res.plan) {
+            setData(prev => ({ ...prev, plan: { ...prev.plan, ...res.plan } }));
+          }
+          batch.forEach(item => item.resolve?.(true));
+        } catch (err) {
+          // Restore latest unsent item so Retry can flush it without losing edits
+          if (!owner.pending) owner.pending = [];
+          owner.pending.unshift(latest);
+          for (let i = 0; i < batch.length - 1; i++) batch[i].resolve?.(false);
+          batch[batch.length - 1].resolve?.(false);
+          throw err;
+        }
       }
-      if (session.current === owner) setStatus('ready');
-    } catch {
-      if (session.current === owner) setStatus('unsaved');
+      if (session.current === owner) {
+        setSyncState('idle');
+        setSaveError(null);
+      }
+    } catch (err) {
+      if (session.current === owner) {
+        setSyncState('unsaved');
+        setSaveError(err instanceof Error ? err.message : 'Changes could not be saved.');
+      }
     } finally {
       owner.sending = false;
     }
   }
-  const save = useCallback((value: Snapshot) => {
-    if (!token || token !== session.current.token || token !== localStorage.getItem('IAT_TOKEN') ||
-        status === 'loading') return;
-    setData(value);
-    writeStarterCache(value);
-    if (status === 'unavailable' || status === 'temporary') {
-      // A failed read must never be followed by a blind overwrite.
-      setStatus('temporary');
-      return;
-    }
-    session.current.pending = value;
-    void flush();
-  }, [token, status]);
 
-  // Persist the deterministic starter schedule on first load without blocking UI on missing cloud table migrations.
-  const seedStarter = useCallback((value: Snapshot) => {
-    const owner = session.current;
-    if (!token || token !== owner.token || token !== localStorage.getItem('IAT_TOKEN')) return;
-    if (owner.seeded || status !== 'ready' || data.plan.id) return;
-    owner.seeded = true;
-    setData(value);
-    writeStarterCache(value);
-    void request(token, value).catch(() => {
-      // Local starter cache guarantees identical schedule on revisit even if cloud sync is deferred.
-    });
-  }, [token, status, data.plan.id]);
+  // First-time confirmation & generation from Setup screen (blocks double submit & never marks ready on fail)
+  const confirmPlan = useCallback(
+    async (nextSnapshot: Snapshot, nextOnboarding?: OnboardingPreferences | null): Promise<boolean> => {
+      const owner = session.current;
+      if (!token || token !== owner.token || token !== localStorage.getItem('IAT_TOKEN')) return false;
+      if (owner.creating) return false;
+      owner.creating = true;
+      setPhase('generating');
+      setSaveError(null);
+
+      try {
+        const res = await requestStudyPlan(token, {
+          mode: 'confirm',
+          ...nextSnapshot,
+          ...(nextOnboarding ? { onboardingPreferences: nextOnboarding } : {}),
+        });
+        if (session.current !== owner) return false;
+        if (!res?.success || res.cloudSynced !== true) {
+          throw new Error(res?.error || 'Failed to save your study plan.');
+        }
+        clearLocalOnboardingPreferences();
+        setData({
+          ...nextSnapshot,
+          plan: res.plan ? { ...nextSnapshot.plan, ...res.plan } : nextSnapshot.plan,
+        });
+        setIsLegacyStarter(false);
+        setSyncState('idle');
+        setPhase('ready');
+        return true;
+      } catch (err) {
+        if (session.current !== owner) return false;
+        setSaveError(
+          err instanceof Error
+            ? err.message
+            : 'We couldn’t save your study plan right now. Please try again.',
+        );
+        setPhase('needs_personalisation');
+        return false;
+      } finally {
+        owner.creating = false;
+      }
+    },
+    [token],
+  );
+
+  // Confirmed plan edits (session checks, weekly checklist, morning/evening switch, PlanEditor updates)
+  const save = useCallback(
+    (value: Snapshot): Promise<boolean> => {
+      const owner = session.current;
+      if (!token || token !== owner.token || token !== localStorage.getItem('IAT_TOKEN')) {
+        return Promise.resolve(false);
+      }
+      if (phase !== 'ready') return Promise.resolve(false);
+
+      setData(value);
+      return new Promise<boolean>((resolve) => {
+        if (!owner.pending) owner.pending = [];
+        owner.pending.push({ snapshot: value, resolve });
+        void flushQueue();
+      });
+    },
+    [token, phase],
+  );
 
   function retry() {
-    if (status === 'unsaved') return void flush();
-    if (status === 'temporary') setData(emptyPlan());
+    if (phase === 'ready' && syncState === 'unsaved') {
+      void flushQueue();
+      return;
+    }
     session.current.started = false;
     setAttempt(n => n + 1);
   }
+
   useEffect(() => {
-    if (status !== 'unsaved' && status !== 'saving' && status !== 'temporary') return;
-    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = true; };
+    if (syncState !== 'unsaved' && syncState !== 'saving' && phase !== 'generating') return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = true;
+    };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [status]);
-  return token === session.current.token ? { data, status, save, seedStarter, retry } :
-    { data: emptyPlan(), status: 'loading' as const, save, seedStarter, retry };
+  }, [syncState, phase]);
+
+  const activeToken = token === session.current.token;
+  return activeToken
+    ? {
+        phase,
+        syncState,
+        saveError,
+        data,
+        onboardingPreferences,
+        isLegacyStarter,
+        confirmPlan,
+        save,
+        retry,
+        // Compatibility alias while components adopt phase + syncState
+        status: phase === 'ready' ? (syncState === 'idle' ? 'ready' : syncState) : phase,
+      }
+    : {
+        phase: 'loading' as const,
+        syncState: 'idle' as const,
+        saveError: null,
+        data: emptyPlan(),
+        onboardingPreferences: null,
+        isLegacyStarter: false,
+        confirmPlan,
+        save,
+        retry,
+        status: 'loading' as const,
+      };
 }
 
-export function useSeedStarterPlan(
-  planner: ReturnType<typeof useSlsMyPath>,
-  waiting: boolean,
-  monday: string,
-  days: Snapshot['plan']['week'] extends infer W ? W extends { days: infer D } ? D : never : never,
-  startedAt?: string | null,
-) {
-  const { status, data, seedStarter } = planner;
-  const { plan } = data;
-  useEffect(() => {
-    if (status !== 'ready' || waiting || plan.id) return;
-    const owner = storageOwner() || 'local';
-    const createdAt = startedAt && Number.isFinite(Date.parse(startedAt))
-      ? startedAt
-      : new Date().toISOString();
-    seedStarter({
-      ...data,
-      plan: { ...plan, id: 'starter_' + owner, createdAt, week: { monday, days } },
-    });
-  }, [status, waiting, plan, monday, days, data, seedStarter, startedAt]);
-}
+export type PlannerController = ReturnType<typeof useSlsMyPath>;
+export type { Period };

@@ -1888,16 +1888,18 @@
       }
     }
 
-    function unlockDashboard() {
+    async function unlockDashboard() {
       closeOnboardingWizard();
-      
-      // Persist onboarding profile choices for the dashboard
+      const completedAt = new Date().toISOString();
+
+      // Persist onboarding profile choices temporarily until synced to the authenticated account
       localStorage.setItem('onboarding_exam', obState.exam);
       localStorage.setItem('onboarding_days', obState.days);
       localStorage.setItem('onboarding_hours', obState.hours);
       localStorage.setItem('onboarding_strong', JSON.stringify(obState.strong));
       localStorage.setItem('onboarding_weak', JSON.stringify(obState.weak));
       localStorage.setItem('onboarding_completed', 'true');
+      localStorage.setItem('onboarding_completed_at', completedAt);
 
       if (window.smartPrepAnalytics) {
         window.smartPrepAnalytics.track('Onboarding Completed', {
@@ -1907,8 +1909,40 @@
         });
       }
 
-      // Redirect directly to login/signup page
-      window.location.href = 'login.html?mode=signup&redirect=dashboard-react/index.html';
+      const token = localStorage.getItem('IAT_TOKEN');
+      if (token && token !== 'undefined' && token !== 'null' && token.trim() !== '') {
+        try {
+          const apiBase = (typeof API_BASE_URL !== 'undefined' && API_BASE_URL)
+            ? API_BASE_URL
+            : 'https://api.iisersmartprep.space/api';
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 3000);
+          await fetch(apiBase + '/user/study-plan', {
+            method: 'POST',
+            signal: controller.signal,
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({
+              mode: 'onboarding',
+              onboardingPreferences: {
+                exam: obState.exam,
+                days: Number(obState.days),
+                hours: Number(obState.hours),
+                strong: obState.strong,
+                weak: obState.weak,
+                completedAt
+              }
+            })
+          }).finally(() => clearTimeout(timer));
+        } catch (_) {}
+        window.location.href = '/dashboard-react/index.html?returnTo=path';
+        return;
+      }
+
+      // Redirect directly to signup and carry user to My Path setup
+      window.location.href = 'login.html?mode=signup&redirect=' + encodeURIComponent('/dashboard-react/index.html?returnTo=path');
     }
 
     window.addEventListener('DOMContentLoaded', () => {

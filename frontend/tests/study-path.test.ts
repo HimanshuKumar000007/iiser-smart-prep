@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  buildWeek, dateKey, datesFor, emptyPlan, planStartKey, readPlan, scheduleWeek, sessionsFor, type Profile,
+  buildPrefillFromOnboarding, buildWeek, dateKey, datesFor, emptyPlan, goalsFor,
+  parseStudyPlanResponse, planStartKey, readPlan, regenerateWeekPreservingProgress,
+  scheduleWeek, sessionsFor, type Profile,
 } from '../src/components/dashboard/aiPathGenerator';
 import { getStoredStudentEmail } from '../src/lib/studentSession';
 import { libraryData } from '../src/components/dashboard/lessonLibrary';
@@ -135,4 +137,82 @@ test('getStoredStudentEmail reads currentUserEmail, currentUser_email, and JWT p
   assert.equal(getStoredStudentEmail(), 'snake@example.com');
   store.set('currentUserEmail', 'camel@example.com');
   assert.equal(getStoredStudentEmail(), 'camel@example.com');
+});
+
+test('parseStudyPlanResponse distinguishes direct signup, onboarding_partial, legacy_starter, and confirmed', () => {
+  const none = parseStudyPlanResponse({ ...emptyPlan(), success: true, exists: false, personalisationStatus: 'none' });
+  assert.equal(none.personalisationStatus, 'none');
+  assert.equal(none.confirmed, false);
+
+  const partial = parseStudyPlanResponse({
+    ...emptyPlan(),
+    success: true,
+    exists: false,
+    personalisationStatus: 'onboarding_partial',
+    onboardingPreferences: { exam: 'iiser', hours: 5, days: 6, strong: ['Physics'], weak: ['Biology'] },
+  });
+  assert.equal(partial.personalisationStatus, 'onboarding_partial');
+  assert.equal(partial.confirmed, false);
+  const prefill = buildPrefillFromOnboarding(partial.onboardingPreferences);
+  assert.equal(prefill.hasOnboarding, true);
+  assert.equal(prefill.isComplete, false);
+  assert.equal(prefill.dailyHours, 5);
+  assert.equal(prefill.weakSubject, 'Biology');
+  assert.equal(prefill.strongSubject, 'Physics');
+
+  const legacy = parseStudyPlanResponse({
+    ...emptyPlan(),
+    success: true,
+    exists: true,
+    confirmed: false,
+    personalisationStatus: 'legacy_starter',
+    plan: { id: 'starter_user1', createdAt: '2026-12-19T10:00:00.000Z', answers: emptyPlan().plan.answers },
+    dailySlots: { '2026-12-19:Lesson:phy_units:60': true },
+  });
+  assert.equal(legacy.personalisationStatus, 'legacy_starter');
+  assert.equal(legacy.confirmed, false);
+  assert.equal(legacy.snapshot.dailySlots['2026-12-19:Lesson:phy_units:60'], true);
+
+  const confirmed = parseStudyPlanResponse({
+    ...emptyPlan(),
+    success: true,
+    exists: true,
+    plan: { id: 'plan_179777', createdAt: '2026-12-19T10:00:00.000Z', confirmed: true, answers: emptyPlan().plan.answers },
+  });
+  assert.equal(confirmed.personalisationStatus, 'confirmed');
+  assert.equal(confirmed.confirmed, true);
+});
+
+test('PCM keeps Biology active even with Physics focus, PCB keeps Mathematics active, and mid-week edits preserve past/completed days', () => {
+  const pcmPlan = emptyPlan().plan;
+  pcmPlan.id = 'plan_pcm';
+  pcmPlan.confirmed = true;
+  pcmPlan.answers = { ...pcmPlan.answers, stream: 'PCM', weakSubject: 'Physics', dailyHours: 3, currentStage: 'STARTING' };
+  const pcmDays = buildWeek(pcmPlan, monday, free);
+  const pcmSubjects = new Set(pcmDays.flatMap(d => d.map(b => b.chapter ? free.entries.find(e => e.id === b.chapter)?.subject : null).filter(Boolean)));
+  assert.deepEqual([...pcmSubjects].sort(), ['Biology', 'Chemistry', 'Mathematics', 'Physics']);
+  assert.ok(goalsFor(pcmPlan)[0].task.includes('Biology'));
+
+  const pcbPlan = emptyPlan().plan;
+  pcbPlan.id = 'plan_pcb';
+  pcbPlan.confirmed = true;
+  pcbPlan.answers = { ...pcbPlan.answers, stream: 'PCB', weakSubject: 'Chemistry', dailyHours: 5, currentStage: 'REVISION' };
+  const pcbDays = buildWeek(pcbPlan, monday, free);
+  const pcbSubjects = new Set(pcbDays.flatMap(d => d.map(b => b.chapter ? free.entries.find(e => e.id === b.chapter)?.subject : null).filter(Boolean)));
+  assert.deepEqual([...pcbSubjects].sort(), ['Biology', 'Chemistry', 'Mathematics', 'Physics']);
+  assert.ok(goalsFor(pcbPlan)[0].task.includes('Mathematics'));
+
+  // Mid-week preference edit: Tuesday completed 3h schedule must remain untouched when changing Wed..Sun to 5h
+  const weekDates = datesFor(new Date(2026, 11, 30, 10, 0)); // Wednesday 30 Dec 2026
+  const monKey = dateKey(weekDates[0]);
+  const tueKey = dateKey(weekDates[1]);
+  const initialDays = buildWeek(pcmPlan, monKey, free);
+  const existingPlan = { ...pcmPlan, week: { monday: monKey, days: initialDays } };
+  const tueBlock = initialDays[1][0];
+  const dailySlots = { [`${tueKey}:${tueBlock.kind}:${tueBlock.chapter}:${tueBlock.minutes}`]: true };
+  const updatedAnswers: Profile = { ...pcmPlan.answers, dailyHours: 5, currentStage: 'MIDWAY' };
+  const mergedDays = regenerateWeekPreservingProgress(existingPlan, updatedAnswers, monKey, dateKey(weekDates[2]), weekDates, free, dailySlots);
+  assert.deepEqual(mergedDays[0], initialDays[0]); // Monday (< todayKey) preserved at 3h
+  assert.deepEqual(mergedDays[1], initialDays[1]); // Tuesday (completed + < todayKey) preserved at 3h
+  assert.equal(mergedDays[2].reduce((s, b) => s + b.minutes, 0), 300); // Wednesday regenerated to 5h!
 });

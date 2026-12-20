@@ -332,7 +332,7 @@ function DashboardApp() {
         url.searchParams.delete('returnTo');
         window.history.replaceState({}, '', url.toString());
 
-        if (returnToParam === 'weak_areas' || returnToParam === 'dashboard' || returnToParam === 'analytics' || returnToParam.split(':')[0] === 'pyqs') {
+        if (returnToParam === 'weak_areas' || returnToParam === 'dashboard' || returnToParam === 'path' || returnToParam === 'analytics' || returnToParam.split(':')[0] === 'pyqs') {
           localStorage.setItem('dashboard_current_view', returnToParam);
         } else if (returnToParam.split(':')[0] === 'mock_tests') {
           // Reload in the library so a saved attempt can be resumed without reopening a dialog.
