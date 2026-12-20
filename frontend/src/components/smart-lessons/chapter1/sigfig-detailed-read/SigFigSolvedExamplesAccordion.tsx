@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, AlertTriangle, CheckCircle2, Sparkles, BookOpen } from 'lucide-react';
-import katex from 'katex';
 import 'katex/dist/katex.min.css';
+import { renderAccessibleKatex } from '../../shared/katexAccessibility';
 import { SIG_FIG_SOLVED_EXAMPLES, SigFigSolvedExample } from './sigFigDetailedReadData';
 
 export function SigFigSolvedExamplesAccordion() {
@@ -10,11 +10,7 @@ export function SigFigSolvedExamplesAccordion() {
 
   const renderMath = (latexStr: string, isBlock = false) => {
     try {
-      return katex.renderToString(latexStr, {
-        displayMode: isBlock,
-        throwOnError: false,
-        output: 'html',
-      });
+      return renderAccessibleKatex(latexStr, isBlock);
     } catch {
       return `<span class="font-mono text-cyan-300">${latexStr}</span>`;
     }

@@ -14,8 +14,8 @@ import {
   Info,
   Maximize2
 } from 'lucide-react';
-import katex from 'katex';
 import 'katex/dist/katex.min.css';
+import { renderAccessibleKatex } from '../../shared/katexAccessibility';
 import {
   SEVEN_BASE_DIMENSIONS,
   DERIVED_DIMENSIONS_TABLE,
@@ -48,7 +48,7 @@ export function DimensionsDetailedRead({
 
   const renderMath = (latex: string, isBlock = false) => {
     try {
-      return katex.renderToString(latex, { displayMode: isBlock, throwOnError: false, output: 'html' });
+      return renderAccessibleKatex(latex, isBlock);
     } catch {
       return `<span class="font-mono text-cyan-300">${latex}</span>`;
     }

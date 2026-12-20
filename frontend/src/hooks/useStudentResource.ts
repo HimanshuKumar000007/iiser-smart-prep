@@ -6,11 +6,50 @@ export const INVALID = 'The response was incomplete.';
 const token = () => localStorage.getItem('IAT_TOKEN');
 type Snapshot<T> = { owner: string | null; path: string | null; data: T | null; error: string | null; loading: boolean };
 
-// One live read per resource. Keep verified results only in this mounted session.
+// Session-scoped response cache so switching tabs never flashes "Syncing..." or "-" for already-fetched data.
+const resourceCache = new Map<string, unknown>();
+
+export function invalidateStudentResources(pathPrefix?: string) {
+  if (!pathPrefix) {
+    resourceCache.clear();
+    return;
+  }
+  for (const key of resourceCache.keys()) {
+    if (key.includes(pathPrefix)) resourceCache.delete(key);
+  }
+}
+
+function readCached<T>(owner: string | null, path: string | null, parse: (payload: unknown) => T): T | null {
+  if (!owner || !path) return null;
+  const key = `${owner}::${path}`;
+  if (!resourceCache.has(key)) return null;
+  try {
+    return parse(resourceCache.get(key));
+  } catch {
+    resourceCache.delete(key);
+    return null;
+  }
+}
+
 export function useStudentResource<T>(path: string | null, parse: (payload: unknown) => T) {
   const owner = token();
-  const [state, setState] = useState<Snapshot<T>>({ owner, path, data: null, error: null, loading: !!path });
+  const [state, setState] = useState<Snapshot<T>>(() => {
+    const cached = readCached(owner, path, parse);
+    return { owner, path, data: cached, error: null, loading: !!path && cached == null };
+  });
   const active = useRef<AbortController | null>(null);
+
+  // Evict stale tokens whenever account changes
+  useEffect(() => {
+    if (!owner) {
+      resourceCache.clear();
+      return;
+    }
+    const prefix = `${owner}::`;
+    for (const key of resourceCache.keys()) {
+      if (!key.startsWith(prefix)) resourceCache.delete(key);
+    }
+  }, [owner]);
 
   const refresh = useCallback(async () => {
     if (!path || active.current || owner !== token()) return;
@@ -18,8 +57,18 @@ export function useStudentResource<T>(path: string | null, parse: (payload: unkn
     active.current = controller;
     const current = () => controller === active.current && token() === owner;
     const timeout = window.setTimeout(() => controller.abort(), 12000);
-    const same = (s: Snapshot<T>) => s.owner === owner && s.path === path ? s.data : null;
-    setState(s => ({ owner, path, loading: true, data: same(s), error: s.owner === owner && s.path === path ? s.error : null }));
+    const cachedNow = readCached(owner, path, parse);
+    const same = (s: Snapshot<T>) => (s.owner === owner && s.path === path && s.data != null ? s.data : cachedNow);
+    setState(s => {
+      const prevData = same(s);
+      return {
+        owner,
+        path,
+        loading: prevData == null,
+        data: prevData,
+        error: s.owner === owner && s.path === path ? s.error : null,
+      };
+    });
     let message = 'Couldn’t reach SmartPrep.';
     let allowPrevious = true;
     try {
@@ -41,6 +90,7 @@ export function useStudentResource<T>(path: string | null, parse: (payload: unkn
       const json = await response.json();
       if (!current()) return;
       const data = parse(json);
+      if (owner && path) resourceCache.set(`${owner}::${path}`, json);
       if (current()) setState({ owner, path, loading: false, data, error: null });
     } catch {
       if (!current()) return;
@@ -64,9 +114,10 @@ export function useStudentResource<T>(path: string | null, parse: (payload: unkn
   }, [refresh]);
 
   const valid = !!path && state.path === path && state.owner === owner;
-  const data = valid ? state.data : null;
+  const cachedFallback = !valid ? readCached(owner, path, parse) : null;
+  const data = valid ? state.data : cachedFallback;
   const error = valid ? state.error : null;
-  return { data, error, stale: !!error && !!data, loading: valid ? state.loading : !!path, refresh };
+  return { data, error, stale: !!error && !!data, loading: valid ? state.loading : (!!path && cachedFallback == null), refresh };
 }
 
 export function requireData(condition: unknown): asserts condition {

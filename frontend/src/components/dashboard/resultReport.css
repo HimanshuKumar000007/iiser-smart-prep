@@ -128,7 +128,12 @@
 .rr-meta span { background:var(--soft); color:var(--blue); padding:2px 8px; border-radius:6px; font-weight:500; font-size:12px; }
 .rr-stem, .rr-options, .rr-explanation { font-size:14px; line-height:1.75; overflow-wrap:anywhere; }
 .rr-stem { margin:18px 0 4px; font-size:15px; }
+:is(.rr-stem,.rr-options,.rr-explanation) sub,
+:is(.rr-stem,.rr-options,.rr-explanation) sup { font-size:0.72em; line-height:0; position:relative; vertical-align:baseline; }
+:is(.rr-stem,.rr-options,.rr-explanation) sub { bottom:-0.25em; }
+:is(.rr-stem,.rr-options,.rr-explanation) sup { top:-0.45em; }
 .rr-page img { max-height:330px; max-width:100%; margin-block:12px; background:white; border-radius:8px; }
+.rr-options img { max-height:140px; max-width:min(100%, 240px); width:auto; margin:4px 0; object-fit:contain; }
 .rr-page table { width:100%; text-align:left; font-size:13px; }
 .rr-page th,.rr-page td { padding:10px; border-bottom:1px solid var(--line); }
 .rr-page th { font-weight:500; }

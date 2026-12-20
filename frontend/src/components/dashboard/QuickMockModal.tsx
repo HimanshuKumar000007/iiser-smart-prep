@@ -51,8 +51,8 @@ export function QuickMockModal({ subject, select, pro, start, upgrade, initialCh
       <h2>Quick mocks</h2>
       <p>
         Choose a chapter for a 30-minute set of 16 questions.
-        {data && ` ${data.length} ${subject} chapters · ${totalSubjectSets} sets (312 across 78 chapters).`}
-        {!pro && ' Set 1 is free in every chapter.'}
+        {data && ` ${data.length} ${subject} chapters · ${totalSubjectSets} sets (275 active across 78 chapters).`}
+        {!pro && ' Set 1 is free in every active chapter.'}
       </p>
       <SubjectChoices select={select} subject={subject}/>
       {missing && <MockDialog title="Quick mock coming soon" close={() => setMissing(false)}>
@@ -70,18 +70,25 @@ export function QuickMockModal({ subject, select, pro, start, upgrade, initialCh
         <div className="mc-empty" role="alert">Couldn’t load the chapter list.<button className="mc-link" onClick={refresh}><RefreshCw size={15}/>Retry</button></div> :
         chapters.length ? chapters.map(ch => {
           const unlocked = pro || ch.mocks.some(m => m.variant === 1);
+          const doneCount = ch.completedSets ?? ch.mocks.filter(m => m.completed).length;
+          const bestSummary = ch.bestCorrect != null
+            ? ` · Best ${ch.bestCorrect}/${ch.bestTotal ?? 16}${ch.bestPct != null ? ` (${ch.bestPct}%)` : ''}`
+            : '';
+          const statusLabel = doneCount > 0 ? ` · ${doneCount}/${ch.mocks.length} done${bestSummary}` : '';
           return <button className="mc-chapter" key={ch.chapterId} onClick={() => { setChapter(ch); setVariant(0); }}>
             <span className="mc-name"><strong>{ch.chapterTitle}</strong><small>{ch.mocks.length} {ch.mocks.length === 1 ? 'set' : 'sets'}
-              {!pro && unlocked && ' · Set 1 free'}</small></span>
+              {!pro && unlocked && ' · Set 1 free'}{statusLabel}</small></span>
             {!unlocked && <LockKeyhole size={15}/>}<ChevronRight size={17}/>
           </button>;
         }) : <div className="mc-empty">No matching sets.{query && <button onClick={() => setQuery('')} className="mc-link">Clear search</button>}</div>}
       <a className="mc-link" href="/mock_test/quick_mock_homepage?filter=misc#library-workspace">Explore 40 mixed &amp; 279 library drills (319)<ArrowUpRight size={16}/></a>
       {chapter && selected && <MockDialog title={chapter.chapterTitle} close={() => setChapter(undefined)}>
-        <p>{subject} · {selected.questionCount} questions · {selected.durationMinutes} min</p>
+        <p>{subject} · {selected.questionCount} questions · {selected.durationMinutes} min
+          {selected.completed && selected.bestCorrect != null && ` · Completed (Best ${selected.bestCorrect}/${selected.bestTotal ?? 16})`}
+        </p>
         <div className="mc-variants">
           {chapter.mocks.map((m, i) => <button key={m.id} aria-pressed={i === variant} onClick={() => setVariant(i)}>
-            Set {m.variant}{!pro && m.variant !== 1 && <LockKeyhole size={13}/>}
+            Set {m.variant}{m.completed && m.bestCorrect != null ? ` (${m.bestCorrect}/${m.bestTotal ?? 16})` : ''}{!pro && m.variant !== 1 && <LockKeyhole size={13}/>}
           </button>)}
         </div>
         <p>{!available ? 'This set is included in the IAT Pro Pass.' : !pro ? 'Set 1 is free with scoring and solutions. Your timer starts when the questions load.' : 'Your timer starts when the questions load. Finish the set in one sitting.'}</p>

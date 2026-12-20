@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, CheckCircle2, Sparkles, BookOpen } from 'lucide-react';
-import katex from 'katex';
 import 'katex/dist/katex.min.css';
+import { renderAccessibleKatex } from '../../shared/katexAccessibility';
 import { FORMULAE_SOLVED_EXAMPLES, FormulaeSolvedExample } from './dimensionalFormulaeDetailedReadData';
 
 export function FormulaeSolvedExamplesAccordion() {
@@ -10,11 +10,7 @@ export function FormulaeSolvedExamplesAccordion() {
 
   const renderMath = (latexStr: string, isBlock = false) => {
     try {
-      return katex.renderToString(latexStr, {
-        displayMode: isBlock,
-        throwOnError: false,
-        output: 'html',
-      });
+      return renderAccessibleKatex(latexStr, isBlock);
     } catch {
       return `<span class="font-mono text-cyan-300">${latexStr}</span>`;
     }
@@ -32,8 +28,9 @@ export function FormulaeSolvedExamplesAccordion() {
     <div className="space-y-4">
       {/* Examples List */}
       <div className="space-y-3.5">
-        {visibleExamples.map((ex) => {
+        {visibleExamples.map((ex, idx) => {
           const isExpanded = expandedId === ex.id;
+          const displayNum = showAll ? ex.number : idx + 1;
           return (
             <div
               key={ex.id}
@@ -51,7 +48,7 @@ export function FormulaeSolvedExamplesAccordion() {
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="px-2 py-0.5 rounded-md bg-cyan-500/10 text-cyan-300 font-mono text-[11px] font-bold uppercase tracking-wider border border-cyan-500/20">
-                      Derivation 0{ex.number}
+                      Derivation {String(displayNum).padStart(2, '0')}
                     </span>
                     <span className="px-2 py-0.5 rounded-md bg-violet-500/10 text-violet-300 text-[11px] font-medium border border-violet-500/20">
                       {ex.category}

@@ -1,8 +1,9 @@
-import { createElement, memo, useCallback, useEffect, useRef, useState } from 'react';
+import { createElement, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Clock3, Flag, Grid2X2, X } from 'lucide-react';
+import { invalidateStudentResources } from '../../hooks/useStudentResource';
 import { formatTime } from './mockLibrary';
 import { MockDialog } from './QuickMockModal';
-import { QuestionFigure, RichQuestionText } from './QuestionRichContent';
+import { extractQuestionImageUrls, preloadQuestionMedia, QuestionFigure, RichQuestionText } from './QuestionRichContent';
 import { postSession, type Session } from './pyqData';
 
 // Render the paper's scientific notation, tables and hosted/local figures safely.
@@ -31,6 +32,20 @@ export function PYQPlayer({ session, exit, review }: Props) {
   const saving = useRef(false);
   const answered = answers.filter(i => i >= 0).length;
   const q = questions[index];
+  const subjectsList = useMemo(() => {
+    const seen: string[] = [];
+    for (const item of questions) {
+      if (item.subject && !seen.includes(item.subject)) seen.push(item.subject);
+    }
+    return seen;
+  }, [questions]);
+  const [jumpSubject, setJumpSubject] = useState<string>('All');
+  useEffect(() => {
+    const urls = [index, index + 1, index + 2]
+      .filter(i => i >= 0 && i < questions.length)
+      .flatMap(i => extractQuestionImageUrls(questions[i]));
+    preloadQuestionMedia(urls);
+  }, [index, questions]);
   const move = (i: number) => {
     const now = Date.now();
     if (now >= end || payload.current) return;
@@ -60,6 +75,7 @@ export function PYQPlayer({ session, exit, review }: Props) {
     try {
       const result = await postSession('submit', payload.current, owner);
       if (!result?.success || result.mockResultId !== sessionId) throw new Error();
+      invalidateStudentResources();
       review(result.mockResultId);
     } catch {
       saving.current = false;
@@ -104,6 +120,23 @@ export function PYQPlayer({ session, exit, review }: Props) {
             <strong aria-live="polite">Question {index + 1} of {questions.length}</strong>
             <button className="mc-link" onClick={() => setPopup('jump')}><Grid2X2 size={16}/>{answered} answered</button>
           </div>
+          {subjectsList.length > 1 && (
+            <div className="pp-subfilter" role="group" aria-label="Jump by subject">
+              {subjectsList.map(sub => {
+                const firstIdx = questions.findIndex(item => item.subject === sub);
+                return (
+                  <button
+                    key={sub}
+                    type="button"
+                    aria-pressed={q.subject === sub}
+                    onClick={() => { if (firstIdx >= 0) { setJumpSubject(sub); move(firstIdx); } }}
+                  >
+                    {sub}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <progress value={answered} max={questions.length} aria-label="Questions answered"/>
           <section className="is-card">
             <div className="mc-list-head"><span className="mc-meta">{q.subject} · IAT {q.year}</span>
@@ -132,9 +165,22 @@ export function PYQPlayer({ session, exit, review }: Props) {
       {popup && <MockDialog title={popup === 'jump' ? 'Jump to question' : popup === 'exit' ? 'Leave practice?' : 'Submit this set?'} close={() => setPopup(undefined)}>
         {popup === 'jump' ? <>
           <p>{answered} answered · {flags.filter(Boolean).length} flagged</p>
-          <div className="pp-jump">{questions.map((question, i) => <button key={question.id} aria-current={i === index}
-            data-done={answers[i] !== -1} aria-label={'Question ' + (i + 1) + (answers[i] !== -1 ? ', answered' : ', unanswered') + (flags[i] ? ', flagged' : '')}
-            onClick={() => move(i)}>{i + 1}{flags[i] && <Flag size={10}/>}</button>)}</div>
+          {subjectsList.length > 1 && (
+            <div className="pp-subfilter" role="group" aria-label="Filter grid by subject">
+              {['All', ...subjectsList].map(sub => (
+                <button key={sub} type="button" aria-pressed={jumpSubject === sub} onClick={() => setJumpSubject(sub)}>
+                  {sub}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="pp-jump">{questions.map((question, i) =>
+            (jumpSubject === 'All' || question.subject === jumpSubject) ? (
+              <button key={question.id} aria-current={i === index}
+                data-done={answers[i] !== -1} aria-label={'Question ' + (i + 1) + (question.subject ? ' (' + question.subject + ')' : '') + (answers[i] !== -1 ? ', answered' : ', unanswered') + (flags[i] ? ', flagged' : '')}
+                onClick={() => move(i)}>{i + 1}{flags[i] && <Flag size={10}/>}</button>
+            ) : null
+          )}</div>
         </> : <>
           <p>{popup === 'exit' ? 'Unsaved answers will be lost.' : answered + ' answered · ' + (questions.length - answered) + ' skipped · ' + flags.filter(Boolean).length + ' flagged'}</p>
           <div className="is-actions"><button onClick={() => setPopup(undefined)}>Go back</button>

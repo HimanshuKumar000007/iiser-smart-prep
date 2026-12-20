@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Copy, Check, Info } from 'lucide-react';
-import katex from 'katex';
+import { renderAccessibleKatex } from '../shared/katexAccessibility';
 import { FormulaItem } from './chapter1Data';
 
 export function FormulaBlock({ formula }: { formula: FormulaItem }) {
@@ -14,10 +14,7 @@ export function FormulaBlock({ formula }: { formula: FormulaItem }) {
 
   const renderedLatex = useMemo(() => {
     try {
-      return katex.renderToString(formula.latex, {
-        displayMode: true,
-        throwOnError: false,
-      });
+      return renderAccessibleKatex(formula.latex, true);
     } catch {
       return formula.rawText;
     }

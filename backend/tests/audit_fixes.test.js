@@ -30,7 +30,14 @@ function createInMemorySupabase(seed = {}) {
     const runQuery = () => {
       const table = tables[tableName] || (tables[tableName] = []);
       let rows = table.filter(row =>
-        state.filters.every(([col, val, op]) => op === "neq" ? row[col] !== val : row[col] === val)
+        state.filters.every(([col, val, op]) => {
+          if (op === "neq") return row[col] !== val;
+          if (op === "like") {
+            const prefix = String(val).replace(/%$/, "");
+            return String(row[col] || "").startsWith(prefix);
+          }
+          return row[col] === val;
+        })
       );
 
       if (state.action === "insert") {
@@ -74,6 +81,7 @@ function createInMemorySupabase(seed = {}) {
       delete() { state.action = "delete"; return builder; },
       eq(col, val) { state.filters.push([col, val, "eq"]); return builder; },
       neq(col, val) { state.filters.push([col, val, "neq"]); return builder; },
+      like(col, val) { state.filters.push([col, val, "like"]); return builder; },
       order(col, opts = {}) { state.orders.push({ col, ascending: opts.ascending !== false }); return builder; },
       single() { state.singleMode = "single"; return Promise.resolve(runQuery()); },
       maybeSingle() { state.singleMode = "maybeSingle"; return Promise.resolve(runQuery()); },
@@ -182,6 +190,17 @@ test("Quick Mock persists idempotently to mock_results & mock_question_attempts 
     const enrichedQ9 = details.attempts.find(a => a.question_id === "qm_phy_units_01_q09");
     assert.ok(enrichedQ9.question.length > 10);
     assert.ok(enrichedQ9.image?.startsWith("/assets/diagrams/"));
+
+    // 6. Catalog endpoint enriches chapter & set completion + best score
+    const catalogRes = await fetch(`${baseUrl}/api/quick-mocks/catalog?subject=Physics`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    assert.equal(catalogRes.status, 200);
+    const catalogJson = await catalogRes.json();
+    const phyUnits = catalogJson.chapters.find(c => c.chapterId === "phy_units");
+    assert.equal(phyUnits.completedSets, 1);
+    assert.equal(phyUnits.mocks[0].completed, true);
+    assert.equal(phyUnits.mocks[0].attempts, 1);
   } finally {
     server.close();
   }
@@ -362,4 +381,60 @@ test("mockResultAnalysis & mockAnalytics report subject accuracy ties honestly",
 
   const analytics = calculateAnalytics([currentResult], attempts);
   assert.deepEqual(analytics.analytics.strongestSubject.tiedSubjects.sort(), ["Biology", "Physics"]);
+});
+
+test("Round 2: chapter_id=null PYQ subject accuracy (32%), skip exclusion in questionsSolved, and weakTopics sorting", () => {
+  const { calculatePerformanceInsights } = require("../services/performanceInsightsService");
+
+  // 4/15 Chemistry mock + 2/4 Chemistry PYQs (3 of which have chapter_id: null) = 6/19 = 32%
+  const mockChemAttempts = Array.from({ length: 15 }, (_, i) => ({
+    mock_result_id: "m1",
+    mock_id: "IAT_FULL_01",
+    question_id: `mq-chem-${i}`,
+    chapter_id: "chem_basic_concepts",
+    subject: "Chemistry",
+    selected_answer: 0,
+    is_correct: i < 4
+  }));
+  const pyqChemAttempts = [
+    { quiz_attempt_id: "pyq1", chapter_id: "chem_basic_concepts", subject: "Chemistry", question_id: "pyq-c1", selected_answer: 0, is_correct: false },
+    { quiz_attempt_id: "pyq1", chapter_id: null, subject: "Chemistry", question_id: "pyq-c2", selected_answer: 1, is_correct: true },
+    { quiz_attempt_id: "pyq1", chapter_id: null, subject: "Chemistry", question_id: "pyq-c3", selected_answer: 2, is_correct: true },
+    { quiz_attempt_id: "pyq1", chapter_id: null, subject: "Chemistry", question_id: "pyq-c4", selected_answer: 0, is_correct: false },
+    // Explicit skip must NOT inflate questionsSolved
+    { quiz_attempt_id: "pyq1", chapter_id: null, subject: "Chemistry", question_id: "pyq-skip", selected_answer: -1, is_correct: false }
+  ];
+  const mockSkipped = {
+    mock_result_id: "m1",
+    mock_id: "IAT_FULL_01",
+    question_id: "mq-skip",
+    chapter_id: "phy_units",
+    subject: "Physics",
+    selected_answer: null,
+    is_correct: false
+  };
+
+  // Two weak chapters added out of accuracy order: phy_units (60%) before chem_basic_concepts (20%)
+  const res = calculatePerformanceInsights({
+    userObj: { id: "u-r2" },
+    parentAttempts: [
+      { id: "pa1", chapter_id: "phy_units", subject: "Physics", total_questions: 10, correct_answers: 6, wrong_answers: 4, created_at: "2026-12-19T10:00:00Z" },
+      { id: "pa2", chapter_id: "chem_basic_concepts", subject: "Chemistry", total_questions: 10, correct_answers: 2, wrong_answers: 8, created_at: "2026-12-19T11:00:00Z" }
+    ],
+    questionAttempts: pyqChemAttempts,
+    mockResults: [
+      { id: "m1", mock_id: "IAT_FULL_01", correct: 4, wrong: 11, skipped: 45, score: 5, time_taken: 120, created_at: "2026-12-19T09:00:00Z" }
+    ],
+    mockQuestionAttempts: [...mockChemAttempts, mockSkipped],
+    lessonSessions: [],
+    revisions: [],
+    daysUntilExam: 169,
+    sources: { sls: "available", mock: "available", revision: "available", lessonSessions: "available" }
+  });
+
+  const chemSubj = res.subjectPerformance.find(s => s.name === "Chemistry");
+  assert.equal(chemSubj.score, 32, `Expected Chemistry accuracy (4+2)/(15+4)=32%, got ${chemSubj.score}%`);
+  assert.equal(res.overview.questionsSolved, 19, `Expected 15+4=19 answered questions (skips excluded), got ${res.overview.questionsSolved}`);
+  assert.equal(res.weakTopics[0].topic, "Some Basic Concepts of Chemistry");
+  assert.equal(res.weakTopics[0].accuracy, "20%");
 });

@@ -108,7 +108,7 @@ export function SummaryTab({
             >
               <div className="flex items-center justify-between">
                 <span className="px-2.5 py-0.5 rounded-md text-[10.5px] font-bold bg-white/5 text-cyan-300 font-heading border border-white/5">
-                  Concept 0{idx + 1}
+                  Concept {String(idx + 1).padStart(2, '0')}
                 </span>
                 <span className="text-[11px] text-white/40 font-mono">{concept.duration}</span>
               </div>

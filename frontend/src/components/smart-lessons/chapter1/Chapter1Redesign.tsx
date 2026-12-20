@@ -29,7 +29,7 @@ interface Chapter1RedesignProps {
   onCompletionChange?: (completed: boolean) => void;
 }
 
-export function Chapter1Redesign({ onNavigate, onCompletionChange }: Chapter1RedesignProps) {
+export function Chapter1Redesign({ onNavigate, isCompleted = false, onCompletionChange }: Chapter1RedesignProps) {
   // ── State Persistence ──────────────────────────────────────────────────────
   const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
     try {
@@ -71,6 +71,7 @@ export function Chapter1Redesign({ onNavigate, onCompletionChange }: Chapter1Red
   });
 
   const [completedConcepts, setCompletedConcepts] = useState<boolean[]>(() => {
+    if (isCompleted) return Array(CONCEPTS.length).fill(true);
     try {
       const saved = localStorage.getItem('chapter1_completed_concepts');
       if (saved) return JSON.parse(saved);
@@ -79,6 +80,23 @@ export function Chapter1Redesign({ onNavigate, onCompletionChange }: Chapter1Red
       return Array(CONCEPTS.length).fill(false);
     }
   });
+
+  const prevIsCompletedRef = useRef<boolean>(isCompleted);
+  useEffect(() => {
+    if (isCompleted) {
+      setCompletedConcepts((prev) => {
+        if (prev.length === CONCEPTS.length && prev.every(Boolean)) return prev;
+        const next = Array(CONCEPTS.length).fill(true);
+        try { localStorage.setItem('chapter1_completed_concepts', JSON.stringify(next)); } catch {}
+        return next;
+      });
+    } else if (prevIsCompletedRef.current && !isCompleted) {
+      const next = Array(CONCEPTS.length).fill(false);
+      setCompletedConcepts(next);
+      try { localStorage.setItem('chapter1_completed_concepts', JSON.stringify(next)); } catch {}
+    }
+    prevIsCompletedRef.current = isCompleted;
+  }, [isCompleted]);
 
   const allModulesCompleted = completedConcepts.length === CONCEPTS.length && completedConcepts.every(Boolean);
 

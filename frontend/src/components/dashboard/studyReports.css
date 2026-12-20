@@ -66,6 +66,13 @@ body:has(.pp-player[open]) { overflow:hidden; }
 .pp-text table { margin-block:8px; }
 .pp-text :is(th,td) { padding:5px; border:1px solid var(--line); }
 :is(.pp-text,.pp-answer) img { background:white; margin:12px 0; max-width:100%; max-height:48vh; object-fit:contain; }
+.pp-answer img { max-height:150px; max-width:min(100%, 260px); width:auto; margin:4px 0; }
+:is(.pp-text,.pp-answer) sub, :is(.pp-text,.pp-answer) sup { font-size:0.72em; line-height:0; position:relative; vertical-align:baseline; }
+:is(.pp-text,.pp-answer) sub { bottom:-0.25em; }
+:is(.pp-text,.pp-answer) sup { top:-0.45em; }
+.pp-subfilter { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 12px; }
+.pp-subfilter button { font-size:12px; font-weight:500; padding:5px 12px; border-radius:999px; border:1px solid var(--line); background:var(--panel); color:var(--muted); cursor:pointer; }
+.pp-subfilter button[aria-pressed=true] { border-color:var(--blue); background:var(--soft); color:var(--blue); font-weight:600; }
 .pp-answer {
   display:flex; align-items:center; text-align:left; width:100%; gap:12px; border-radius:14px;
   border:1px solid var(--line); margin:10px 0; padding:12px 15px; font-size:14px;

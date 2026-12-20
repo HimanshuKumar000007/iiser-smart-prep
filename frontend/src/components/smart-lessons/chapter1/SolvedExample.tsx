@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, CheckCircle, Calculator, Sparkles } from 'lucide-react';
-import katex from 'katex';
+import { renderAccessibleKatex } from '../shared/katexAccessibility';
 import { SolvedExampleItem } from './chapter1Data';
 
 export function SolvedExample({ example }: { example: SolvedExampleItem }) {
@@ -8,10 +8,7 @@ export function SolvedExample({ example }: { example: SolvedExampleItem }) {
 
   const renderMath = (latexStr: string, isBlock = false) => {
     try {
-      return katex.renderToString(latexStr, {
-        displayMode: isBlock,
-        throwOnError: false,
-      });
+      return renderAccessibleKatex(latexStr, isBlock);
     } catch {
       return latexStr;
     }

@@ -481,7 +481,7 @@ export function Settings({ onNavigate }: SettingsProps) {
                   </li>
                   <li>
                     <Check size={16} aria-hidden="true" />
-                    <span>312 chapter quick sets &amp; 319 Quick Library drills</span>
+                    <span>275 active chapter quick sets &amp; 319 Quick Library drills</span>
                   </li>
                   <li>
                     <Check size={16} aria-hidden="true" />

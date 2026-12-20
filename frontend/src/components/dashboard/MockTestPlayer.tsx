@@ -3,7 +3,8 @@ import { Clock, CheckCircle2, ChevronLeft, ChevronRight, Bookmark, ArrowRight, R
 import { deviceKey, draftKey, readDraft, storageOwner } from './mockLibrary';
 import { cn, getApiBase } from '../../lib/utils';
 import { MockTestIndex, MockQuestion } from '../../data/mockTests';
-import { RichQuestionText, QuestionFigure } from './QuestionRichContent';
+import { extractQuestionImageUrls, preloadQuestionMedia, RichQuestionText, QuestionFigure } from './QuestionRichContent';
+import { invalidateStudentResources } from '../../hooks/useStudentResource';
 
 const API_BASE = getApiBase();
 
@@ -102,6 +103,13 @@ export function MockTestPlayer({
       return { ...prev, [activeQuestionId]: true };
     });
   }, [currentIndex, activeQuestionId]);
+
+  useEffect(() => {
+    const urls = [currentIndex, currentIndex + 1, currentIndex + 2]
+      .filter(i => i >= 0 && i < questions.length)
+      .flatMap(i => extractQuestionImageUrls(questions[i]));
+    preloadQuestionMedia(urls);
+  }, [currentIndex, questions]);
 
   const autoSubmit = useRef<() => void>(() => {});
   useEffect(() => { autoSubmit.current = () => { void handleAutoSubmit(); }; });
@@ -306,6 +314,7 @@ export function MockTestPlayer({
       }
 
       // Clear saved attempt only after a confirmed or fallback submission
+      if (isSuccess) invalidateStudentResources();
       try { if (storageKey) localStorage.removeItem(storageKey); } catch { /* Storage may have been disabled. */ }
 
       if (owner && data.mockResultId?.toString().startsWith('local_')) {

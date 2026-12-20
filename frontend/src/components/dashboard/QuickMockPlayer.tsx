@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Clock, X, ArrowLeft, ArrowRight, CheckCircle2, Bookmark, BookmarkCheck, AlertTriangle } from 'lucide-react';
 import { cn, getApiBase } from '../../lib/utils';
-import { QuestionFigure, RichQuestionText } from './QuestionRichContent';
+import { extractQuestionImageUrls, preloadQuestionMedia, QuestionFigure, RichQuestionText } from './QuestionRichContent';
+import { invalidateStudentResources } from '../../hooks/useStudentResource';
 
 interface QuickMockPlayerProps {
   quickMockId: string;
@@ -117,6 +118,13 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
     };
   }, [currentIndex, loading, error, questions, isSubmitting, submitError]);
 
+  useEffect(() => {
+    const urls = [currentIndex, currentIndex + 1, currentIndex + 2]
+      .filter(i => i >= 0 && i < questions.length)
+      .flatMap(i => extractQuestionImageUrls(questions[i]));
+    preloadQuestionMedia(urls);
+  }, [currentIndex, questions]);
+
   // Prevent back navigation/unload during active mock
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -197,16 +205,21 @@ export function QuickMockPlayer({ quickMockId, chapterTitle, onClose, onSubmitSu
           submissionId: submissionIdRef.current
         }),
       });
-      const data = res.ok && await res.json();
-      if (!data?.success || data.quickMockId !== quickMockId || data.questionCount !== questions.length ||
-          !Array.isArray(data.results) || data.results.length !== questions.length) throw new Error();
-      // Join the visible session metadata by ID. Grading still comes from the submission.
-      const results = data.results.map((row: { id: string }) => {
-        const item = questions.find(q => q.id === row.id);
-        return { ...row, subject: item?.subject, difficulty: item?.difficulty,
-          seconds: Math.round((questionMs.current[row.id] ?? 0) / 1000) };
-      });
-      onSubmitSuccess({ ...data, results, chapterTitle });
+      if (res?.ok) {
+        const data = await res.json();
+        if (!data?.success || data.quickMockId !== quickMockId || data.questionCount !== questions.length ||
+            !Array.isArray(data.results) || data.results.length !== questions.length) throw new Error();
+        invalidateStudentResources();
+        // Join the visible session metadata by ID. Grading still comes from the submission.
+        const results = data.results.map((row: { id: string }) => {
+          const item = questions.find(q => q.id === row.id);
+          return { ...row, subject: item?.subject, difficulty: item?.difficulty,
+            seconds: Math.round((questionMs.current[row.id] ?? 0) / 1000) };
+        });
+        onSubmitSuccess({ ...data, results, chapterTitle });
+        return;
+      }
+      throw new Error();
     } catch {
       setSubmitError('Couldn’t grade this set. Your answers are still here.');
       setIsSubmitting(false);

@@ -129,7 +129,7 @@ function Balance({ tasks, onNavigate }: { tasks: Session[]; onNavigate: Props['o
   const mixed = minutes(tasks.filter(t => !t.subject));
   return (
     <section className="is-card mp-balance">
-      <h2>Weekly study time</h2>
+      <h2>Planned weekly budget</h2>
       <div className="mp-bar" aria-hidden="true">
         {rows.map(r => <i key={r.name} className={r.tone} style={{ width: (total ? r.time * 100 / total : 0) + '%' }}/>)}
         <i style={{ width: (total ? mixed * 100 / total : 0) + '%' }}/>
@@ -139,7 +139,7 @@ function Balance({ tasks, onNavigate }: { tasks: Session[]; onNavigate: Props['o
           <i/>{name}<strong>{duration(time)}</strong><ChevronRight size={15}/>
         </button>
       ))}
-      <div className="mp-row"><i/>Mixed practice<strong>{duration(mixed)}</strong></div>
+      <div className="mp-row"><i/>Planned mock &amp; PYQ<strong>{duration(mixed)}</strong></div>
     </section>
   );
 }
@@ -223,10 +223,36 @@ export function PathToIISER({ planner, onNavigate, dashboardData, slsData, actio
   const index = dates.findIndex(d => dateKey(d) === selected);
   const library = useMemo(() => libraryData(dashboardData, slsData, entitlement.isPro, actionPlan),
     [dashboardData, slsData, entitlement.isPro, actionPlan]);
-  const { week, days } = useMemo(
-    () => scheduleWeek(data, dates, library, startKey, today),
-    [data, dates, library, startKey, today],
+  const { week: rawWeek, days } = useMemo(
+    () => scheduleWeek(data, dates, library, startKey, today, plan.createdAt || entitlement.startedAt),
+    [data, dates, library, startKey, today, plan.createdAt, entitlement.startedAt],
   );
+  const week = useMemo(() => {
+    const completedSet = new Set(dashboardData?.completed_lessons || []);
+    const masteredMap = new Map((slsData.mastery?.mastery ?? []).map(m => [m.chapterId, m.attemptCount > 0]));
+    const lastMockDay = dashboardData?.last_mock_date ? dateKey(new Date(dashboardData.last_mock_date)) : '';
+    const hasTodayMock = lastMockDay === todayKey && (dashboardData?.total_attempts ?? 0) > 0;
+    const hasPyq = (dashboardData?.pyq_attempts ?? 0) > 0;
+    return rawWeek.map((daySessions, di) => {
+      const k = dateKey(dates[di]);
+      return daySessions.map(s => {
+        if (s.done) return s;
+        if ((s.kind === 'Lesson' || s.kind === 'Revision') && s.chapter && completedSet.has('lesson_' + s.chapter)) {
+          return { ...s, done: true };
+        }
+        if (s.kind === 'Quiz' && s.chapter && masteredMap.get(s.chapter)) {
+          return { ...s, done: true };
+        }
+        if (k === todayKey && (s.kind === 'Mock test' || s.kind === 'Analysis') && hasTodayMock) {
+          return { ...s, done: true };
+        }
+        if (k === todayKey && s.kind === 'Past papers' && hasPyq) {
+          return { ...s, done: true };
+        }
+        return s;
+      });
+    });
+  }, [rawWeek, dates, todayKey, dashboardData, slsData.mastery]);
   const tasks = week[index];
   const current = tasks.find(task => !task.done);
   const goals = goalsFor(plan);

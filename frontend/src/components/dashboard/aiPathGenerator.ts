@@ -220,17 +220,21 @@ export function scheduleWeek(
   library: Library,
   startKey: string,
   now = new Date(),
+  anchorIso?: string,
 ) {
   const monday = dateKey(dates[0]);
   const days = buildWeek(snapshot.plan, monday, library);
   const todayKey = dateKey(now);
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const rawAnchor = anchorIso || snapshot.plan.createdAt;
+  const parsedAnchor = rawAnchor ? new Date(rawAnchor) : null;
+  const anchorOnToday = parsedAnchor && !Number.isNaN(parsedAnchor.getTime()) && dateKey(parsedAnchor) === todayKey;
+  const anchorMinutes = anchorOnToday ? parsedAnchor.getHours() * 60 + parsedAnchor.getMinutes() : 7 * 60;
   const week = days.map((blocks, i) => {
     const key = dateKey(dates[i]);
     if (key < startKey) return [] as Session[];
     const hasDone = blocks.some(b => snapshot.dailySlots[[key, b.kind, b.chapter, b.minutes].join(':')]);
-    const minStart = key === todayKey && snapshot.schedulePref === 'MORNING' && !hasDone && nowMinutes >= 7 * 60
-      ? Math.ceil((nowMinutes + 15) / 30) * 30
+    const minStart = key === todayKey && snapshot.schedulePref === 'MORNING' && !hasDone && anchorOnToday && anchorMinutes >= 7 * 60
+      ? Math.ceil((anchorMinutes + 15) / 30) * 30
       : undefined;
     return sessionsFor(blocks, dates[i], snapshot.schedulePref, library, snapshot.dailySlots, minStart);
   });

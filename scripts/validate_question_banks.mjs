@@ -40,6 +40,51 @@ function checkImageRef(bankName, qid, img) {
   }
 }
 
+function canonicalOptionKey(raw) {
+  const s = String(raw || '').trim();
+  if (/<img\b/i.test(s) || /<svg\b/i.test(s)) {
+    return s.replace(/\s+/g, ' ');
+  }
+  const supMap = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁺': '+', '⁻': '-' };
+  const subMap = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9' };
+  let norm = s
+    .replace(/<\/?(?:em|i)\b[^>]*>/gi, (m) => m.startsWith('</') ? '</em>' : '<em>')
+    .replace(/<(?!\/?em>)[^>]+>/g, '')
+    .replace(/\$/g, '')
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]/g, (c) => supMap[c] ?? c)
+    .replace(/[₀₁₂₃₄₅₆₇₈₉]/g, (c) => subMap[c] ?? c)
+    .replace(/×/g, '*')
+    .replace(/÷/g, '/')
+    .replace(/[−–—]/g, '-')
+    .replace(/\s+/g, '');
+
+  // Extract explicit integer denominator multipliers like "(A/2d)*(K1+K2)" -> "(A/d)*(K1+K2)/2"
+  norm = norm.replace(/\(([^()]+)\/(\d+)([A-Za-z]+)\)/g, '($1/$3)/$2');
+  const factors = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < norm.length; i++) {
+    if (norm[i] === '(') depth++;
+    else if (norm[i] === ')') depth = Math.max(0, depth - 1);
+    else if (depth === 0 && norm[i] === '*') {
+      factors.push(norm.slice(start, i));
+      start = i + 1;
+    }
+  }
+  if (factors.length > 0) {
+    factors.push(norm.slice(start));
+    const scalarDivs = [];
+    const cleanedFactors = factors.map((f) =>
+      f.replace(/\/(\d+)$/, (_, d) => {
+        scalarDivs.push('/' + d);
+        return '';
+      })
+    );
+    norm = cleanedFactors.join('*') + scalarDivs.sort().join('');
+  }
+  return norm;
+}
+
 function checkQuestion(bankName, q, { checkRawSub = false, checkFigurePrompt = false } = {}) {
   const qid = q.id ?? 'unknown';
   const question = String(q.question || '');
@@ -55,7 +100,8 @@ function checkQuestion(bankName, q, { checkRawSub = false, checkFigurePrompt = f
   if (normalizedOpts.some((o) => !o)) {
     errors.push(`[${bankName}] ${qid}: Blank option found`);
   }
-  if (new Set(normalizedOpts).size !== normalizedOpts.length) {
+  const canonicalOpts = normalizedOpts.map(canonicalOptionKey);
+  if (new Set(normalizedOpts).size !== normalizedOpts.length || new Set(canonicalOpts).size !== canonicalOpts.length) {
     errors.push(`[${bankName}] ${qid}: Duplicate options: ${JSON.stringify(normalizedOpts)}`);
   }
   if (!Number.isInteger(q.correct) || q.correct < 0 || q.correct >= opts.length) {

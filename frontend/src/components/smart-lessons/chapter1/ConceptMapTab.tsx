@@ -165,7 +165,7 @@ function ChallengeModal({ onClose }: { onClose: () => void }) {
                     : 'bg-[#181C28] text-slate-400 border border-white/[0.08] hover:text-white'
                 }`}
               >
-                0{i + 1}
+                {String(i + 1).padStart(2, '0')}
               </button>
             ))}
           </div>
@@ -432,7 +432,7 @@ function ModuleCard({
           >
             <span className="flex flex-col items-center leading-none">
               <IconComponent className="w-4 h-4 mb-0.5" />
-              <span className="text-[10px] font-mono font-medium">0{module.moduleNumber}</span>
+              <span className="text-[10px] font-mono font-medium">{String(module.moduleNumber).padStart(2, '0')}</span>
             </span>
           </div>
 
@@ -766,7 +766,7 @@ export function ConceptMapTab({ onSelectConcept, onSelectTab }: ConceptMapTabPro
                     : 'bg-[#141824] text-slate-400 border-white/[0.08] hover:text-white'
                 }`}
               >
-                <span className="text-sky-400 font-semibold text-[11px]">0{idx + 1}</span>
+                <span className="text-sky-400 font-semibold text-[11px]">{String(idx + 1).padStart(2, '0')}</span>
                 <span className="font-sans text-xs whitespace-nowrap">
                   {m.id === 'm1'
                     ? 'SI Units'

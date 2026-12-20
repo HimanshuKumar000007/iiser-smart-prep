@@ -85,7 +85,7 @@
       "options": [
         "(ε₀A/d) × (K₁ + K₂)/2",
         "(ε₀A/d) × 2K₁K₂/(K₁ + K₂)",
-        "(ε₀A/2d) × (K₁ + K₂)",
+        "(ε₀A/d) × (K₁ + K₂)",
         "(ε₀A/d) × K₁K₂"
       ],
       "correct": 1,
@@ -620,19 +620,19 @@
       "subject": "Mathematics",
       "section": "C",
       "chapterId": "math_diff_eq",
-      "topicId": "logistic-growth-model",
-      "question": "A graph shows population growth leveling off after a certain time. Which model best describes this?",
+      "topicId": "linear-differential-equations",
+      "question": "The figure shows the solution curve y(x) of the first-order differential equation dy/dx + 2y = 4e⁻ˣ passing through (0, 5) on the xy-plane. Which equation correctly describes y(x), and what is the value of y(ln 2)?",
       "options": [
-        "Exponential growth",
-        "Logistic growth",
-        "Linear growth",
-        "Oscillatory growth"
+        "y = 4e⁻ˣ + e⁻²ˣ; y(ln 2) = 9/4",
+        "y = 4e⁻ˣ − e⁻²ˣ; y(ln 2) = 7/4",
+        "y = 2e⁻ˣ + 3e⁻²ˣ; y(ln 2) = 7/4",
+        "y = 4e⁻²ˣ + e⁻ˣ; y(ln 2) = 3/2"
       ],
-      "correct": 1,
-      "explanation": "A population graph that levels off indicates the presence of a carrying capacity. This behavior is modeled by the logistic growth function, where growth is initially rapid but slows down as limiting factors come into play, eventually stabilizing. Exponential growth does not level off, linear growth increases at a constant rate, and oscillatory growth shows repeated fluctuations.",
+      "correct": 0,
+      "explanation": "The equation dy/dx + 2y = 4e⁻ˣ is linear with integrating factor I.F. = e^(∫2 dx) = e²ˣ.<br>Multiplying through gives d/dx(y e²ˣ) = 4eˣ.<br>Integrating both sides: y e²ˣ = 4eˣ + C.<br>Using the initial point (0, 5) shown on the curve: 5(1) = 4(1) + C ⇒ C = 1.<br>Hence y(x) = 4e⁻ˣ + e⁻²ˣ.<br>At x = ln 2: e⁻ˡⁿ² = 1/2 and e⁻²ˡⁿ² = 1/4, so y(ln 2) = 4(1/2) + 1/4 = 2 + 1/4 = 9/4.",
       "difficulty": "Medium",
       "imagePrompt": null,
-      "image": "/assets/diagrams/mock01_q35_growth.svg"
+      "image": "/assets/diagrams/mock01_q35_ode.svg"
     },
     {
       "id": 36,

@@ -2209,7 +2209,9 @@ app.get("/api/dashboard-summary", authMiddleware, async (req, res) => {
       }
     });
     const completed_lessons = Array.from(completedLessonsSet);
-    const total_study_time = lessonResults.reduce((sum, l) => sum + (l.time_taken || 0), 0);
+    const resultStudySeconds = results.reduce((sum, r) => sum + Math.max(0, Number(r.time_taken) || 0), 0);
+    const quizStudySeconds = quizAttempts.reduce((sum, q) => sum + Math.max(0, Number(q.total_time_seconds) || 0), 0);
+    const total_study_time = resultStudySeconds + quizStudySeconds;
 
     // 7. Subject-wise performance computed from actual per-question attempts (answered questions only)
     const subjectStats = {};
@@ -2699,6 +2701,7 @@ async function fetchUserAttemptData(user_id) {
           id: a.id || `sim_q_${a.question_id}_${a.mock_result_id}`,
           quiz_attempt_id: a.mock_result_id,
           chapter_id: a.chapter_id,
+          subject: a.subject,
           question_id: a.question_id,
           topic_id: a.topic_id,
           difficulty: a.difficulty,
@@ -2741,12 +2744,17 @@ async function fetchUserAttemptData(user_id) {
         parentMap[key].total_time_seconds += (a.time_taken_seconds || 0);
       });
 
-      const simulatedParentAttempts = Object.values(parentMap).map(p => ({
-        ...p,
-        accuracy: p.total_questions > 0 ? Math.round((p.correct_answers / p.total_questions) * 100) : 0,
-        average_time_seconds: p.total_questions > 0 ? Math.round(p.total_time_seconds / p.total_questions) : 0,
-        completed_at: p.created_at
-      }));
+      const simulatedParentAttempts = Object.values(parentMap)
+        .filter(p => (p.correct_answers + p.wrong_answers) > 0)
+        .map(p => {
+          const answered = p.correct_answers + p.wrong_answers;
+          return {
+            ...p,
+            accuracy: Math.round((p.correct_answers / answered) * 100),
+            average_time_seconds: Math.round(p.total_time_seconds / p.total_questions),
+            completed_at: p.created_at
+          };
+        });
 
       const mergedParentAttempts = [...parentAttempts, ...simulatedParentAttempts];
       const mergedQuestionAttempts = [...questionAttempts, ...simulatedQuestionAttempts];
@@ -3657,11 +3665,12 @@ app.get("/api/student/performance-insights", authMiddleware, async (req, res) =>
     const mockQuestionAttempts = rawMockQuestionAttempts.filter(mq => !mq.mock_id?.startsWith("pyq_"));
     const pyqQuestionAttempts = rawMockQuestionAttempts.filter(mq => mq.mock_id?.startsWith("pyq_"));
 
-    // Map raw PYQ attempts into questionAttempts format
+    // Map raw PYQ attempts into questionAttempts format (preserving subject for chapter_id: null PYQs)
     const simulatedQuestionAttempts = pyqQuestionAttempts.map(a => ({
       id: a.id || `sim_q_${a.question_id}_${a.mock_result_id}`,
       quiz_attempt_id: a.mock_result_id,
       chapter_id: a.chapter_id,
+      subject: a.subject,
       question_id: a.question_id,
       topic_id: a.topic_id,
       difficulty: a.difficulty,
@@ -3674,9 +3683,15 @@ app.get("/api/student/performance-insights", authMiddleware, async (req, res) =>
       answered_at: a.created_at || new Date().toISOString()
     }));
 
-    // Group PYQ attempts by (mock_result_id, chapter_id) to map to parentAttempts
+    // Group answered PYQ + Mock/Quick-Mock chapter attempts by (mock_result_id, chapter_id)
     const parentMap = {};
-    pyqQuestionAttempts.forEach(a => {
+    const validChapterAttempts = rawMockQuestionAttempts.filter(a =>
+      a &&
+      a.chapter_id &&
+      a.mock_id !== "quick_mock" &&
+      !(a.mock_id && a.mock_id.startsWith("lesson_"))
+    );
+    validChapterAttempts.forEach(a => {
       const key = `${a.mock_result_id}_${a.chapter_id}`;
       if (!parentMap[key]) {
         parentMap[key] = {
@@ -3702,12 +3717,17 @@ app.get("/api/student/performance-insights", authMiddleware, async (req, res) =>
       parentMap[key].total_time_seconds += (a.time_taken_seconds || 0);
     });
 
-    const simulatedParentAttempts = Object.values(parentMap).map(p => ({
-      ...p,
-      accuracy: p.total_questions > 0 ? Math.round((p.correct_answers / p.total_questions) * 100) : 0,
-      average_time_seconds: p.total_questions > 0 ? Math.round(p.total_time_seconds / p.total_questions) : 0,
-      completed_at: p.created_at
-    }));
+    const simulatedParentAttempts = Object.values(parentMap)
+      .filter(p => (p.correct_answers + p.wrong_answers) > 0)
+      .map(p => {
+        const answered = p.correct_answers + p.wrong_answers;
+        return {
+          ...p,
+          accuracy: Math.round((p.correct_answers / answered) * 100),
+          average_time_seconds: Math.round(p.total_time_seconds / p.total_questions),
+          completed_at: p.created_at
+        };
+      });
 
     // Merge simulated attempts into core arrays
     parentAttempts = [...parentAttempts, ...simulatedParentAttempts];

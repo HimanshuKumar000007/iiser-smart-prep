@@ -139,7 +139,7 @@ export function ChapterRoadmap({
                             : 'text-white/40'
                         }`}
                       >
-                        Concept 0{c.id}
+                        Concept {String(c.id).padStart(2, '0')}
                       </span>
                       <span className="text-[10px] text-white/40 flex items-center gap-0.5">
                         <Clock className="w-2.5 h-2.5" />

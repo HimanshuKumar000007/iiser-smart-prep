@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { Calculator, ChevronDown, ChevronUp, CheckCircle, Sparkles, Filter, ShieldAlert } from 'lucide-react';
-import katex from 'katex';
 import 'katex/dist/katex.min.css';
+import { renderAccessibleKatex } from '../../shared/katexAccessibility';
 import { SOLVED_EXAMPLES_DETAILED, SolvedExampleDetailed } from './siDetailedReadData';
 
 export function SiSolvedExamplesAccordion() {
@@ -46,11 +46,7 @@ export function SiSolvedExamplesAccordion() {
 
   const renderMath = (latexStr: string, isBlock = false) => {
     try {
-      return katex.renderToString(latexStr, {
-        displayMode: isBlock,
-        throwOnError: false,
-        output: 'html',
-      });
+      return renderAccessibleKatex(latexStr, isBlock);
     } catch {
       return `<span class="font-mono text-cyan-300">${latexStr}</span>`;
     }
@@ -113,8 +109,9 @@ export function SiSolvedExamplesAccordion() {
 
       {/* Accordion List */}
       <div className="space-y-4">
-        {displayedExamples.map((ex) => {
+        {displayedExamples.map((ex, displayIdx) => {
           const isOpen = !!openMap[ex.id];
+          const displayNum = showAllMore ? ex.number : displayIdx + 1;
           const isLvl1 = ex.level.includes('Level 1');
           const isLvl2 = ex.level.includes('Level 2');
           const isLvl3 = ex.level.includes('Level 3');
@@ -137,7 +134,7 @@ export function SiSolvedExamplesAccordion() {
               >
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-xl bg-violet-600/20 border border-violet-500/30 flex items-center justify-center text-violet-400 shrink-0 font-bold font-mono text-[13px]">
-                    0{ex.number}
+                    {String(displayNum).padStart(2, '0')}
                   </div>
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">

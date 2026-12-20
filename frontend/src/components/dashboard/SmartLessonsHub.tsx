@@ -49,7 +49,7 @@ function Progress({ completed, total, hours, streak, mastered, onOpen }: {
       </div>
       <dl>
         <div><dt>Day streak</dt><dd><Flame/>{streak ?? '—'}</dd></div>
-        <div><dt>Study time</dt><dd><Clock3/>{hours == null ? '—' : hours > 0 && hours < 1 ? Math.round(hours * 60) + 'm' : Number(hours.toFixed(1)) + 'h'}</dd></div>
+        <div><dt>Study time</dt><dd><Clock3/>{hours == null ? '—' : hours > 0 && hours < 1 ? Math.max(1, Math.round(hours * 60)) + 'm' : Number(hours.toFixed(1)) + 'h'}</dd></div>
         <div><dt>Mastered</dt><dd><Target/>{mastered ?? '—'}</dd></div>
       </dl>
     </section>

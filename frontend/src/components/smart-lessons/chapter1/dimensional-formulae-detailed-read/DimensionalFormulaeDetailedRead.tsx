@@ -13,8 +13,8 @@ import {
   CheckCircle2,
   Info
 } from 'lucide-react';
-import katex from 'katex';
 import 'katex/dist/katex.min.css';
+import { renderAccessibleKatex } from '../../shared/katexAccessibility';
 import {
   ESSENTIAL_MECHANICS_FORMULAS,
   PHYSICAL_CONSTANTS_TABLE,
@@ -44,7 +44,7 @@ export function DimensionalFormulaeDetailedRead({
 
   const renderMath = (latex: string, isBlock = false) => {
     try {
-      return katex.renderToString(latex, { displayMode: isBlock, throwOnError: false, output: 'html' });
+      return renderAccessibleKatex(latex, isBlock);
     } catch {
       return `<span class="font-mono text-cyan-300">${latex}</span>`;
     }

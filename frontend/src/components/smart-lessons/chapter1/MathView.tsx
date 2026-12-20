@@ -1,5 +1,5 @@
-import katex from 'katex';
 import 'katex/dist/katex.min.css';
+import { renderAccessibleKatex } from '../shared/katexAccessibility';
 
 interface MathProps {
   math: string;
@@ -12,11 +12,7 @@ interface MathProps {
  */
 export function InlineMath({ math, className = '' }: MathProps) {
   try {
-    const html = katex.renderToString(math, {
-      displayMode: false,
-      throwOnError: false,
-      output: 'html'
-    });
+    const html = renderAccessibleKatex(math, false);
     return (
       <span
         className={`inline-block text-amber-300 font-sans mx-0.5 ${className}`}
@@ -33,11 +29,7 @@ export function InlineMath({ math, className = '' }: MathProps) {
  */
 export function BlockMath({ math, className = '' }: MathProps) {
   try {
-    const html = katex.renderToString(math, {
-      displayMode: true,
-      throwOnError: false,
-      output: 'html'
-    });
+    const html = renderAccessibleKatex(math, true);
     return (
       <div className={`w-full overflow-x-auto py-2 my-1 text-center ${className}`}>
         <div
@@ -60,11 +52,7 @@ export function BlockMath({ math, className = '' }: MathProps) {
  */
 export function renderKatex(latex: string, isBlock = true): string {
   try {
-    return katex.renderToString(latex, {
-      displayMode: isBlock,
-      throwOnError: false,
-      output: 'html'
-    });
+    return renderAccessibleKatex(latex, isBlock);
   } catch {
     return `<code class="font-mono text-amber-300">${latex}</code>`;
   }

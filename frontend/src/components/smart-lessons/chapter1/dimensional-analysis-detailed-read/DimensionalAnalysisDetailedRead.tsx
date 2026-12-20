@@ -17,8 +17,8 @@ import {
   Award,
   Zap
 } from 'lucide-react';
-import katex from 'katex';
 import 'katex/dist/katex.min.css';
+import { renderAccessibleKatex } from '../../shared/katexAccessibility';
 import {
   UNIT_CONVERSIONS_DATA,
   SIX_LIMITATIONS,
@@ -47,7 +47,7 @@ export function DimensionalAnalysisDetailedRead({
 
   const renderMath = (latex: string, isBlock = false) => {
     try {
-      return katex.renderToString(latex, { displayMode: isBlock, throwOnError: false, output: 'html' });
+      return renderAccessibleKatex(latex, isBlock);
     } catch {
       return `<span class="font-mono text-cyan-300">${latex}</span>`;
     }
@@ -497,7 +497,7 @@ export function DimensionalAnalysisDetailedRead({
             >
               <div className="flex items-center gap-2">
                 <span className="w-6 h-6 rounded-lg bg-rose-500/10 text-rose-400 font-bold text-[12px] flex items-center justify-center shrink-0 border border-rose-500/20 font-mono">
-                  0{lim.number}
+                  {String(lim.number).padStart(2, '0')}
                 </span>
                 <h4 className="text-[14.5px] font-bold text-white font-heading">
                   {lim.title}

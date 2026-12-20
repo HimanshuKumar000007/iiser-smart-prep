@@ -111,9 +111,10 @@ function calculatePerformanceInsights({
     sources.orchestrator = "error";
   }
 
-  // 4. Questions Solved definition: unique chapter quiz question attempts + mock question attempts
-  const uniqueSlsQuestions = new Set(questionAttempts.filter(q => q && q.question_id).map(q => `${q.chapter_id || 'ch'}_${q.question_id}`));
-  const uniqueMockQuestions = new Set(mockQuestionAttempts.filter(q => q && q.question_id).map(q => `${q.mock_id || q.mock_title || 'mock'}_${q.question_id}`));
+  // 4. Questions Solved definition: unique answered chapter quiz / PYQ / mock questions (excludes explicit skips)
+  const isAnsweredRow = (q) => q && q.question_id && q.selected_answer !== null && q.selected_answer !== -1;
+  const uniqueSlsQuestions = new Set(questionAttempts.filter(isAnsweredRow).map(q => `${q.chapter_id || 'ch'}_${q.question_id}`));
+  const uniqueMockQuestions = new Set(mockQuestionAttempts.filter(isAnsweredRow).map(q => `${q.mock_id || q.mock_title || 'mock'}_${q.question_id}`));
   const questionsSolved = uniqueSlsQuestions.size + uniqueMockQuestions.size;
 
   // 5. Calculate Streak
@@ -368,14 +369,16 @@ function calculatePerformanceInsights({
     else trendDirection = 'STABLE';
   }
 
-  // 11. Weak / Strong Topics
+  // 11. Weak / Strong Topics (sorted by accuracy & mastery so lowest-performing weak chapters surface first)
   const weakTopics = (masteryRes?.mastery || [])
-    .filter(m => m.state === 'WEAK' || m.state === 'LEARNING')
+    .filter(m => m.attemptCount > 0 && (m.state === 'WEAK' || m.state === 'LEARNING'))
+    .sort((a, b) => (a.latestAttemptAccuracy ?? 0) - (b.latestAttemptAccuracy ?? 0) || (a.masteryScore ?? 0) - (b.masteryScore ?? 0) || (b.attemptCount ?? 0) - (a.attemptCount ?? 0))
     .slice(0, 3)
     .map(m => ({ topic: m.chapterTitle, accuracy: `${m.latestAttemptAccuracy}%` }));
     
   const strongTopics = (masteryRes?.mastery || [])
-    .filter(m => m.state === 'MASTERED' || m.state === 'STRONG')
+    .filter(m => m.attemptCount > 0 && (m.state === 'MASTERED' || m.state === 'STRONG'))
+    .sort((a, b) => (b.masteryScore ?? 0) - (a.masteryScore ?? 0) || (b.latestAttemptAccuracy ?? 0) - (a.latestAttemptAccuracy ?? 0))
     .slice(0, 3)
     .map(m => ({ topic: m.chapterTitle, accuracy: `${m.latestAttemptAccuracy}%` }));
 

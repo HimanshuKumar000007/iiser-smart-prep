@@ -40,7 +40,7 @@ const PRO_PLAN = {
 
 const STARTER_FEATURES = [
   '1 free full-length IAT mock test (Full Mock 01)',
-  'Quick Mock Set 1 in all 78 chapters (plus 18 library drills)',
+  'Quick Mock Set 1 across 70 active chapters (plus 18 library drills)',
   'IAT 2017 paper with all 60 questions',
   'Master Formula Sheet across PCMB',
   'The first Smart Lessons chapter in each of the four subjects',
@@ -48,7 +48,7 @@ const STARTER_FEATURES = [
 
 const PRO_HIGHLIGHTS = [
   'All 45 full-length IAT mock tests (180 min · 60 questions)',
-  'All 312 chapter sets (78 × 4) & 319 Quick Library tests',
+  '275 active chapter sets (312 planned) & 319 Quick Library tests',
   '420 interactive IAT PYQs across 7 papers (2017–2024)',
   'Detailed Smart Notes, revision notes & interactive concept maps',
   'Exam Readiness Engine, weak-chapter flags & mock score trends',
@@ -58,7 +58,7 @@ const PRO_HIGHLIGHTS = [
 const PRO_PILLARS = [
   {
     title: 'Full & chapter mock suite',
-    desc: '45 full-length tests, 312 dashboard chapter sets (78 chapters × 4), and 319 Quick Library drills (40 mixed + 279 topic sets).',
+    desc: '45 full-length tests, 275 active dashboard chapter sets (312 planned across 78 chapters), and 319 Quick Library drills (40 mixed + 279 topic sets).',
     tone: 'sky',
     Icon: FileText,
   },
@@ -466,7 +466,7 @@ export function Subscription({ returnTo, onNavigate }: SubscriptionProps) {
                 <h4>Examination practice</h4>
                 <ul className="ac-feature-list">
                   <li><Check size={15} aria-hidden="true" /><span>45 full-length IAT mocks (60 questions in 180 minutes)</span></li>
-                  <li><Check size={15} aria-hidden="true" /><span>312 chapter sets (78 chapters × 4) &amp; 319 Quick Library drills (40 mixed + 279 topic)</span></li>
+                  <li><Check size={15} aria-hidden="true" /><span>275 active chapter sets (312 planned) &amp; 319 Quick Library drills (40 mixed + 279 topic)</span></li>
                   <li><Check size={15} aria-hidden="true" /><span>420 interactive PYQs across 7 past IAT papers</span></li>
                 </ul>
               </div>

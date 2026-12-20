@@ -1271,7 +1271,7 @@
               </svg>
               <div class="ob-dial-text">
                 <span class="ob-dial-num" id="preview-readiness-val">0%</span>
-                <span class="ob-dial-label">Readiness</span>
+                <span class="ob-dial-label">Plan setup</span>
               </div>
             </div>
           </div>
@@ -1456,12 +1456,12 @@
             <div class="ob-result-dashboard">
               <div class="ob-dashboard-row">
                 <div class="ob-dash-card text-center">
-                  <span class="ob-dash-card-label">Starting readiness</span>
-                  <strong class="ob-dash-card-value text-green" id="res-readiness">0%</strong>
+                  <span class="ob-dash-card-label">Weekly study plan</span>
+                  <strong class="ob-dash-card-value text-green" id="res-readiness">12 hrs/wk</strong>
                 </div>
                 <div class="ob-dash-card text-center">
-                  <span class="ob-dash-card-label">Target percentile</span>
-                  <strong class="ob-dash-card-value text-cyan" id="res-projection">—</strong>
+                  <span class="ob-dash-card-label">Baseline status</span>
+                  <strong class="ob-dash-card-value text-cyan" id="res-projection">Diagnostic pending</strong>
                 </div>
               </div>
 
@@ -1674,15 +1674,16 @@
         }
       }
 
-      const readiness = obState.exam ? 62 : 0;
+      const setupSteps = (obState.exam ? 1 : 0) + (obState.stage ? 1 : 0) + (obState.days && obState.hours ? 1 : 0);
+      const setupPct = Math.min(100, Math.round((setupSteps / 3) * 100));
 
       const readinessVal = document.getElementById('preview-readiness-val');
-      if (readinessVal) readinessVal.innerText = readiness + '%';
+      if (readinessVal) readinessVal.innerText = setupPct + '%';
 
-      const ringFill = document.getElementById('preview-ring-fill');
+      const ringFill = document.getElementById('preview-readiness-val') ? document.getElementById('preview-ring-fill') : null;
       if (ringFill) {
         const circumference = 251.2;
-        const offset = circumference - (readiness / 100) * circumference;
+        const offset = circumference - (setupPct / 100) * circumference;
         ringFill.style.strokeDashoffset = offset;
       }
 
@@ -1799,20 +1800,12 @@
     }
 
     function renderResults() {
-      const readiness = obState.exam ? 62 : 0;
-      let percentile = 'Top 12%';
-      if (obState.exam === 'both') {
-        percentile = 'Top 10%';
-      } else if (obState.exam === 'iiser') {
-        percentile = 'Top 15%';
-      } else if (obState.exam === 'nest') {
-        percentile = 'Top 18%';
-      }
+      const weeklyHours = (Number(obState.days) || 0) * (Number(obState.hours) || 0);
 
       const resReadiness = document.getElementById('res-readiness');
       const resProjection = document.getElementById('res-projection');
-      if (resReadiness) resReadiness.innerText = readiness + '%';
-      if (resProjection) resProjection.innerText = percentile;
+      if (resReadiness) resReadiness.innerText = weeklyHours + ' hrs/wk';
+      if (resProjection) resProjection.innerText = 'Needs first mock';
 
       const resExam = document.getElementById('res-exam');
       const resSchedule = document.getElementById('res-schedule-summary');

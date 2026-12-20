@@ -18,8 +18,8 @@ import {
   Info,
   Table
 } from 'lucide-react';
-import katex from 'katex';
 import 'katex/dist/katex.min.css';
+import { renderAccessibleKatex } from '../../shared/katexAccessibility';
 import {
   SIG_FIG_RULES,
   ROUNDING_RULES,
@@ -53,7 +53,7 @@ export function SigFigDetailedRead({
 
   const renderMath = (latex: string, isBlock = false) => {
     try {
-      return katex.renderToString(latex, { displayMode: isBlock, throwOnError: false, output: 'html' });
+      return renderAccessibleKatex(latex, isBlock);
     } catch {
       return `<span class="font-mono text-cyan-300">${latex}</span>`;
     }

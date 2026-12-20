@@ -12,7 +12,7 @@ export function Latest({ history, open, known, navigate, syncing }: Props) {
   const recent = history[0];
   return (
     <section className="is-card mc-latest" aria-busy={syncing && !recent}>
-      <h2><ChartNoAxesCombined size={19}/>Latest result</h2>
+      <h2><ChartNoAxesCombined size={19}/>Latest full mock</h2>
       {recent ? <>
         <div className="mc-score"><strong>{recent.marks}<small> / 240</small></strong>
           <p>{titleOf(recent.mockId)}<small>{recent.device ? 'On this device' : reportDate(recent.completedAt)}</small></p>

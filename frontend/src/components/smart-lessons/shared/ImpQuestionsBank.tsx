@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
+import { mathTextToReadable, renderAccessibleKatex } from './katexAccessibility';
 
 export type ImpQuestionCategory =
   | 'iat_level'
@@ -80,11 +81,7 @@ function renderRichMath(text: string): React.ReactNode {
     if (seg.startsWith('$$') && seg.endsWith('$$') && seg.length > 4) {
       const latex = seg.slice(2, -2).trim();
       try {
-        const html = katex.renderToString(latex, {
-          displayMode: true,
-          throwOnError: false,
-          output: 'html',
-        });
+        const html = renderAccessibleKatex(latex, true);
         return (
           <span
             key={idx}
@@ -104,11 +101,7 @@ function renderRichMath(text: string): React.ReactNode {
     if (seg.startsWith('$') && seg.endsWith('$') && seg.length > 2) {
       const latex = seg.slice(1, -1).trim();
       try {
-        const html = katex.renderToString(latex, {
-          displayMode: false,
-          throwOnError: false,
-          output: 'html',
-        });
+        const html = renderAccessibleKatex(latex, false);
         return (
           <span
             key={idx}
@@ -473,9 +466,11 @@ export function ImpQuestionsBank({
                       'bg-amber-500/15 border-amber-400/60 text-amber-200 shadow-sm';
                   }
 
+                  const optAriaLabel = `${OPTION_LETTERS[optIdx]}. ${mathTextToReadable(opt)}`;
                   return (
                     <button
                       key={optIdx}
+                      aria-label={optAriaLabel}
                       onClick={() => handleSelectOption(q.id, optIdx)}
                       disabled={isSubmitted}
                       className={`p-3.5 rounded-xl border text-left text-xs sm:text-sm flex items-start gap-3 transition-all ${
