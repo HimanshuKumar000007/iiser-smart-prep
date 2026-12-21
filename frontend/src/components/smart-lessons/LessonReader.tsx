@@ -15,9 +15,10 @@
  * each chapter is bundled into its own chunk and downloaded only when opened.
  */
 
-import React, { lazy, Suspense, useState, useEffect, useRef, useMemo } from 'react';
-import { Sparkles, ArrowRight, ArrowLeft, Lightbulb, CheckCircle, Check, X, Lock, Unlock, BookOpen, Brain } from 'lucide-react';
+import React, { lazy, Suspense, useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { Sparkles, ArrowRight, ArrowLeft, Lightbulb, CheckCircle, Check, X, Lock, Unlock, BookOpen, Brain, RefreshCw } from 'lucide-react';
 import { LESSONS_DATA, LessonItem, freeLessonIds } from '../../data/lessons';
+import type { ModuleCompletionReport } from './shared/useModuleCompletion';
 import { getLessonContent, DetailedLessonContent, QuizQuestion } from '../../data/lessonContent';
 import type { Entitlement } from '../../hooks/useEntitlement';
 import { rememberLesson } from '../dashboard/lessonLibrary';
@@ -152,6 +153,9 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [manualCompleted, setManualCompleted] = useState<boolean>(() => {
+    if (Array.isArray(completedLessons)) {
+      return completedLessons.includes(`lesson_${lessonId}`) || completedLessons.includes(lessonId);
+    }
     try {
       return localStorage.getItem(`lesson_${lessonId}`) === 'completed';
     } catch {
@@ -160,6 +164,9 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
   });
   const [completionSaving, setCompletionSaving] = useState(false);
   const [completionError, setCompletionError] = useState<string | null>(null);
+  const [moduleProgress, setModuleProgress] = useState<ModuleCompletionReport | null>(null);
+  const [showChapterQuiz, setShowChapterQuiz] = useState<boolean>(startAtQuiz);
+  const completionSavingRef = useRef(false);
 
   const [masteryInfo, setMasteryInfo] = useState<any>(null);
   const [loadingMastery, setLoadingMastery] = useState(false);
@@ -188,27 +195,58 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
 
   useEffect(() => {
     const cleanId = lesson.id;
-    const fromBackend = Array.isArray(completedLessons) && (
+    const hasAuthoritativeList = Array.isArray(completedLessons);
+    const fromBackend = hasAuthoritativeList && (
       completedLessons.includes(`lesson_${cleanId}`) || completedLessons.includes(cleanId)
     );
     let fromLocal = false;
     try {
-      fromLocal = localStorage.getItem(`lesson_${cleanId}`) === 'completed';
-      if (fromBackend) {
-        localStorage.setItem(`lesson_${cleanId}`, 'completed');
+      if (hasAuthoritativeList) {
+        if (fromBackend) {
+          localStorage.setItem(`lesson_${cleanId}`, 'completed');
+        } else if (localStorage.getItem(`lesson_${cleanId}`) === 'completed') {
+          localStorage.removeItem(`lesson_${cleanId}`);
+        }
+      } else {
+        fromLocal = localStorage.getItem(`lesson_${cleanId}`) === 'completed';
       }
     } catch {
       // Ignore storage access failures
     }
-    setManualCompleted(fromBackend || fromLocal);
+    setManualCompleted(hasAuthoritativeList ? fromBackend : fromLocal);
     setCompletionError(null);
   }, [lesson.id, completedLessons]);
 
+  useEffect(() => {
+    setModuleProgress(null);
+    setShowChapterQuiz(startAtQuiz);
+    if (startAtQuiz) {
+      setTimeout(() => {
+        document.getElementById('sls-quiz-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 150);
+    }
+  }, [lesson.id, startAtQuiz]);
+
+  const handleModuleProgressChange = useCallback((report: ModuleCompletionReport) => {
+    setModuleProgress(prev => {
+      if (
+        prev &&
+        prev.completedModules === report.completedModules &&
+        prev.totalRequiredModules === report.totalRequiredModules &&
+        prev.allRequiredComplete === report.allRequiredComplete
+      ) {
+        return prev;
+      }
+      return report;
+    });
+  }, []);
+
   const handleToggleChapterCompletion = async (nextCompleted: boolean) => {
-    if (completionSaving || isCurrentLessonLocked) return;
+    if (completionSavingRef.current || isCurrentLessonLocked) return;
     const token = localStorage.getItem('IAT_TOKEN');
     if (!token) return;
 
+    completionSavingRef.current = true;
     setCompletionSaving(true);
     setCompletionError(null);
     const apiBase = getApiBase();
@@ -242,8 +280,9 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
       setRefreshTrigger(prev => prev + 1);
       onLessonCompleted?.(lesson.id, nextCompleted);
     } catch (err: any) {
-      setCompletionError(err?.message || 'Could not save chapter status. Please try again.');
+      setCompletionError(err?.message || "We couldn't confirm chapter completion yet.");
     } finally {
+      completionSavingRef.current = false;
       setCompletionSaving(false);
     }
   };
@@ -441,20 +480,22 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
         })
         .catch(err => console.error("Error checking active revision plan:", err));
 
-      // Register lesson started in DB (LESSON_STARTED)
-      fetch(`${apiBase}/api/lesson/session`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          chapterId: lesson.id,
-          subject: lesson.subject,
-          scrollProgress: startAtQuiz ? 100 : initialProg,
-          status: startAtQuiz ? 'viewed_to_end' : 'started'
-        })
-      }).catch(err => console.error("Error registering lesson session:", err));
+      // Register lesson started in DB (LESSON_STARTED) only when not already completed
+      if (!isAlreadyCompleted && !manualCompleted) {
+        fetch(`${apiBase}/api/lesson/session`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            chapterId: lesson.id,
+            subject: lesson.subject,
+            scrollProgress: startAtQuiz ? 100 : initialProg,
+            status: startAtQuiz ? 'viewed_to_end' : 'started'
+          })
+        }).catch(err => console.error("Error registering lesson session:", err));
+      }
     }
 
     // When entering via a Quiz-retry action, scroll directly to the quiz section
@@ -895,7 +936,7 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
 
   /** Renders the lazy chapter detail component, or null if none matched. */
   function renderChapter() {
-    if (isUnitsLesson)              return <UnitsLessonDetail isCompleted={isCompleted} onNavigate={onNavigate} onCompletionChange={(done) => { if (done && !manualCompleted) void handleToggleChapterCompletion(true); }} />;
+    if (isUnitsLesson)              return <UnitsLessonDetail isCompleted={isCompleted} onNavigate={onNavigate} onCompletionChange={(done) => { if (done && !manualCompleted) void handleToggleChapterCompletion(true); }} onModuleProgressChange={handleModuleProgressChange} />;
     if (isMotionStraightLesson)     return <MotionStraightLessonDetail isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isMotionPlaneLesson)        return <MotionPlaneLessonDetail isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isMechanicsLesson)          return <MechanicsLessonDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
@@ -923,7 +964,7 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
     if (isAtomsLesson)              return <AtomsDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isNucleiLesson)             return <NucleiDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isSemiconductorLesson)      return <SemiconductorDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
-    if (isSetsLesson)               return <SetsDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
+    if (isSetsLesson)               return <SetsDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} onCompletionChange={(done) => { if (done && !manualCompleted) void handleToggleChapterCompletion(true); }} onModuleProgressChange={handleModuleProgressChange} />;
     if (isPermCombLesson)           return <PermCombBinomialDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isComplexLesson)            return <ComplexQuadraticsDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isTrigLesson)               return <TrigInverseDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
@@ -937,7 +978,7 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
     if (isIntegLesson)              return <IntegrationApplicationsDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isDiffEqLesson)             return <DifferentialEquationsDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isStatsProbLesson)          return <StatsProbLPDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
-    if (isBasicConceptsLesson)      return <BasicConceptsChemistryDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
+    if (isBasicConceptsLesson)      return <BasicConceptsChemistryDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} onCompletionChange={(done) => { if (done && !manualCompleted) void handleToggleChapterCompletion(true); }} onModuleProgressChange={handleModuleProgressChange} />;
     if (isAtomStructureLesson)      return <AtomStructureDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isPeriodicLesson)           return <PeriodicityDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isChemicalBondingLesson)    return <ChemicalBondingDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
@@ -956,7 +997,7 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
     if (isAldehydesKetonesLesson)   return <AldehydesKetonesDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isAminesLesson)             return <AminesDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isBiomoleculesLesson)       return <BiomoleculesDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
-    if (isDiversityLesson)          return <DiversityDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
+    if (isDiversityLesson)          return <DiversityDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} onCompletionChange={(done) => { if (done && !manualCompleted) void handleToggleChapterCompletion(true); }} onModuleProgressChange={handleModuleProgressChange} />;
     if (isStructuralLesson)         return <StructuralOrganisationDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isCellLesson)               return <CellDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isPlantPhysioLesson)        return <PlantPhysiologyDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
@@ -1232,9 +1273,29 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
               </div>
             </div>
           </div>
+        </>
+      )}
 
-          {/* ── Section 7: Interactive Quick Quiz (Only for standard chapters without dedicated interactive views) ── */}
-          <div id="sls-quiz-section" className="border border-white/10 rounded-3xl bg-[#070810] p-5 sm:p-7 relative overflow-hidden shadow-2xl">
+      {/* ── Section 7: Interactive Chapter Quiz (shown for legacy lessons or when opened via ::quiz / CTA) ── */}
+      {(!hasDetailComponent || showChapterQuiz) && (
+          <div id="sls-quiz-section" className={cn("border border-white/10 rounded-3xl bg-[#070810] p-5 sm:p-7 relative overflow-hidden shadow-2xl", hasDetailComponent && "max-w-4xl mx-auto mt-6")}>
+            {hasDetailComponent && (
+              <div className="flex items-center justify-between gap-2 pb-4 mb-2 border-b border-white/5 relative z-10">
+                <span className="text-xs font-semibold text-white/60">{lesson.title} · Chapter Quiz</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowChapterQuiz(false);
+                    document.getElementById('lesson-reader-scroll-container')?.scrollTo({ top: 0, behavior: 'smooth' });
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="text-xs font-semibold text-cyan-400 hover:text-cyan-300 flex items-center gap-1 cursor-pointer"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  Back to modules
+                </button>
+              </div>
+            )}
         <div className="absolute -top-24 -right-24 w-80 h-80 bg-violet-500/10 blur-[100px] rounded-full pointer-events-none" />
 
         {/* Start Quiz Card */}
@@ -1540,43 +1601,182 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
 
         {/* Quiz finished state is handled by QuizResultsScreen above — nothing to render here */}
       </div>
-      </>
       )}
 
-      {/* ── Chapter Completion Tracker (persisted across Dashboard & Performance) ── */}
-      <div className={hasDetailComponent ? "lr-completion-wrap" : "mt-2"}>
-        <div className="lr-completion-bar" data-completed={isCompleted ? "true" : "false"}>
-          <div>
-            <p className="lr-completion-title">
-              {isCompleted ? `Completed: ${lesson.title}` : `Finished studying ${lesson.title}?`}
-            </p>
-            <p className="lr-completion-sub">
-              {isCompleted
-                ? "Counted toward your Smart Lessons progress and study streak."
-                : "Mark this chapter completed to update your dashboard and progress insights."}
-            </p>
+      {/* ── Unified Chapter Completion Tracker (persisted across Dashboard, Smart Coach & My Path) ── */}
+      {(() => {
+        const hasRealQuiz = Array.isArray(questions) && questions.length > 0 && questions[0]?.id !== 'fallback-q1';
+        const isAssessed = (masteryInfo?.attemptCount ?? 0) > 0;
+        const hasModuleTracking = Boolean(moduleProgress && moduleProgress.totalRequiredModules > 0);
+        const totalModulesCount = moduleProgress?.totalRequiredModules ?? 0;
+        const doneModulesCount = moduleProgress?.completedModules ?? 0;
+        const readingFinishedPendingSync = Boolean(
+          hasModuleTracking && moduleProgress!.allRequiredComplete && !manualCompleted
+        );
+
+        const openQuizPlayer = () => {
+          setShowChapterQuiz(true);
+          setTimeout(() => {
+            document.getElementById('sls-quiz-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 80);
+        };
+
+        const reviewLesson = () => {
+          setShowChapterQuiz(false);
+          document.getElementById('lesson-reader-scroll-container')?.scrollTo({ top: 0, behavior: 'smooth' });
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        if (completionSaving) {
+          return (
+            <div className={hasDetailComponent ? "lr-completion-wrap" : "mt-2"}>
+              <div className="lr-completion-bar" data-state="saving" role="status" aria-live="polite">
+                <div>
+                  <p className="lr-completion-title">Saving chapter completion…</p>
+                  <p className="lr-completion-sub">
+                    Confirming your progress in {lesson.title} with your account.
+                  </p>
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        if (completionError) {
+          return (
+            <div className={hasDetailComponent ? "lr-completion-wrap" : "mt-2"}>
+              <div className="lr-completion-bar" data-state="error" role="alert">
+                <div>
+                  <p className="lr-completion-title">
+                    {readingFinishedPendingSync
+                      ? "Your reading progress is saved. We couldn't confirm chapter completion yet."
+                      : "We couldn't confirm chapter completion yet."}
+                  </p>
+                  <p className="lr-completion-sub">{completionError}</p>
+                </div>
+                <button
+                  type="button"
+                  className="lr-completion-btn"
+                  onClick={() => void handleToggleChapterCompletion(true)}
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  <span>Retry saving</span>
+                </button>
+              </div>
+            </div>
+          );
+        }
+
+        if (manualCompleted) {
+          return (
+            <div className={hasDetailComponent ? "lr-completion-wrap" : "mt-2"}>
+              <div className="lr-completion-card" data-completed="true" role="status" aria-live="polite">
+                <div className="lr-completion-head">
+                  <div className="lr-completion-icon" aria-hidden="true">
+                    <CheckCircle className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="lr-completion-badge">
+                      {isAssessed ? 'Chapter completed · Quiz attempted' : 'Chapter completed · Quiz pending'}
+                    </p>
+                    <h3 className="lr-completion-title">Chapter completed!</h3>
+                    <p className="lr-completion-sub">
+                      {hasModuleTracking
+                        ? `You've completed all ${totalModulesCount} learning ${totalModulesCount === 1 ? 'module' : 'modules'} in ${lesson.title}.`
+                        : `You've completed reading ${lesson.title}.`}
+                    </p>
+                    {!isAssessed && (
+                      <p className="lr-completion-note">
+                        Take a chapter quiz to check your understanding and identify concepts worth revisiting.
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div className="lr-completion-actions">
+                  {hasRealQuiz && !isCurrentLessonLocked && (
+                    <button
+                      type="button"
+                      className="lr-completion-btn lr-completion-btn-primary"
+                      onClick={openQuizPlayer}
+                    >
+                      <span>{isAssessed ? 'Retake chapter quiz' : 'Take chapter quiz'}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="lr-completion-btn lr-completion-btn-secondary"
+                    onClick={() => onNavigate?.('path')}
+                  >
+                    <span>Continue my study plan</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="lr-completion-link"
+                    onClick={reviewLesson}
+                  >
+                    Review lesson
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        if (hasModuleTracking) {
+          return (
+            <div className={hasDetailComponent ? "lr-completion-wrap" : "mt-2"}>
+              <div className="lr-completion-bar" data-completed="false">
+                <div>
+                  <p className="lr-completion-title">
+                    {doneModulesCount === 0
+                      ? `Track your progress in ${lesson.title}`
+                      : `${doneModulesCount} of ${totalModulesCount} learning modules completed`}
+                  </p>
+                  <p className="lr-completion-sub">
+                    {readingFinishedPendingSync
+                      ? 'Confirming completion with your account…'
+                      : 'Complete each required module above — finishing the final module records chapter completion automatically.'}
+                  </p>
+                </div>
+                {readingFinishedPendingSync && (
+                  <button
+                    type="button"
+                    className="lr-completion-btn"
+                    onClick={() => void handleToggleChapterCompletion(true)}
+                  >
+                    <RefreshCw className="w-4 h-4" />
+                    <span>Retry saving</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        }
+
+        return (
+          <div className={hasDetailComponent ? "lr-completion-wrap" : "mt-2"}>
+            <div className="lr-completion-bar" data-completed="false">
+              <div>
+                <p className="lr-completion-title">Finished studying {lesson.title}?</p>
+                <p className="lr-completion-sub">
+                  Mark this chapter completed to update your dashboard and study path.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="lr-completion-btn"
+                aria-pressed={false}
+                disabled={completionSaving}
+                onClick={() => void handleToggleChapterCompletion(true)}
+              >
+                <Check className="w-4 h-4" />
+                <span>Mark chapter complete</span>
+              </button>
+            </div>
           </div>
-          <button
-            type="button"
-            className="lr-completion-btn"
-            aria-pressed={isCompleted}
-            disabled={completionSaving}
-            onClick={() => void handleToggleChapterCompletion(!isCompleted)}
-          >
-            {isCompleted ? <CheckCircle className="w-4 h-4" /> : <Check className="w-4 h-4" />}
-            <span>
-              {completionSaving
-                ? "Saving..."
-                : isCompleted
-                  ? "Chapter completed"
-                  : "Mark chapter complete"}
-            </span>
-          </button>
-        </div>
-        {completionError && (
-          <p className="lr-completion-error" role="alert">{completionError}</p>
-        )}
-      </div>
+        );
+      })()}
 
       {/* ── Section 8: Bottom Navigation (Adjacent Chapters) ────────────────── */}
       <div className="flex items-center justify-between gap-2 sm:gap-4 pt-4 border-t border-white/5 min-w-0 max-w-full">

@@ -23,15 +23,23 @@ import { NotesTab } from './NotesTab';
 import { FormulasTab } from './FormulasTab';
 import { ConceptMapTab } from './ConceptMapTab';
 import { PracticeTab } from './PracticeTab';
+import { useModuleCompletion, type ModuleCompletionReport } from '../shared/useModuleCompletion';
 
 export type MathSetsTabType = 'read' | 'notes' | 'formulas' | 'concept_map' | 'practice';
 
 interface MathSetsRedesignProps {
   onNavigate?: (view: string) => void;
   isCompleted?: boolean;
+  onCompletionChange?: (completed: boolean) => void;
+  onModuleProgressChange?: (progress: ModuleCompletionReport) => void;
 }
 
-export function MathSetsRedesign({ onNavigate }: MathSetsRedesignProps) {
+export function MathSetsRedesign({
+  onNavigate,
+  isCompleted = false,
+  onCompletionChange,
+  onModuleProgressChange,
+}: MathSetsRedesignProps) {
   // ── State Persistence ──────────────────────────────────────────────────────
   const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
     try {
@@ -63,14 +71,20 @@ export function MathSetsRedesign({ onNavigate }: MathSetsRedesignProps) {
     }
   });
 
-  const [completedConcepts, setCompletedConcepts] = useState<boolean[]>(() => {
-    try {
-      const saved = localStorage.getItem('math_sets_completed_concepts');
-      if (saved) return JSON.parse(saved);
-      return new Array(12).fill(false);
-    } catch {
-      return new Array(12).fill(false);
-    }
+  const {
+    completedConcepts,
+    completedCount,
+    totalModules,
+    progressPercentage,
+    toggleModuleComplete,
+  } = useModuleCompletion({
+    totalModules: MATH_SETS_MODULES.length,
+    completedStorageKey: 'math_sets_completed_concepts',
+    conceptStorageKey: 'math_sets_current_concept',
+    tabStorageKey: 'math_sets_active_tab',
+    isCompleted,
+    onCompletionChange,
+    onModuleProgressChange,
   });
 
   const [isMobileOutlineOpen, setIsMobileOutlineOpen] = useState(false);
@@ -143,16 +157,8 @@ export function MathSetsRedesign({ onNavigate }: MathSetsRedesignProps) {
     localStorage.setItem('math_sets_active_tab', activeTab);
   }, [activeTab]);
 
-  useEffect(() => {
-    localStorage.setItem('math_sets_completed_concepts', JSON.stringify(completedConcepts));
-  }, [completedConcepts]);
-
   const handleToggleComplete = (conceptIdx = currentConceptIndex) => {
-    setCompletedConcepts((prev) => {
-      const updated = [...prev];
-      updated[conceptIdx] = !updated[conceptIdx];
-      return updated;
-    });
+    toggleModuleComplete(conceptIdx);
   };
 
   const handleSelectConcept = (idx: number) => {
@@ -163,8 +169,6 @@ export function MathSetsRedesign({ onNavigate }: MathSetsRedesignProps) {
     }
   };
 
-  const completedCount = completedConcepts.filter(Boolean).length;
-  const progressPercentage = Math.round((completedCount / MATH_SETS_MODULES.length) * 100);
   const currentConcept = MATH_SETS_MODULES[currentConceptIndex] || MATH_SETS_MODULES[0];
 
   const tabItems: { id: MathSetsTabType; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -202,7 +206,7 @@ export function MathSetsRedesign({ onNavigate }: MathSetsRedesignProps) {
             </button>
             <ChevronRight className="w-3.5 h-3.5 shrink-0 text-white/30" />
             <span className="text-white font-medium truncate">
-              <span className="hidden sm:inline">Chapter 01: Sets and Logic</span>
+              <span className="hidden sm:inline">Chapter 01: Sets, Relations and Functions</span>
               <span className="sm:hidden">Ch 01: Sets</span>
             </span>
           </div>
@@ -234,10 +238,10 @@ export function MathSetsRedesign({ onNavigate }: MathSetsRedesignProps) {
               <span className="whitespace-nowrap px-2.5 py-0.5 rounded-full text-[10px] sm:text-[10.5px] font-mono font-bold uppercase bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0">
                 IISER IAT MATHEMATICS • CHAPTER 01
               </span>
-              <span className="text-[11px] sm:text-xs text-white/40 font-mono shrink-0">12 Core Modules</span>
+              <span className="text-[11px] sm:text-xs text-white/40 font-mono shrink-0">{totalModules} Core Modules</span>
             </div>
             <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-white font-heading tracking-tight">
-              Sets and Logic
+              Sets, Relations and Functions
             </h1>
             <p className="text-xs sm:text-[13.5px] text-white/60 max-w-3xl leading-relaxed">
               Comprehensive foundation covering Sets, Subsets, Operations, Cartesian Products, Relations, Equivalence Classes, Functions, Real Functions, and Graphical Analysis.
@@ -376,7 +380,7 @@ export function MathSetsRedesign({ onNavigate }: MathSetsRedesignProps) {
             </div>
 
             <div className="pt-4 border-t border-white/10 text-center text-[11px] text-white/40 font-mono">
-              Progress: {completedCount}/12 ({progressPercentage}%)
+              Progress: {completedCount}/{totalModules} ({progressPercentage}%)
             </div>
           </div>
         </div>

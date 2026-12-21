@@ -18,6 +18,7 @@ import { NotesTab } from './NotesTab';
 import { FormulasTab } from './FormulasTab';
 import { ConceptMapTab } from './ConceptMapTab';
 import { PracticeTab } from './PracticeTab';
+import { useModuleCompletion, type ModuleCompletionReport } from '../shared/useModuleCompletion';
 
 export type BioCh01TabType = 'read' | 'notes' | 'formulas' | 'concept_map' | 'practice';
 
@@ -26,6 +27,8 @@ export interface BioDiversityRedesignProps {
   onNavigate?: (view: string) => void;
   onBack?: () => void;
   isCompleted?: boolean;
+  onCompletionChange?: (completed: boolean) => void;
+  onModuleProgressChange?: (progress: ModuleCompletionReport) => void;
 }
 
 const STORAGE_CONCEPT_KEY = 'bio_ch01_current_concept';
@@ -35,6 +38,9 @@ const STORAGE_COMPLETED_KEY = 'bio_ch01_completed_concepts';
 export const BioDiversityRedesign: React.FC<BioDiversityRedesignProps> = ({
   onNavigate,
   onBack,
+  isCompleted = false,
+  onCompletionChange,
+  onModuleProgressChange,
 }) => {
   const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
     try {
@@ -70,23 +76,19 @@ export const BioDiversityRedesign: React.FC<BioDiversityRedesignProps> = ({
     }
   });
 
-  const [completedConcepts, setCompletedConcepts] = useState<boolean[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_COMPLETED_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          const padded = new Array(BIO_CH01_MODULES.length).fill(false);
-          for (let i = 0; i < Math.min(parsed.length, padded.length); i++) {
-            padded[i] = Boolean(parsed[i]);
-          }
-          return padded;
-        }
-      }
-      return new Array(BIO_CH01_MODULES.length).fill(false);
-    } catch {
-      return new Array(BIO_CH01_MODULES.length).fill(false);
-    }
+  const {
+    completedConcepts,
+    completedCount,
+    progressPercentage,
+    toggleModuleComplete,
+  } = useModuleCompletion({
+    totalModules: BIO_CH01_MODULES.length,
+    completedStorageKey: STORAGE_COMPLETED_KEY,
+    conceptStorageKey: STORAGE_CONCEPT_KEY,
+    tabStorageKey: STORAGE_TAB_KEY,
+    isCompleted,
+    onCompletionChange,
+    onModuleProgressChange,
   });
 
   const [isMobileOutlineOpen, setIsMobileOutlineOpen] = useState(false);
@@ -125,11 +127,7 @@ export const BioDiversityRedesign: React.FC<BioDiversityRedesignProps> = ({
   };
 
   const handleToggleComplete = (index: number) => {
-    setCompletedConcepts((prev) => {
-      const next = [...prev];
-      next[index] = !next[index];
-      return next;
-    });
+    toggleModuleComplete(index);
   };
 
   useEffect(() => {
@@ -147,17 +145,6 @@ export const BioDiversityRedesign: React.FC<BioDiversityRedesignProps> = ({
       // ignore
     }
   }, [activeTab]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_COMPLETED_KEY, JSON.stringify(completedConcepts));
-    } catch {
-      // ignore
-    }
-  }, [completedConcepts]);
-
-  const completedCount = completedConcepts.filter(Boolean).length;
-  const progressPercentage = Math.round((completedCount / BIO_CH01_MODULES.length) * 100);
 
   const tabItems: {
     id: BioCh01TabType;

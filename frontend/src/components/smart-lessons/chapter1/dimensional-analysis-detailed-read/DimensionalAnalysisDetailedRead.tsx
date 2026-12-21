@@ -633,12 +633,12 @@ export function DimensionalAnalysisDetailedRead({
               </div>
               <div>
                 <h4 className="text-[15px] font-bold text-white font-heading">
-                  {isCompleted ? 'Chapter 01 Mastered!' : 'Final Lesson of Chapter 01'}
+                  {isCompleted ? 'Final module completed' : 'Final module of Chapter 01'}
                 </h4>
                 <p className="text-[12.5px] text-emerald-200/80">
                   {isCompleted
-                    ? 'You have completed all 5 theoretical concepts in Units and Measurements. Proceed to the IMP Questions tab to test your mastery with authentic IAT-level questions.'
-                    : 'You have reached the concluding concept of Chapter 01. Mark this lesson complete to finalize your theoretical foundation in Units and Measurements.'}
+                    ? 'You have completed this reading module in Units, Measurements & Error Analysis. Check your chapter summary below to take the chapter quiz.'
+                    : 'You have reached the concluding module of Chapter 01. Mark this module complete to finish reading.'}
                 </p>
               </div>
             </div>

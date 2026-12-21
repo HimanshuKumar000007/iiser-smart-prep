@@ -1234,24 +1234,67 @@ body.ai-tutor-active .mobile-nav-backdrop {
   }
 }
 
-/* ── Smart Lesson chapter completion bar (dark + .light aware) ── */
+/* ── Smart Lesson chapter completion bar & card (dark + .light aware) ── */
 .lr-completion-wrap {
   max-width: 56rem;
-  margin: 1.5rem auto 0.5rem;
-  padding: 0 1rem;
+  margin: 1.5rem auto 1rem;
+  padding: 0 1rem 5rem;
 }
 
-.lr-completion-bar {
+@media (min-width: 1024px) {
+  .lr-completion-wrap {
+    padding-bottom: 1rem;
+  }
+}
+
+.lr-completion-bar,
+.lr-completion-card {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.875rem 1.25rem;
-  padding: 1rem 1.25rem;
+  padding: 1.125rem 1.25rem;
   border-radius: 1rem;
-  background: rgba(15, 23, 42, 0.78);
+  background: rgba(15, 23, 42, 0.82);
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: #f8fafc;
+}
+
+.lr-completion-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1rem;
+  border-color: rgba(16, 185, 129, 0.42);
+  background: rgba(6, 78, 59, 0.2);
+}
+
+.lr-completion-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+}
+
+.lr-completion-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #34d399;
+}
+
+.lr-completion-badge {
+  margin: 0 0 0.25rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #34d399;
 }
 
 .lr-completion-bar[data-completed="true"] {
@@ -1259,18 +1302,38 @@ body.ai-tutor-active .mobile-nav-backdrop {
   background: rgba(6, 78, 59, 0.22);
 }
 
+.lr-completion-bar[data-state="error"] {
+  border-color: rgba(244, 63, 94, 0.45);
+  background: rgba(136, 19, 55, 0.2);
+}
+
 .lr-completion-title {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: 1rem;
   font-weight: 700;
   line-height: 1.35;
   color: #f8fafc;
 }
 
 .lr-completion-sub {
-  margin: 0.2rem 0 0;
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: #cbd5e1;
+}
+
+.lr-completion-note {
+  margin: 0.25rem 0 0;
   font-size: 0.8125rem;
+  line-height: 1.45;
   color: #94a3b8;
+}
+
+.lr-completion-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem 0.75rem;
 }
 
 .lr-completion-btn {
@@ -1278,6 +1341,7 @@ body.ai-tutor-active .mobile-nav-backdrop {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  min-height: 2.75rem;
   padding: 0.625rem 1.125rem;
   border-radius: 0.75rem;
   border: 1px solid transparent;
@@ -1291,6 +1355,38 @@ body.ai-tutor-active .mobile-nav-backdrop {
 
 .lr-completion-btn:hover:not(:disabled) {
   background: #1d4ed8;
+}
+
+.lr-completion-btn:focus-visible,
+.lr-completion-link:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+.lr-completion-btn-secondary {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #f8fafc;
+}
+
+.lr-completion-btn-secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.lr-completion-link {
+  background: transparent;
+  border: none;
+  padding: 0.5rem 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #cbd5e1;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.lr-completion-link:hover {
+  color: #ffffff;
 }
 
 .lr-completion-btn[aria-pressed="true"] {
@@ -1313,29 +1409,51 @@ body.ai-tutor-active .mobile-nav-backdrop {
   color: #f43f5e;
 }
 
-.light .lr-completion-bar {
+.light .lr-completion-bar,
+.light .lr-completion-card {
   background: #ffffff;
   border-color: #dbe3ee;
   color: #0f172a;
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
 }
 
-.light .lr-completion-bar[data-completed="true"] {
+.light .lr-completion-bar[data-completed="true"],
+.light .lr-completion-card[data-completed="true"] {
   background: #ecfdf5;
   border-color: #6ee7b7;
+}
+
+.light .lr-completion-bar[data-state="error"] {
+  background: #fff1f2;
+  border-color: #fda4af;
+}
+
+.light .lr-completion-badge {
+  color: #047857;
 }
 
 .light .lr-completion-title {
   color: #0f172a;
 }
 
-.light .lr-completion-sub {
+.light .lr-completion-sub,
+.light .lr-completion-note {
   color: #475569;
 }
 
 .light .lr-completion-btn,
 .light .lr-completion-btn[aria-pressed="true"] {
   color: #ffffff !important;
+}
+
+.light .lr-completion-btn-secondary {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #0f172a !important;
+}
+
+.light .lr-completion-link {
+  color: #334155;
 }
 
 .light .lr-completion-error {

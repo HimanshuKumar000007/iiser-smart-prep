@@ -18,6 +18,7 @@ import { NotesTab } from './NotesTab';
 import { FormulasTab } from './FormulasTab';
 import { ConceptMapTab } from './ConceptMapTab';
 import { PracticeTab } from './PracticeTab';
+import { useModuleCompletion, type ModuleCompletionReport } from '../shared/useModuleCompletion';
 
 export type ChemCh1TabType = 'read' | 'notes' | 'formulas' | 'concept_map' | 'practice';
 
@@ -26,6 +27,8 @@ export interface MathChemistryCh1RedesignProps {
   onNavigate?: (view: string) => void;
   onBack?: () => void;
   isCompleted?: boolean;
+  onCompletionChange?: (completed: boolean) => void;
+  onModuleProgressChange?: (progress: ModuleCompletionReport) => void;
 }
 
 const STORAGE_CONCEPT_KEY = 'chem_ch1_current_concept';
@@ -35,6 +38,9 @@ const STORAGE_COMPLETED_KEY = 'chem_ch1_completed_concepts';
 export const MathChemistryCh1Redesign: React.FC<MathChemistryCh1RedesignProps> = ({
   onNavigate,
   onBack,
+  isCompleted = false,
+  onCompletionChange,
+  onModuleProgressChange,
 }) => {
   const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
     try {
@@ -70,23 +76,19 @@ export const MathChemistryCh1Redesign: React.FC<MathChemistryCh1RedesignProps> =
     }
   });
 
-  const [completedConcepts, setCompletedConcepts] = useState<boolean[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_COMPLETED_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          const padded = new Array(CHEM_CH1_MODULES.length).fill(false);
-          for (let i = 0; i < Math.min(parsed.length, padded.length); i++) {
-            padded[i] = Boolean(parsed[i]);
-          }
-          return padded;
-        }
-      }
-      return new Array(CHEM_CH1_MODULES.length).fill(false);
-    } catch {
-      return new Array(CHEM_CH1_MODULES.length).fill(false);
-    }
+  const {
+    completedConcepts,
+    completedCount,
+    progressPercentage,
+    toggleModuleComplete,
+  } = useModuleCompletion({
+    totalModules: CHEM_CH1_MODULES.length,
+    completedStorageKey: STORAGE_COMPLETED_KEY,
+    conceptStorageKey: STORAGE_CONCEPT_KEY,
+    tabStorageKey: STORAGE_TAB_KEY,
+    isCompleted,
+    onCompletionChange,
+    onModuleProgressChange,
   });
 
   const [isMobileOutlineOpen, setIsMobileOutlineOpen] = useState(false);
@@ -116,11 +118,7 @@ export const MathChemistryCh1Redesign: React.FC<MathChemistryCh1RedesignProps> =
   }, []);
 
   const handleToggleComplete = (conceptIdx = currentConceptIndex) => {
-    setCompletedConcepts((prev) => {
-      const updated = [...prev];
-      updated[conceptIdx] = !updated[conceptIdx];
-      return updated;
-    });
+    toggleModuleComplete(conceptIdx);
   };
 
   const handleSelectConcept = (idx: number) => {
@@ -179,17 +177,6 @@ export const MathChemistryCh1Redesign: React.FC<MathChemistryCh1RedesignProps> =
       // ignore
     }
   }, [activeTab]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_COMPLETED_KEY, JSON.stringify(completedConcepts));
-    } catch {
-      // ignore
-    }
-  }, [completedConcepts]);
-
-  const completedCount = completedConcepts.filter(Boolean).length;
-  const progressPercentage = Math.round((completedCount / CHEM_CH1_MODULES.length) * 100);
 
   const partAModules = CHEM_CH1_MODULES.slice(0, 4);
   const partBModules = CHEM_CH1_MODULES.slice(4, 8);

@@ -85,7 +85,7 @@ export function LessonNavigation({
           onClick={onToggleComplete}
           className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-white font-extrabold text-[12.5px] sm:text-[13px] transition-all shadow-lg shadow-emerald-500/10 cursor-pointer font-heading active:scale-95"
         >
-          <span>All 6 Concepts Mastered</span>
+          <span>{isCompleted ? 'Final Module Completed' : 'Complete Final Module'}</span>
           <CheckCircle2 className="h-4 w-4 shrink-0" />
         </button>
       )}

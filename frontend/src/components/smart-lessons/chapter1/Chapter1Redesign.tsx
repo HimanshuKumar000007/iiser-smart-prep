@@ -20,6 +20,7 @@ import { FormulasTab } from './FormulasTab';
 import { ConceptMapTab } from './ConceptMapTab';
 import { PracticeTab } from './PracticeTab';
 import { ConceptNavigator } from './ConceptNavigator';
+import { useModuleCompletion, type ModuleCompletionReport } from '../shared/useModuleCompletion';
 
 export type Chapter1TabType = 'read' | 'notes' | 'formulas' | 'concept_map' | 'practice';
 
@@ -27,9 +28,15 @@ interface Chapter1RedesignProps {
   onNavigate?: (view: string) => void;
   isCompleted?: boolean;
   onCompletionChange?: (completed: boolean) => void;
+  onModuleProgressChange?: (progress: ModuleCompletionReport) => void;
 }
 
-export function Chapter1Redesign({ onNavigate, isCompleted = false, onCompletionChange }: Chapter1RedesignProps) {
+export function Chapter1Redesign({
+  onNavigate,
+  isCompleted = false,
+  onCompletionChange,
+  onModuleProgressChange,
+}: Chapter1RedesignProps) {
   // ── State Persistence ──────────────────────────────────────────────────────
   const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
     try {
@@ -70,35 +77,20 @@ export function Chapter1Redesign({ onNavigate, isCompleted = false, onCompletion
     }
   });
 
-  const [completedConcepts, setCompletedConcepts] = useState<boolean[]>(() => {
-    if (isCompleted) return Array(CONCEPTS.length).fill(true);
-    try {
-      const saved = localStorage.getItem('chapter1_completed_concepts');
-      if (saved) return JSON.parse(saved);
-      return Array(CONCEPTS.length).fill(false);
-    } catch {
-      return Array(CONCEPTS.length).fill(false);
-    }
+  const {
+    completedConcepts,
+    completedCount,
+    progressPercentage,
+    toggleModuleComplete,
+  } = useModuleCompletion({
+    totalModules: CONCEPTS.length,
+    completedStorageKey: 'chapter1_completed_concepts',
+    conceptStorageKey: 'chapter1_current_concept',
+    tabStorageKey: 'chapter1_active_tab',
+    isCompleted,
+    onCompletionChange,
+    onModuleProgressChange,
   });
-
-  const prevIsCompletedRef = useRef<boolean>(isCompleted);
-  useEffect(() => {
-    if (isCompleted) {
-      setCompletedConcepts((prev) => {
-        if (prev.length === CONCEPTS.length && prev.every(Boolean)) return prev;
-        const next = Array(CONCEPTS.length).fill(true);
-        try { localStorage.setItem('chapter1_completed_concepts', JSON.stringify(next)); } catch {}
-        return next;
-      });
-    } else if (prevIsCompletedRef.current && !isCompleted) {
-      const next = Array(CONCEPTS.length).fill(false);
-      setCompletedConcepts(next);
-      try { localStorage.setItem('chapter1_completed_concepts', JSON.stringify(next)); } catch {}
-    }
-    prevIsCompletedRef.current = isCompleted;
-  }, [isCompleted]);
-
-  const allModulesCompleted = completedConcepts.length === CONCEPTS.length && completedConcepts.every(Boolean);
 
   const [isMobileOutlineOpen, setIsMobileOutlineOpen] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -174,17 +166,7 @@ export function Chapter1Redesign({ onNavigate, isCompleted = false, onCompletion
   };
 
   const handleToggleComplete = (index = currentConceptIndex) => {
-    const next = [...completedConcepts];
-    next[index] = !next[index];
-    setCompletedConcepts(next);
-    try {
-      localStorage.setItem('chapter1_completed_concepts', JSON.stringify(next));
-    } catch (err) {
-      console.error(err);
-    }
-    if (next.length === CONCEPTS.length && next.every(Boolean)) {
-      onCompletionChange?.(true);
-    }
+    toggleModuleComplete(index);
   };
 
   const handleTabChange = (tab: Chapter1TabType) => {
@@ -201,8 +183,6 @@ export function Chapter1Redesign({ onNavigate, isCompleted = false, onCompletion
     }
   };
 
-  const completedCount = completedConcepts.filter(Boolean).length;
-  const progressPercentage = Math.round((completedCount / CONCEPTS.length) * 100);
   const currentConcept = CONCEPTS[currentConceptIndex] || CONCEPTS[0];
 
   const tabItems: { id: Chapter1TabType; label: string; icon: React.ComponentType<{ className?: string }> }[] = [

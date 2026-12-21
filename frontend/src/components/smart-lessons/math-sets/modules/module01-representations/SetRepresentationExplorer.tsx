@@ -266,7 +266,7 @@ export const SetRepresentationExplorer: React.FC = () => {
         {/* Membership Check Card */}
         <div className="p-4 rounded-xl bg-[#060814] border border-white/5 space-y-2">
           <span className="text-[10.5px] font-mono text-white/40 uppercase block">
-            Element Membership Check (\\in vs \\notin)
+            Element Membership Check (∈ vs ∉)
           </span>
           <div className="flex items-center gap-2">
             <input

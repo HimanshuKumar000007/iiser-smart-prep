@@ -151,7 +151,7 @@ export const Module01DetailedRead: React.FC<Module01DetailedReadProps> = ({
               Est. Study Time: 20 mins
             </span>
             <span className="px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-              Verified IAT 2026 Syllabus
+              IAT Mathematics Foundations
             </span>
           </div>
 
@@ -160,7 +160,7 @@ export const Module01DetailedRead: React.FC<Module01DetailedReadProps> = ({
               Introduction to Sets &amp; Their Representations
             </h1>
             <p className="text-[14.5px] sm:text-[15.5px] text-[#A6B4D0] leading-relaxed max-w-3xl">
-              From Georg Cantor's well-defined collections and membership symbols <span className="font-mono text-cyan-300">\in, \notin</span> to Roster form, Set-Builder predicates, and finite/infinite cardinality metrics.
+              From Georg Cantor's well-defined collections and membership symbols <InlineMath math="\in, \notin" /> to Roster form, Set-Builder predicates, and finite/infinite cardinality metrics.
             </p>
           </div>
 

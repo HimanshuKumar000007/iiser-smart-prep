@@ -459,12 +459,12 @@ export const Module12DetailedRead: React.FC<Module12DetailedReadProps> = ({
             {isCompleted ? (
               <>
                 <Check className="w-4 h-4 text-emerald-300" />
-                <span>Chapter 01 Completed</span>
+                <span>Module 12 Completed</span>
               </>
             ) : (
               <>
                 <Check className="w-4 h-4 text-black" />
-                <span>Mark Chapter 01 Complete</span>
+                <span>Mark Module 12 Complete</span>
               </>
             )}
           </button>
@@ -509,7 +509,7 @@ export const Module12DetailedRead: React.FC<Module12DetailedReadProps> = ({
           )}
 
           <div className="text-xs text-amber-400 font-semibold font-mono">
-            🎉 All 12 Detailed Read Modules Mastered!
+            {isCompleted ? 'Module 12 completed — chapter status below' : 'Complete this module to finish reading'}
           </div>
         </div>
       </section>
