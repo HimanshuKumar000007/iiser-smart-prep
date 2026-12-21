@@ -153,8 +153,17 @@ function presentStudyCoach({
     ? Math.round(((latestQuiz.correct_answers || 0) / latestQuizAnswered) * 100)
     : (latestQuiz?.accuracy != null ? Math.round(latestQuiz.accuracy) : null);
 
+  const hasAttemptScopedRows = Boolean(
+    latestQuiz?.id && questionAttempts.some(qa => qa && qa.quiz_attempt_id === latestQuiz.id)
+  );
+  const relevantAttempts = latestQuiz && Number(latestQuiz.wrong_answers) === 0
+    ? []
+    : (hasAttemptScopedRows
+        ? questionAttempts.filter(qa => qa && qa.quiz_attempt_id === latestQuiz.id)
+        : questionAttempts);
+
   const missedTopicMap = new Map();
-  questionAttempts.forEach(qa => {
+  relevantAttempts.forEach(qa => {
     if (!qa || qa.selected_answer === null || qa.selected_answer === undefined || qa.selected_answer === -1 || qa.is_correct) return;
     if (!qa.topic_id || qa.topic_id === 'general') return;
     const chId = String(qa.chapter_id || '').replace(/^lesson_/, '');
@@ -195,17 +204,22 @@ function presentStudyCoach({
     if (latestQuiz && latestChapterTitle) {
       const scoreSummary = latestQuizAccuracy !== null
         ? `${latestQuiz.correct_answers}/${latestQuiz.total_questions} (${latestQuizAccuracy}%)`
-        : 'completed';
+        : '';
+      const scorePhrase = scoreSummary ? ` with ${scoreSummary}` : '';
       coachTitle = topMissedConcept
         ? `Revisit ${topMissedConcept.topicTitle} after ${latestChapterTitle}`
         : `Completed ${latestChapterTitle} quiz`;
       coachMessage =
-        `You finished ${latestChapterTitle} (${scoreSummary}).` +
-        (topMissedConcept ? ` Focus on ${topMissedConcept.topicTitle} next,` : ' Strong chapter accuracy so far,') +
-        (nextPlannedSummary ? ` then continue with ${nextPlannedSummary} in your study path.` : ' and continue your study plan.');
+        `You finished ${latestChapterTitle}${scorePhrase}.` +
+        (topMissedConcept
+          ? ` Focus on ${topMissedConcept.topicTitle} next,`
+          : ' Clean accuracy on this attempt —') +
+        (nextPlannedSummary ? ` continue with ${nextPlannedSummary} in your study path.` : ' continue progressing through your study plan.');
       coachReason = topMissedConcept
         ? `Based on your latest chapter quiz and ${topMissedConcept.missedCount} missed question${topMissedConcept.missedCount === 1 ? '' : 's'}.`
-        : "Based on your latest chapter quiz and active study path.";
+        : (Number(latestQuiz.wrong_answers) === 0
+            ? "Latest chapter quiz completed with zero missed questions."
+            : "Based on your latest chapter quiz and active study path.");
     } else {
       coachTitle = "We're learning from your activity";
       coachMessage = "Continue practicing lessons and taking quizzes to refine your study roadmap.";

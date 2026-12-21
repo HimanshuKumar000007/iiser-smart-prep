@@ -115,6 +115,24 @@ test("5. Evidence-aware Readiness States A-E prevent single chapter quiz (89%/94
   assert.equal(stateC.readiness.assessedSubjectsCount, 1);
   assert.ok(stateC.readiness.current < 10, `State C readiness must not inflate to ${stateC.readiness.current}%`);
 
+  // State C with two attempts on the same chapter (16/18 + 17/18 -> cumulative 91.67% -> 92%), 0 full mocks: still bounded
+  const stateCTwo = calculatePerformanceInsights({
+    userObj: {},
+    parentAttempts: [
+      { chapter_id: "math_sets", subject: "Mathematics", total_questions: 18, correct_answers: 16, wrong_answers: 2, unanswered_answers: 0, created_at: "2026-12-21T09:00:00Z" },
+      { chapter_id: "math_sets", subject: "Mathematics", total_questions: 18, correct_answers: 17, wrong_answers: 1, unanswered_answers: 0, created_at: "2026-12-21T10:00:00Z" }
+    ],
+    questionAttempts: Array.from({ length: 36 }, (_, i) => ({
+      chapter_id: "math_sets", subject: "Mathematics", topic_id: `t${i % 18}`, selected_answer: i < 3 ? 0 : 1, is_correct: i >= 3
+    })),
+    mockResults: [], mockQuestionAttempts: [],
+    lessonSessions: [{ chapter_id: "math_sets", status: "completed" }]
+  });
+  assert.equal(stateCTwo.readiness.state, "LIMITED_ASSESSMENT_EVIDENCE");
+  assert.equal(stateCTwo.readiness.isEstimateAvailable, false);
+  assert.equal(stateCTwo.readiness.quizAccuracy, 92);
+  assert.ok(stateCTwo.readiness.current < 10, `Cumulative 92% quiz accuracy must never become 92% overall readiness (got ${stateCTwo.readiness.current})`);
+
   // State D: 1 Full Mock (provisional)
   const stateD = calculatePerformanceInsights({
     userObj: {}, parentAttempts: [], questionAttempts: [], mockQuestionAttempts: [], lessonSessions: [],
@@ -174,7 +192,28 @@ test("7. studyCoachPresenter personalizes post-quiz feedback cleanly instead of 
   assert.ok(coach.coachSummary.message.includes("17/18 (94%)"));
   assert.ok(coach.coachSummary.message.includes("Cartesian products and subset counting"));
   assert.ok(!/complete your first diagnostic/i.test(coach.coachSummary.message));
-  assert.equal(coach.missedConcepts[0].topicTitle, "Cartesian products and subset counting");
+  assert.ok(coach.missedConcepts[0].topicTitle === "Cartesian products and subset counting");
+
+  // Two-attempt scenario: Attempt 1 had wrong answer, Attempt 2 scored 18/18 (100%) -> do not stale-lecture on old Attempt 1 miss
+  const cleanRetakeCoach = presentStudyCoach({
+    actionPlan: {
+      primaryAction: { id: "a1", type: "START_NEW_LESSON", title: "Study Units", chapterId: "phy_units", chapterTitle: "Units, Measurements & Error Analysis", subject: "Physics", ctaLabel: "Start Lesson" },
+      secondaryActions: []
+    },
+    quizAttempts: [
+      { id: "att-1", chapter_id: "math_sets", correct_answers: 16, wrong_answers: 2, total_questions: 18, completed_at: "2026-12-21T09:00:00Z" },
+      { id: "att-2", chapter_id: "math_sets", correct_answers: 18, wrong_answers: 0, total_questions: 18, completed_at: "2026-12-21T10:05:00Z" }
+    ],
+    questionAttempts: [
+      { quiz_attempt_id: "att-1", chapter_id: "math_sets", topic_id: "cartesian-product-elements", selected_answer: 2, is_correct: false },
+      { quiz_attempt_id: "att-2", chapter_id: "math_sets", topic_id: "cartesian-product-elements", selected_answer: 1, is_correct: true }
+    ],
+    lessonSessions: [{ chapter_id: "math_sets", status: "completed" }]
+  });
+  assert.equal(cleanRetakeCoach.missedConcepts.length, 0);
+  assert.ok(cleanRetakeCoach.coachSummary.message.includes("18/18 (100%)"));
+  assert.ok(!cleanRetakeCoach.coachSummary.message.includes("100%))"));
+  assert.ok(!cleanRetakeCoach.coachSummary.title.includes("Revisit Cartesian"));
 });
 
 test("8. assess_historical_quiz_impact safely distinguishes SAFE_INDEX_REGRADE vs OPTION_OR_STEM_REVISED", async () => {

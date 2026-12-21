@@ -63,7 +63,7 @@ interface TopSLSRecommendation {
   chapterTitle: string | null;
   difficulty?: string | null;
   urgency: string;
-  evidence: { accuracy: number } | null;
+  evidence: { accuracy: number; questionCount?: number | null } | null;
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────
@@ -573,7 +573,11 @@ export function QuizResultsScreen({ attempt, onNavigate, onRetakeQuiz }: Props) 
                     {slsRec.actionType === 'REVISE_CHAPTER'     && 'Re-read the core concepts and formula summary.'}
                     {slsRec.actionType === 'RETRY_CHAPTER_QUIZ' && 'Take this quiz again — aim for ≥ 80% to move toward STRONG mastery.'}
                     {slsRec.actionType === 'PRACTICE_TOPIC'     && 'Focus on the specific topics where you lost marks.'}
-                    {slsRec.actionType === 'PRACTICE_DIFFICULTY'&& `Focus on ${slsRec.difficulty || 'targeted'} difficulty questions where you dropped marks (${metrics.wrong + metrics.skipped} missed/skipped in this quiz).`}
+                    {slsRec.actionType === 'PRACTICE_DIFFICULTY' && (
+                      metrics.wrong + metrics.skipped === 0
+                        ? `Across your ${slsRec.difficulty || 'targeted'} difficulty questions${slsRec.evidence?.questionCount ? ` (${slsRec.evidence.questionCount} attempted across quiz history)` : ''}, your cumulative accuracy is ${Math.round(slsRec.evidence?.accuracy ?? 0)}% — reinforce these to lock in mastery.`
+                        : `Focus on ${slsRec.difficulty || 'targeted'} difficulty questions (${metrics.wrong + metrics.skipped} missed/skipped in this quiz${slsRec.evidence?.questionCount ? `; ${Math.round(slsRec.evidence?.accuracy ?? 0)}% across ${slsRec.evidence.questionCount} ${slsRec.difficulty || 'targeted'} Qs total` : ''}).`
+                    )}
                     {slsRec.actionType === 'CONTINUE_LEARNING'  && (
                       metrics.wrong + metrics.skipped > 0
                         ? `Strong performance! Review the ${metrics.wrong + metrics.skipped} missed question${metrics.wrong + metrics.skipped === 1 ? '' : 's'} below, then continue your study path.`
