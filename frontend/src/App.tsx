@@ -552,6 +552,8 @@ function DashboardApp() {
                 data={dashboardData}
                 lessons={slsData}
                 plan={actionPlan}
+                planner={path}
+                startedAt={entitlement.startedAt}
                 loading={dashboardLoading || slsLoading || actionPlanLoading}
                 lessonsStale={slsStale}
                 errors={slsErrors}

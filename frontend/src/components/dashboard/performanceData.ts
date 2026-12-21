@@ -50,7 +50,7 @@ export function usePreparation() {
   return useStudentResource('/api/student/performance-insights', parsePerformance);
 }
 
-export const readinessExplanation = 'Overall readiness starts with quiz accuracy or, before your first quiz, lesson progress. After a mock, your latest mock accuracy counts for 50%, average mock accuracy for 30% and study progress for 20%. The mock report assesses that paper separately.';
+export const readinessExplanation = 'Early estimate based on lesson progress. Complete a chapter quiz or full mock for an assessment-based estimate. After a mock, your latest mock accuracy counts for 50%, average mock accuracy for 30% and study progress for 20%.';
 
 export function readinessTarget({ current, target, early }: ReturnType<typeof parsePerformance>) {
   if (current == null) return '';

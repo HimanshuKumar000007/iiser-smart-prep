@@ -9,6 +9,7 @@ import type { StudentActionPlan } from '../../hooks/useStudentActionPlan';
 import type { Entitlement } from '../../hooks/useEntitlement';
 import type { SlsDashboardData } from '../../types/sls';
 import { filters, libraryData, matches, nextLesson, subjectFor, type Chapter, type StudyLink } from './lessonLibrary';
+import { formatTrackedDuration } from './learningState';
 import './lessons.css';
 
 interface Props {
@@ -29,8 +30,8 @@ const pageSize = 7;
 const allFilters = { status: '', weightage: '', difficulty: '' };
 const states = { MASTERED: 'Mastered', WEAK: 'Needs review', IMPROVING: 'Improving', LEARNING: 'Learning', STRONG: 'Strong', NEW: 'New' };
 
-function Progress({ completed, total, hours, streak, mastered, onOpen }: {
-  completed?: number; total: number; hours?: number; streak?: number; mastered?: number; onOpen: () => void;
+function Progress({ completed, total, trackedSeconds, streak, mastered, onOpen }: {
+  completed?: number; total: number; trackedSeconds?: number; streak?: number; mastered?: number; onOpen: () => void;
 }) {
   const percent = completed == null ? null : Math.round(completed / total * 100);
   return (
@@ -49,7 +50,7 @@ function Progress({ completed, total, hours, streak, mastered, onOpen }: {
       </div>
       <dl>
         <div><dt>Day streak</dt><dd><Flame/>{streak ?? '—'}</dd></div>
-        <div><dt>Study time</dt><dd><Clock3/>{hours == null ? '—' : hours > 0 && hours < 1 ? Math.max(1, Math.round(hours * 60)) + 'm' : Number(hours.toFixed(1)) + 'h'}</dd></div>
+        <div><dt>Study time</dt><dd title="Tracked from submitted quizzes, PYQs and mocks — never inferred from estimated chapter lengths."><Clock3/>{formatTrackedDuration(trackedSeconds)}</dd></div>
         <div><dt>Mastered</dt><dd><Target/>{mastered ?? '—'}</dd></div>
       </dl>
     </section>
@@ -174,7 +175,7 @@ function ChapterList({ entries, rows, subject, busy, open, search, setSearch }: 
         <span aria-live="polite">{current + 1} / {pages}</span>
         <button disabled={current + 1 >= pages} onClick={() => move(current + 1)}>Next <ChevronRight size={16}/></button>
       </div>}
-      <p className="sl-disclaimer">Chapter weights and study times are estimates.</p>
+      <p className="sl-disclaimer">Chapter weights and study times are estimates. Tracked time counts submitted quizzes, PYQs and mocks only.</p>
     </section>
   );
 }
@@ -237,7 +238,7 @@ export function SmartLessonsHub({
       <div className="sl-layout">
         <Spotlight entry={next} open={open} busy={busy}/>
         <Progress completed={dashboardData ? total : undefined} total={entries.length} onOpen={() => onNavigate('analytics')}
-          hours={dashboardData?.total_study_time == null ? undefined : dashboardData.total_study_time / 3600}
+          trackedSeconds={dashboardData?.total_study_time}
           streak={dashboardData?.streak_days}
           mastered={mastered}/>
         {unavailable && <div className="sl-sync" role="status">

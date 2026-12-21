@@ -1,0 +1,692 @@
+/**
+ * Shared learning-state, duration formatting and recommendation resolver.
+ * Keeps Dashboard Hero, Smart Coach, My Path, Smart Lessons Hub and LessonReader
+ * aligned on a single source of truth without hardcoding chapter IDs or test counts.
+ */
+
+import { LESSONS_DATA, freeLessonIds } from '../../data/lessons';
+import type { DashboardData } from '../../hooks/useDashboardData';
+import type { StudentActionPlan } from '../../hooks/useStudentActionPlan';
+import type { SlsDashboardData, SlsMasteryChapter } from '../../types/sls';
+
+export type ReadingStatus =
+  | 'NOT_STARTED'
+  | 'IN_PROGRESS'
+  | 'READING_FINISHED_PENDING_SYNC'
+  | 'COMPLETED';
+
+export type ChapterLearningState = {
+  chapterId: string;
+  chapterTitle: string;
+  subject: string;
+  readingStatus: ReadingStatus;
+  chapterCompleted: boolean;
+  quizPending: boolean;
+  assessed: boolean;
+  revisionRequired: boolean;
+  mastered: boolean;
+  completedModules?: number;
+  totalRequiredModules?: number;
+  readingProgressPct: number;
+  accessible: boolean;
+  hasQuiz: boolean;
+};
+
+export type PlannedSessionSummary = {
+  key?: string;
+  title: string;
+  route: string;
+  kind?: string;
+  subject?: string;
+  chapter?: string;
+  chapterId?: string;
+  activityLabel?: string;
+  minutes?: number;
+  done?: boolean;
+  verifiedDone?: boolean;
+  markedDone?: boolean;
+  isFuture?: boolean;
+  skipped?: boolean;
+  cancelled?: boolean;
+};
+
+export type RecommendationClassification =
+  | 'scheduled'
+  | 'optional'
+  | 'supplementary'
+  | 'suggested'
+  | 'complete'
+  | 'loading';
+
+export type StudyActionRecommendation = {
+  activityType: 'LESSON' | 'QUIZ' | 'REVISION' | 'PYQ' | 'FULL_MOCK' | 'NONE';
+  subject?: string;
+  chapterId?: string;
+  chapterTitle: string;
+  heading: string;
+  prefix: string;
+  title: string;
+  reason: string;
+  completionState: ReadingStatus | 'COMPLETE_TODAY' | 'LOADING';
+  source:
+    | 'STUDY_PLAN'
+    | 'ACTIVE_LESSON'
+    | 'QUIZ_PENDING'
+    | 'REVISION_QUEUE'
+    | 'SLS_WEAKNESS'
+    | 'STARTER'
+    | 'PLAN_COMPLETE'
+    | 'LOADING';
+  classification: RecommendationClassification;
+  estimatedMinutes?: number;
+  route: string;
+  ctaLabel: string;
+  secondaryCtaLabel?: string;
+  secondaryRoute?: string;
+  accessible: boolean;
+  evidence?: string;
+  topic?: string;
+};
+
+const LESSON_MAP = new Map(LESSONS_DATA.map((l) => [l.id, l]));
+
+export function normalizeChapterId(rawId?: string | null): string {
+  if (!rawId) return '';
+  return String(rawId).replace(/^lesson_/, '').replace(/::quiz$/, '').trim();
+}
+
+export function buildCompletedChapterSet(completedLessons?: ReadonlyArray<string> | null): Set<string> {
+  const out = new Set<string>();
+  if (!Array.isArray(completedLessons)) return out;
+  for (const id of completedLessons) {
+    const clean = normalizeChapterId(id);
+    if (clean) out.add(clean);
+  }
+  return out;
+}
+
+export function canonicalChapterTitle(chapterId?: string | null, fallback?: string | null): string {
+  const clean = normalizeChapterId(chapterId);
+  if (clean && LESSON_MAP.has(clean)) {
+    return LESSON_MAP.get(clean)!.title;
+  }
+  return fallback || 'Smart Lesson';
+}
+
+export function getLessonDurationMeta(chapterId?: string | null): {
+  estimatedMinutes: number | null;
+  revisionMinutes: number | null;
+} {
+  const lesson = LESSON_MAP.get(normalizeChapterId(chapterId));
+  return {
+    estimatedMinutes: lesson ? lesson.duration : null,
+    revisionMinutes: lesson ? lesson.revision : null,
+  };
+}
+
+export function pluralize(count: number, singular: string, plural?: string): string {
+  const abs = Math.abs(count);
+  const label = abs === 1 ? singular : plural ?? `${singular}s`;
+  return `${count} ${label}`;
+}
+
+/**
+ * Formats reliably tracked study time in seconds without ever rounding
+ * sub-hour values down to "0h" or fabricating time when none is recorded.
+ */
+export function formatTrackedDuration(seconds: number | null | undefined): string {
+  if (seconds == null || !Number.isFinite(seconds) || seconds <= 0) return '—';
+  if (seconds < 60) return 'Less than 1 min';
+  const totalMinutes = Math.round(seconds / 60);
+  if (totalMinutes < 60) return `${totalMinutes}m`;
+  const hours = Math.floor(totalMinutes / 60);
+  const rem = totalMinutes % 60;
+  return rem === 0 ? `${hours}h` : `${hours}h ${rem}m`;
+}
+
+/**
+ * Formats planned or estimated durations given in minutes.
+ */
+export function formatPlannedMinutes(minutes: number | null | undefined): string {
+  if (minutes == null || !Number.isFinite(minutes) || minutes <= 0) return '—';
+  const rounded = Math.round(minutes);
+  if (rounded < 60) return `${rounded}m`;
+  const hours = Math.floor(rounded / 60);
+  const rem = rounded % 60;
+  return rem === 0 ? `${hours}h` : `${hours}h ${rem}m`;
+}
+
+export function isChapterAccessible(chapterId: string | null | undefined, isPro: boolean): boolean {
+  const clean = normalizeChapterId(chapterId);
+  if (!clean) return true;
+  if (isPro) return true;
+  return freeLessonIds.has(clean);
+}
+
+/**
+ * Resolves the non-mutually-exclusive learning state dimensions for one chapter.
+ */
+export function resolveStudentLearningState(input: {
+  lessonId: string;
+  completedLessons?: ReadonlyArray<string> | null;
+  activeProgressPct?: number | null;
+  completedModules?: number;
+  totalRequiredModules?: number;
+  readingPendingSync?: boolean;
+  quizMastery?: SlsMasteryChapter | null;
+  revisionDue?: boolean;
+  isPro?: boolean;
+  hasQuiz?: boolean;
+}): ChapterLearningState {
+  const chapterId = normalizeChapterId(input.lessonId);
+  const meta = LESSON_MAP.get(chapterId);
+  const completedSet = buildCompletedChapterSet(input.completedLessons);
+  const chapterCompleted = completedSet.has(chapterId);
+
+  const attemptCount = input.quizMastery?.attemptCount ?? 0;
+  const assessed = attemptCount > 0;
+  const mastered = input.quizMastery?.state === 'MASTERED';
+  const revisionRequired = Boolean(input.revisionDue || input.quizMastery?.state === 'WEAK');
+
+  const hasModules =
+    typeof input.completedModules === 'number' &&
+    typeof input.totalRequiredModules === 'number' &&
+    input.totalRequiredModules > 0;
+
+  const modulePct = hasModules
+    ? Math.min(100, Math.round((input.completedModules! / input.totalRequiredModules!) * 100))
+    : null;
+  const progressPct = chapterCompleted
+    ? 100
+    : modulePct != null
+      ? modulePct
+      : Math.min(100, Math.max(0, Math.round(input.activeProgressPct ?? 0)));
+
+  let readingStatus: ReadingStatus = 'NOT_STARTED';
+  if (chapterCompleted) {
+    readingStatus = 'COMPLETED';
+  } else if (input.readingPendingSync) {
+    readingStatus = 'READING_FINISHED_PENDING_SYNC';
+  } else if (
+    (hasModules && input.completedModules! > 0) ||
+    (input.activeProgressPct != null && input.activeProgressPct > 0)
+  ) {
+    readingStatus = 'IN_PROGRESS';
+  }
+
+  return {
+    chapterId,
+    chapterTitle: meta?.title ?? chapterId,
+    subject: meta?.subject ?? 'General',
+    readingStatus,
+    chapterCompleted,
+    quizPending: chapterCompleted && !assessed,
+    assessed,
+    revisionRequired,
+    mastered,
+    completedModules: hasModules ? input.completedModules : undefined,
+    totalRequiredModules: hasModules ? input.totalRequiredModules : undefined,
+    readingProgressPct: progressPct,
+    accessible: isChapterAccessible(chapterId, input.isPro ?? false),
+    hasQuiz: input.hasQuiz ?? Boolean(meta),
+  };
+}
+
+function normalizeRoute(route: string): string {
+  return route === '/mock-tests' ? 'mock_tests' : route;
+}
+
+function extractChapterIdFromRoute(route?: string | null): string {
+  if (!route) return '';
+  const match = route.match(/\/smart-lessons\/([\w-]+)/);
+  return match ? normalizeChapterId(match[1]) : '';
+}
+
+function isEligiblePlannedSession(
+  session: PlannedSessionSummary | null | undefined,
+  completedSet: Set<string>,
+  isPro: boolean,
+): session is PlannedSessionSummary {
+  if (!session || !session.route) return false;
+  if (session.done || session.verifiedDone || session.markedDone) return false;
+  if (session.skipped || session.cancelled || session.isFuture) return false;
+  const chapId = normalizeChapterId(session.chapterId || session.chapter || extractChapterIdFromRoute(session.route));
+  if (session.kind === 'Lesson' && chapId && completedSet.has(chapId)) return false;
+  if (session.route.startsWith('subscription:')) return false;
+  if (chapId && session.route.startsWith('/smart-lessons/') && !isChapterAccessible(chapId, isPro)) {
+    return false;
+  }
+  return true;
+}
+
+function ctaForPlannedSession(session: PlannedSessionSummary, isResuming: boolean): string {
+  if (session.kind === 'Mock test' || session.route.startsWith('mock_tests')) return 'Start test';
+  if (session.kind === 'Past papers' || session.route === 'pyqs') return 'Practise PYQs';
+  if (session.kind === 'Quiz' || session.route.endsWith('::quiz')) return 'Take chapter quiz';
+  if (session.kind === 'Revision') return 'Start revision';
+  return isResuming ? 'Resume lesson' : 'Start lesson';
+}
+
+export type ResolveNextStudyActionInput = {
+  plan: StudentActionPlan | null;
+  dashboardData?: DashboardData | null;
+  slsData?: SlsDashboardData | null;
+  started?: boolean;
+  planReady: boolean;
+  loading?: boolean;
+  todaySessions?: PlannedSessionSummary[];
+  isPro?: boolean;
+  /** Optional chapter module resume snapshot stored locally for the active student */
+  localModuleProgress?: Record<string, { completed: number; total: number; nextModuleTitle?: string }>;
+};
+
+const REVISION_ACTION_TYPES = new Set([
+  'COMPLETE_DUE_REVISION',
+  'REVISE_CRITICAL_CHAPTER',
+  'POST_MOCK_REVISION',
+  'PRACTICE_WEAK_TOPIC',
+]);
+
+function getValidActionCandidates(plan: StudentActionPlan | null, completedSet: Set<string>, isPro: boolean) {
+  const seen = new Set<string>();
+  const raw = [
+    plan?.primaryAction,
+    ...(plan?.dailyMissions ?? []),
+    ...(plan?.secondaryActions ?? []),
+  ];
+  return raw.filter((item): item is NonNullable<typeof item> => {
+    if (!item?.route || item.type === 'NO_ACTION' || item.state === 'COMPLETED') return false;
+    if (seen.has(item.id)) return false;
+    seen.add(item.id);
+
+    const chapId = normalizeChapterId(item.chapterId || extractChapterIdFromRoute(item.route));
+    // Never recommend completing a chapter that is already confirmed completed.
+    if (
+      chapId &&
+      completedSet.has(chapId) &&
+      (item.type === 'RESUME_ACTIVE_LESSON' || item.type === 'START_NEW_LESSON')
+    ) {
+      return false;
+    }
+    if (chapId && item.route.startsWith('/smart-lessons/') && !isChapterAccessible(chapId, isPro)) {
+      return false;
+    }
+    return true;
+  });
+}
+
+function findQuizPendingChapter(
+  completedSet: Set<string>,
+  slsData: SlsDashboardData | null | undefined,
+  isPro: boolean,
+): { chapterId: string; title: string; subject: string } | null {
+  const masteryMap = new Map(
+    (slsData?.mastery?.mastery ?? []).map((m) => [normalizeChapterId(m.chapterId), m]),
+  );
+  for (const chapId of completedSet) {
+    if (!isChapterAccessible(chapId, isPro)) continue;
+    const mastery = masteryMap.get(chapId);
+    if (mastery && mastery.attemptCount > 0) continue;
+    const meta = LESSON_MAP.get(chapId);
+    if (!meta) continue;
+    return { chapterId: chapId, title: meta.title, subject: meta.subject };
+  }
+  return null;
+}
+
+/**
+ * Resolves the single primary next study action used by Dashboard Hero,
+ * aligning strictly with My Path today's tasks and authoritative completion state.
+ */
+export function resolveNextStudyAction(input: ResolveNextStudyActionInput): StudyActionRecommendation {
+  const {
+    plan,
+    dashboardData,
+    slsData,
+    planReady,
+    loading = false,
+    todaySessions = [],
+    isPro = false,
+    localModuleProgress = {},
+  } = input;
+
+  if (loading) {
+    return {
+      activityType: 'NONE',
+      chapterTitle: '',
+      heading: 'Finding your next study step…',
+      prefix: '',
+      title: '',
+      reason: 'Loading your saved study plan and progress.',
+      completionState: 'LOADING',
+      source: 'LOADING',
+      classification: 'loading',
+      route: 'dashboard',
+      ctaLabel: 'Loading plan',
+      accessible: true,
+    };
+  }
+
+  const completedSet = buildCompletedChapterSet(dashboardData?.completed_lessons);
+  const candidates = getValidActionCandidates(plan, completedSet, isPro);
+  const hasGenuineActivity = Boolean(
+    input.started ||
+      dashboardData?.completed_lessons_count ||
+      dashboardData?.total_attempts ||
+      dashboardData?.streak_days ||
+      (slsData?.analytics?.analytics?.overall?.totalAttempts ?? 0) > 0,
+  );
+
+  // STATE 2: Confirmed study plan takes priority for today's eligible incomplete session.
+  if (planReady) {
+    const nextToday = todaySessions.find((s) => isEligiblePlannedSession(s, completedSet, isPro));
+    if (nextToday) {
+      const chapId = normalizeChapterId(nextToday.chapterId || nextToday.chapter || extractChapterIdFromRoute(nextToday.route));
+      const activeMatch = chapId
+        ? candidates.find(
+            (c) =>
+              c.type === 'RESUME_ACTIVE_LESSON' &&
+              normalizeChapterId(c.chapterId) === chapId &&
+              (c.metadata?.progress ?? 0) > 0 &&
+              (c.metadata?.progress ?? 0) < 100,
+          )
+        : undefined;
+      const modSnap = chapId ? localModuleProgress[chapId] : undefined;
+      const hasPartialProgress = Boolean(
+        activeMatch || (modSnap && modSnap.completed > 0 && modSnap.completed < modSnap.total),
+      );
+      const title = chapId ? canonicalChapterTitle(chapId, nextToday.title) : nextToday.title;
+      const actType =
+        nextToday.kind === 'Mock test'
+          ? 'FULL_MOCK'
+          : nextToday.kind === 'Past papers'
+            ? 'PYQ'
+            : nextToday.kind === 'Quiz'
+              ? 'QUIZ'
+              : nextToday.kind === 'Revision'
+                ? 'REVISION'
+                : 'LESSON';
+
+      return {
+        activityType: actType,
+        subject: nextToday.subject || (chapId ? LESSON_MAP.get(chapId)?.subject : undefined),
+        chapterId: chapId || undefined,
+        chapterTitle: title,
+        heading: hasPartialProgress ? `Continue ${title}` : 'Your next scheduled lesson',
+        prefix: hasPartialProgress ? 'Continue learning' : 'Up next',
+        title,
+        reason: hasPartialProgress && modSnap
+          ? `You've completed ${modSnap.completed} of ${modSnap.total} modules in ${title}.${modSnap.nextModuleTitle ? ` Continue with ${modSnap.nextModuleTitle}.` : ''}`
+          : `Scheduled in today's study plan${nextToday.minutes ? ` (${formatPlannedMinutes(nextToday.minutes)})` : ''}.`,
+        completionState: hasPartialProgress ? 'IN_PROGRESS' : 'NOT_STARTED',
+        source: 'STUDY_PLAN',
+        classification: 'scheduled',
+        estimatedMinutes: nextToday.minutes,
+        route: normalizeRoute(nextToday.route),
+        ctaLabel: ctaForPlannedSession(nextToday, hasPartialProgress),
+        secondaryCtaLabel: 'My study path',
+        secondaryRoute: 'path',
+        accessible: true,
+        topic: title,
+      };
+    }
+
+    // STATE 5: Today's scheduled sessions exist and all of them are completed.
+    if (todaySessions.length > 0 && todaySessions.every((s) => s.done || s.verifiedDone || s.markedDone || s.skipped || s.cancelled)) {
+      const pendingQuiz = findQuizPendingChapter(completedSet, slsData, isPro);
+      return {
+        activityType: pendingQuiz ? 'QUIZ' : 'NONE',
+        subject: pendingQuiz?.subject,
+        chapterId: pendingQuiz?.chapterId,
+        chapterTitle: pendingQuiz?.title ?? "Today's plan",
+        heading: "Today's plan is complete",
+        prefix: "Today's plan is complete",
+        title: pendingQuiz ? `Optional quiz: ${pendingQuiz.title}` : 'All scheduled sessions done for today.',
+        reason: pendingQuiz
+          ? `You finished all scheduled sessions today. You can optionally check your understanding of ${pendingQuiz.title}.`
+          : 'Great consistency! You can review past lessons or rest before tomorrow’s schedule.',
+        completionState: 'COMPLETE_TODAY',
+        source: 'PLAN_COMPLETE',
+        classification: 'complete',
+        route: pendingQuiz ? `/smart-lessons/${pendingQuiz.chapterId}::quiz` : 'path',
+        ctaLabel: pendingQuiz ? 'Take chapter quiz' : 'View study path',
+        secondaryCtaLabel: 'My study path',
+        secondaryRoute: 'path',
+        accessible: true,
+        topic: pendingQuiz?.title,
+      };
+    }
+  }
+
+  // STATE 3: Without a confirmed plan (or when no today session applies), resume genuinely unfinished accessible lesson.
+  const unfinished = candidates.find(
+    (c) =>
+      c.source !== 'SYSTEM_FALLBACK' &&
+      c.type === 'RESUME_ACTIVE_LESSON' &&
+      !completedSet.has(normalizeChapterId(c.chapterId)) &&
+      (c.metadata?.progress ?? 0) < 100,
+  );
+  if (unfinished) {
+    const chapId = normalizeChapterId(unfinished.chapterId);
+    const title = canonicalChapterTitle(chapId, unfinished.chapterTitle || unfinished.title);
+    const modSnap = chapId ? localModuleProgress[chapId] : undefined;
+    return {
+      activityType: 'LESSON',
+      subject: unfinished.subject ?? undefined,
+      chapterId: chapId || undefined,
+      chapterTitle: title,
+      heading: `Continue your ${unfinished.subject || 'lesson'}`,
+      prefix: 'Continue learning',
+      title,
+      reason:
+        modSnap && modSnap.completed > 0 && modSnap.completed < modSnap.total
+          ? `You've completed ${modSnap.completed} of ${modSnap.total} modules in ${title}.`
+          : `Pick up where you left off in ${title}.`,
+      completionState: 'IN_PROGRESS',
+      source: 'ACTIVE_LESSON',
+      classification: planReady ? 'optional' : 'suggested',
+      route: normalizeRoute(unfinished.route),
+      ctaLabel: 'Resume lesson',
+      secondaryCtaLabel: 'My study path',
+      secondaryRoute: 'path',
+      accessible: true,
+      topic: title,
+    };
+  }
+
+  // Genuine evidence-backed revision / weakness (only when assessment data exists)
+  const revision = candidates.find(
+    (c) =>
+      c.source !== 'SYSTEM_FALLBACK' &&
+      REVISION_ACTION_TYPES.has(c.type) &&
+      c.evidenceLevel !== 'NONE',
+  );
+  if (revision) {
+    const chapId = normalizeChapterId(revision.chapterId);
+    const title = canonicalChapterTitle(chapId, revision.chapterTitle || revision.title);
+    return {
+      activityType: revision.type === 'PRACTICE_WEAK_TOPIC' ? 'PYQ' : 'REVISION',
+      subject: revision.subject ?? undefined,
+      chapterId: chapId || undefined,
+      chapterTitle: title,
+      heading: `Review ${title}`,
+      prefix: 'Recommended revision',
+      title,
+      reason: revision.reasons?.[0] || `Recent assessment results indicate ${title} needs review.`,
+      completionState: 'COMPLETED',
+      source: revision.type === 'COMPLETE_DUE_REVISION' ? 'REVISION_QUEUE' : 'SLS_WEAKNESS',
+      classification: planReady ? 'supplementary' : 'suggested',
+      route: normalizeRoute(revision.route),
+      ctaLabel: revision.ctaLabel || 'Start revision',
+      secondaryCtaLabel: 'My study path',
+      secondaryRoute: 'path',
+      accessible: true,
+      evidence: revision.reasons?.[0],
+      topic: title,
+    };
+  }
+
+  // STATE 4: Completed lesson with quiz pending & no higher-priority scheduled task.
+  const pendingQuizCandidate = candidates.find((c) => c.type === 'COMPLETE_PENDING_QUIZ');
+  const quizPending = pendingQuizCandidate
+    ? {
+        chapterId: normalizeChapterId(pendingQuizCandidate.chapterId),
+        title: canonicalChapterTitle(pendingQuizCandidate.chapterId, pendingQuizCandidate.chapterTitle),
+        subject: pendingQuizCandidate.subject ?? undefined,
+        route: normalizeRoute(pendingQuizCandidate.route),
+      }
+    : (() => {
+        const found = findQuizPendingChapter(completedSet, slsData, isPro);
+        return found
+          ? {
+              chapterId: found.chapterId,
+              title: found.title,
+              subject: found.subject,
+              route: `/smart-lessons/${found.chapterId}::quiz`,
+            }
+          : null;
+      })();
+
+  if (quizPending && quizPending.chapterId && isChapterAccessible(quizPending.chapterId, isPro)) {
+    return {
+      activityType: 'QUIZ',
+      subject: quizPending.subject,
+      chapterId: quizPending.chapterId,
+      chapterTitle: quizPending.title,
+      heading: `Check your understanding of ${quizPending.title}`,
+      prefix: 'Check your understanding',
+      title: quizPending.title,
+      reason: "You've finished the learning modules. Take a chapter quiz to see which concepts need more practice.",
+      completionState: 'COMPLETED',
+      source: 'QUIZ_PENDING',
+      classification: 'optional',
+      route: quizPending.route,
+      ctaLabel: 'Take chapter quiz',
+      secondaryCtaLabel: 'My study path',
+      secondaryRoute: 'path',
+      accessible: true,
+      topic: quizPending.title,
+    };
+  }
+
+  // STATE 1: Fresh student with no confirmed plan and no genuine activity.
+  const starterCandidate = hasGenuineActivity ? candidates[0] : null;
+  if (starterCandidate && !completedSet.has(normalizeChapterId(starterCandidate.chapterId))) {
+    const chapId = normalizeChapterId(starterCandidate.chapterId);
+    const title = canonicalChapterTitle(chapId, starterCandidate.chapterTitle || starterCandidate.title);
+    return {
+      activityType: starterCandidate.type === 'TAKE_RECOMMENDED_MOCK' ? 'FULL_MOCK' : 'LESSON',
+      subject: starterCandidate.subject ?? undefined,
+      chapterId: chapId || undefined,
+      chapterTitle: title,
+      heading: `Up next: ${title}`,
+      prefix: 'Up next',
+      title,
+      reason: starterCandidate.description || 'Recommended next step based on your study history.',
+      completionState: 'NOT_STARTED',
+      source: 'ACTIVE_LESSON',
+      classification: 'suggested',
+      route: normalizeRoute(starterCandidate.route),
+      ctaLabel: starterCandidate.ctaLabel || 'Start lesson',
+      secondaryCtaLabel: 'My study path',
+      secondaryRoute: 'path',
+      accessible: true,
+      topic: title,
+    };
+  }
+
+  const starterLesson = LESSONS_DATA.find((l) => freeLessonIds.has(l.id)) ?? LESSONS_DATA[0];
+  return {
+    activityType: 'LESSON',
+    subject: starterLesson.subject,
+    chapterId: starterLesson.id,
+    chapterTitle: starterLesson.title,
+    heading: `Start with ${starterLesson.title}`,
+    prefix: 'Suggested starting point',
+    title: starterLesson.title,
+    reason: 'Begin with a free introductory chapter to start building your learning profile.',
+    completionState: 'NOT_STARTED',
+    source: 'STARTER',
+    classification: 'suggested',
+    route: `/smart-lessons/${starterLesson.id}`,
+    ctaLabel: 'Start learning',
+    secondaryCtaLabel: 'My study path',
+    secondaryRoute: 'path',
+    accessible: true,
+    topic: starterLesson.title,
+  };
+}
+
+export type SmartCoachView = {
+  primary: StudyActionRecommendation;
+  optionalQuiz?: StudyActionRecommendation | null;
+  classificationLabel: string;
+  evidenceNote: string;
+};
+
+/**
+ * Resolves Smart Coach output from the exact same learning-state and study-plan
+ * inputs used by the Dashboard Hero so both surfaces never contradict each other.
+ */
+export function resolveSmartCoachRecommendation(input: ResolveNextStudyActionInput): SmartCoachView {
+  const primary = resolveNextStudyAction(input);
+  const completedSet = buildCompletedChapterSet(input.dashboardData?.completed_lessons);
+  const isPro = input.isPro ?? false;
+
+  // Surface a clearly labelled optional quiz card when today's primary task is a
+  // different scheduled lesson, so completed reading invites assessment honestly.
+  let optionalQuiz: StudyActionRecommendation | null = null;
+  if (primary.source === 'STUDY_PLAN' && primary.activityType !== 'QUIZ') {
+    const pendingQuiz = findQuizPendingChapter(completedSet, input.slsData, isPro);
+    if (pendingQuiz && pendingQuiz.chapterId !== primary.chapterId) {
+      optionalQuiz = {
+        activityType: 'QUIZ',
+        subject: pendingQuiz.subject,
+        chapterId: pendingQuiz.chapterId,
+        chapterTitle: pendingQuiz.title,
+        heading: `Check your understanding of ${pendingQuiz.title}`,
+        prefix: 'Optional assessment',
+        title: pendingQuiz.title,
+        reason: "You've finished the learning modules. Take a chapter quiz to see which concepts need more practice.",
+        completionState: 'COMPLETED',
+        source: 'QUIZ_PENDING',
+        classification: 'optional',
+        route: `/smart-lessons/${pendingQuiz.chapterId}::quiz`,
+        ctaLabel: 'Take chapter quiz',
+        accessible: true,
+        topic: pendingQuiz.title,
+      };
+    }
+  }
+
+  const totalAssessments =
+    (input.slsData?.analytics?.analytics?.overall?.totalAttempts ?? 0) +
+    (input.dashboardData?.total_attempts ?? 0);
+
+  const classificationLabel =
+    primary.classification === 'scheduled'
+      ? "Today's study plan"
+      : primary.classification === 'optional'
+        ? 'Optional assessment'
+        : primary.classification === 'supplementary'
+          ? 'Suggested review'
+          : primary.classification === 'complete'
+            ? "Today's plan complete"
+            : primary.classification === 'loading'
+              ? 'Loading'
+              : 'Recommended next step';
+
+  const evidenceNote =
+    totalAssessments === 0
+      ? completedSet.size > 0
+        ? 'Reading progress recorded. Complete a chapter quiz or full mock to unlock accuracy-based insights.'
+        : 'Complete a chapter quiz or full mock to unlock personalised accuracy-based recommendations.'
+      : `Based on ${pluralize(totalAssessments, 'recorded assessment')}.`;
+
+  return {
+    primary,
+    optionalQuiz,
+    classificationLabel,
+    evidenceNote,
+  };
+}

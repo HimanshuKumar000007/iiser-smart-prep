@@ -28,6 +28,7 @@ import type { SlsDashboardData } from '../../types/sls';
 import type { PlannerController } from '../../hooks/useSlsMyPath';
 import { subjects, getPriorities } from './insightData';
 import { libraryData, subjectFor, type Chapter } from './lessonLibrary';
+import { formatTrackedDuration, getLessonDurationMeta } from './learningState';
 import {
   academicBackgrounds,
   buildGoalsForPreferences,
@@ -92,7 +93,6 @@ function WeekProgress({ sessions, trackedSeconds = 0 }: { sessions: Session[]; t
   const verified = sessions.filter(t => t.verifiedDone);
   const markedOnly = done.length - verified.length;
   const value = sessions.length ? Math.round((done.length * 100) / sessions.length) : 0;
-  const trackedMinutes = trackedSeconds > 0 ? Math.floor(trackedSeconds / 60) : 0;
   return (
     <section className="is-card mp-progress" aria-label="Weekly progress">
       <div className="mp-pair">
@@ -137,7 +137,7 @@ function WeekProgress({ sessions, trackedSeconds = 0 }: { sessions: Session[]; t
           <dt>Tracked time</dt>
           <dd title="Measured strictly from submitted quizzes, PYQs and full mocks — never inferred from scheduled hours.">
             <CircleCheck />
-            {trackedMinutes > 0 ? duration(trackedMinutes) : '—'}
+            {formatTrackedDuration(trackedSeconds)}
           </dd>
         </div>
       </dl>
@@ -223,6 +223,16 @@ function Task({
             )}
           </span>
           {task.objective && <small className="mp-task-obj">{task.objective}</small>}
+          {(() => {
+            if (task.done || task.kind !== 'Lesson' || !task.chapter) return null;
+            const meta = getLessonDurationMeta(task.chapter);
+            if (!meta.estimatedMinutes || meta.estimatedMinutes <= task.minutes) return null;
+            return (
+              <small className="mp-task-note">
+                {task.minutes} min scheduled · Continue remaining modules later
+              </small>
+            );
+          })()}
           {task.practiceLabel && <small className="mp-task-note">{task.practiceLabel}</small>}
           {task.earlyLearned && (
             <small className="mp-early-note">
@@ -1564,9 +1574,9 @@ export function PathToIISER({ planner, onNavigate, dashboardData, slsData, actio
                 ))}
               </ul>
               <div className="mp-milestones" aria-label="Verified milestones">
-                <span><strong>{dashboardData?.completed_lessons_count ?? 0}</strong> lessons done</span>
-                <span><strong>{slsData.analytics?.analytics?.overall?.totalAttempts ?? 0}</strong> quizzes taken</span>
-                <span><strong>{dashboardData?.total_attempts ?? 0}</strong> full mocks</span>
+                <span><strong>{dashboardData?.completed_lessons_count ?? 0}</strong> {(dashboardData?.completed_lessons_count ?? 0) === 1 ? 'lesson completed' : 'lessons completed'}</span>
+                <span><strong>{slsData.analytics?.analytics?.overall?.totalAttempts ?? 0}</strong> {(slsData.analytics?.analytics?.overall?.totalAttempts ?? 0) === 1 ? 'quiz taken' : 'quizzes taken'}</span>
+                <span><strong>{dashboardData?.total_attempts ?? 0}</strong> {(dashboardData?.total_attempts ?? 0) === 1 ? 'full mock' : 'full mocks'}</span>
               </div>
             </section>
           </div>

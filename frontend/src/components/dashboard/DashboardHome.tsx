@@ -10,6 +10,7 @@ import type { StudentActionPlan } from '../../hooks/useStudentActionPlan';
 import type { SlsDashboardData } from '../../types/sls';
 import { StudyAssistant } from './Hero';
 import { resolveHeroRecommendation } from './heroRecommendation';
+import { getLessonDurationMeta } from './learningState';
 import { useStudyCountdown } from './studyTarget';
 import { subjects } from './insightData';
 import { libraryData } from './lessonLibrary';
@@ -121,14 +122,19 @@ export function DashboardHome({
   );
   const todayIndex = dates.findIndex(d => dateKey(d) === todayKey);
   const todaySessions = planReady && todayIndex >= 0 ? week[todayIndex] : [];
-  const nextPlannedSession =
-    todaySessions.find(s => !s.done) ??
-    week.flat().find(s => !s.done && !s.isFuture) ??
-    week.flat().find(s => !s.done) ??
-    null;
-  const heroRec = resolveHeroRecommendation({ plan, started, planReady, nextPlannedSession });
-  const next = tasks[0];
   const pathWaiting = planner.phase === 'loading' || planner.phase === 'generating' || entitlement.loading;
+  const heroWaiting = planning || pathWaiting || loading;
+  const heroRec = resolveHeroRecommendation({
+    plan,
+    dashboardData: data,
+    slsData,
+    started,
+    planReady,
+    loading: heroWaiting,
+    isPro: entitlement.isPro,
+    todaySessions,
+  });
+  const next = tasks[0];
   const firstName = student.trim().split(/\s+/)[0];
   const showName = firstName.length > 0 && firstName.length <= 16 && !['Student', 'Aspirant'].includes(firstName);
   const accuracy = data?.total_attempts ? Math.round(data.accuracy) + '%' : '—';
@@ -157,11 +163,11 @@ export function DashboardHome({
               </svg>
             </em></h1>
             <p className="is-next" aria-live="polite">
-              {planning ? 'Finding your next study step…' : <>{heroRec.prefix} <b>{heroRec.title}</b></>}
+              {heroWaiting ? 'Finding your next study step…' : <>{heroRec.prefix}{heroRec.title ? <> <b>{heroRec.title}</b></> : null}</>}
             </p>
             <div className="is-actions">
-              <button className="is-primary" onClick={() => onNavigate(heroRec.route)} disabled={planning}>
-                {planning ? 'Loading plan' : heroRec.ctaLabel}<ArrowRight size={18} aria-hidden="true"/>
+              <button className="is-primary" onClick={() => onNavigate(heroRec.route)} disabled={heroWaiting}>
+                {heroWaiting ? 'Loading plan' : heroRec.ctaLabel}<ArrowRight size={18} aria-hidden="true"/>
               </button>
               <button onClick={() => onNavigate('path')}>My study path <ChevronRight size={17} aria-hidden="true"/></button>
             </div>
@@ -265,7 +271,13 @@ export function DashboardHome({
                 const Icon = task.done ? CircleCheck : isTest ? ClipboardCheck : task.kind === 'Past papers' ? Files : isReview ? RotateCcw : BookOpen;
                 const tone = task.done ? 'mint' : isTest ? 'violet' : task.kind === 'Past papers' ? 'peach' : isReview ? 'mint' : 'sky';
                 const statusText = task.verifiedDone ? 'Verified' : task.markedDone ? 'Marked done' : null;
-                const detail = [task.activityLabel || task.kind, task.subject, task.time, duration(task.minutes), statusText].filter(Boolean).join(' · ');
+                const chapterEst = !task.done && task.kind === 'Lesson' && task.chapter
+                  ? getLessonDurationMeta(task.chapter).estimatedMinutes
+                  : null;
+                const partialNote = chapterEst && chapterEst > task.minutes
+                  ? 'Continue remaining modules later'
+                  : null;
+                const detail = [task.activityLabel || task.kind, task.subject, task.time, duration(task.minutes), statusText, partialNote].filter(Boolean).join(' · ');
                 return (
                   <button key={task.key} onClick={() => onNavigate(task.route)}>
                     <span className={'is-tile ' + tone}><Icon /></span>

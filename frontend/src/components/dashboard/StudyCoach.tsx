@@ -67,7 +67,17 @@ const ACTION_ICONS = {
 
 export function StudyCoach({ dashboardData, loading, onNavigate, actionPlan, error, onRetry }: Props) {
   const coachData = actionPlan?.studyCoach;
-  const hasData = coachData?.hasData;
+  const completedSet = new Set(
+    (Array.isArray(dashboardData?.completed_lessons) ? dashboardData.completed_lessons : [])
+      .map((id: string) => String(id).replace(/^lesson_/, ''))
+  );
+  const rawActions = Array.isArray(coachData?.plan?.actions) ? coachData.plan.actions : [];
+  const visibleActions = rawActions.filter((action: any) => {
+    const cleanId = action?.chapterId ? String(action.chapterId).replace(/^lesson_/, '') : '';
+    if (cleanId && completedSet.has(cleanId) && action?.type === 'LESSON') return false;
+    return true;
+  });
+  const hasData = Boolean(coachData?.hasData && visibleActions.length > 0);
 
   const handleTaskClick = (action: any) => {
     if (action.type === 'FULL_MOCK') {
@@ -289,7 +299,7 @@ export function StudyCoach({ dashboardData, loading, onNavigate, actionPlan, err
               <div className="space-y-3">
                 <p className="text-[10px] font-black uppercase tracking-widest text-white/20">Recommended Plan</p>
                 <div className="space-y-2.5">
-                  {coachData.plan.actions.map((action: any) => {
+                  {visibleActions.map((action: any) => {
                     const Icon = ACTION_ICONS[action.type as keyof typeof ACTION_ICONS] || BookOpen;
                     return (
                       <div

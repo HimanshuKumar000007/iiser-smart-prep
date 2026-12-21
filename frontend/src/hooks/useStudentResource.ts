@@ -38,24 +38,37 @@ export function useStudentResource<T>(path: string | null, parse: (payload: unkn
     return { owner, path, data: cached, error: null, loading: !!path && cached == null };
   });
   const active = useRef<AbortController | null>(null);
+  const seqRef = useRef<number>(0);
 
-  // Evict stale tokens whenever account changes
+  // Evict stale tokens whenever account changes and clear mounted snapshot
   useEffect(() => {
     if (!owner) {
       resourceCache.clear();
-      return;
+    } else {
+      const prefix = `${owner}::`;
+      for (const key of resourceCache.keys()) {
+        if (!key.startsWith(prefix)) resourceCache.delete(key);
+      }
     }
-    const prefix = `${owner}::`;
-    for (const key of resourceCache.keys()) {
-      if (!key.startsWith(prefix)) resourceCache.delete(key);
-    }
-  }, [owner]);
+    setState(prev => {
+      if (prev.owner === owner && prev.path === path) return prev;
+      const cached = readCached(owner, path, parse);
+      return { owner, path, data: cached, error: null, loading: !!path && cached == null };
+    });
+  }, [owner, path, parse]);
 
-  const refresh = useCallback(async () => {
-    if (!path || active.current || owner !== token()) return;
+  const refresh = useCallback(async (force = false) => {
+    if (!path || owner !== token()) return;
+    if (active.current && !force) return;
+    if (active.current) {
+      // Abort older in-flight GET so it can never overwrite newer confirmed state.
+      active.current.abort();
+      active.current = null;
+    }
+    const reqId = ++seqRef.current;
     const controller = new AbortController();
     active.current = controller;
-    const current = () => controller === active.current && token() === owner;
+    const current = () => reqId === seqRef.current && controller === active.current && token() === owner;
     const timeout = window.setTimeout(() => controller.abort(), 12000);
     const cachedNow = readCached(owner, path, parse);
     const same = (s: Snapshot<T>) => (s.owner === owner && s.path === path && s.data != null ? s.data : cachedNow);
@@ -105,7 +118,7 @@ export function useStudentResource<T>(path: string | null, parse: (payload: unkn
   useEffect(() => {
     let mounted = true;
     // Strict Mode remounts effects synchronously. Don't start a discarded request.
-    queueMicrotask(() => { if (mounted) void refresh(); });
+    queueMicrotask(() => { if (mounted) void refresh(false); });
     return () => {
       mounted = false;
       active.current?.abort();
@@ -113,11 +126,12 @@ export function useStudentResource<T>(path: string | null, parse: (payload: unkn
     };
   }, [refresh]);
 
+  const forceRefresh = useCallback(() => refresh(true), [refresh]);
   const valid = !!path && state.path === path && state.owner === owner;
   const cachedFallback = !valid ? readCached(owner, path, parse) : null;
   const data = valid ? state.data : cachedFallback;
   const error = valid ? state.error : null;
-  return { data, error, stale: !!error && !!data, loading: valid ? state.loading : (!!path && cachedFallback == null), refresh };
+  return { data, error, stale: !!error && !!data, loading: valid ? state.loading : (!!path && cachedFallback == null), refresh: forceRefresh };
 }
 
 export function requireData(condition: unknown): asserts condition {

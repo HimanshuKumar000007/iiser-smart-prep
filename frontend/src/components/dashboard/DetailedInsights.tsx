@@ -13,6 +13,10 @@ import {
 } from './insightData';
 import { parsePerformance, readinessExplanation, readinessTarget, usePreparation } from './performanceData';
 import { freeLessonIds } from '../../data/lessons';
+import { resolveSmartCoachRecommendation, type PlannedSessionSummary } from './learningState';
+import { dateKey, datesFor, istDateKey, planStartKey, reconcileWeekProgress, scheduleWeek } from './aiPathGenerator';
+import { libraryData } from './lessonLibrary';
+import type { PlannerController } from '../../hooks/useSlsMyPath';
 import './insights.css';
 
 type Navigate = (view: string) => void;
@@ -20,6 +24,8 @@ type Props = {
   data: DashboardData | null;
   lessons: SlsDashboardData;
   plan: StudentActionPlan | null;
+  planner?: PlannerController;
+  startedAt?: string | null;
   loading: boolean;
   errors: Record<string, string>;
   summaryError: string | null;
@@ -119,15 +125,38 @@ function Readiness({ analysis, paper, preparation, pending, failed, navigate }: 
   </section>;
 }
 
-function Coach({ plan, error, navigate }: { plan: StudentActionPlan | null; error: boolean; navigate: Navigate }) {
-  const action = plan?.hasData ? plan.primaryAction : null;
-  const timing = plan?.studyCoach?.plan?.actions;
-  const minutes = Array.isArray(timing) ? timing.find(item => item?.id === action?.id)?.estimatedMinutes : null;
-  const completed = plan?.dailyMissions.filter(item => item?.state === 'COMPLETED').length ?? 0;
-  const task = action && action.type !== 'NO_ACTION' && action.state !== 'COMPLETED' ? action : null;
-  const reason = task?.description?.includes('SLS recommendations')
-    ? task.reasons?.find(text => text && !text.includes('_')) || 'Your chapter quiz results suggested this topic for practice.'
-    : task?.description || task?.reasons?.find(text => text !== task.title);
+function Coach({
+  data,
+  lessons,
+  plan,
+  planReady,
+  todaySessions,
+  loading,
+  error,
+  pro,
+  navigate,
+}: {
+  data: DashboardData | null;
+  lessons: SlsDashboardData;
+  plan: StudentActionPlan | null;
+  planReady: boolean;
+  todaySessions: PlannedSessionSummary[];
+  loading: boolean;
+  error: boolean;
+  pro?: boolean;
+  navigate: Navigate;
+}) {
+  const coach = resolveSmartCoachRecommendation({
+    plan,
+    dashboardData: data,
+    slsData: lessons,
+    planReady,
+    loading,
+    todaySessions,
+    isPro: !!pro,
+  });
+  const primary = coach.primary;
+  const completedToday = todaySessions.filter(item => item.done || item.verifiedDone).length;
   const viewPlan = () => {
     const planCard = document.getElementById('daily-plan');
     planCard?.focus({ preventScroll: true });
@@ -135,26 +164,39 @@ function Coach({ plan, error, navigate }: { plan: StudentActionPlan | null; erro
   };
   return <section className="is-card ir-coach">
     <h2><Compass/> Your Smart Coach</h2>
-    {completed > 0 && <p>{completed} {completed === 1 ? 'activity' : 'activities'} completed today</p>}
-    {task ? <>
+    {completedToday > 0 && <p>{completedToday} {completedToday === 1 ? 'session' : 'sessions'} completed today</p>}
+    {error && !planReady ? <div className="ir-empty">
+      <h3>Your next step couldn’t sync</h3>
+      <p>You can keep studying while your plan is unavailable.</p>
+      <button className="is-link" onClick={() => navigate('path')}>Open my study path <ArrowRight size={16}/></button>
+    </div> : primary.source === 'LOADING' ? <div className="ir-empty">
+      <h3>Finding your next study step…</h3>
+      <p>Checking your confirmed study plan and progress.</p>
+    </div> : <>
       <div className="ir-meta">
-        <span className="ir-label">Recommended next step</span>
-        {typeof minutes === 'number' && Number.isFinite(minutes) && minutes > 0 &&
-          <span><Clock3 size={15}/> About {minutes} min</span>}
+        <span className="ir-label">{coach.classificationLabel}</span>
+        {typeof primary.estimatedMinutes === 'number' && Number.isFinite(primary.estimatedMinutes) && primary.estimatedMinutes > 0 &&
+          <span><Clock3 size={15}/> {primary.estimatedMinutes} min scheduled</span>}
       </div>
-      <h3>{task.title.replace(/^Resume: /, 'Continue ').replace(/^Revision: /, 'Revise ')}</h3>
-      {reason && reason !== task.title && <p>{reason}</p>}
+      <h3>{primary.heading}</h3>
+      <p>{primary.reason}</p>
       <div className="ir-buttons">
-        <button className="ir-primary" onClick={() => navigate(task.route === '/mock-tests' ? 'mock_tests' : task.route)}>
-          {task.ctaLabel}<ArrowRight size={16}/>
+        <button className="ir-primary" onClick={() => navigate(primary.route)}>
+          {primary.ctaLabel}<ArrowRight size={16}/>
         </button>
         <button className="is-link" onClick={viewPlan}>View study plan <ArrowUpRight size={16}/></button>
       </div>
-    </> : <div className="ir-empty">
-      <h3>{error ? 'Your next step couldn’t sync' : 'No pending recommendation'}</h3>
-      <p>{error ? 'You can keep studying while your plan is unavailable.' : 'Choose a chapter or check your study path for your next activity.'}</p>
-      <button className="is-link" onClick={() => navigate('path')}>Open my study path <ArrowRight size={16}/></button>
-    </div>}
+      {coach.optionalQuiz && (
+        <div className="ir-optional-row" style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line, rgba(148,163,184,0.22))' }}>
+          <span className="ir-label">{coach.optionalQuiz.prefix}</span>
+          <p style={{ marginTop: 4 }}>{coach.optionalQuiz.reason}</p>
+          <button className="is-link" style={{ marginTop: 6 }} onClick={() => navigate(coach.optionalQuiz!.route)}>
+            {coach.optionalQuiz.ctaLabel} ({coach.optionalQuiz.chapterTitle}) <ArrowRight size={15}/>
+          </button>
+        </div>
+      )}
+      <p style={{ marginTop: 10, fontSize: '0.78rem', opacity: 0.72 }}>{coach.evidenceNote}</p>
+    </>}
   </section>;
 }
 
@@ -270,9 +312,30 @@ function Performance({ papers, error, navigate }: { papers: Attempt[]; error: bo
 
 export function DetailedInsights(props: Props) {
   const {
-    data, lessons, plan, loading, errors, summaryError, planError, lessonsStale, pro,
+    data, lessons, plan, planner, startedAt, loading, errors, summaryError, planError, lessonsStale, pro,
     onRefresh, onNavigate,
   } = props;
+  const planReady = planner?.phase === 'ready';
+  const todayKey = istDateKey(new Date());
+  const todaySessions = useMemo<PlannedSessionSummary[]>(() => {
+    if (!planReady || !planner) return [];
+    const [y, m, d] = todayKey.split('-').map(Number);
+    const nowRef = new Date(y, m - 1, d, 12);
+    const dates = datesFor(nowRef);
+    const library = libraryData(data, lessons, !!pro, plan);
+    const startKey = planStartKey(planner.data.plan, startedAt ?? null, nowRef);
+    const { week: rawWeek } = scheduleWeek(planner.data, dates, library, startKey, nowRef);
+    const week = reconcileWeekProgress(rawWeek, dates, {
+      completedLessons: data?.completed_lessons ?? [],
+      quizzedChapters: (lessons.mastery?.mastery ?? []).filter(item => item.attemptCount > 0).map(item => item.chapterId),
+      lastMockDateKey: data?.last_mock_date ? istDateKey(data.last_mock_date) : null,
+      hasFullMockAttempt: (data?.total_attempts ?? 0) > 0,
+      hasPyqAttemptToday: (data?.pyq_attempts ?? 0) > 0,
+      todayIstKey: todayKey,
+    });
+    const idx = dates.findIndex(date => dateKey(date) === todayKey);
+    return idx >= 0 ? week[idx] : [];
+  }, [planReady, planner, todayKey, data, lessons, pro, plan, startedAt]);
   const preparation = usePreparation();
   // recentMocks omits type and result IDs. Read typed history only for students with tests.
   const history = useStudentResource(data?.total_attempts ? '/api/mock/history' : null, parseHistory);
@@ -314,7 +377,17 @@ export function DetailedInsights(props: Props) {
         <Readiness analysis={analysis.data} paper={paper} preparation={preparation.data}
           pending={preparation.loading || history.loading || analysis.loading}
           failed={!!(preparation.error || preparation.data?.complete === false || summaryError || history.error || analysis.error)} navigate={onNavigate}/>
-        <Coach plan={plan} error={!!planError || !!partial} navigate={onNavigate}/>
+        <Coach
+          data={data}
+          lessons={lessons}
+          plan={plan}
+          planReady={planReady}
+          todaySessions={todaySessions}
+          loading={loading || planner?.phase === 'loading' || planner?.phase === 'generating'}
+          error={!!planError || !!partial}
+          pro={pro}
+          navigate={onNavigate}
+        />
         <Topics lessons={lessons} failed={!!errors.weaknesses} navigate={onNavigate} pro={pro}/>
         {loadingHistory ? <div className="is-card ir-status" role="status">Loading full mock history…</div> :
           <Performance papers={history.data ?? []} error={!!(history.error || summaryError)} navigate={onNavigate}/>}

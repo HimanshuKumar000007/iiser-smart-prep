@@ -44,10 +44,10 @@ export function libraryData(data: DashboardData | null, sls: SlsDashboardData, i
   const entries = catalogue.map(item => {
     const key = 'lesson_' + item.id;
     const quiz = quizzes.get(item.id);
-    const done = completed.has(key);
-    const resume = continuing.get(item.id);
+    const done = completed.has(key) || completed.has(item.id);
+    const resume = done ? undefined : continuing.get(item.id);
     const opened = openedHere.get(item.id) ?? resume?.opened ?? 0;
-    const read = resume?.progress ?? 0;
+    const read = done ? 100 : (resume && resume.progress < 100 ? resume.progress : 0);
     const status = done ? 'Completed' : (opened || resume) ? 'In progress' : 'Not started';
     return { ...item, done, opened, read, quiz, status, locked: !isPro && !item.intro };
   });
@@ -71,6 +71,7 @@ export function libraryData(data: DashboardData | null, sls: SlsDashboardData, i
   for (const rec of [...(sls.recommendations?.recommendations ?? [])].filter(r => Number.isFinite(r?.priorityScore)).sort((a, b) => b.priorityScore - a.priorityScore)) {
     const entry = rec.chapterId && byId.get(rec.chapterId);
     if (!entry || entry.locked || recommendations.some(r => r.entry === entry)) continue;
+    if (entry.done && rec.actionType === 'CONTINUE_LEARNING') continue;
     const retry = rec.actionType === 'RETRY_CHAPTER_QUIZ';
     const detail = retry ? 'Retry quiz' : rec.actionType === 'CONTINUE_LEARNING' ? 'Continue reading' : 'Review chapter';
     recommendations.push({ entry, detail, retry });
