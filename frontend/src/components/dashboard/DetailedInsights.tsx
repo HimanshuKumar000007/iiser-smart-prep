@@ -35,10 +35,10 @@ function Start({ navigate }: { navigate: Navigate }) {
     <div>
       <span className="ir-label"><Compass size={17}/> IAT readiness</span>
       <h2>Discover your IAT readiness</h2>
-      <p>Use the first full mock as your diagnostic test. Your results will help SmartPrep identify topics to practise and plan your next lesson.</p>
+      <p>Take your first full mock to understand your performance across all four subjects, or start with a chapter quiz for an early estimate.</p>
       <div className="ir-buttons">
-        <button className="ir-primary" onClick={() => navigate(diagnostic)}>Take diagnostic test <ArrowRight size={17}/></button>
-        <button className="is-link" onClick={() => navigate('smart_lessons')}>Explore Smart Lessons <ArrowUpRight size={16}/></button>
+        <button className="ir-primary" onClick={() => navigate(diagnostic)}>Take free diagnostic mock <ArrowRight size={17} aria-hidden="true"/></button>
+        <button className="is-link" onClick={() => navigate('smart_lessons')}>Explore Smart Lessons <ArrowUpRight size={16} aria-hidden="true"/></button>
       </div>
     </div>
     <div className="ir-paper">
@@ -110,10 +110,10 @@ function Readiness({ analysis, paper, preparation, pending, failed, navigate }: 
     </> : <div className="ir-empty">
       <h3>{pending ? 'Checking your baseline…' : failed ? 'Readiness unavailable' : 'Discover your IAT readiness'}</h3>
       <p>{pending ? 'Loading your progress.' : failed ? 'Your assessment could not be verified. Try syncing again.' :
-        'Complete a diagnostic test to establish your preparation baseline.'}</p>
+        'Take your first full mock across all four subjects, or start with a chapter quiz for an early estimate.'}</p>
       {!pending && !failed && <>
         <small>Free Full Mock 01 · {baseline.questions} questions · {baseline.duration} min</small>
-        <button className="is-link" onClick={() => navigate(diagnostic)}>Take diagnostic test <ArrowRight size={16}/></button>
+        <button className="is-link" onClick={() => navigate(diagnostic)}>Take free diagnostic mock <ArrowRight size={16} aria-hidden="true"/></button>
       </>}
     </div>}
   </section>;
@@ -197,7 +197,7 @@ function Topics({ lessons, failed, navigate, pro }: {
     </> : <div className="ir-empty">
       <h3>{failed || invalid ? 'Topic results unavailable' : measured ? 'You’re on track' : 'We’re still learning about your preparation.'}</h3>
       <p>{failed || invalid ? 'Try syncing again to see your quiz results.' : measured ?
-        'Your assessed topics have no priority reviews right now.' : 'Complete a chapter quiz to identify the concepts that need more practice.'}</p>
+        'Your assessed topics have no priority reviews right now.' : 'Complete a chapter quiz or full mock to identify concepts that need more practice.'}</p>
       <button className="is-link" onClick={() => navigate('smart_lessons')}>Explore Smart Lessons <ArrowRight size={16}/></button>
     </div>}
     {([['Revision', reviews], ['Mastery', mastery]] as const).map(([label, items]) => items.length > 0 &&

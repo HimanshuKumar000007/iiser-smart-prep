@@ -395,8 +395,7 @@ function FirstTimeSetup({
             Your IISER journey <em>starts here.</em>
           </h2>
           <p className="mp-setup-lead">
-            Tell us a little about your preparation. We&apos;ll create a study plan that fits your schedule, subjects
-            and goals.
+            Choose your study hours, subjects and goals. We&apos;ll build your weekly IAT study plan.
           </p>
         </div>
       </section>

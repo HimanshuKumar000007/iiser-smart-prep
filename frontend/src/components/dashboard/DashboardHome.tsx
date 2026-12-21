@@ -9,6 +9,7 @@ import type { PlannerController } from '../../hooks/useSlsMyPath';
 import type { StudentActionPlan } from '../../hooks/useStudentActionPlan';
 import type { SlsDashboardData } from '../../types/sls';
 import { StudyAssistant } from './Hero';
+import { resolveHeroRecommendation } from './heroRecommendation';
 import { useStudyCountdown } from './studyTarget';
 import { subjects } from './insightData';
 import { libraryData } from './lessonLibrary';
@@ -81,8 +82,6 @@ export function DashboardHome({
   const hasStats = !loading && !unavailable && !!(data?.total_attempts || data?.completed_lessons_count || data?.streak_days);
   const started = hasStats || !!plan?.hasData;
   const tasks = activities(plan);
-  const next = tasks[0];
-
   const now = new Date();
   const todayKey = dateKey(now);
   const today = useMemo(() => now, [todayKey]);
@@ -96,6 +95,9 @@ export function DashboardHome({
   );
   const todayIndex = dates.findIndex(d => dateKey(d) === todayKey);
   const todaySessions = planReady && todayIndex >= 0 ? week[todayIndex] : [];
+  const nextPlannedSession = todaySessions.find(s => !s.done) ?? week.flat().find(s => !s.done) ?? null;
+  const heroRec = resolveHeroRecommendation({ plan, started, planReady, nextPlannedSession });
+  const next = tasks[0];
   const pathWaiting = planner.phase === 'loading' || planner.phase === 'generating' || entitlement.loading;
   const firstName = student.trim().split(/\s+/)[0];
   const showName = firstName.length > 0 && firstName.length <= 16 && !['Student', 'Aspirant'].includes(firstName);
@@ -125,14 +127,13 @@ export function DashboardHome({
               </svg>
             </em></h1>
             <p className="is-next" aria-live="polite">
-              {planning ? 'Finding your next study step…' : next.id ? <>Up next <b>{next.title}</b></> :
-                started ? 'Pick up a lesson or practise with a past IAT paper.' : 'Start with a lesson, then put it to the test.'}
+              {planning ? 'Finding your next study step…' : <>{heroRec.prefix} <b>{heroRec.title}</b></>}
             </p>
             <div className="is-actions">
-              <button className="is-primary" onClick={() => open(next)} disabled={planning}>
-                {planning ? 'Loading plan' : next.label}<ArrowRight size={18}/>
+              <button className="is-primary" onClick={() => onNavigate(heroRec.route)} disabled={planning}>
+                {planning ? 'Loading plan' : heroRec.ctaLabel}<ArrowRight size={18} aria-hidden="true"/>
               </button>
-              <button onClick={() => onNavigate('path')}>My study path <ChevronRight size={17}/></button>
+              <button onClick={() => onNavigate('path')}>My study path <ChevronRight size={17} aria-hidden="true"/></button>
             </div>
           </div>
           <img className="is-art" alt="" width="760" height="292" src="/assets/dashboard/observatory.svg" />
@@ -194,8 +195,21 @@ export function DashboardHome({
         <section className="is-card is-plan" id="daily-plan" tabIndex={-1}>
           <div className="is-section-heading">
             <h2>{planReady ? 'Today’s study plan' : 'Your study plan'}</h2>
-            <button className="is-link" onClick={() => onNavigate('path')}>{planReady ? 'View path' : 'Set up plan'} <ArrowRight size={16}/></button>
+            {planReady && (
+              <button className="is-link" onClick={() => onNavigate('path')}>View path <ArrowRight size={16} aria-hidden="true"/></button>
+            )}
           </div>
+          {!pathWaiting && planner.phase !== 'sync_failed' && !planReady && (
+            <div className="is-plan-setup">
+              <p className="is-plan-desc">
+                Tell us how much time you have and where you are in your preparation. Get a weekly plan built around you.
+              </p>
+              <button type="button" className="is-plan-cta" onClick={() => onNavigate('path')}>
+                <span>Create my study plan</span>
+                <ArrowRight size={17} aria-hidden="true" />
+              </button>
+            </div>
+          )}
           <div className="is-tasks" aria-busy={pathWaiting || planning}>
             {pathWaiting ? (
               <p className="is-next" role="status">Loading your study plan…</p>
@@ -206,12 +220,6 @@ export function DashboardHome({
               </div>
             ) : !planReady ? (
               <>
-                <p className="is-next" style={{ marginBottom: '10px' }}>
-                  Personalise your study plan to build a weekly schedule tailored to your daily hours, stream and exam stage.
-                </p>
-                <div className="is-actions" style={{ marginTop: 0, marginBottom: '10px' }}>
-                  <button className="is-primary" onClick={() => onNavigate('path')}>Create my study plan<ArrowRight size={17}/></button>
-                </div>
                 {tasks.map(({ title, detail, icon: Icon, tone, route }, index) => (
                   <button key={route} onClick={() => open(tasks[index])} disabled={planning}>
                     <span className={'is-tile ' + tone}><Icon /></span>
@@ -246,7 +254,7 @@ export function DashboardHome({
             )}
           </div>
         </section>
-        <StudyAssistant data={data} topic={next.topic || 'projectile motion'} daysUntilExam={Math.max(0, days)} onNavigate={onNavigate} />
+        <StudyAssistant data={data} topic={heroRec.topic || next.topic || 'projectile motion'} daysUntilExam={Math.max(0, days)} onNavigate={onNavigate} />
       </div>
       {children}
       <footer className="is-home-foot">
