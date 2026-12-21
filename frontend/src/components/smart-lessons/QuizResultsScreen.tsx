@@ -26,6 +26,8 @@ import { CheckCircle2, XCircle, MinusCircle, Clock, Zap,
   LayoutDashboard, RotateCcw, Target, BookOpen,
   ChevronDown, ChevronUp, Sparkles, Trophy,
 } from 'lucide-react';
+import { formatTopicLabel } from '../../data/topicLabels';
+import { QuizAnswerReview } from './QuizAnswerReview';
 import type { QuizQuestion } from '../../data/lessonContent';
 import { cn, getApiBase } from '../../lib/utils';
 
@@ -59,6 +61,7 @@ interface TopSLSRecommendation {
   actionType: string;
   chapterId: string | null;
   chapterTitle: string | null;
+  difficulty?: string | null;
   urgency: string;
   evidence: { accuracy: number } | null;
 }
@@ -240,7 +243,8 @@ export function QuizResultsScreen({ attempt, onNavigate, onRetakeQuiz }: Props) 
       .then(r => r.ok ? r.json() : null)
       .then(data => {
         if (cancelled || !data?.recommendations?.length) { setSlsLoading(false); return; }
-        // Prefer a recommendation for THIS chapter; otherwise use global top
+        // Prefer a recommendation specifically targeting this chapter; otherwise allow global next recommendation
+        // while keeping its label accurate (never labeling global/difficulty accuracy as this chapter's accuracy).
         const forThisChapter = data.recommendations.find(
           (r: any) => r.chapterId === lessonId
         );
@@ -248,8 +252,9 @@ export function QuizResultsScreen({ attempt, onNavigate, onRetakeQuiz }: Props) 
         if (!cancelled) {
           setSlsRec({
             actionType: top.actionType,
-            chapterId: top.chapterId,
-            chapterTitle: top.chapterTitle ?? lessonTitle,
+            chapterId: top.chapterId ?? null,
+            chapterTitle: top.chapterTitle ?? (top.chapterId === lessonId ? lessonTitle : null),
+            difficulty: top.difficulty ?? null,
             urgency: top.urgency,
             evidence: top.evidence ?? null,
           });
@@ -266,7 +271,14 @@ export function QuizResultsScreen({ attempt, onNavigate, onRetakeQuiz }: Props) 
   const [showTopics, setShowTopics] = useState(false);
 
   function handleRecommendation() {
-    if (!slsRec?.chapterId) { onNavigate?.('dashboard'); return; }
+    if (!slsRec?.chapterId) {
+      if (slsRec?.actionType === 'PRACTICE_DIFFICULTY') {
+        onNavigate?.(lessonId ? `mock_tests:quick:${lessonId}` : 'weak_areas');
+        return;
+      }
+      onNavigate?.('dashboard');
+      return;
+    }
     const dest = actionCTA(slsRec.actionType).destination;
     if (dest === 'quiz')   onNavigate?.(`/smart-lessons/${slsRec.chapterId}::quiz`);
     else if (dest === 'lesson') onNavigate?.(`/smart-lessons/${slsRec.chapterId}`);
@@ -402,7 +414,7 @@ export function QuizResultsScreen({ attempt, onNavigate, onRetakeQuiz }: Props) 
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2 min-w-0">
                             <span className="text-xs font-semibold text-white/80 truncate capitalize">
-                              {topic.topicId.replace(/-/g, ' ')}
+                              {formatTopicLabel(topic.topicId)}
                             </span>
                             <span className={cn('text-[10px] flex items-center gap-0.5', topicSpeed.color)}>
                               {topicSpeed.icon}
@@ -538,23 +550,35 @@ export function QuizResultsScreen({ attempt, onNavigate, onRetakeQuiz }: Props) 
                     </span>
                     {slsRec.evidence && (
                       <span className="text-[10px] text-white/30">
-                        Chapter accuracy: <span className="text-white/55 font-bold">{Math.round(slsRec.evidence.accuracy)}%</span>
+                        {slsRec.chapterId === lessonId
+                          ? 'Chapter accuracy: '
+                          : slsRec.actionType === 'PRACTICE_DIFFICULTY' && slsRec.difficulty
+                            ? `${slsRec.difficulty.charAt(0).toUpperCase() + slsRec.difficulty.slice(1)} question accuracy: `
+                            : slsRec.chapterTitle
+                              ? `${slsRec.chapterTitle} accuracy: `
+                              : 'Overall assessed accuracy: '}
+                        <span className="text-white/55 font-bold">{Math.round(slsRec.evidence.accuracy)}%</span>
                       </span>
                     )}
                   </div>
                   <p className="text-sm font-bold text-white leading-snug">
-                    {actionCTA(slsRec.actionType).label}
-                    {slsRec.chapterTitle && slsRec.chapterId !== lessonId
-                      ? `: ${slsRec.chapterTitle}`
-                      : ` for ${lessonTitle}`
+                    {slsRec.actionType === 'PRACTICE_DIFFICULTY'
+                      ? `Practice more ${slsRec.difficulty || 'targeted'} questions`
+                      : slsRec.chapterTitle && slsRec.chapterId !== lessonId
+                        ? `${actionCTA(slsRec.actionType).label}: ${slsRec.chapterTitle}`
+                        : `${actionCTA(slsRec.actionType).label} for ${lessonTitle}`
                     }
                   </p>
                   <p className="text-xs text-white/40 mt-1 leading-relaxed">
                     {slsRec.actionType === 'REVISE_CHAPTER'     && 'Re-read the core concepts and formula summary.'}
-                    {slsRec.actionType === 'RETRY_CHAPTER_QUIZ' && 'Take this quiz again — aim for ≥ 80% to move to STRONG mastery.'}
+                    {slsRec.actionType === 'RETRY_CHAPTER_QUIZ' && 'Take this quiz again — aim for ≥ 80% to move toward STRONG mastery.'}
                     {slsRec.actionType === 'PRACTICE_TOPIC'     && 'Focus on the specific topics where you lost marks.'}
-                    {slsRec.actionType === 'PRACTICE_DIFFICULTY'&& 'Work through questions at the difficulty level where you struggled.'}
-                    {slsRec.actionType === 'CONTINUE_LEARNING'  && 'Great score! Move on to the next chapter to maintain momentum.'}
+                    {slsRec.actionType === 'PRACTICE_DIFFICULTY'&& `Focus on ${slsRec.difficulty || 'targeted'} difficulty questions where you dropped marks (${metrics.wrong + metrics.skipped} missed/skipped in this quiz).`}
+                    {slsRec.actionType === 'CONTINUE_LEARNING'  && (
+                      metrics.wrong + metrics.skipped > 0
+                        ? `Strong performance! Review the ${metrics.wrong + metrics.skipped} missed question${metrics.wrong + metrics.skipped === 1 ? '' : 's'} below, then continue your study path.`
+                        : 'Great score! Move on to the next chapter to maintain momentum.'
+                    )}
                   </p>
                 </div>
 
@@ -581,9 +605,13 @@ export function QuizResultsScreen({ attempt, onNavigate, onRetakeQuiz }: Props) 
                 </div>
               </div>
             ) : (
-              /* SLS unavailable — simple fallback buttons */
+              /* Fallback / post-quiz guidance — dynamic based on actual missed answers */
               <div className="space-y-2.5">
-                <p className="text-sm text-white/50">Complete more chapters to unlock personalised recommendations.</p>
+                <p className="text-sm text-white/60">
+                  {metrics.wrong + metrics.skipped > 0
+                    ? `You missed ${metrics.wrong + metrics.skipped} question${metrics.wrong + metrics.skipped === 1 ? '' : 's'} in ${lessonTitle}. Review those solutions below before moving on.`
+                    : `Clean quiz attempt in ${lessonTitle}. Head back to your study path or dashboard for your next scheduled session.`}
+                </p>
                 <div className="flex flex-col sm:flex-row gap-2.5">
                   {onRetakeQuiz && (
                     <button
@@ -607,6 +635,14 @@ export function QuizResultsScreen({ attempt, onNavigate, onRetakeQuiz }: Props) 
           </div>
         </div>
       </div>
+
+      {/* ── How Mastery Works & Question-by-Question Answer Review ───────── */}
+      <QuizAnswerReview
+        questions={questions}
+        selectedAnswers={selectedAnswers}
+        questionTimes={questionTimes}
+        accuracyPct={metrics.accuracy}
+      />
 
       {/* ── Secondary actions ────────────────────────────────────────────── */}
       <div className="flex flex-wrap gap-2 justify-center">

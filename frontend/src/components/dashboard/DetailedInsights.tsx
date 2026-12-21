@@ -8,7 +8,7 @@ import type { StudentActionPlan } from '../../hooks/useStudentActionPlan';
 import { SESSION, useStudentResource } from '../../hooks/useStudentResource';
 import type { SlsDashboardData } from '../../types/sls';
 import {
-  baseline, diagnostic, getPriorities, getReviews, parseAnalysis, parseHistory, reportDate,
+  baseline, diagnostic, getConceptsToRevisit, getPriorities, getReviews, parseAnalysis, parseHistory, reportDate,
   subjects, type Analysis, type Attempt,
 } from './insightData';
 import { parsePerformance, readinessExplanation, readinessTarget, usePreparation } from './performanceData';
@@ -62,14 +62,16 @@ function Readiness({ analysis, paper, preparation, pending, failed, navigate }: 
   pending: boolean; failed: boolean; navigate: Navigate;
 }) {
   const score = preparation?.current;
+  const hasFullMockBaseline = Boolean(preparation?.isEstimateAvailable && score != null);
+  const hasQuizOnlyEvidence = Boolean(!hasFullMockBaseline && preparation?.state === 'LIMITED_ASSESSMENT_EVIDENCE');
   const rows = analysis?.breakdown?.map(part => {
     const attempts = part.correct + part.wrong;
     return { ...part, percent: attempts ? Math.round(100 * part.correct / attempts) : null };
   });
   return <section className="is-card ir-ready">
     <h2>Preparation readiness</h2>
-    {score != null && preparation ? <>
-      <p>{readinessTarget(preparation)}</p>
+    {hasFullMockBaseline && preparation ? <>
+      <p>{preparation.isProvisional ? `Target ${preparation.target}% · Provisional (1 full mock)` : readinessTarget(preparation)}</p>
       <div className="ir-measures">
         <div className="ir-dial">
           <svg viewBox="0 0 200 200" aria-hidden="true">
@@ -82,11 +84,11 @@ function Readiness({ analysis, paper, preparation, pending, failed, navigate }: 
               </g>;
             }) : <g className="sky">
               <circle cx="100" cy="100" r="90"/>
-              {score > 0 && <circle cx="100" cy="100" r="90" pathLength="100" strokeDasharray={score + ' 100'}
+              {(score ?? 0) > 0 && <circle cx="100" cy="100" r="90" pathLength="100" strokeDasharray={(score ?? 0) + ' 100'}
                 strokeLinecap="round" transform="rotate(-90 100 100)"/>}
             </g>}
           </svg>
-          <div><strong>{score}%</strong><small>Overall</small></div>
+          <div><strong>{score}%</strong><small>{preparation.isProvisional ? 'Provisional' : 'Overall'}</small></div>
         </div>
         {rows?.length && paper ? <div>
           <small className="ir-source">Mock {paper.mockId.slice(-2)} · Accuracy</small>
@@ -113,10 +115,26 @@ function Readiness({ analysis, paper, preparation, pending, failed, navigate }: 
           <p>Your total is {paper.marks}/240. Each correct answer earns 4 marks, a wrong answer loses 1 and a skip scores 0.</p>
         </>}
       </details>
-    </> : <div className="ir-empty">
-      <h3>{pending ? 'Checking your baseline…' : failed ? 'Readiness unavailable' : 'Discover your IAT readiness'}</h3>
+    </> : hasQuizOnlyEvidence && preparation ? <div className="ir-empty">
+      <h3>Insufficient evidence for overall readiness</h3>
+      <p>
+        {preparation.quizAccuracy != null
+          ? `You scored ${preparation.quizAccuracy}% across chapter quiz questions (${preparation.assessedSubjectsCount} of 4 subjects assessed). `
+          : 'You completed a chapter quiz. '}
+        Overall IAT readiness is withheld until you complete a 4-subject full mock.
+      </p>
+      <small>Free Full Mock 01 · {baseline.questions} questions · {baseline.duration} min</small>
+      <button className="is-link" onClick={() => navigate(diagnostic)}>Take free diagnostic mock <ArrowRight size={16} aria-hidden="true"/></button>
+      <details>
+        <summary><CircleHelp size={16}/> How is this calculated?</summary>
+        <p>{readinessExplanation}</p>
+      </details>
+    </div> : <div className="ir-empty">
+      <h3>{pending ? 'Checking your baseline…' : failed ? 'Readiness unavailable' : preparation?.state === 'LEARNING_STARTED' ? 'Assessment needed for readiness' : 'Discover your IAT readiness'}</h3>
       <p>{pending ? 'Loading your progress.' : failed ? 'Your assessment could not be verified. Try syncing again.' :
-        'Take your first full mock across all four subjects, or start with a chapter quiz for an early estimate.'}</p>
+        preparation?.state === 'LEARNING_STARTED'
+          ? 'You have started completing lessons. Take a chapter quiz or diagnostic full mock to start measuring your readiness.'
+          : 'Take your first full mock across all four subjects, or start with a chapter quiz to assess individual chapters.'}</p>
       {!pending && !failed && <>
         <small>Free Full Mock 01 · {baseline.questions} questions · {baseline.duration} min</small>
         <button className="is-link" onClick={() => navigate(diagnostic)}>Take free diagnostic mock <ArrowRight size={16} aria-hidden="true"/></button>
@@ -178,6 +196,11 @@ function Coach({
         {typeof primary.estimatedMinutes === 'number' && Number.isFinite(primary.estimatedMinutes) && primary.estimatedMinutes > 0 &&
           <span><Clock3 size={15}/> {primary.estimatedMinutes} min scheduled</span>}
       </div>
+      {coach.recentSummary && (
+        <p className="ir-recent-summary" style={{ fontSize: '0.84rem', opacity: 0.88, marginBottom: 4 }}>
+          {coach.recentSummary}
+        </p>
+      )}
       <h3>{primary.heading}</h3>
       <p>{primary.reason}</p>
       <div className="ir-buttons">
@@ -186,6 +209,17 @@ function Coach({
         </button>
         <button className="is-link" onClick={viewPlan}>View study plan <ArrowUpRight size={16}/></button>
       </div>
+      {coach.conceptToRevisit && (
+        <div className="ir-optional-row" style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line, rgba(148,163,184,0.22))' }}>
+          <span className="ir-label">Worth revisiting ({coach.conceptToRevisit.missedCount} {coach.conceptToRevisit.missedCount === 1 ? 'miss' : 'misses'})</span>
+          <p style={{ marginTop: 4 }}>{coach.conceptToRevisit.topicLabel} — {coach.conceptToRevisit.chapterTitle}</p>
+          {(pro !== false || freeLessonIds.has(coach.conceptToRevisit.chapterId)) && (
+            <button className="is-link" style={{ marginTop: 6 }} onClick={() => navigate(`/smart-lessons/${coach.conceptToRevisit!.chapterId}`)}>
+              Review in {coach.conceptToRevisit.chapterTitle} <ArrowRight size={15}/>
+            </button>
+          )}
+        </div>
+      )}
       {coach.optionalQuiz && (
         <div className="ir-optional-row" style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line, rgba(148,163,184,0.22))' }}>
           <span className="ir-label">{coach.optionalQuiz.prefix}</span>
@@ -204,6 +238,7 @@ function Topics({ lessons, failed, navigate, pro }: {
   lessons: SlsDashboardData; failed: boolean; navigate: Navigate; pro?: boolean;
 }) {
   const { entries, measured, invalid } = useMemo(() => getPriorities(lessons), [lessons]);
+  const revisit = useMemo(() => getConceptsToRevisit(lessons), [lessons]);
   const { reviews: rawReviews, mastery } = useMemo(() => getReviews(lessons), [lessons]);
   const reviews = useMemo(
     () => (pro === false ? rawReviews.filter(item => freeLessonIds.has(item.id)) : rawReviews),
@@ -236,15 +271,42 @@ function Topics({ lessons, failed, navigate, pro }: {
           </li>;
         })}
       </ul>
+    </> : revisit.length > 0 ? <>
+      <p>Worth revisiting from recent quiz misses (early single-attempt signal)</p>
+      <ul>
+        {revisit.slice(0, 3).map(row => {
+          const subject = subjects.find(s => s.name === row.subject)!;
+          const route = '/smart-lessons/' + row.chapter;
+          return <li key={row.id}>
+            <span className={'is-tile ' + subject.tone}><subject.icon/></span>
+            <div>
+              <h3>{row.title}</h3>
+              <small>{row.subject} · {row.missedCount} {row.missedCount === 1 ? 'miss' : 'misses'} in {row.sampleSize} Q sample</small>
+              <div className="ir-links">
+                {(pro !== false || freeLessonIds.has(row.chapter)) && (
+                  <button aria-label={'Revise ' + row.title} onClick={() => navigate(route)}>Revise</button>
+                )}
+                <button aria-label={'Practise ' + row.title + ' in a quick mock'} onClick={() => navigate('mock_tests:quick:' + row.chapter)}>Quick mock</button>
+              </div>
+            </div>
+            <div className="ir-priority"><strong>{row.accuracy}%</strong><small>Revisit</small></div>
+          </li>;
+        })}
+      </ul>
     </> : <div className="ir-empty">
       <h3>{failed || invalid ? 'Topic results unavailable' : measured ? 'You’re on track' : 'We’re still learning about your preparation.'}</h3>
       <p>{failed || invalid ? 'Try syncing again to see your quiz results.' : measured ?
-        'Your assessed topics have no priority reviews right now.' : 'Complete a chapter quiz or full mock to identify concepts that need more practice.'}</p>
+        'Your assessed topics have no missed questions right now.' : 'Complete a chapter quiz or full mock to identify concepts that need more practice.'}</p>
       <button className="is-link" onClick={() => navigate('smart_lessons')}>Explore Smart Lessons <ArrowRight size={16}/></button>
     </div>}
-    {([['Revision', reviews], ['Mastery', mastery]] as const).map(([label, items]) => items.length > 0 &&
+    {([['Revision', reviews], ['Chapter mastery progress', mastery]] as const).map(([label, items]) => items.length > 0 &&
       <details key={label}>
         <summary>{label} <span>{items.length} {items.length === 1 ? 'chapter' : 'chapters'}</span><ChevronDown size={15}/></summary>
+        {label === 'Chapter mastery progress' && (
+          <p className="text-xs opacity-70" style={{ padding: '6px 0 8px' }}>
+            Mastery (0–100) reflects accuracy (50%), consistency (20%), improvement (15%), and repeated quiz evidence (15%). Full mastery requires 3+ strong attempts (90%+).
+          </p>
+        )}
         {items.map(item => <button key={item.id} className="ir-review" onClick={() => navigate('/smart-lessons/' + item.id)}>
           {item.title} <span>{item.detail}</span></button>)}
       </details>)}

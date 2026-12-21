@@ -16,8 +16,12 @@ import { LESSONS_DATA } from '../data/lessons';
 
 export interface SubjectPerformance {
   subject: string;
-  accuracy: number;   // 0-100
-  attempts: number;
+  accuracy: number;   // 0-100 (combined eligible assessments)
+  attempts: number;   // full mock attempts
+  mockAccuracy?: number | null;
+  quizAttempts?: number;
+  quizAccuracy?: number | null;
+  assessedQuestions?: number;
 }
 
 export interface TodayTask {
@@ -70,6 +74,11 @@ export interface DashboardSummaryRaw {
   name: string;
   accuracy: number;
   total_attempts: number;
+  quiz_attempts_count?: number;
+  quiz_accuracy?: number | null;
+  quiz_questions_answered?: number;
+  overall_assessed_accuracy?: number | null;
+  overall_assessed_questions?: number;
   pyq_attempts?: number;
   streak_days: number;
   best_score: number;

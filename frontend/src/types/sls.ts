@@ -123,6 +123,7 @@ export interface SlsWeakTopic {
   questionsAttempted?: number;
   correctCount?: number;
   incorrectCount?: number;
+  wrong?: number;
   skippedCount?: number;
   questionCount?: number;
 }
@@ -164,6 +165,11 @@ export interface SlsWeaknessAnalysis {
   summary: SlsWeaknessSummary;
   weakTopics: SlsWeakTopic[];
   weakChapters: SlsWeakChapter[];
+  conceptsToRevisit?: SlsWeakTopic[];
+  insufficientEvidence?: {
+    topics?: SlsWeakTopic[];
+    chapters?: SlsWeakChapter[];
+  };
 }
 
 export interface SlsWeaknessResponse {

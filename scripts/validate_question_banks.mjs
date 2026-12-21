@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { validateChapterQuizzes } from './validate_chapter_quizzes.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -219,14 +220,16 @@ export function validateAllBanks() {
 
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
   const { errors, fullCount, mockFileCount, qmCount, qmSetCount, pyqCount } = validateAllBanks();
-  if (errors.length > 0) {
-    console.error(`❌ Question bank validation FAILED with ${errors.length} error(s):`);
-    for (const err of errors.slice(0, 60)) {
+  const chapterQuizRes = await validateChapterQuizzes({ checkCatalogSync: true });
+  const allErrors = [...errors, ...chapterQuizRes.errors];
+  if (allErrors.length > 0) {
+    console.error(`❌ Question bank validation FAILED with ${allErrors.length} error(s):`);
+    for (const err of allErrors.slice(0, 60)) {
       console.error('  -', err);
     }
     process.exit(1);
   }
   console.log(
-    `✅ Question bank validation PASSED: ${fullCount} Full Mock Qs (${mockFileCount} papers), ${qmCount} Quick Mock Qs (${qmSetCount} sets), ${pyqCount} PYQs.`
+    `✅ Question bank validation PASSED: ${fullCount} Full Mock Qs (${mockFileCount} papers), ${qmCount} Quick Mock Qs (${qmSetCount} sets), ${pyqCount} PYQs, ${chapterQuizRes.totalQuestions} Chapter Quiz Qs (${chapterQuizRes.chapterCount} chapters).`
   );
 }

@@ -3,6 +3,7 @@
  */
 
 const learningCatalog = require("../data/learningCatalog.json");
+const { formatTopicLabel } = require("./topicLabels");
 
 function getChapterTitle(chapterId) {
   if (!chapterId) return "";
@@ -441,17 +442,52 @@ function analyzeWeaknesses(analyticsResponse) {
     strongestWeaknessScore: safeFloat(maxScore)
   };
 
+  const enrichedWeakTopics = sortedWeakTopics.map(t => ({
+    ...t,
+    chapterTitle: getChapterTitle(t.chapterId),
+    topicTitle: formatTopicLabel(t.topicId)
+  }));
+  const enrichedWeakChapters = sortedWeakChapters.map(c => ({
+    ...c,
+    chapterTitle: getChapterTitle(c.chapterId)
+  }));
+  const enrichedInsufficientTopics = sortedInsufficientTopics.map(t => ({
+    ...t,
+    chapterTitle: getChapterTitle(t.chapterId),
+    topicTitle: formatTopicLabel(t.topicId)
+  }));
+
+  // Single-attempt / low-sample missed concepts that still deserve student visibility without overstating chronic weakness
+  const conceptsToRevisit = [
+    ...enrichedInsufficientTopics,
+    ...enrichedWeakTopics.filter(t => (t.incorrectCount ?? t.wrong ?? 0) > 0 && t.questionCount <= WEAKNESS_CONFIG.TOPIC_EVIDENCE.INSUFFICIENT)
+  ]
+    .filter(t => {
+      const missed = (t.incorrectCount ?? t.wrong ?? 0) > 0 || (t.accuracy < 100 && ((t.questionsAttempted ?? t.questionCount ?? 0) > 0));
+      return missed && !enrichedWeakTopics.some(w => w.chapterId === t.chapterId && w.topicId === t.topicId);
+    })
+    .map(t => ({
+      ...t,
+      evidenceLevel: "insufficient",
+      reason: "Missed on a recent assessment sample — revisit this concept and practice a few more questions."
+    }))
+    .sort((a, b) => (b.incorrectCount ?? 0) - (a.incorrectCount ?? 0) || (a.accuracy ?? 100) - (b.accuracy ?? 100));
+
   return {
     success: true,
     hasData: true,
     weaknessAnalysis: {
-      summary,
-      weakTopics: sortedWeakTopics,
-      weakChapters: sortedWeakChapters,
+      summary: {
+        ...summary,
+        conceptsToRevisitCount: conceptsToRevisit.length
+      },
+      weakTopics: enrichedWeakTopics,
+      weakChapters: enrichedWeakChapters,
       weakDifficulties: sortedWeakDifficulties,
+      conceptsToRevisit,
       insufficientEvidence: {
-        topics: sortedInsufficientTopics,
-        chapters: sortedInsufficientChapters,
+        topics: enrichedInsufficientTopics,
+        chapters: sortedInsufficientChapters.map(c => ({ ...c, chapterTitle: getChapterTitle(c.chapterId) })),
         difficulties: sortedInsufficientDifficulties
       },
       configVersion: WEAKNESS_CONFIG.VERSION

@@ -1560,7 +1560,7 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
       '1.5 m/s², 0.5 N to the left'
     ],
     correctAnswerIndex: 0,
-    explanation: 'Let the linear acceleration be a (to the right) and angular acceleration be \\alpha (clockwise). The friction force f acts at the contact point. Let\'s assume f acts to the right. Linear equation: F + f = M * a. Rotational equation about center: F * r - f * R = I * \\alpha. For rolling without slipping: a = \\alpha * R => \\alpha = a/R. Substituting: F * r - f * R = I * a/R => f = F * r/R - I * a/R^2. Substitute this f into the linear equation: F + F * r/R - I * a/R^2 = M * a => F * (1 + r/R) = a * (M + I/R^2). Given M = 2 kg, I = (1/2)*M*R^2 = 0.5 * 2 * 0.1^2 = 0.01 kg m², R = 0.1 m, r = 0.05 m, F = 3 N. a = [3 * (1 + 0.5)] / [2 + 0.01/0.01] = 4.5 / 3 = 1.5 m/s². The friction force is f = M*a - F = 2 * 1.5 - 3 = 0 N.'
+    explanation: 'Take linear acceleration a to the right and clockwise angular acceleration α, with static friction f acting at the contact point toward the right. Linear equation: F + f = M a. Rotational equation about the centre: F r − f R = I α. For rolling without slipping, α = a / R, so F r − f R = I a / R, giving f = F(r/R) − I a / R². Substituting into F + f = M a yields F(1 + r/R) = a(M + I/R²). With M = 2 kg, I = (1/2)MR² = 0.01 kg·m², R = 0.1 m, r = 0.05 m, and F = 3 N: a = 3(1 + 0.5) / (2 + 1) = 4.5 / 3 = 1.5 m/s², and f = Ma − F = 2(1.5) − 3 = 0 N.'
   }
   ]
 },
@@ -7119,7 +7119,7 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
       question: 'A logic circuit has three inputs $A$, $B$, and $C$, and is built entirely using two-input NAND gates as follows: $Y_1 = \\overline{A \\cdot B}$, $Y_2 = \\overline{C \\cdot C}$, and final output $Y = \\overline{Y_1 \\cdot Y_2}$. What is the simplified Boolean expression for the output $Y$?',
       options: ['$(A \\cdot B) + C$', '$(A + B) \\cdot C$', '$\\overline{A \\cdot B} \\cdot C$', '$(A \\cdot B) \\cdot C$'],
       correctAnswerIndex: 0,
-      explanation: 'Let\'s trace the gates step-by-step: 1. $Y_1 = \\overline{A \\cdot B}$ (NAND of $A$ and $B$). 2. $Y_2 = \\overline{C \\cdot C} = \\bar{C}$ (NAND of $C$ with itself acts as a NOT gate). 3. The final output is the NAND of $Y_1$ and $Y_2$: $Y = \\overline{Y_1 \\cdot Y_2} = \\overline{(\\overline{A \\cdot B}) \\cdot (\\bar{C})}$. By De Morgan\'s law, $\\overline{X \\cdot Y} = \\bar{X} + \\bar{Y}$. Letting $X = \\overline{A \\cdot B}$ and $Y = \\bar{C}$, we get: $Y = \\overline{\\overline{A \\cdot B}} + \\overline{\\bar{C}} = (A \\cdot B) + C$. This is option 1.'
+      explanation: 'Step 1: $Y_1 = \\overline{A \\cdot B}$ (NAND of $A$ and $B$). Step 2: $Y_2 = \\overline{C \\cdot C} = \\bar{C}$ (NAND with tied inputs acts as a NOT gate). Step 3: $Y = \\overline{Y_1 \\cdot Y_2} = \\overline{(\\overline{A \\cdot B}) \\cdot \\bar{C}}$. By De Morgan\'s law, $\\overline{X \\cdot Z} = \\bar{X} + \\bar{Z}$, so $Y = \\overline{\\overline{A \\cdot B}} + \\overline{\\bar{C}} = (A \\cdot B) + C$.'
     },
     {
       id: 'phy_semiconductor-q16',
@@ -7139,17 +7139,17 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
       question: 'A bridge rectifier without a filter is fed by an AC source of RMS voltage $V_s$. The diodes are ideal and the load resistance is $R_L$. If the average (DC) output voltage is $V_{\\text{dc}}$, and the RMS output voltage is $V_{\\text{rms}}$, what are their values in terms of the peak input voltage $V_m = \\sqrt{2} V_s$?',
       options: ['$V_{\\text{dc}} = \\frac{2V_m}{\\pi}$ and $V_{\\text{rms}} = \\frac{V_m}{\\sqrt{2}}$', '$V_{\\text{dc}} = \\frac{V_m}{\\pi}$ and $V_{\\text{rms}} = \\frac{V_m}{\\sqrt{2}}$', '$V_{\\text{dc}} = \\frac{2V_m}{\\pi}$ and $V_{\\text{rms}} = \\frac{V_m}{2}$', '$V_{\\text{dc}} = \\frac{V_m}{\\pi}$ and $V_{\\text{rms}} = \\frac{V_m}{2}$'],
       correctAnswerIndex: 0,
-      explanation: 'For a full-wave rectifier (including bridge rectifiers): 1. The average (DC) value of a full-wave rectified sine wave is $V_{\\text{dc}} = \\frac{1}{\\pi} \\int_0^\\pi V_m \\sin\\theta d\\theta = \\frac{2V_m}{\\pi}$. 2. The RMS value of a full-wave rectified wave is the same as that of a regular sine wave because squaring the negative half-cycles makes them positive, leaving the mean-square value unchanged. Thus, $V_{\\text{rms}} = \\frac{V_m}{\\sqrt{2}}$. This matches option 1.'
+      explanation: 'For a full-wave bridge rectifier: (1) The average (DC) value of a full-wave rectified sine wave is $V_{\\text{dc}} = \\frac{1}{\\pi} \\int_0^\\pi V_m \\sin\\theta\\, d\\theta = \\frac{2V_m}{\\pi}$. (2) Squaring the negative half-cycles makes them positive, leaving the mean-square value identical to that of the unrectified sine wave, so $V_{\\text{rms}} = \\frac{V_m}{\\sqrt{2}}$.'
     },
     {
       id: 'phy_semiconductor-q18',
       topicId: 'logic-gates',
       difficulty: 'hard' as const,
       estimatedTimeSeconds: 150,
-      question: 'Identify the logic gate represented by the circuit shown in the diagram, where two inputs $A$ and $B$ are connected to the bases of two npn transistors connected in parallel. The collectors are connected to the supply voltage $V_{CC}$ through a common resistor $R_C$, and the output $Y$ is taken from the collectors (with emitters grounded).',
+      question: 'Identify the logic gate represented by a circuit where two inputs $A$ and $B$ are connected to the bases of two npn transistors connected in parallel, the collectors are connected to the supply voltage $V_{CC}$ through a common resistor $R_C$, the emitters are grounded, and the output $Y$ is taken from the collectors.',
       options: ['NOR', 'NAND', 'OR', 'AND'],
       correctAnswerIndex: 0,
-      explanation: 'Let\'s analyze the transistor behavior: 1. If both inputs are LOW ($A=0, B=0$), both transistors are in cutoff (OFF). No current flows through $R_C$, so there is no voltage drop across it. The output voltage at the collector is $Y = V_{CC}$ (HIGH, or $1$). 2. If $A$ is HIGH ($A=1$) and $B$ is LOW ($B=0$), the transistor connected to $A$ turns ON (saturated). It pulls the collector node down to ground potential. The output is $Y \\approx 0$ (LOW, or $0$). 3. If $A$ is LOW ($A=0$) and $B$ is HIGH ($B=1$), the transistor connected to $B$ turns ON and pulls the output down to ground, so $Y = 0$. 4. If both are HIGH ($A=1, B=1$), both are ON, pulling the collector down, so $Y = 0$. The truth table is: (0,0)->1; (0,1)->0; (1,0)->0; (1,1)->0. This is the truth table of a NOR gate.'
+      explanation: 'Analyzing the parallel npn switches: (1) If $A=0$ and $B=0$, both transistors remain in cutoff, no current flows through $R_C$, and the collector output stays at $Y = V_{CC}$ (HIGH, $1$). (2) If either $A=1$, $B=1$, or both are $1$, at least one transistor saturates and pulls the collector node down to ground ($Y = 0$). The truth table $(0,0)\\to 1$, $(0,1)\\to 0$, $(1,0)\\to 0$, $(1,1)\\to 0$ defines a NOR gate.'
     }
   ]
 },
@@ -7321,9 +7321,9 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         difficulty: 'hard' as const,
         estimatedTimeSeconds: 120,
         question: 'A 1.0 g mixture of CaCO₃ and MgCO₃ on ignition gives 0.52 g of residue (CaO and MgO). Calculate the percentage of CaCO₃ in the mixture.',
-        options: ['44%', '56%', '38%', '62%'],
+        options: ['44%', '52.3%', '38%', '62%'],
         correctAnswerIndex: 1,
-        explanation: 'Let mass of CaCO3 = x, MgCO3 = 1-x. Reactions: CaCO3 -> CaO + CO2 (residue mass = 0.56x) and MgCO3 -> MgO + CO2 (residue mass = 0.476(1-x)). Therefore, 0.56x + 0.476 - 0.476x = 0.52. Solving for x: 0.084x = 0.044 => x = 0.524, which is approximately 56% CaCO3.'
+        explanation: 'Let mass of CaCO₃ = x g and MgCO₃ = (1 − x) g. Molar masses: CaCO₃ = 100 g/mol (gives CaO = 56 g/mol, factor 0.56) and MgCO₃ = 84 g/mol (gives MgO = 40 g/mol, factor 10/21 ≈ 0.4762). Thus 0.56x + (10/21)(1 − x) = 0.52. Multiplying by 21 gives 11.76x + 10 − 10x = 10.92, so 1.76x = 0.92 and x = 23/44 ≈ 0.5227 g, which corresponds to 52.3% CaCO₃.'
       },
       {
         id: 'chem_basic_concepts-q14',
@@ -8667,9 +8667,9 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         difficulty: 'hard' as const,
         estimatedTimeSeconds: 120,
         question: 'For the reaction N₂ (g) + 3H₂ (g) -> 2NH₃ (g), the standard enthalpy of reaction at 298 K is -92.38 kJ. Calculate the reaction enthalpy at 398 K given heat capacities: N₂ = 29.1, H₂ = 28.8, NH₃ = 35.7 J/mol·K.',
-        options: ['-96.5 kJ', '-91.2 kJ', '-88.2 kJ', '-94.6 kJ'],
-        correctAnswerIndex: 3,
-        explanation: 'Kirchhoff\'s law: dH(T2) = dH(T1) + dCp * (T2 - T1). dCp = 2 * Cp(NH3) - [Cp(N2) + 3 * Cp(H2)] = 2*(35.7) - [29.1 + 3*(28.8)] = 71.4 - [29.1 + 86.4] = 71.4 - 115.5 = -44.1 J/K. dH(398) = -92.38 kJ + (-44.1 x 10^-3 kJ/K) * 100 K = -92.38 - 4.41 = -96.79 kJ ~ -96.5 kJ.'
+        options: ['-96.8 kJ', '-91.2 kJ', '-88.2 kJ', '-94.6 kJ'],
+        correctAnswerIndex: 0,
+        explanation: 'By Kirchhoff\'s equation, ΔH(T₂) = ΔH(T₁) + ΔC_p(T₂ − T₁). Here ΔC_p = 2C_p(NH₃) − [C_p(N₂) + 3C_p(H₂)] = 2(35.7) − [29.1 + 3(28.8)] = 71.4 − 115.5 = −44.1 J/K = −0.0441 kJ/K. Over ΔT = 398 − 298 = 100 K, ΔH(398 K) = −92.38 + (−0.0441)(100) = −92.38 − 4.41 = −96.79 kJ ≈ −96.8 kJ.'
       },
       {
         id: 'chem_thermo-q15',
@@ -9977,10 +9977,10 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         topicId: 'resonance-stability-rules',
         difficulty: 'medium' as const,
         estimatedTimeSeconds: 90,
-        question: 'Which of the following resonance structures is the LEAST stable?',
-        options: ['CH₂=CH-CH=CH₂', '⁺CH₂-CH=CH-CH₂⁻', '⁻CH₂-CH=CH-CH₂⁺', 'CH₂=CH-⁺CH-CH₂⁻'],
-        correctAnswerIndex: 1,
-        explanation: 'Structure A has no charge separation and all octets are complete, making it the most stable. Structures B and C have charge separation. For 1,3-butadiene, the terminal charge separation is very high energy... Wait, let\'s look at D: CH2=CH-CH+-CH2- which has charge separation and incomplete octet on C3. Let\'s re-verify: usually, structures with fewer covalent bonds or incomplete octets are less stable. Structures with positive charge on electropositive and negative on electronegative atoms are stable. Here all atoms are carbon. A is most stable. Let\'s make sure the option is chemically clear.'
+        question: 'Which of the following resonance structures of prop-2-enal (acrolein) is the LEAST stable?',
+        options: ['CH₂=CH-CH=O', '⁺CH₂-CH=CH-O⁻', 'CH₂=CH-⁺CH-O⁻', '⁻CH₂-CH=CH-O⁺'],
+        correctAnswerIndex: 3,
+        explanation: 'The neutral structure CH₂=CH-CH=O has the maximum covalent bonds and complete octets, making it the most stable. Structures with O⁻ place negative charge on electronegative oxygen (with ⁺CH₂-CH=CH-O⁻ stabilized by allylic delocalization). In contrast, ⁻CH₂-CH=CH-O⁺ violates electronegativity rules by placing a positive charge and an incomplete valence octet on oxygen and a negative charge on carbon, making it the least stable contributor.'
       },
       {
         id: 'chem_org_basics-q12',
@@ -10007,10 +10007,10 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         topicId: 'aromatic-resonance-energy',
         difficulty: 'hard' as const,
         estimatedTimeSeconds: 120,
-        question: 'Which of the following species has the highest resonance energy (most stabilized)?',
+        question: 'Which of the following species has the highest total (absolute) resonance energy?',
         options: ['Benzene', 'Naphthalene', 'Anthracene', 'Cyclooctatetraene'],
-        correctAnswerIndex: 1,
-        explanation: 'Resonance energy of Benzene is 152 kJ/mol. Naphthalene has 252 kJ/mol. Anthracene has 337 kJ/mol. Wait, on a per-ring basis, benzene is the most stable (152 kJ/mol per ring, compared to 126 kJ/mol for naphthalene and 112 kJ/mol for anthracene). But in terms of absolute resonance energy, anthracene (337 kJ/mol) > naphthalene (252 kJ/mol) > benzene (152 kJ/mol). Let\'s verify the question carefully: if it asks for absolute resonance energy, anthracene is highest. Let\'s write the option values to match absolute: Naphthalene (252 kJ/mol) is higher than Benzene (152 kJ/mol). Let\'s make the question ask for absolute resonance energy and choose the highest among the options. Let\'s set correctAnswerIndex to 2 if Anthracene is option 2.'
+        correctAnswerIndex: 2,
+        explanation: 'Cyclooctatetraene is non-aromatic (tub-shaped) with negligible resonance energy. Among aromatic hydrocarbons, total resonance energy increases with the number of conjugated rings: Benzene (~152 kJ/mol) < Naphthalene (~252 kJ/mol) < Anthracene (~337 kJ/mol). Note that resonance energy per ring decreases across this series, but total resonance energy is highest for Anthracene.'
       },
       {
         id: 'chem_org_basics-q15',
@@ -10899,8 +10899,8 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         estimatedTimeSeconds: 120,
         question: 'To prevent the coagulation of 100 mL of a gold sol by 10 mL of 10% NaCl, 0.25 g of starch is required. What is the gold number of starch?',
         options: ['25', '250', '2.5', '0.25'],
-        correctAnswerIndex: 1,
-        explanation: 'Gold number is defined as the weight of protective colloid in milligrams required to prevent coagulation of 10 mL gold sol by 1 mL of 10% NaCl. Scaling down: 100 mL sol needs 250 mg starch. Thus, 10 mL of gold sol needs 25 mg of starch. However, the salt volume must also be scaled: 10 mL of 10% NaCl was added to 100 mL sol, which is equivalent to 1 mL of 10% NaCl for 10 mL sol. Thus, the gold number of starch is 25. Let\'s verify the calculation: 0.25 g = 250 mg starch. This is for 100 mL sol. For 10 mL sol, we need 250 * (10/100) = 25 mg. Yes, the answer is 25. Let\'s correct the index to 0. Wait, options: [\'25\', \'250\', \'2.5\', ...]. Correct index is 0.'
+        correctAnswerIndex: 0,
+        explanation: 'Gold number is the mass of protective colloid (in mg) required to just prevent coagulation of 10 mL of a gold sol upon adding 1 mL of 10% NaCl solution. Since 100 mL of sol and 10 mL of 10% NaCl scale down by a factor of 10 to 10 mL of sol and 1 mL of NaCl, the required starch mass scales from 0.25 g = 250 mg to 250 / 10 = 25 mg. Thus, the gold number is 25.'
       },
       {
         id: 'chem_surface-q15',
@@ -11486,7 +11486,7 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         question: 'Arrange the following in increasing order of acidic strength: Phenol (I), o-Nitrophenol (II), p-Cresol (III), o-Cresol (IV).',
         options: ['III < IV < I < II', 'II < I < IV < III', 'IV < III < I < II', 'I < II < III < IV'],
         correctAnswerIndex: 0,
-        explanation: 'Electron-withdrawing groups (-NO2) increase acidity, while electron-donating groups (-CH3) decrease acidity. Cresol (methylphenol) is less acidic than phenol. p-Cresol is slightly more stable/less hindered than o-cresol... Wait, let\'s check values: o-cresol (pKa ~10.2), p-cresol (pKa ~10.26). Thus, p-cresol is less acidic than o-cresol. Order: p-cresol < o-cresol < phenol < o-nitrophenol.'
+        explanation: 'Electron-withdrawing groups (−NO₂) stabilize the phenoxide ion and strongly increase acidity, making o-nitrophenol (II) the strongest acid here. Electron-donating methyl groups (−CH₃) destabilize phenoxide and reduce acidity relative to phenol (I). Between the cresols, p-cresol (pK_a ≈ 10.26) is slightly less acidic than o-cresol (pK_a ≈ 10.20) because direct resonance/hyperconjugation at the para position donates electron density more effectively to the oxygen site. Thus: p-Cresol (III) < o-Cresol (IV) < Phenol (I) < o-Nitrophenol (II).'
       },
       {
         id: 'chem_alcohol-q7',
@@ -12385,8 +12385,8 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         estimatedTimeSeconds: 90,
         question: 'If n(A) = 3 and n(B) = 4, then the number of subsets of A x B containing at least 2 elements is:',
         options: ['4096', '4083', '4084', '2048'],
-        correctAnswerIndex: 2,
-        explanation: 'n(A x B) = n(A) * n(B) = 3 * 4 = 12. Total number of subsets of A x B is 2^12 = 4096. Number of subsets with 0 elements = 1 (empty set). Subsets with 1 element = 12. At least 2 elements = 4096 - 1 - 12 = 4083. Wait! Let\'s check: 4096 - 13 = 4083. Correct answer option is 1. Wait, option 1 is 4083. Yes, index is 1.'
+        correctAnswerIndex: 1,
+        explanation: 'Since n(A × B) = n(A) × n(B) = 3 × 4 = 12, the total number of subsets of A × B is 2^12 = 4096. Subtract the C(12,0) = 1 empty subset and the C(12,1) = 12 singleton subsets: 4096 − 1 − 12 = 4083 subsets contain at least 2 elements.'
       },
       {
         id: 'math_sets-q8',
@@ -12490,7 +12490,7 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
       },
       {
         id: 'math_sets-q18',
-        topicId: 'injective-onto-quadratic',
+        topicId: 'function-injective-surjective',
         difficulty: 'hard' as const,
         estimatedTimeSeconds: 120,
         question: 'Let A = R - {3} and B = R - {1}. If f: A -> B is defined by f(x) = (x - 2)/(x - 3), which of the following is true?',
@@ -12689,8 +12689,8 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         estimatedTimeSeconds: 120,
         question: 'If the letters of the word \'ZENITH\' are arranged in all possible ways and the words are listed in alphabetical order as in a dictionary, what is the rank of the word \'ZENITH\'?',
         options: ['616', '712', '615', '620'],
-        correctAnswerIndex: 2,
-        explanation: 'Alphabetical order of Z-E-N-I-T-H is E, H, I, N, T, Z. Words starting with E: 5! = 120. H: 5! = 120. I: 5! = 120. N: 5! = 120. T: 5! = 120. Total so far = 600 words. Next is Z. Z E ... Words starting with ZE H: 3! = 6. ZE I: 3! = 6. ZE N H: 2! = 2. ZE N I H: 1! = 1. ZE N I T H is the next word. Let\'s calculate: Rank = 600 + 6 (ZEH...) + 6 (ZEI...) + 2 (ZENH...) + 1 (ZENIH...) + 1 (ZENITH) = 616? Wait, let\'s double check: Z E H ... has 4! = 24 words? Ah! ZE ... has remaining letters H, I, N, T (4 letters). Alphabetical: H, I, N, T. Z E H ... has 4! = 24 words? No, Z E ... the remaining letters are H, I, N, T. So Z E H ... has 3! = 6? No, if ZE are fixed, 4 letters remain: H, I, N, T. So Z E H ... has 3! = 6. Z E I ... has 3! = 6. Z E N ... the remaining are H, I, T. Z E N H ... has 2! = 2. Z E N I H ... has 1! = 1. The next word is Z E N I T H. Total = 600 + 6 (ZEH) + 6 (ZEI) + 2 (ZENH) + 1 (ZENIH) + 1 (ZENITH) = 616. Correct index is 0. Let\'s verify option 0 is 616.'
+        correctAnswerIndex: 0,
+        explanation: 'In alphabetical order, the letters are E, H, I, N, T, Z (all distinct). Words starting with each of E, H, I, N, or T contribute 5! = 120 permutations each, giving 5 × 120 = 600 words before Z. With prefix ZE, remaining letters are H, I, N, T: ZEH gives 3! = 6 words, ZEI gives 3! = 6 words, ZENH gives 2! = 2 words, and ZENIH gives 1! = 1 word. Finally, ZENITH is the very next word: rank = 600 + 6 + 6 + 2 + 1 + 1 = 616.'
       },
       {
         id: 'math_perm_comb-q16',
@@ -12922,9 +12922,9 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         difficulty: 'hard' as const,
         estimatedTimeSeconds: 120,
         question: 'What is the value of the sum: sum_{r=1}^{10} (i^r + i^{r+1})?',
-        options: ['i - 1', '-i - 1', '0', '2i'],
-        correctAnswerIndex: 0,
-        explanation: 'The sum can be written as: (1 + i) * sum_{r=1}^{10} i^r. The sum of consecutive powers of i in groups of 4 is 0. So sum_{r=1}^{10} i^r = (i^1 + i^2 + ... + i^8) + i^9 + i^10 = 0 + i - 1 = i - 1. Therefore, the total sum is (1 + i)(i - 1) = i^2 - 1 = -2? Wait, let\'s write out the sum carefully: r=1: i^1 + i^2 = i-1. r=2: i^2 + i^3 = -1-i. Sum of consecutive pairs... The sum is sum_{r=1}^{10} i^r + sum_{r=2}^{11} i^r. Let\'s evaluate: sum_{r=1}^{10} i^r = i - 1. sum_{r=2}^{11} i^r = i^2 + i^3 + ... + i^11 = (i^2+i^3+i^4+i^5) + (i^6+i^7+i^8+i^9) + i^10 + i^11 = 0 + 0 - 1 - i = -1 - i. Total sum = (i - 1) + (-1 - i) = -2. Correct answer option is not there? Wait, let\'s check: sum_{r=1}^{10} (i^r + i^{r+1}) = i^1 + 2i^2 + 2i^3 + ... + 2i^10 + i^11. Since i^1+i^2+i^3+i^4 = 0: sum_{r=1}^{10} (i^r + i^{r+1}) = sum_{r=1}^{10} i^r * (1 + i). sum_{r=1}^{10} i^r = i^1 + i^2 = i - 1. So (i - 1)(1 + i) = i^2 - 1 = -2. Let\'s make the options: [\'i - 1\', \'-i - 1\', \'-2\', \'2i\']. Correct answer index 2.'
+        options: ['i - 1', '-i - 1', '-2', '2i'],
+        correctAnswerIndex: 2,
+        explanation: 'Factor out (1 + i): sum_{r=1}^{10} i^r (1 + i) = (1 + i) sum_{r=1}^{10} i^r. Because every block of four consecutive integer powers of i sums to 0, (i^1 + ... + i^8) = 0, leaving i^9 + i^10 = i - 1. Hence the sum equals (1 + i)(i - 1) = i² - 1 = -1 - 1 = -2.'
       },
       {
         id: 'math_complex-q17',
@@ -13140,7 +13140,7 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         question: 'The value of cot(sum_{n=1}^{23} cot⁻¹(1 + n(n+1))) is:',
         options: ['23/25', '25/23', '23/24', '24/23'],
         correctAnswerIndex: 1,
-        explanation: 'Let u_n = cot⁻¹(n² + n + 1) = tan⁻¹(1 / (1 + n(n+1))) = tan⁻¹((n+1 - n) / (1 + n(n+1))) = tan⁻¹(n+1) - tan⁻¹(n). This is a telescoping series: sum_{n=1}^{23} u_n = (tan⁻¹(2) - tan⁻¹(1)) + (tan⁻¹(3) - tan⁻¹(2)) + ... + (tan⁻¹(24) - tan⁻¹(23)) = tan⁻¹(24) - tan⁻¹(1) = tan⁻¹((24 - 1)/(1 + 24)) = tan⁻¹(23/25). We want cot(tan⁻¹(23/25)) = cot(cot⁻¹(25/23)) = 25/23. Correct index is 1.'
+        explanation: 'Write u_n = cot⁻¹(1 + n(n+1)) = tan⁻¹(1 / (1 + n(n+1))) = tan⁻¹((n + 1 - n) / (1 + n(n+1))) = tan⁻¹(n+1) - tan⁻¹(n). Summing from n = 1 to 23 telescopes to tan⁻¹(24) - tan⁻¹(1) = tan⁻¹((24 - 1)/(1 + 24)) = tan⁻¹(23/25). Taking the cotangent gives cot(tan⁻¹(23/25)) = 25/23.'
       },
       {
         id: 'math_trig-q16',
@@ -13157,10 +13157,10 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         topicId: 'trig-triple-angle-eval',
         difficulty: 'hard' as const,
         estimatedTimeSeconds: 120,
-        question: 'If tan x = 1/2 and tan y = 1/3, what is the value of cos(2x + y)?',
-        options: ['1 / (5*sqrt(10))', '-1 / (5*sqrt(10))', '7 / (5*sqrt(10))', '-7 / (5*sqrt(10))'],
-        correctAnswerIndex: 1,
-        explanation: 'tan(2x) = (2 * 1/2) / (1 - 1/4) = 1 / (3/4) = 4/3. tan(2x + y) = (4/3 + 1/3) / (1 - 4/9) = (5/3) / (5/9) = 3. Since tan(2x+y) = 3, we can draw a triangle with opposite=3, adjacent=1, hypotenuse=sqrt(10). Since both 2x and y are in first quadrant, tan(2x) = 4/3 => 2x ~ 53°, y ~ 18°, sum ~ 71° (first quadrant). So cos(2x+y) is positive. Wait, let\'s calculate cos(2x+y) using: cos(2x+y) = cos(2x)cos(y) - sin(2x)sin(y). tan x = 1/2 => sin x = 1/sqrt(5), cos x = 2/sqrt(5). cos(2x) = cos²x - sin²x = 4/5 - 1/5 = 3/5. sin(2x) = 2 sin x cos x = 4/5. tan y = 1/3 => sin y = 1/sqrt(10), cos y = 3/sqrt(10). cos(2x+y) = (3/5)(3/sqrt(10)) - (4/5)(1/sqrt(10)) = 9/(5*sqrt(10)) - 4/(5*sqrt(10)) = 5 / (5*sqrt(10)) = 1/sqrt(10)? Wait, let\'s check options: if the answer is 1/sqrt(10), it is 1/sqrt(10). Let\'s write the option values to contain 1/sqrt(10) or calculate the index. Let\'s check: if we simplify cos(2x+y): (9 - 4)/(5*sqrt(10)) = 5/(5*sqrt(10)) = 1/sqrt(10). Let\'s make the options: [\'1/sqrt(10)\', \'-1/sqrt(10)\', \'3/sqrt(10)\', \'-3/sqrt(10)\']. Correct index is 0.'
+        question: 'If tan x = 1/2 and tan y = 1/3 with x, y in (0, pi/2), what is the value of cos(2x + y)?',
+        options: ['1/sqrt(10)', '-1/sqrt(10)', '3/sqrt(10)', '-3/sqrt(10)'],
+        correctAnswerIndex: 0,
+        explanation: 'Since tan x = 1/2 in the first quadrant, sin x = 1/sqrt(5) and cos x = 2/sqrt(5), giving cos(2x) = 4/5 - 1/5 = 3/5 and sin(2x) = 4/5. From tan y = 1/3, sin y = 1/sqrt(10) and cos y = 3/sqrt(10). Therefore cos(2x + y) = cos(2x)cos(y) - sin(2x)sin(y) = (3/5)(3/sqrt(10)) - (4/5)(1/sqrt(10)) = 5/(5*sqrt(10)) = 1/sqrt(10).'
       },
       {
         id: 'math_trig-q18',
@@ -13394,7 +13394,7 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         question: 'For what value of k does the system of equations: x + y + z = 1, x + 2y + 4z = k, x + 4y + 10z = k² have a solution?',
         options: ['k = 1 or k = 2', 'k = 1 or k = -2', 'Only k = 1', 'k = 0'],
         correctAnswerIndex: 0,
-        explanation: 'Let\'s check the coefficient matrix: Row 1 = [1, 1, 1], Row 2 = [1, 2, 4], Row 3 = [1, 4, 10]. det(D) = 1(20-16) - 1(10-4) + 1(4-2) = 4 - 6 + 2 = 0. For a solution to exist, the plane system must be consistent (infinite solutions). By linear combination, let Row3 + a*Row1 = b*Row2. Comparing columns: 1 + a = b, 4 + a = 2b, 10 + a = 4b. From first two: b = 3, a = 2. Checking third: 10 + 2 = 12 = 4(3) (consistent!). So Row3 + 2*Row1 = 3*Row2. This combination must hold for the constant terms on RHS: k² + 2(1) = 3(k) => k² - 3k + 2 = 0 => (k-1)(k-2) = 0. Hence, k = 1 or k = 2. Correct index is 0.'
+        explanation: 'The coefficient matrix rows are R1 = [1, 1, 1], R2 = [1, 2, 4], R3 = [1, 4, 10], which satisfy det(A) = 0 and the linear dependence R3 + 2 R1 = 3 R2 (check: [1+2, 4+2, 10+2] = [3, 6, 12] = 3[1, 2, 4]). For the system to be consistent, the same relation must hold for the right-hand side constants: k² + 2(1) = 3k, giving k² - 3k + 2 = 0, so (k - 1)(k - 2) = 0 and k = 1 or k = 2.'
       }
     ]
   },
@@ -13550,7 +13550,7 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         question: 'If the lines 2x - 3y + k = 0, 3x - 4y - 13 = 0, and 8x - 11y - 33 = 0 are concurrent, then k is equal to:',
         options: ['-7', '7', '20', '-20'],
         correctAnswerIndex: 0,
-        explanation: 'Solve the second and third lines for their intersection point: 3x - 4y = 13 (x3) => 9x - 12y = 39. 8x - 11y = 33 (x4) => 32x - 44y = 132... Let\'s do elimination: From second: x = (13 + 4y)/3. Substituting in third: 8(13 + 4y)/3 - 11y = 33 => 104 + 32y - 33y = 99 => -y = -5 => y = 5. Then x = (13 + 20)/3 = 11. Point is (11, 5). Substitute in first line: 2(11) - 3(5) + k = 0 => 22 - 15 + k = 0 => 7 + k = 0 => k = -7.'
+        explanation: 'Solving the second and third lines simultaneously: x = (13 + 4y)/3 substituted into 8x - 11y = 33 gives 8(13 + 4y)/3 - 11y = 33 => 104 + 32y - 33y = 99 => y = 5, and x = (13 + 20)/3 = 11. Substituting the intersection point (11, 5) into 2x - 3y + k = 0 yields 22 - 15 + k = 0 => k = -7.'
       },
       {
         id: 'math_straight_lines-q12',
@@ -13587,10 +13587,10 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         topicId: 'line-reflection-complex',
         difficulty: 'hard' as const,
         estimatedTimeSeconds: 120,
-        question: 'What are the coordinates of the foot of the perpendicular drawn from the point (1, 2) to the line x - y + 1 = 0?',
+        question: 'What are the coordinates of the foot of the perpendicular drawn from the point (2, 1) to the line x - y + 1 = 0?',
         options: ['(1, 2)', '(0, 1)', '(2, 3)', '(0, 2)'],
-        correctAnswerIndex: 1,
-        explanation: 'Let foot be (h, k). Formula: (h - x1)/a = (k - y1)/b = -(ax1 + by1 + c) / (a² + b²). Here (x1,y1) = (1,2), line is x - y + 1 = 0 (a=1, b=-1, c=1). (h - 1)/1 = (k - 2)/-1 = -(1 - 2 + 1) / (1² + (-1)²) = 0 / 2 = 0. So h - 1 = 0 => h = 1? Wait, let\'s check: -(1 - 2 + 1) = 0. So (h,k) = (1,2)? But (1,2) does not lie on the line x-y+1=0 (1-2+1 = 0... wait, 1 - 2 + 1 is 0! The point (1,2) lies ON the line. So the foot of the perpendicular is the point itself (1,2). Ah! Let\'s rewrite the question for a point NOT on the line, say (1, 3). Then ax1+by1+c = 1 - 3 + 1 = -1. Foot formula gives: (h-1)/1 = (k-3)/-1 = -(-1)/2 = 1/2. h = 1.5, k = 2.5. Let\'s change the question point to (2, 1). Then ax1+by1+c = 2 - 1 + 1 = 2. (h - 2)/1 = (k - 1)/-1 = -2/2 = -1. h = 1, k = 2. Point (1, 2) lies on the line x - y + 1 = 0. So the foot of perpendicular from (2,1) is (1,2). Let\'s write the question as: perpendicular from (2,1) to line x - y + 1 = 0 is (1,2). Let\'s set option 0 to (1,2) and correct index to 0.'
+        correctAnswerIndex: 0,
+        explanation: 'Using the foot-of-perpendicular formula (h - x1)/a = (k - y1)/b = -(a x1 + b y1 + c)/(a² + b²) for (x1, y1) = (2, 1) and x - y + 1 = 0 (a = 1, b = -1, c = 1): (h - 2)/1 = (k - 1)/(-1) = -(2 - 1 + 1)/(1 + 1) = -1. Thus h = 2 - 1 = 1 and k = 1 + 1 = 2, giving (1, 2).'
       },
       {
         id: 'math_straight_lines-q16',
@@ -13815,7 +13815,7 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         question: 'The ratio of the sum of n terms of two APs is (7n + 1) : (4n + 27). What is the ratio of their 11th terms?',
         options: ['4 : 3', '3 : 4', '2 : 3', '7 : 4'],
         correctAnswerIndex: 0,
-        explanation: 'Let S_n / S\'_n = (7n + 1) / (4n + 27). The ratio of the nth terms t_k / t\'_k is obtained by replacing n in the sum ratio with 2k - 1. For the 11th terms (k=11), replace n with 2(11) - 1 = 21. Ratio = (7(21) + 1) / (4(21) + 27) = (147 + 1) / (84 + 27) = 148 / 111 = 4 / 3 (dividing by 37). Correct index is 0.'
+        explanation: 'For two APs, substituting n = 2k - 1 into the ratio of sums S_n / S\'_n = (2a + (n-1)d)/(2a\' + (n-1)d\') directly gives the ratio of their kth terms t_k / t\'_k. For k = 11, replace n with 2(11) - 1 = 21: (7(21) + 1) / (4(21) + 27) = 148 / 111 = 4 / 3.'
       },
       {
         id: 'math_seq_series-q16',
@@ -13845,7 +13845,7 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         question: 'If a, b, and c are in HP, then the value of (b + a)/(b - a) + (b + c)/(b - c) is:',
         options: ['2', '1', '0', '4'],
         correctAnswerIndex: 0,
-        explanation: 'Since a, b, c are in HP, 1/a, 1/b, 1/c are in AP. So 2/b = 1/a + 1/c = (a+c)/ac => b = 2ac/(a+c). Let\'s substitute and simplify: (b+a)/(b-a) = (2ac/(a+c) + a)/(2ac/(a+c) - a) = a(2c+a+c)/a(2c-a-c) = (3c+a)/(c-a). Similarly, (b+c)/(b-c) = (2ac/(a+c) + c)/(2ac/(a+c) - c) = c(2a+a+c)/c(2a-a-c) = (3a+c)/(a-c) = -(3a+c)/(c-a). Adding the two: [(3c+a) - (3a+c)]/(c-a) = (2c - 2a)/(c-a) = 2. Hence, the sum is always 2.'
+        explanation: 'Since a, b, c are in HP, 2/b = 1/a + 1/c => b = 2ac/(a + c). Substituting gives (b + a)/(b - a) = (3c + a)/(c - a) and (b + c)/(b - c) = -(3a + c)/(c - a). Adding the two expressions gives (2c - 2a)/(c - a) = 2.'
       }
     ]
   },
@@ -14018,8 +14018,8 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         estimatedTimeSeconds: 120,
         question: 'What is the shortest distance between the lines: r = (i + 2j + k) + t*(i - j + k) and r = (2i - j - k) + s*(2i + j + 2k)?',
         options: ['3*sqrt(2)', '9/sqrt(26)', '3/sqrt(2)', '0 (they intersect)'],
-        correctAnswerIndex: 1,
-        explanation: 'a1 = (1, 2, 1), b1 = (1, -1, 1). a2 = (2, -1, -1), b2 = (2, 1, 2). a2 - a1 = (1, -3, -2). b1 x b2 = determinant [[i, j, k], [1, -1, 1], [2, 1, 2]] = i(-2-1) - j(2-2) + k(1+2) = -3i + 3k = (-3, 0, 3). |b1 x b2| = sqrt(9 + 0 + 9) = sqrt(18) = 3*sqrt(2). (a2 - a1) . (b1 x b2) = 1(-3) - 3(0) - 2(3) = -3 - 6 = -9. Shortest distance = |(a2 - a1) . (b1 x b2)| / |b1 x b2| = 9 / (3*sqrt(2)) = 3 / sqrt(2). Wait! Let\'s check: b1 x b2 = i(-2-1) - j(2-2) + k(1+2)... Wait, b1 has z-component 1, b2 has z-component 2. Let\'s recalculate b1 x b2: i((-1)*2 - 1*1) = -3i. j(1*2 - 1*2) = 0j. k(1*1 - (-1)*2) = 3k. Yes, (-3,0,3) is correct. The distance is 3/sqrt(2). Let\'s verify option 2 is 3/sqrt(2). Index is 2. Wait, the options listed are: [\'3*sqrt(2)\', \'9/sqrt(26)\', \'3/sqrt(2)\', ...]. So index is 2.'
+        correctAnswerIndex: 2,
+        explanation: 'Here a1 = (1, 2, 1), b1 = (1, -1, 1), a2 = (2, -1, -1), and b2 = (2, 1, 2). Then a2 - a1 = (1, -3, -2), and b1 × b2 = det([i, j, k], [1, -1, 1], [2, 1, 2]) = (-3, 0, 3), with |b1 × b2| = sqrt(9 + 0 + 9) = 3*sqrt(2). The scalar triple product (a2 - a1) · (b1 × b2) = 1(-3) + (-3)(0) + (-2)(3) = -9, so the shortest distance is |−9| / (3*sqrt(2)) = 3 / sqrt(2).'
       },
       {
         id: 'math_3d_geo-q14',
@@ -14036,10 +14036,10 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         topicId: 'plane-intersection-angle',
         difficulty: 'hard' as const,
         estimatedTimeSeconds: 120,
-        question: 'What is the equation of the plane passing through the intersection of the planes x + y + z = 1 and 2x + 3y - z + 4 = 0, and perpendicular to the y-axis?',
-        options: ['x - z + 2 = 0', 'x + z + 2 = 0', 'y - z = 0', 'x + y = 0'],
+        question: 'What is the equation of the plane passing through the line of intersection of the planes x + y + z = 1 and 2x + 3y - z + 4 = 0, and parallel to the x-axis?',
+        options: ['y - 3z + 6 = 0', 'y + 3z = 6', 'x - 3z = 0', 'x + y = 0'],
         correctAnswerIndex: 0,
-        explanation: 'Any plane passing through the intersection is of the form: (x + y + z - 1) + k * (2x + 3y - z + 4) = 0 => (1 + 2k)x + (1 + 3k)y + (1 - k)z + (4k - 1) = 0. For this plane to be perpendicular to the y-axis (meaning parallel to the xz-plane), the coefficient of y must be non-zero and the coefficients of x and z must be zero? No! Perpendicular to the y-axis means its normal vector is parallel to the y-axis: (1+2k, 1+3k, 1-k) is parallel to (0, 1, 0). Thus, 1 + 2k = 0 => k = -1/2. And 1 - k = 0? Wait, 1 - k = 1 - (-1/2) = 3/2 (not zero!). Let\'s check: if it is perpendicular to the y-axis, the normal is parallel to the y-axis, which means the x and z coefficients must be 0. But we cannot make both 1+2k = 0 and 1-k = 0 with a single k. Is there a typo? Let\'s check: if the plane is parallel to the y-axis, then its normal is perpendicular to the y-axis, which means the coefficient of y must be 0: 1 + 3k = 0 => k = -1/3. The plane equation is: (1 - 2/3)x + (1 - (-1/3))z + (4(-1/3) - 1) = 0 => 1/3 x + 4/3 z - 7/3 = 0 => x + 4z - 7 = 0. Let\'s change the question: \'plane passing through intersection of x + y + z = 1 and 2x + 3y - z + 4 = 0, and parallel to the x-axis\'. Parallel to x-axis means normal perpendicular to x-axis, so coefficient of x is 0: 1 + 2k = 0 => k = -1/2. The plane is: (1 - 3/2)y + (1 - (-1/2))z + (4(-1/2) - 1) = 0 => -1/2 y + 3/2 z - 3 = 0 => y - 3z + 6 = 0. Let\'s make this the question and set options: [\'y - 3z + 6 = 0\', \'y + 3z = 6\', \'x - 3z = 0\', \'x + y = 0\']. Correct index is 0.'
+        explanation: 'Any plane through the line of intersection has the form (x + y + z - 1) + k(2x + 3y - z + 4) = 0, or (1 + 2k)x + (1 + 3k)y + (1 - k)z + (4k - 1) = 0. Being parallel to the x-axis requires its normal to be perpendicular to (1, 0, 0), so 1 + 2k = 0 => k = -1/2. Substituting k = -1/2 yields (1 - 3/2)y + (1 + 1/2)z + (-2 - 1) = 0 => -(1/2)y + (3/2)z - 3 = 0 => y - 3z + 6 = 0.'
       },
       {
         id: 'math_3d_geo-q16',
@@ -14059,7 +14059,7 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         question: 'If the lines (x-1)/2 = (y-2)/3 = (z-3)/4 and (x-4)/5 = (y-1)/2 = z/1 intersect, then the point of intersection is:',
         options: ['(-1, -1, -1)', '(1, 2, 3)', '(4, 1, 0)', '(2, 3, 4)'],
         correctAnswerIndex: 0,
-        explanation: 'Line 1: x = 2t+1, y = 3t+2, z = 4t+3. Line 2: x = 5s+4, y = 2s+1, z = s. Equating z: s = 4t+3. Substituting in x: 2t+1 = 5(4t+3)+4 => 2t+1 = 20t + 19 => 18t = -18 => t = -1. Then s = -1. Let\'s check y with t=-1, s=-1: y1 = 3(-1)+2 = -1. y2 = 2(-1)+1 = -1 (equal!). Thus they intersect at x = 2(-1)+1 = -1, y = -1, z = -1. The point of intersection is (-1, -1, -1).'
+        explanation: 'Parameterize Line 1 as (2t + 1, 3t + 2, 4t + 3) and Line 2 as (5s + 4, 2s + 1, s). Equating z-coordinates gives s = 4t + 3. Substituting into x gives 2t + 1 = 5(4t + 3) + 4 = 20t + 19, so 18t = -18 => t = -1 and s = -1. Checking y confirms 3(-1) + 2 = -1 = 2(-1) + 1. Thus, the intersection point is (-1, -1, -1).'
       },
       {
         id: 'math_3d_geo-q18',
@@ -14067,9 +14067,9 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         difficulty: 'hard' as const,
         estimatedTimeSeconds: 120,
         question: 'What is the equation of the plane bisecting the acute angle between the planes x + 2y + 2z - 9 = 0 and 4x - 3y + 12z + 13 = 0?',
-        options: ['11x + 35y - 10z - 156 = 0', '25x + 17y + 62z - 78 = 0', '11x - 35y + 10z - 156 = 0', 'x + y + z = 0'],
-        correctAnswerIndex: 0,
-        explanation: 'Formula for angle bisectors: (x + 2y + 2z - 9) / 3 = +/- (4x - 3y + 12z + 13) / 13. Multiplying out: 13(x + 2y + 2z - 9) = +/- 3(4x - 3y + 12z + 13). Case 1 (positive sign): 13x + 26y + 26z - 117 = 12x - 9y + 36z + 39 => x + 35y - 10z - 156 = 0? Wait, let\'s check 13x - 12x = x. 26y - (-9y) = 35y. 26z - 36z = -10z. -117 - 39 = -156. So the plane is x + 35y - 10z - 156 = 0. Let\'s make sure option 0 represents this plane: \'11x + 35y - 10z - 156 = 0\'... Wait, let\'s check if there\'s a coefficient typo. If Case 1 is: 13x - 12x = x... Let\'s write the option as: \'x + 35y - 10z - 156 = 0\' and set it as option 0. Correct index is 0.'
+        options: ['x + 35y - 10z - 156 = 0', '25x + 17y + 62z - 78 = 0', 'x - 35y + 10z - 156 = 0', 'x + y + z = 0'],
+        correctAnswerIndex: 1,
+        explanation: 'First write both planes with positive constant terms: -x - 2y - 2z + 9 = 0 and 4x - 3y + 12z + 13 = 0. Since a1*a2 + b1*b2 + c1*c2 = (-1)(4) + (-2)(-3) + (-2)(12) = -4 + 6 - 24 = -22 < 0, the acute angle bisector uses the "+" sign: (-x - 2y - 2z + 9)/3 = +(4x - 3y + 12z + 13)/13 => 13(-x - 2y - 2z + 9) = 3(4x - 3y + 12z + 13) => 25x + 17y + 62z - 78 = 0. (Check: cos θ = |25 + 34 + 124|/(3*sqrt(4758)) ≈ 0.884 > 1/sqrt(2), confirming θ ≈ 27.8° < 45°.)'
       }
     ]
   },
@@ -14466,8 +14466,8 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         estimatedTimeSeconds: 120,
         question: 'The mean and variance of 5 observations are 4 and 5.2 respectively. If three of the observations are 1, 2, and 6, what are the other two?',
         options: ['3 and 8', '4 and 7', '5 and 6', '2 and 9'],
-        correctAnswerIndex: 0,
-        explanation: 'Let other two observations be x and y. Sum of 5 observations = 5 * 4 = 20. 1 + 2 + 6 + x + y = 20 => x + y = 11. Sum of squares = 5 * (Var + mean²) = 5 * (5.2 + 16) = 5 * 21.2 = 106. 1² + 2² + 6² + x² + y² = 106 => 1 + 4 + 36 + x² + y² = 106 => x² + y² = 65. We have x+y=11, x²+y²=65. (x+y)² = x²+y²+2xy => 121 = 65 + 2xy => 2xy = 56 => xy = 28. The numbers with sum 11 and product 28 are 4 and 7? Wait, let\'s check: 4+7 = 11, 4² + 7² = 16 + 49 = 65. Product = 28. Yes, the numbers are 4 and 7. Let\'s check option 1: \'4 and 7\', correct index is 1. Wait, option 1 is \'4 and 7\'. Yes, index is 1.'
+        correctAnswerIndex: 1,
+        explanation: 'Let the remaining two observations be x and y. Sum of all 5 observations = 5 × 4 = 20, so 1 + 2 + 6 + x + y = 20 => x + y = 11. Using sum of squares = 5(Var + mean²) = 5(5.2 + 16) = 106, we have 1 + 4 + 36 + x² + y² = 106 => x² + y² = 65. Then 2xy = (x + y)² - (x² + y²) = 121 - 65 = 56, so xy = 28. Solving x + y = 11 and xy = 28 gives 4 and 7.'
       },
       {
         id: 'math_stats-q14',
@@ -14962,10 +14962,10 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         topicId: 'continuity-complex-piecewise',
         difficulty: 'hard' as const,
         estimatedTimeSeconds: 120,
-        question: 'If f(x) = (1 - cos 4x)/x² for x < 0, f(0) = a, and f(x) = sqrt(x)/sqrt(16 + sqrt(x)) - 4 for x > 0... wait, let\'s write a simpler continuous piecewise: f(x) = (sin 5x)/x for x < 0, f(0) = a, and f(x) = x + 5 for x > 0. If f is continuous at x = 0, what is the value of a?',
+        question: 'If f(x) = (sin 5x)/x for x < 0, f(0) = a, and f(x) = x + 5 for x > 0, and f is continuous at x = 0, what is the value of a?',
         options: ['5', '0', '1', '1/5'],
         correctAnswerIndex: 0,
-        explanation: 'LHL = lim_{x->0-} (sin 5x)/x = 5. RHL = lim_{x->0+} (x + 5) = 5. For continuity at x = 0, we must have f(0) = a = LHL = RHL = 5. Hence, a = 5.'
+        explanation: 'LHL = lim_{x->0-} (sin 5x)/x = 5. RHL = lim_{x->0+} (x + 5) = 5. For continuity at x = 0, f(0) = a = LHL = RHL = 5.'
       }
     ]
   },
@@ -15158,9 +15158,9 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         difficulty: 'hard' as const,
         estimatedTimeSeconds: 120,
         question: 'If y = cos(x + y), what is d²y/dx² in terms of dy/dx and y?',
-        options: ['- (dy/dx)³ * sin(x + y)', '- (1 + dy/dx)³ * sin(x + y)', '(dy/dx)² * cos(x + y)', '- (1 + dy/dx)² * sin(x + y)'],
+        options: ['-y * (dy/dx)³', '-y * (1 + dy/dx)³', 'y * (1 + dy/dx)²', '-y * (1 + dy/dx)²'],
         correctAnswerIndex: 1,
-        explanation: 'y\' = -sin(x+y) * (1+y\'). Differentiating again: y\'\' = -cos(x+y) * (1+y\')² - sin(x+y) * y\'\'. We want y\'\' in terms of sin(x+y) and y\'. Let\'s do: y\'\' = d/dx[y\'] = d/dx[-sin(x+y)/(1 + sin(x+y))]. Alternatively: from y\' = -sin(x+y)/(1+sin(x+y)), we have sin(x+y) = -y\'/(1+y\'). y\'\' = -cos(x+y)*(1+y\')² / (1 + sin(x+y)). Since cos(x+y) = y, etc. Let\'s simplify: y\'\' = -sin(x+y) * (1+y\')³. Let\'s check: yes, differentiating y\' = -sin(x+y)*(1+y\'): y\'\' = -cos(x+y)*(1+y\')² - sin(x+y)*y\'\'... This yields y\'\' = -sin(x+y)*(1+y\')³ after substitution of cos(x+y) = y and solving for y\'\'. Correct option is 1.'
+        explanation: 'Differentiating y = cos(x + y) with respect to x gives y\' = -sin(x + y)(1 + y\'), so 1 + sin(x + y) = 1 / (1 + y\'). Differentiating again yields y\'\' = -cos(x + y)(1 + y\')² - sin(x + y)y\'\', which rearranges to y\'\'(1 + sin(x + y)) = -cos(x + y)(1 + y\')². Dividing by 1 + sin(x + y) = 1/(1 + y\') and using cos(x + y) = y gives y\'\' = -y(1 + dy/dx)³.'
       },
       {
         id: 'math_diff-q16',
@@ -15610,7 +15610,7 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         question: 'What is the area of the region bounded by the curves y² = 4x and y = x?',
         options: ['8/3', '4/3', '16/3', '2'],
         correctAnswerIndex: 0,
-        explanation: 'Intersection points: y² = 4y => y(y-4) = 0 => y = 0, y = 4. Corresponding x points are 0 and 4. Area = integral_0⁴ (y_upper - y_lower) dy... Wait, expressing in terms of y: x_right = y², x_left = y... Wait, y²=4x => x = y²/4. y=x => x=y. Area = integral_0⁴ (y - y²/4) dy = [y²/2 - y³/(12)]_0^4 = 8 - 64/12 = 8 - 16/3 = 8/3. Correct index is 0.'
+        explanation: 'Solving y² = 4y gives y = 0 and y = 4, so the curves intersect at (0, 0) and (4, 4). Integrating horizontally with respect to y from 0 to 4 (where x_right = y and x_left = y²/4): Area = ∫_0^4 (y - y²/4) dy = [y²/2 - y³/12]_0^4 = 8 - 64/12 = 8 - 16/3 = 8/3.'
       },
       {
         id: 'math_integ-q16',
@@ -15824,7 +15824,7 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         question: 'Solve the differential equation: x*dy/dx = y - x.',
         options: ['y = -x * log|x| + cx', 'y = x * log|x| + cx', 'y = -x + c', 'y = x + cx²'],
         correctAnswerIndex: 0,
-        explanation: 'dy/dx = y/x - 1. Let y = vx => dy/dx = v + x*dv/dx. So v + x*dv/dx = v - 1 => x*dv/dx = -1 => dv = -1/x dx. Integrating: v = -ln|x| + c. Substitute v = y/x: y/x = -ln|x| + c => y = -x * ln|x| + cx. Correct index is 0.'
+        explanation: 'Rewrite as dy/dx = y/x - 1 and substitute y = vx so dy/dx = v + x(dv/dx). Then v + x(dv/dx) = v - 1 => dv/dx = -1/x. Integrating gives v = -ln|x| + c, so y = -x ln|x| + cx (using log|x| for the natural logarithm).'
       },
       {
         id: 'math_diff_eq-q15',
@@ -15834,7 +15834,7 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         question: 'Solve the differential equation: (x + 2y³) * dy/dx = y.',
         options: ['x = y³ + cy', 'x = y³ - cy', 'x = -y³ + cy', 'x = y² + c/y'],
         correctAnswerIndex: 0,
-        explanation: 'Given y * dx/dy = x + 2y³ => dx/dy - x/y = 2y² (which is a linear differential equation in x, viewing y as independent variable). P(y) = -1/y => IF = e^(integral(-1/y dy)) = e^(-ln y) = 1/y. Solution: x * (1/y) = integral(2y² * 1/y dy) + c = integral(2y dy) + c = y² + c. Multiplying by y: x = y³ + cy. Correct index is 0.'
+        explanation: 'Rewriting in terms of y as the independent variable gives dx/dy - x/y = 2y², a linear equation with integrating factor IF = e^{∫(-1/y) dy} = 1/y. Hence x/y = ∫ 2y dy + c = y² + c, so x = y³ + cy.'
       },
       {
         id: 'math_diff_eq-q16',
@@ -15968,8 +15968,8 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         estimatedTimeSeconds: 90,
         question: 'What is the area of the parallelogram whose adjacent sides are represented by the vectors a = i - j + 3k and b = 2i - 7j + k?',
         options: ['5 * sqrt(3)', '20', '50', '15 * sqrt(2)'],
-        correctAnswerIndex: 0,
-        explanation: 'a x b = determinant [[i, j, k], [1, -1, 3], [2, -7, 1]] = i(-1 - (-21)) - j(1 - 6) + k(-7 - (-2)) = 20i + 5j - 5k. |a x b| = sqrt(20² + 5² + (-5)²) = sqrt(400 + 25 + 25) = sqrt(450) = sqrt(225 * 2) = 15*sqrt(2)... Wait, let\'s check options: if 15*sqrt(2) is option 3, then it is correct. Let\'s check: sqrt(450) = 15*sqrt(2). Correct index is 3.'
+        correctAnswerIndex: 3,
+        explanation: 'a × b = det([i, j, k], [1, -1, 3], [2, -7, 1]) = (-1 + 21)i - (1 - 6)j + (-7 + 2)k = 20i + 5j - 5k. The area is |a × b| = sqrt(20² + 5² + (-5)²) = sqrt(450) = 15*sqrt(2).'
       },
       {
         id: 'math_vec-q7',

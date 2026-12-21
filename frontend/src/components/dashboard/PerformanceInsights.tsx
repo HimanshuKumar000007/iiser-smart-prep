@@ -127,12 +127,12 @@ export function PerformanceInsights({ dashboardData, onNavigate }: Props) {
     <section className="is-card pf-overview">
       <div className="mc-ring"><svg viewBox="0 0 100 100" aria-hidden="true">
         <circle cx="50" cy="50" r="43" stroke="var(--line)"/>
-        {current != null && current > 0 && <circle cx="50" cy="50" r="43" stroke="var(--blue)" pathLength="100"
+        {current != null && current > 0 && data?.isEstimateAvailable && <circle cx="50" cy="50" r="43" stroke="var(--blue)" pathLength="100"
           strokeDasharray={current + ' 100'} strokeLinecap="round" transform="rotate(-90 50 50)"/>}
-      </svg><strong>{current == null ? '—' : current + '%'}</strong></div>
+      </svg><strong>{current != null && data?.isEstimateAvailable ? current + '%' : '—'}</strong></div>
       <div>
         <h2>Preparation readiness</h2>
-        <p>{current == null ? insights.loading ? 'Syncing results…' : partial || insights.error ? 'Waiting for results' : 'Complete a chapter quiz for an early estimate or take a full mock for a more complete assessment.' :
+        <p>{!insights.data?.isEstimateAvailable || current == null ? insights.loading ? 'Syncing results…' : partial || insights.error ? 'Waiting for results' : insights.data?.state === 'LIMITED_ASSESSMENT_EVIDENCE' ? `Chapter quiz assessed (${insights.data.quizAccuracy ?? current}% on answered questions across ${insights.data.assessedSubjectsCount} of 4 subjects). Take a full mock to unlock your overall IAT readiness estimate.` : 'Complete a chapter quiz for an early estimate or take a full mock for a more complete assessment.' :
           readinessTarget(data!)}</p>
         <button className="mc-link" onClick={() => setHelp(true)}><CircleHelp size={15}/>How it works</button>
       </div>

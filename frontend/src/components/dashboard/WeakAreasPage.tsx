@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowRight, BookOpen, CheckCircle2, ChevronRight, LockKeyhole, RefreshCw, Target, Zap } from 'lucide-react';
 import type { SlsDashboardData } from '../../types/sls';
 import { freeLessonIds } from '../../data/lessons';
-import { getPriorities, subjects, type Priority } from './insightData';
+import { getConceptsToRevisit, getPriorities, subjects, type Priority } from './insightData';
 import './weakAreas.css';
 
 type Props = {
@@ -36,12 +36,18 @@ function Evidence({ row }: { row: Priority }) {
 export function WeakAreasPage(props: Props) {
   const { lessons, loading, error, stale, retry, onNavigate } = props;
   const { entries, measured, invalid } = useMemo(() => getPriorities(lessons), [lessons]);
+  const revisitConcepts = useMemo(() => getConceptsToRevisit(lessons), [lessons]);
   const [subject, setSubject] = useState('');
   const filtered = subject ? entries.filter(row => row.subject === subject) : entries;
+  const filteredRevisit = subject ? revisitConcepts.filter(row => row.subject === subject) : revisitConcepts;
   const [first, ...others] = filtered;
   const unavailable = !!error || invalid || stale;
-  const pending = loading && !entries.length;
-  const counts = subjects.map(s => ({ ...s, count: entries.filter(r => r.subject === s.name).length }));
+  const pending = loading && !entries.length && !revisitConcepts.length;
+  const counts = subjects.map(s => ({
+    ...s,
+    count: entries.filter(r => r.subject === s.name).length || revisitConcepts.filter(r => r.subject === s.name).length,
+  }));
+  const totalSurfaceCount = entries.length > 0 ? entries.length : revisitConcepts.length;
 
   return <div className="is-home wa-page">
     <div className="wa-title">
@@ -56,15 +62,15 @@ export function WeakAreasPage(props: Props) {
     {unavailable && <p role="status" className="wa-notice">{entries.length ?
       'Some results may be out of date. Refresh to check your latest practice.' :
       'We couldn’t load all your practice results. Try again when connected.'}</p>}
-    {entries.length > 0 && <div className="wa-filters" role="group" aria-label="Filter weak areas">
-      <button aria-pressed={!subject} onClick={() => setSubject('')}>All <strong>{entries.length}</strong></button>
+    {totalSurfaceCount > 0 && <div className="wa-filters" role="group" aria-label="Filter weak areas">
+      <button aria-pressed={!subject} onClick={() => setSubject('')}>All <strong>{totalSurfaceCount}</strong></button>
       {counts.map(({ name, icon: Icon, tone, count }) =>
         <button key={name} className={tone} aria-pressed={subject === name} onClick={() => setSubject(name)}>
           <Icon aria-hidden="true"/>{name}<strong>{count}</strong>
         </button>)}
     </div>}
     <div aria-live="polite" className="sr-only">{pending ? 'Loading practice results' :
-      (subject || 'All subjects') + ', ' + filtered.length + ' topics'}</div>
+      (subject || 'All subjects') + ', ' + (filtered.length || filteredRevisit.length) + ' topics'}</div>
     {first ? <>
       <section className="wa-focus is-card">
         <div>
@@ -98,13 +104,43 @@ export function WeakAreasPage(props: Props) {
         })}</ol>
       </section>}
       <p className="wa-help">Ranked by practice priority. Chapter quizzes update your progress. Quick mocks give instant feedback for the whole chapter.</p>
-    </> : <section className="is-card wa-empty" role="status">
+    </> : filteredRevisit.length > 0 ? <section className="is-card wa-list">
+      <div className="wa-summary">
+        <h2>Concepts worth revisiting</h2>
+        <span>Missed on recent single-attempt quiz samples</span>
+      </div>
+      <ol>{filteredRevisit.map(item => {
+        const { tone, icon: Icon } = subjects.find(s => s.name === item.subject)!;
+        const unlocked = props.pro || freeLessonIds.has(item.chapter);
+        return <li key={item.id} className={tone}>
+          <span className="is-tile"><Icon/></span>
+          <div>
+            <h3>{item.title}</h3>
+            <span className="wa-meta">{item.subject} · {item.chapterTitle} · {item.missedCount} {item.missedCount === 1 ? 'miss' : 'misses'} in {item.sampleSize} Q sample</span>
+          </div>
+          <div className="wa-value"><strong>{item.accuracy}%</strong> early signal
+            <span><i style={{ width: item.accuracy + '%' }}/></span>
+          </div>
+          <div className="wa-actions">
+            <button disabled={props.checkingPlan} onClick={() => onNavigate('/smart-lessons/' + item.chapter)}
+              aria-label={(unlocked ? 'Revise ' : 'Preview Pro access for ') + item.title}>
+              {unlocked ? <BookOpen/> : <LockKeyhole/>}{unlocked ? 'Revise' : 'Pro lesson'}
+            </button>
+            <button className="wa-practise" onClick={() => onNavigate('mock_tests:quick:' + item.chapter)}
+              aria-label={'Quick mock for ' + item.title}>Quick mock <ArrowRight/></button>
+          </div>
+        </li>;
+      })}</ol>
+      <p className="wa-help" style={{ marginTop: 14 }}>Single-question misses are shown early so you can revisit them without over-flagging them as confirmed chronic weaknesses.</p>
+    </section> : <section className="is-card wa-empty" role="status">
       {measured && !unavailable ? <CheckCircle2/> : <Target/>}
       <h2>{pending ? 'Checking your practice…' : unavailable ? 'Practice results unavailable' :
-        subject ? 'No priority topics in ' + subject : measured ? 'No priority topics right now' : 'Discover your focus areas'}</h2>
+        subject ? 'No priority topics in ' + subject : measured ? 'No missed topics found' : 'Discover your focus areas'}</h2>
       {!pending && <>
         <p>{subject ? 'Choose another subject or try a chapter quiz to check your understanding.' :
-          'Complete a chapter quiz or full mock to find topics that need more practice.'}</p>
+          measured
+            ? 'Your recorded quizzes and mock assessments currently show strong accuracy across tested topics.'
+            : 'Complete a chapter quiz or full mock to find topics that need more practice.'}</p>
         <div className="wa-actions">
           <button onClick={() => onNavigate('smart_lessons' + (subject ? ':' + subject : ''))}><BookOpen/>Smart Lessons</button>
           <button className="wa-practise" onClick={() => subject ? setSubject('') : onNavigate('mock_tests:mocks:IAT_FULL_01')}>

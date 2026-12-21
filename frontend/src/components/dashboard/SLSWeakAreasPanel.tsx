@@ -10,7 +10,9 @@
 import { motion } from 'motion/react';
 import { AlertTriangle, TrendingUp, TrendingDown, ArrowRight, Target, BookOpen, ChevronRight } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import type { SlsWeaknessResponse } from '../../types/sls';
+import { formatTopicLabel } from '../../data/topicLabels';
+import { LESSONS_DATA } from '../../data/lessons';
+import type { SlsDashboardData, SlsWeaknessResponse } from '../../types/sls';
 
 function Skeleton({ className }: { className?: string }) {
   return <div className={cn('animate-pulse rounded-lg bg-white/8', className)} />;
@@ -33,7 +35,9 @@ export function SLSWeakAreasPanel({ weaknesses, loading, onNavigate }: Props) {
   const hasData = !!(weaknesses?.hasData);
   const weakChapters = weaknesses?.weaknessAnalysis?.weakChapters?.slice(0, 4) ?? [];
   const weakTopics   = weaknesses?.weaknessAnalysis?.weakTopics?.slice(0, 2) ?? [];
+  const conceptsToRevisit = weaknesses?.weaknessAnalysis?.conceptsToRevisit?.slice(0, 3) ?? [];
   const summary      = weaknesses?.weaknessAnalysis?.summary;
+  const chapterTitleMap = new Map(LESSONS_DATA.map((l) => [l.id, l.title]));
 
   return (
     <div className="bg-panel border border-panel-border rounded-3xl p-6 h-full flex flex-col">
@@ -91,15 +95,42 @@ export function SLSWeakAreasPanel({ weaknesses, loading, onNavigate }: Props) {
           </motion.div>
         )}
 
-        {/* All strong — no weaknesses */}
+        {/* All strong — no chronic weaknesses; still surface single-attempt concepts worth revisiting */}
         {!loading && hasData && weakChapters.length === 0 && weakTopics.length === 0 && (
-          <div className="flex-1 flex flex-col items-center justify-center py-8 text-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center">
-              <TrendingUp className="w-6 h-6 text-emerald-400" />
+          conceptsToRevisit.length > 0 ? (
+            <div className="pt-1 space-y-2">
+              <p className="text-[10px] font-black uppercase tracking-widest text-amber-300/80">
+                Worth revisiting (recent quiz sample)
+              </p>
+              <div className="space-y-1.5">
+                {conceptsToRevisit.map(topic => (
+                  <div
+                    key={`${topic.chapterId}-${topic.topicId}`}
+                    onClick={() => onNavigate?.(`/smart-lessons/${topic.chapterId}`)}
+                    className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-amber-500/[0.06] border border-amber-500/20 hover:bg-amber-500/[0.12] transition-all cursor-pointer group"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[11px] font-semibold text-white truncate">
+                        {topic.topicTitle || formatTopicLabel(topic.topicId)}
+                      </p>
+                      <p className="text-[10px] text-white/45 mt-0.5 truncate">
+                        {topic.chapterTitle || chapterTitleMap.get(topic.chapterId) || topic.chapterId} · {Math.round(topic.accuracy)}% ({topic.questionsAttempted || topic.questionCount || 1} Q sample)
+                      </p>
+                    </div>
+                    <ChevronRight className="w-3.5 h-3.5 text-amber-300/60 group-hover:translate-x-0.5 transition-all ml-2 shrink-0" />
+                  </div>
+                ))}
+              </div>
             </div>
-            <p className="text-sm font-medium text-white/60">All chapters above weakness threshold! 🔥</p>
-            <p className="text-xs text-white/30">Keep attempting more chapters to maintain momentum</p>
-          </div>
+          ) : (
+            <div className="flex-1 flex flex-col items-center justify-center py-8 text-center gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center">
+                <TrendingUp className="w-6 h-6 text-emerald-400" />
+              </div>
+              <p className="text-sm font-medium text-white/60">No missed concepts across recent quizzes</p>
+              <p className="text-xs text-white/30">Take a new chapter quiz or full mock to evaluate more topics</p>
+            </div>
+          )
         )}
 
         {/* Weak Chapter Cards */}
@@ -189,7 +220,7 @@ export function SLSWeakAreasPanel({ weaknesses, loading, onNavigate }: Props) {
                   className="flex items-center justify-between px-3 py-2 rounded-xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.07] transition-all cursor-pointer group"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-semibold text-white truncate">{topic.topicTitle || topic.topicId}</p>
+                    <p className="text-[11px] font-semibold text-white truncate">{topic.topicTitle || formatTopicLabel(topic.topicId)}</p>
                     <p className="text-[10px] text-white/30 mt-0.5">
                       {Math.round(topic.accuracy)}% accuracy · {topic.questionsAttempted || topic.questionCount || 0} questions answered
                     </p>

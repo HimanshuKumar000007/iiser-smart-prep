@@ -1,4 +1,6 @@
 const mockCatalog = require("../data/mockCatalog.json");
+const learningCatalog = require("../data/learningCatalog.json");
+const { formatTopicLabel } = require("./topicLabels");
 
 /**
  * Maps orchestrator action plan and raw evidence to the Study Coach V2 contract.
@@ -139,22 +141,76 @@ function presentStudyCoach({
 
   const totalPlanMinutes = processedActions.reduce((sum, act) => sum + act.estimatedMinutes, 0);
 
+  // Build accomplishment & missed-concept context from latest quiz / question attempts
+  const sortedQuizzes = [...quizAttempts]
+    .filter(q => q && q.chapter_id)
+    .sort((a, b) => new Date(b.completed_at || b.created_at || 0).getTime() - new Date(a.completed_at || a.created_at || 0).getTime());
+  const latestQuiz = sortedQuizzes[0] || null;
+  const latestChapterId = latestQuiz ? String(latestQuiz.chapter_id).replace(/^lesson_/, '') : null;
+  const latestChapterTitle = latestChapterId ? (learningCatalog[latestChapterId]?.chapterTitle || latestChapterId) : null;
+  const latestQuizAnswered = latestQuiz ? ((latestQuiz.correct_answers || 0) + (latestQuiz.wrong_answers || 0)) : 0;
+  const latestQuizAccuracy = latestQuiz && latestQuizAnswered > 0
+    ? Math.round(((latestQuiz.correct_answers || 0) / latestQuizAnswered) * 100)
+    : (latestQuiz?.accuracy != null ? Math.round(latestQuiz.accuracy) : null);
+
+  const missedTopicMap = new Map();
+  questionAttempts.forEach(qa => {
+    if (!qa || qa.selected_answer === null || qa.selected_answer === undefined || qa.selected_answer === -1 || qa.is_correct) return;
+    if (!qa.topic_id || qa.topic_id === 'general') return;
+    const chId = String(qa.chapter_id || '').replace(/^lesson_/, '');
+    const key = `${chId}::${qa.topic_id}`;
+    const existing = missedTopicMap.get(key) || {
+      chapterId: chId,
+      chapterTitle: learningCatalog[chId]?.chapterTitle || chId,
+      topicId: qa.topic_id,
+      topicTitle: formatTopicLabel(qa.topic_id),
+      missedCount: 0
+    };
+    existing.missedCount += 1;
+    missedTopicMap.set(key, existing);
+  });
+  const missedConcepts = Array.from(missedTopicMap.values()).sort((a, b) => b.missedCount - a.missedCount);
+  const topMissedConcept = missedConcepts[0] || null;
+
   // 4. Resolve Coaching Status Precedence Rules
   let status = "ON_TRACK";
   let coachTitle = "You are on track!";
   let coachMessage = "Maintain your daily targets and syllabus progression.";
   let coachReason = "No urgent weaknesses or pending revisions.";
+  const nextPlannedSummary = processedActions[0]?.chapterTitle || processedActions[0]?.title || null;
 
   if (evidenceLevel === "NONE") {
     status = "GETTING_STARTED";
-    coachTitle = "Start building your study profile";
-    coachMessage = "Complete your first diagnostic test or lesson quiz to unlock personalized insights.";
-    coachReason = "No learning attempts recorded yet.";
+    if (lessonSessions.some(s => s && s.status === 'completed')) {
+      coachTitle = "Check your understanding with a chapter quiz";
+      coachMessage = "You have completed lesson reading. Attempt a chapter quiz or diagnostic mock to surface concepts worth revisiting.";
+      coachReason = "Lesson progress recorded; no graded assessment attempts yet.";
+    } else {
+      coachTitle = "Start building your study profile";
+      coachMessage = "Complete your first diagnostic test or lesson quiz to unlock personalized insights.";
+      coachReason = "No learning attempts recorded yet.";
+    }
   } else if (evidenceLevel === "LIMITED") {
     status = "BUILDING_EVIDENCE";
-    coachTitle = "We're learning from your activity";
-    coachMessage = "Continue practicing lessons and taking quizzes to refine your study roadmap.";
-    coachReason = "Based on initial attempts and study patterns.";
+    if (latestQuiz && latestChapterTitle) {
+      const scoreSummary = latestQuizAccuracy !== null
+        ? `${latestQuiz.correct_answers}/${latestQuiz.total_questions} (${latestQuizAccuracy}%)`
+        : 'completed';
+      coachTitle = topMissedConcept
+        ? `Revisit ${topMissedConcept.topicTitle} after ${latestChapterTitle}`
+        : `Completed ${latestChapterTitle} quiz`;
+      coachMessage =
+        `You finished ${latestChapterTitle} (${scoreSummary}).` +
+        (topMissedConcept ? ` Focus on ${topMissedConcept.topicTitle} next,` : ' Strong chapter accuracy so far,') +
+        (nextPlannedSummary ? ` then continue with ${nextPlannedSummary} in your study path.` : ' and continue your study plan.');
+      coachReason = topMissedConcept
+        ? `Based on your latest chapter quiz and ${topMissedConcept.missedCount} missed question${topMissedConcept.missedCount === 1 ? '' : 's'}.`
+        : "Based on your latest chapter quiz and active study path.";
+    } else {
+      coachTitle = "We're learning from your activity";
+      coachMessage = "Continue practicing lessons and taking quizzes to refine your study roadmap.";
+      coachReason = "Based on initial attempts and study patterns.";
+    }
   } else {
     // Actionable precedence derived from top orchestrator action
     const primary = processedActions[0];
@@ -198,6 +254,14 @@ function presentStudyCoach({
       message: coachMessage,
       reason: coachReason
     },
+    missedConcepts: missedConcepts.slice(0, 5),
+    recentAccomplishment: latestQuiz && latestChapterTitle ? {
+      chapterId: latestChapterId,
+      chapterTitle: latestChapterTitle,
+      correct: latestQuiz.correct_answers || 0,
+      totalQuestions: latestQuiz.total_questions || 0,
+      accuracy: latestQuizAccuracy
+    } : null,
     plan: {
       estimatedMinutes: totalPlanMinutes,
       actionCount: processedActions.length,

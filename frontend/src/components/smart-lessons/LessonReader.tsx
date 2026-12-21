@@ -28,6 +28,7 @@ import { FormulaBox } from './FormulaBox';
 import { ImportantPoints } from './ImportantPoints';
 import { CommonMistakes } from './CommonMistakes';
 import { QuizResultsScreen } from './QuizResultsScreen';
+import { QuizMathText } from './shared/QuizMathText';
 import { cn, getApiBase } from '../../lib/utils';
 
 // ── Lazy-loaded lesson detail components (one chunk per chapter) ──────────────
@@ -358,6 +359,8 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
   const [revisionCompleted, setRevisionCompleted] = useState(false);
 
   const lastSyncedProgressRef = useRef<number>(0);
+  const submitLockRef = useRef<boolean>(false);
+  const questionHeadingRef = useRef<HTMLHeadingElement | null>(null);
 
   // Calculate estimated minutes dynamically from question metadata
   const totalEstimatedSeconds = questions.reduce((sum, q) => sum + (q.estimatedTimeSeconds || 0), 0);
@@ -726,7 +729,8 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
   };
 
   const submitPayload = async (payload: any) => {
-    if (isSubmitting) return;
+    if (isSubmitting || submitLockRef.current) return;
+    submitLockRef.current = true;
     setIsSubmitting(true);
     setSubmitError(null);
 
@@ -788,13 +792,14 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
       console.error('Error saving completion to Supabase:', err);
       setSubmitError(err.message || 'Network error occurred. Please try again.');
     } finally {
+      submitLockRef.current = false;
       setIsSubmitting(false);
     }
   };
 
   const handleNextQuestion = async () => {
     if (currentQuestionIndex === questions.length - 1) {
-      if (isSubmitting) return;
+      if (isSubmitting || submitLockRef.current) return;
 
       let payload = pendingPayload;
       if (!payload) {
@@ -840,6 +845,9 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
       setSelectedOption(null);
       setCurrentQuestionIndex(prev => prev + 1);
       questionStartTimeRef.current = Date.now();
+      requestAnimationFrame(() => {
+        questionHeadingRef.current?.focus({ preventScroll: true });
+      });
     }
   };
 
@@ -1500,8 +1508,12 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
             </div>
 
             {/* Question Text */}
-            <h4 className="text-white font-bold text-sm sm:text-base leading-relaxed">
-              {currentQuestion.question}
+            <h4
+              ref={questionHeadingRef}
+              tabIndex={-1}
+              className="text-white font-bold text-sm sm:text-base leading-relaxed focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-lg"
+            >
+              <QuizMathText text={currentQuestion.question} />
             </h4>
 
             {/* 4 Clickable Options — bigger touch targets */}
@@ -1518,7 +1530,7 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
                     disabled={selectedOption !== null}
                     onClick={() => handleSelectOption(idx)}
                     className={cn(
-                      'quiz-option',
+                      'quiz-option focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400',
                       selectedOption === null
                         ? 'bg-white/[0.02] border-white/8 hover:border-white/20 hover:bg-white/[0.05] text-white/80 active:scale-[0.99]'
                         : showCorrectColor
@@ -1542,7 +1554,7 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
                       )}>
                         {['A','B','C','D'][idx]}
                       </span>
-                      <span className="leading-snug">{option}</span>
+                      <span className="leading-snug"><QuizMathText text={option} /></span>
                     </div>
                     {selectedOption !== null && (
                       <span className="shrink-0">
@@ -1556,14 +1568,16 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
             </div>
 
             {/* Explanation Section */}
-            {selectedOption !== null && (
-              <div className="p-4 rounded-2xl bg-indigo-500/5 border border-indigo-500/10 space-y-1.5 animate-in fade-in slide-in-from-bottom-2 duration-300">
-                <span className="text-[10px] font-black text-indigo-400 uppercase block tracking-wider">💡 Explanation</span>
-                <p className="text-white/65 text-xs sm:text-sm leading-relaxed">
-                  {currentQuestion.explanation}
-                </p>
-              </div>
-            )}
+            <div className="min-h-[1rem]">
+              {selectedOption !== null && (
+                <div className="p-4 rounded-2xl bg-indigo-500/5 border border-indigo-500/10 space-y-1.5 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                  <span className="text-[10px] font-black text-indigo-400 uppercase block tracking-wider">Explanation</span>
+                  <p className="text-white/65 text-xs sm:text-sm leading-relaxed">
+                    <QuizMathText text={currentQuestion.explanation} />
+                  </p>
+                </div>
+              )}
+            </div>
 
             {/* Next Question Control */}
             {selectedOption !== null && (
@@ -1603,8 +1617,8 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
       </div>
       )}
 
-      {/* ── Unified Chapter Completion Tracker (persisted across Dashboard, Smart Coach & My Path) ── */}
-      {(() => {
+      {/* ── Unified Chapter Completion Tracker (hidden while actively answering quiz questions) ── */}
+      {!(quizStarted && !quizFinished) && (() => {
         const hasRealQuiz = Array.isArray(questions) && questions.length > 0 && questions[0]?.id !== 'fallback-q1';
         const isAssessed = (masteryInfo?.attemptCount ?? 0) > 0;
         const hasModuleTracking = Boolean(moduleProgress && moduleProgress.totalRequiredModules > 0);
@@ -1677,7 +1691,11 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
                   </div>
                   <div>
                     <p className="lr-completion-badge">
-                      {isAssessed ? 'Chapter completed · Quiz attempted' : 'Chapter completed · Quiz pending'}
+                      {loadingMastery
+                        ? 'Chapter completed · Checking quiz status…'
+                        : isAssessed
+                          ? 'Chapter completed · Quiz attempted'
+                          : 'Chapter completed · Quiz pending'}
                     </p>
                     <h3 className="lr-completion-title">Chapter completed!</h3>
                     <p className="lr-completion-sub">

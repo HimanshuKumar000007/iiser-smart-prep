@@ -5,6 +5,7 @@
  */
 
 import { LESSONS_DATA, freeLessonIds } from '../../data/lessons';
+import { formatTopicLabel } from '../../data/topicLabels';
 import type { DashboardData } from '../../hooks/useDashboardData';
 import type { StudentActionPlan } from '../../hooks/useStudentActionPlan';
 import type { SlsDashboardData, SlsMasteryChapter } from '../../types/sls';
@@ -617,11 +618,21 @@ export function resolveNextStudyAction(input: ResolveNextStudyActionInput): Stud
   };
 }
 
+export type CoachRevisitConcept = {
+  chapterId: string;
+  chapterTitle: string;
+  topicId: string;
+  topicLabel: string;
+  missedCount: number;
+};
+
 export type SmartCoachView = {
   primary: StudyActionRecommendation;
   optionalQuiz?: StudyActionRecommendation | null;
   classificationLabel: string;
   evidenceNote: string;
+  recentSummary?: string | null;
+  conceptToRevisit?: CoachRevisitConcept | null;
 };
 
 /**
@@ -659,9 +670,53 @@ export function resolveSmartCoachRecommendation(input: ResolveNextStudyActionInp
     }
   }
 
-  const totalAssessments =
-    (input.slsData?.analytics?.analytics?.overall?.totalAttempts ?? 0) +
-    (input.dashboardData?.total_attempts ?? 0);
+  const totalQuizAttempts = input.slsData?.analytics?.analytics?.overall?.totalAttempts ?? 0;
+  const totalMockAttempts = input.dashboardData?.total_attempts ?? 0;
+  const totalAssessments = totalQuizAttempts + totalMockAttempts;
+
+  // Recent accomplishment summary (never claims zero quizzes when a chapter quiz was submitted)
+  const latestQuiz = input.slsData?.analytics?.analytics?.recentAttempts?.[0] ?? null;
+  let recentSummary: string | null = null;
+  if (latestQuiz) {
+    const chTitle = canonicalChapterTitle(latestQuiz.chapterId, latestQuiz.chapterId);
+    const answered = (latestQuiz.correct ?? 0) + (latestQuiz.wrong ?? 0);
+    const acc = answered > 0 ? Math.round((latestQuiz.correct / answered) * 100) : Math.round(latestQuiz.accuracy ?? 0);
+    recentSummary = `Recent quiz: ${chTitle} (${latestQuiz.correct}/${latestQuiz.totalQuestions} · ${acc}%)`;
+  } else if (completedSet.size > 0) {
+    const firstCompleted = Array.from(completedSet)[0];
+    recentSummary = `Completed reading: ${canonicalChapterTitle(firstCompleted, firstCompleted)}`;
+  }
+
+  // First honest single-attempt or multi-attempt missed concept across SLS data
+  let conceptToRevisit: CoachRevisitConcept | null = null;
+  const weaknessCandidates = [
+    ...(input.slsData?.weaknesses?.weaknessAnalysis?.weakTopics ?? []),
+    ...(input.slsData?.weaknesses?.weaknessAnalysis?.conceptsToRevisit ?? []),
+    ...(input.slsData?.weaknesses?.weaknessAnalysis?.insufficientEvidence?.topics ?? []),
+  ];
+  const candidateFromWeakness = weaknessCandidates.find((t) => t && t.accuracy < 100);
+  if (candidateFromWeakness) {
+    conceptToRevisit = {
+      chapterId: candidateFromWeakness.chapterId,
+      chapterTitle: canonicalChapterTitle(candidateFromWeakness.chapterId, candidateFromWeakness.chapterTitle || candidateFromWeakness.chapterId),
+      topicId: candidateFromWeakness.topicId,
+      topicLabel: candidateFromWeakness.topicTitle || formatTopicLabel(candidateFromWeakness.topicId),
+      missedCount: candidateFromWeakness.incorrectCount ?? candidateFromWeakness.wrong ?? 1,
+    };
+  } else {
+    const missedTopic = (input.slsData?.analytics?.analytics?.topics ?? [])
+      .filter((t) => (t.wrong ?? 0) > 0 || ((t.attempts ?? 0) > 0 && t.accuracy < 100))
+      .sort((a, b) => a.accuracy - b.accuracy || (b.wrong ?? 0) - (a.wrong ?? 0))[0];
+    if (missedTopic) {
+      conceptToRevisit = {
+        chapterId: missedTopic.chapterId,
+        chapterTitle: canonicalChapterTitle(missedTopic.chapterId, missedTopic.chapterId),
+        topicId: missedTopic.topicId,
+        topicLabel: formatTopicLabel(missedTopic.topicId),
+        missedCount: missedTopic.wrong || 1,
+      };
+    }
+  }
 
   const classificationLabel =
     primary.classification === 'scheduled'
@@ -681,12 +736,14 @@ export function resolveSmartCoachRecommendation(input: ResolveNextStudyActionInp
       ? completedSet.size > 0
         ? 'Reading progress recorded. Complete a chapter quiz or full mock to unlock accuracy-based insights.'
         : 'Complete a chapter quiz or full mock to unlock personalised accuracy-based recommendations.'
-      : `Based on ${pluralize(totalAssessments, 'recorded assessment')}.`;
+      : `Based on ${pluralize(totalQuizAttempts, 'chapter quiz', 'chapter quizzes')}${totalMockAttempts > 0 ? ` and ${pluralize(totalMockAttempts, 'full mock')}` : ''}.`;
 
   return {
     primary,
     optionalQuiz,
     classificationLabel,
     evidenceNote,
+    recentSummary,
+    conceptToRevisit,
   };
 }

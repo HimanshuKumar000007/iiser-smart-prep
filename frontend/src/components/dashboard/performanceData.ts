@@ -1,12 +1,39 @@
 import { count, percentage, requireData, useStudentResource } from '../../hooks/useStudentResource';
 import type { Attempt } from './insightData';
 
+export type ReadinessState =
+  | 'NO_ACTIVITY'
+  | 'LEARNING_STARTED'
+  | 'LIMITED_ASSESSMENT_EVIDENCE'
+  | 'FIRST_FULL_MOCK'
+  | 'ESTABLISHED_ASSESSMENT_HISTORY';
+
 type Topic = { topic: string; accuracy: string };
 type Subject = { name: string; score: number; status: string };
 type Insights = {
   success: boolean;
-  overview: { questionsSolved: number; studyStreak: number; mocksCompleted: number };
-  readiness: { current: number; target: number; evidenceLevel: string };
+  overview: {
+    questionsSolved: number;
+    studyStreak: number;
+    mocksCompleted: number;
+    chapterQuizzesCompleted?: number;
+    quizAccuracy?: number | null;
+    readinessState?: ReadinessState;
+  };
+  readiness: {
+    current: number;
+    target: number;
+    evidenceLevel: string;
+    state?: ReadinessState;
+    label?: string;
+    isEstimateAvailable?: boolean;
+    isProvisional?: boolean;
+    mocksCompleted?: number;
+    chapterQuizzesCompleted?: number;
+    assessedChaptersCount?: number;
+    assessedSubjectsCount?: number;
+    quizAccuracy?: number | null;
+  };
   sourceAvailability: Record<string, string>;
   subjectPerformance: Subject[];
   weakTopics: Topic[];
@@ -23,12 +50,41 @@ export function parsePerformance(input: unknown) {
   const complete = ['lessons', 'quizzes', 'mocks'].every(k => result.sourceAvailability[k] === 'available');
   const scores = result.subjectPerformance.filter(s => ['NEEDS ATTENTION', 'DEVELOPING', 'STRONG'].includes(s.status));
   const evidence = o.questionsSolved > 0 || o.mocksCompleted > 0 || result.subjectPerformance.some(s => s.score > 0) || scores.length > 0;
+  const inferredState: ReadinessState =
+    r.state ??
+    o.readinessState ??
+    (o.mocksCompleted >= 2
+      ? 'ESTABLISHED_ASSESSMENT_HISTORY'
+      : o.mocksCompleted === 1
+        ? 'FIRST_FULL_MOCK'
+        : o.questionsSolved > 0 || (o.chapterQuizzesCompleted ?? 0) > 0
+          ? 'LIMITED_ASSESSMENT_EVIDENCE'
+          : 'NO_ACTIVITY');
+  const isEstimateAvailable =
+    r.isEstimateAvailable ?? (inferredState === 'FIRST_FULL_MOCK' || inferredState === 'ESTABLISHED_ASSESSMENT_HISTORY');
+  const isProvisional = r.isProvisional ?? inferredState === 'FIRST_FULL_MOCK';
   const topics = (list: Topic[]) => complete && Array.isArray(list) ?
     list.filter(t => typeof t?.topic === 'string' && /^(100|\d{1,2})%$/.test(t.accuracy)).slice(0, 4) : [];
-  return { complete, target: r.target, current: complete && evidence ? r.current : null,
-    early: r.evidenceLevel !== 'SUFFICIENT', questions: complete ? o.questionsSolved : null,
-    streak: complete ? o.studyStreak : null, scores: complete ? scores : [],
-    weak: topics(result.weakTopics), strong: topics(result.strongTopics) };
+  return {
+    complete,
+    target: r.target,
+    current: complete && evidence ? r.current : null,
+    early: r.evidenceLevel !== 'SUFFICIENT',
+    state: inferredState,
+    stateLabel: r.label ?? null,
+    isEstimateAvailable,
+    isProvisional,
+    mocksCompleted: r.mocksCompleted ?? o.mocksCompleted,
+    chapterQuizzesCompleted: r.chapterQuizzesCompleted ?? o.chapterQuizzesCompleted ?? 0,
+    assessedChaptersCount: r.assessedChaptersCount ?? 0,
+    assessedSubjectsCount: r.assessedSubjectsCount ?? scores.length,
+    quizAccuracy: r.quizAccuracy ?? o.quizAccuracy ?? null,
+    questions: complete ? o.questionsSolved : null,
+    streak: complete ? o.studyStreak : null,
+    scores: complete ? scores : [],
+    weak: topics(result.weakTopics),
+    strong: topics(result.strongTopics),
+  };
 }
 
 // A skipped paper has marks, but no answered questions from which to calculate accuracy.
@@ -50,7 +106,8 @@ export function usePreparation() {
   return useStudentResource('/api/student/performance-insights', parsePerformance);
 }
 
-export const readinessExplanation = 'Early estimate based on lesson progress. Complete a chapter quiz or full mock for an assessment-based estimate. After a mock, your latest mock accuracy counts for 50%, average mock accuracy for 30% and study progress for 20%.';
+export const readinessExplanation =
+  'Readiness requires evidence across subjects. Reading lessons tracks syllabus coverage, and chapter quizzes assess single chapters without inflating your overall score. Once you complete a full mock, latest mock accuracy counts for 50%, average mock accuracy for 30% and verified foundation progress for 20%.';
 
 export function readinessTarget({ current, target, early }: ReturnType<typeof parsePerformance>) {
   if (current == null) return '';

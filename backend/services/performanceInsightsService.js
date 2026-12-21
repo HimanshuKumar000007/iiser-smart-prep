@@ -1,4 +1,5 @@
 const learningCatalog = require("../data/learningCatalog.json");
+const { formatTopicLabel } = require("./topicLabels");
 const slsAnalytics = require("./slsAnalytics");
 const slsWeaknessEngine = require("./slsWeaknessEngine");
 const slsMasteryEngine = require("./slsMasteryEngine");
@@ -198,37 +199,95 @@ function calculatePerformanceInsights({
     subjectMap[s] = Math.round((done / total) * 100);
   });
 
-  // 7. Readiness (Calculated dynamically using mock history and quiz performance metrics)
+  // 7. Readiness (Evidence-aware State Model A–E: never inflate overall IAT readiness from 1 chapter quiz)
   let totalCorrectQuizzes = 0;
-  let totalQuestionsQuizzes = 0;
-  parentAttempts.forEach(pa => {
-    totalCorrectQuizzes += (pa.correct_answers || pa.correct || 0);
-    totalQuestionsQuizzes += (pa.total_questions || 0);
-  });
-  const quizAccuracy = totalQuestionsQuizzes > 0 ? (totalCorrectQuizzes / totalQuestionsQuizzes) * 100 : null;
+  let totalAnsweredQuizzes = 0;
+  const assessedQuizChapters = new Set();
+  const assessedSubjectsSet = new Set();
 
+  parentAttempts.forEach(pa => {
+    const corr = pa.correct_answers || pa.correct || 0;
+    const wrong = pa.wrong_answers || pa.wrong || 0;
+    const answered = corr + wrong;
+    totalCorrectQuizzes += corr;
+    totalAnsweredQuizzes += answered;
+    if (pa.chapter_id) assessedQuizChapters.add(String(pa.chapter_id).replace(/^lesson_/, ''));
+    if (pa.subject && answered > 0) {
+      const normSubj = String(pa.subject).trim().toLowerCase();
+      const matched = HERO_SUBJECTS.find(s => s.toLowerCase() === normSubj);
+      if (matched) assessedSubjectsSet.add(matched);
+    }
+  });
+
+  const quizAccuracy = totalAnsweredQuizzes > 0 ? (totalCorrectQuizzes / totalAnsweredQuizzes) * 100 : null;
   const lessonReadiness = HERO_SUBJECTS.reduce((sum, s) => sum + (subjectMap[s] ?? 0), 0) / HERO_SUBJECTS.length;
-  const baselineReadiness = quizAccuracy !== null ? quizAccuracy : lessonReadiness;
-  
   const readinessMocks = realMockResults;
 
+  mockQuestionAttempts.forEach(mq => {
+    if (mq.selected_answer === null || mq.selected_answer === undefined || mq.selected_answer === -1) return;
+    const subjRaw = String(mq.subject || '').trim().toLowerCase();
+    const matched = HERO_SUBJECTS.find(s => s.toLowerCase() === subjRaw);
+    if (matched) assessedSubjectsSet.add(matched);
+  });
+
+  const totalCatalogChapters = Math.max(1, catalogArray.length || 78);
+  const completedLessonsTotal = completedSet.size;
+  const syllabusCoverageWeight = Math.min(1, assessedQuizChapters.size / Math.max(12, Math.round(totalCatalogChapters * 0.25)));
+  const subjectBreadthFactor = assessedSubjectsSet.size > 0 ? assessedSubjectsSet.size / HERO_SUBJECTS.length : 0;
+
+  let readinessState = 'NO_ACTIVITY';
   let readinessScore = 0;
+
+  if (readinessMocks.length >= 2) {
+    readinessState = 'ESTABLISHED_ASSESSMENT_HISTORY';
+  } else if (readinessMocks.length === 1) {
+    readinessState = 'FIRST_FULL_MOCK';
+  } else if (parentAttempts.length > 0 || totalAnsweredQuizzes > 0) {
+    readinessState = 'LIMITED_ASSESSMENT_EVIDENCE';
+  } else if (completedLessonsTotal > 0 || lessonReadiness > 0) {
+    readinessState = 'LEARNING_STARTED';
+  }
+
   if (readinessMocks.length > 0) {
     const latestMock = readinessMocks[readinessMocks.length - 1];
-    const answered = latestMock.correct + latestMock.wrong;
+    const answered = (latestMock.correct || 0) + (latestMock.wrong || 0);
     const latestMockAccuracy = answered > 0 ? (latestMock.correct / answered) * 100 : 0;
-    
+
     const avgMockAccuracy = readinessMocks.reduce((sum, r) => {
-      const ans = r.correct + r.wrong;
-      const acc = ans > 0 ? (r.correct / ans) * 100 : 0;
+      const ans = (r.correct || 0) + (r.wrong || 0);
+      const acc = ans > 0 ? ((r.correct || 0) / ans) * 100 : 0;
       return sum + acc;
     }, 0) / readinessMocks.length;
-    
-    // Composite readiness: 50% latest mock accuracy, 30% average mock accuracy, 20% baseline quiz/lesson readiness
-    readinessScore = Math.round(latestMockAccuracy * 0.5 + avgMockAccuracy * 0.3 + baselineReadiness * 0.2);
+
+    const coverageWeightedQuiz = quizAccuracy !== null
+      ? quizAccuracy * syllabusCoverageWeight * Math.max(0.25, subjectBreadthFactor)
+      : lessonReadiness;
+    const baselineFoundation = quizAccuracy !== null ? Math.max(lessonReadiness, coverageWeightedQuiz) : lessonReadiness;
+
+    // Composite readiness: 50% latest mock accuracy, 30% average mock accuracy, 20% foundation coverage
+    readinessScore = Math.round(latestMockAccuracy * 0.5 + avgMockAccuracy * 0.3 + baselineFoundation * 0.2);
+  } else if (readinessState === 'LIMITED_ASSESSMENT_EVIDENCE') {
+    // State C: Chapter quiz evidence only (0 full mocks) — keep bounded below 25 and never report single-quiz accuracy as overall IAT readiness
+    const earlyQuizSignal = quizAccuracy !== null
+      ? quizAccuracy * syllabusCoverageWeight * Math.max(0.25, subjectBreadthFactor) * 0.25
+      : 0;
+    readinessScore = Math.min(25, Math.max(completedLessonsTotal > 0 ? 1 : 0, Math.round(lessonReadiness * 0.6 + earlyQuizSignal)));
+  } else if (readinessState === 'LEARNING_STARTED') {
+    readinessScore = Math.max(1, Math.round(lessonReadiness));
   } else {
-    readinessScore = Math.round(baselineReadiness);
+    readinessScore = 0;
   }
+
+  const isEstimateAvailable = readinessMocks.length > 0;
+  const isProvisional = readinessMocks.length === 1;
+  const readinessLabelMap = {
+    NO_ACTIVITY: 'No activity recorded yet',
+    LEARNING_STARTED: 'Learning started · Assessment needed',
+    LIMITED_ASSESSMENT_EVIDENCE: 'Chapter quiz completed · Full mock needed',
+    FIRST_FULL_MOCK: 'Provisional estimate · 1 full mock',
+    ESTABLISHED_ASSESSMENT_HISTORY: 'Established readiness estimate'
+  };
+  const readinessStateLabel = readinessLabelMap[readinessState];
 
   // 8. Subject Performance (aggregates answered questions across chapter quizzes, PYQs, Full Mocks and Quick Mocks; excludes skips)
   const chapterSubjectLookup = {};
@@ -370,12 +429,23 @@ function calculatePerformanceInsights({
     else trendDirection = 'STABLE';
   }
 
-  // 11. Weak / Strong Topics (sorted by accuracy & mastery so lowest-performing weak chapters surface first)
+  // 11. Weak / Strong Topics + single-attempt missed concepts cleanly formatted
   const weakTopics = (masteryRes?.mastery || [])
     .filter(m => m.attemptCount > 0 && (m.state === 'WEAK' || m.state === 'LEARNING'))
     .sort((a, b) => (a.latestAttemptAccuracy ?? 0) - (b.latestAttemptAccuracy ?? 0) || (a.masteryScore ?? 0) - (b.masteryScore ?? 0) || (b.attemptCount ?? 0) - (a.attemptCount ?? 0))
     .slice(0, 3)
     .map(m => ({ topic: m.chapterTitle, accuracy: `${m.latestAttemptAccuracy}%` }));
+
+  const weakConcepts = (weaknessRes?.weaknessAnalysis?.conceptsToRevisit || [])
+    .slice(0, 4)
+    .map(t => ({
+      chapterId: t.chapterId,
+      chapterTitle: t.chapterTitle || learningCatalog[t.chapterId]?.chapterTitle || t.chapterId,
+      topicId: t.topicId,
+      topic: t.topicTitle || formatTopicLabel(t.topicId),
+      accuracy: `${Math.round(t.accuracy ?? 0)}%`,
+      missedCount: t.incorrectCount ?? t.wrong ?? 1
+    }));
     
   const strongTopics = (masteryRes?.mastery || [])
     .filter(m => m.attemptCount > 0 && (m.state === 'MASTERED' || m.state === 'STRONG'))
@@ -432,13 +502,21 @@ function calculatePerformanceInsights({
 
   // 14. Gated/locked properties based on evidence count
   const totalMocksCompleted = realMockResults.length;
-  const evidenceLevel = questionAttempts.length + mockQuestionAttempts.length >= 20 ? 'SUFFICIENT' : 'BUILDING_EVIDENCE';
+  const evidenceLevel =
+    totalMocksCompleted >= 2
+      ? 'SUFFICIENT'
+      : totalMocksCompleted === 1 && totalAnsweredQuizzes + mockQuestionAttempts.length >= 20
+        ? 'PROVISIONAL'
+        : 'BUILDING_EVIDENCE';
 
   return {
     overview: {
       readiness: readinessScore,
+      readinessState,
       questionsSolved,
       mocksCompleted: totalMocksCompleted,
+      chapterQuizzesCompleted: parentAttempts.length,
+      quizAccuracy: quizAccuracy !== null ? Math.round(quizAccuracy) : null,
       studyStreak: streak_days
     },
     readiness: {
@@ -446,7 +524,16 @@ function calculatePerformanceInsights({
       target: 85,
       status: readinessScore >= 75 ? 'STRONG' : readinessScore >= 50 ? 'ON_TRACK' : 'BUILDING_EVIDENCE',
       gap: Math.max(0, 85 - readinessScore),
-      evidenceLevel
+      evidenceLevel,
+      state: readinessState,
+      label: readinessStateLabel,
+      isEstimateAvailable,
+      isProvisional,
+      mocksCompleted: totalMocksCompleted,
+      chapterQuizzesCompleted: parentAttempts.length,
+      assessedChaptersCount: assessedQuizChapters.size,
+      assessedSubjectsCount: assessedSubjectsSet.size,
+      quizAccuracy: quizAccuracy !== null ? Math.round(quizAccuracy) : null
     },
     subjectPerformance,
     performanceTrend: {
@@ -464,6 +551,7 @@ function calculatePerformanceInsights({
     } : null,
     improvementOpportunities,
     weakTopics,
+    weakConcepts,
     strongTopics,
     targetTracker: {
       targetExam: examLabel,
