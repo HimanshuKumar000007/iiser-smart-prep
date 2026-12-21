@@ -1438,7 +1438,10 @@ app.post("/api/user/study-plan", authMiddleware, async (req, res) => {
     });
 
     if (built.error) {
-      return res.status(built.status || 400).json({ error: built.error });
+      return res.status(built.status || 400).json({
+        error: built.error,
+        ...(built.code ? { code: built.code } : {}),
+      });
     }
 
     if (built.skipOverwrite) {

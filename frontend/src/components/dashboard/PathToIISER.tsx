@@ -31,19 +31,26 @@ import { libraryData, subjectFor, type Chapter } from './lessonLibrary';
 import {
   academicBackgrounds,
   buildGoalsForPreferences,
+  buildPlanRationale,
+  buildPlanWithMetadata,
   buildPrefillFromOnboarding,
-  buildWeek,
   campuses,
+  computeSubjectWeights,
+  buildWeeklySlotBlueprint,
   dateKey,
   datesFor,
   duration,
+  extractDateKeyFromMarkKey,
   goalsFor,
+  istDateKey,
   planStartKey,
   ranks,
+  reconcileWeekProgress,
   regenerateWeekPreservingProgress,
   scheduleWeek,
   stages,
   streams,
+  type EvidenceSummaryInput,
   type OnboardingPreferences,
   type Period,
   type PersonalisationSource,
@@ -80,9 +87,12 @@ const shortDate = (date: Date) => date.toLocaleDateString('en-GB', { day: 'numer
 const countDone = (tasks: Session[]) => tasks.filter(task => task.done).length;
 const minutes = (tasks: Session[]) => tasks.reduce((sum, task) => sum + task.minutes, 0);
 
-function WeekProgress({ sessions }: { sessions: Session[] }) {
+function WeekProgress({ sessions, trackedSeconds = 0 }: { sessions: Session[]; trackedSeconds?: number }) {
   const done = sessions.filter(t => t.done);
+  const verified = sessions.filter(t => t.verifiedDone);
+  const markedOnly = done.length - verified.length;
   const value = sessions.length ? Math.round((done.length * 100) / sessions.length) : 0;
+  const trackedMinutes = trackedSeconds > 0 ? Math.floor(trackedSeconds / 60) : 0;
   return (
     <section className="is-card mp-progress" aria-label="Weekly progress">
       <div className="mp-pair">
@@ -106,7 +116,12 @@ function WeekProgress({ sessions }: { sessions: Session[] }) {
         <div>
           <h2>This week</h2>
           <p aria-live="polite">
-            {done.length} of {sessions.length} sessions done
+            {done.length} of {sessions.length} done
+            {(verified.length > 0 || markedOnly > 0) && (
+              <span className="mp-prog-sub">
+                {' '}· {verified.length} verified{markedOnly > 0 ? `, ${markedOnly} marked` : ''}
+              </span>
+            )}
           </p>
         </div>
       </div>
@@ -119,10 +134,10 @@ function WeekProgress({ sessions }: { sessions: Session[] }) {
           </dd>
         </div>
         <div>
-          <dt>Completed</dt>
-          <dd>
+          <dt>Tracked time</dt>
+          <dd title="Measured strictly from submitted quizzes, PYQs and full mocks — never inferred from scheduled hours.">
             <CircleCheck />
-            {duration(minutes(done))}
+            {trackedMinutes > 0 ? duration(trackedMinutes) : '—'}
           </dd>
         </div>
       </dl>
@@ -134,15 +149,17 @@ function Mark({
   done,
   disabled,
   label,
+  title,
   toggle,
 }: {
   done: boolean;
   disabled: boolean;
   label: string;
+  title?: string;
   toggle: () => void;
 }) {
   return (
-    <label className="mp-mark">
+    <label className={'mp-mark' + (disabled ? ' mp-mark-disabled' : '')} title={title}>
       <input type="checkbox" aria-label={label} checked={done} onChange={toggle} disabled={disabled} />
       <span>{done && <Check size={14} strokeWidth={3} />}</span>
     </label>
@@ -163,8 +180,25 @@ function Task({
   open: () => void;
 }) {
   const { icon: Icon, tone } = subjectFor(task.subject) ?? { icon: ClipboardCheck, tone: 'sky' };
+  const isFutureLocked = task.isFuture;
+  const checkboxDisabled = disabled || isFutureLocked;
+  const statusTag = task.verifiedDone
+    ? 'Verified'
+    : task.markedDone
+      ? 'Marked done'
+      : task.earlyLearned
+        ? 'Learned early'
+        : null;
   return (
-    <li className={'mp-task ' + tone + (current ? ' mp-current' : '') + (task.done ? ' mp-complete' : '')}>
+    <li
+      className={
+        'mp-task ' +
+        tone +
+        (current ? ' mp-current' : '') +
+        (task.done ? ' mp-complete' : '') +
+        (isFutureLocked ? ' mp-future' : '')
+      }
+    >
       <span className="mp-time">
         {task.time}
         <small>{duration(task.minutes)}</small>
@@ -176,13 +210,31 @@ function Task({
         <span className="mp-details">
           <strong>{task.title}</strong>
           <span>
-            {task.subject && task.subject + ' · '}
-            {task.kind}
+            <em className="mp-activity-label">{task.activityLabel || task.kind}</em>
+            {task.subject && ' · ' + task.subject}
             <span className="mp-time-inline">
               {' '}
               · {task.time} · {duration(task.minutes)}
             </span>
+            {statusTag && (
+              <em className={'mp-status-tag ' + (task.verifiedDone ? 'is-verified' : task.earlyLearned ? 'is-early' : 'is-marked')}>
+                {statusTag}
+              </em>
+            )}
           </span>
+          {task.objective && <small className="mp-task-obj">{task.objective}</small>}
+          {task.practiceLabel && <small className="mp-task-note">{task.practiceLabel}</small>}
+          {task.earlyLearned && (
+            <small className="mp-early-note">
+              Lesson already learned early — use this slot for quick recall or pick another topic.
+            </small>
+          )}
+          {isFutureLocked && (
+            <small className="mp-future-note">
+              <CalendarDays size={12} aria-hidden="true" />
+              Available on the scheduled day.
+            </small>
+          )}
         </span>
         {task.locked ? (
           <LockKeyhole size={16} />
@@ -195,7 +247,17 @@ function Task({
           <ChevronRight size={17} />
         )}
       </button>
-      <Mark done={task.done} label={'Complete ' + task.title + ' at ' + task.time} disabled={disabled} toggle={toggle} />
+      <Mark
+        done={task.done}
+        label={
+          isFutureLocked
+            ? `Available on the scheduled day · ${task.title}`
+            : `Complete ${task.title} at ${task.time}`
+        }
+        title={isFutureLocked ? 'Available on the scheduled day.' : undefined}
+        disabled={checkboxDisabled}
+        toggle={toggle}
+      />
     </li>
   );
 }
@@ -207,6 +269,27 @@ const steps = {
   'Past papers': ['Choose a previous paper', 'Attempt a timed set', 'Note which topics need review'],
   'Mock test': ['Set aside three uninterrupted hours', 'Attempt a full paper', 'Submit and save your result'],
   Analysis: ['Check your subject scores', 'Review skipped and incorrect answers', 'Choose one topic to revisit'],
+};
+
+const stageActions: Record<keyof typeof stages, string[]> = {
+  STARTING: [
+    'Learn essential concepts across all four subjects',
+    'Complete foundational chapters in prerequisite order',
+    'Build familiarity with your non-stream subject',
+    'Attempt introductory chapter assessments',
+  ],
+  MIDWAY: [
+    'Complete chapter assessments after each lesson',
+    'Practise authentic previous-year IAT questions',
+    'Identify recurring mistakes from quiz attempts',
+    'Strengthen weaker topics before adding harder sets',
+  ],
+  REVISION: [
+    'Complete full-length 180-minute mock tests',
+    'Analyse skipped and incorrect questions carefully',
+    'Revise high-priority concepts and formulas',
+    'Refine timing and question-selection discipline',
+  ],
 };
 
 function SessionGuide({
@@ -230,11 +313,12 @@ function SessionGuide({
         <ChevronDown size={16} />
       </summary>
       <strong>{task.title}</strong>
+      {task.reason && <p className="mp-guide-reason">{task.reason}</p>}
       {steps[task.kind].map((item, i) => {
         const key = task.key + ':' + i;
         return (
           <div key={key} className="mp-row">
-            <Mark done={!!data.missionSteps[key]} disabled={disabled} label={item} toggle={() => toggle(key)} />
+            <Mark done={!!data.missionSteps[key]} disabled={disabled || task.isFuture} label={item} toggle={() => toggle(key)} />
             {item}
           </div>
         );
@@ -847,17 +931,91 @@ function PlanEditor({
   );
 }
 
+function SuggestionDialog({
+  chapterTitle,
+  chapterSubject,
+  dates,
+  todayKey,
+  currentDays,
+  proposedDays,
+  saving,
+  onClose,
+  onKeep,
+  onApply,
+}: {
+  chapterTitle: string;
+  chapterSubject: string;
+  dates: Date[];
+  todayKey: string;
+  currentDays: any[][];
+  proposedDays: any[][];
+  saving: boolean;
+  onClose: () => void;
+  onKeep: () => void;
+  onApply: () => Promise<void>;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return (
+    <dialog ref={ref} className="mp-editor mp-suggest-dialog" aria-labelledby="mp-suggest-title" onCancel={e => (saving ? e.preventDefault() : onClose())}>
+      <header>
+        <h2 id="mp-suggest-title">Review proposed adjustment</h2>
+        <button className="is-icon" type="button" aria-label="Close" disabled={saving} onClick={onClose}>
+          <X />
+        </button>
+      </header>
+      <div className="mp-suggest-body">
+        <p>
+          Adding targeted focus on <strong>{chapterTitle}</strong> ({chapterSubject}) updates only upcoming unfinished days. Past and completed sessions stay unchanged.
+        </p>
+        <ul className="mp-diff-list">
+          {dates.map((d, di) => {
+            const dk = dateKey(d);
+            if (dk < todayKey) return null;
+            const beforeCount = (currentDays[di] ?? []).filter((b: any) => b.subject === chapterSubject).length;
+            const afterCount = (proposedDays[di] ?? []).filter((b: any) => b.subject === chapterSubject).length;
+            if (beforeCount === afterCount) return null;
+            return (
+              <li key={dk}>
+                <strong>{shortDate(d)}:</strong> {beforeCount} → {afterCount} {chapterSubject} session{afterCount === 1 ? '' : 's'}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      <footer>
+        <button type="button" disabled={saving} onClick={onKeep}>
+          Keep current plan
+        </button>
+        <button type="button" className="mp-start" disabled={saving} onClick={() => void onApply()}>
+          Apply adjustment
+          <Check size={16} />
+        </button>
+      </footer>
+    </dialog>
+  );
+}
+
 export function PathToIISER({ planner, onNavigate, dashboardData, slsData, actionPlan, entitlement, loading }: Props) {
   const { phase, syncState, saveError, data, onboardingPreferences, isLegacyStarter, confirmPlan, save, retry } = planner;
   const { plan, schedulePref } = data;
   const profile = plan.answers;
   const [editing, setEditing] = useState(false);
+  const [reviewingSuggestion, setReviewingSuggestion] = useState(false);
+  const [dismissedSuggestions, setDismissedSuggestions] = useState<Record<string, boolean>>({});
   const autoGeneratedRef = useRef(false);
 
   const today = useToday();
-  const todayKey = dateKey(today);
+  const todayKey = istDateKey(today);
   const startKey = planStartKey(plan, entitlement.startedAt, today);
-  const dates = useMemo(() => datesFor(today), [todayKey]);
+  const dates = useMemo(() => {
+    const [y, m, d] = todayKey.split('-').map(Number);
+    return datesFor(new Date(y, m - 1, d, 12));
+  }, [todayKey]);
   const monday = dateKey(dates[0]);
   const [selection, select] = useState({ todayKey, date: todayKey });
   const chosen = selection.todayKey === todayKey ? selection.date : todayKey;
@@ -866,6 +1024,18 @@ export function PathToIISER({ planner, onNavigate, dashboardData, slsData, actio
   const library = useMemo(
     () => libraryData(dashboardData, slsData, entitlement.isPro, actionPlan),
     [dashboardData, slsData, entitlement.isPro, actionPlan],
+  );
+  const evidence = useMemo<EvidenceSummaryInput>(
+    () => ({
+      subjectAccuracy: dashboardData?.subject_performance ?? [],
+      weakChapters: (slsData.weaknesses?.weaknessAnalysis?.weakChapters ?? []).map(w => ({
+        chapterId: w.chapterId,
+        severity: w.severity,
+        attempts: w.attempts,
+        totalQuestions: w.totalQuestions,
+      })),
+    }),
+    [dashboardData?.subject_performance, slsData.weaknesses],
   );
 
   // If complete preferences already exist from onboarding/profile without a generated weekly schedule,
@@ -897,16 +1067,21 @@ export function PathToIISER({ planner, onNavigate, dashboardData, slsData, actio
         (entitlement.startedAt && Number.isFinite(Date.parse(entitlement.startedAt))
           ? entitlement.startedAt
           : new Date().toISOString());
+      const builtMeta = buildPlanWithMetadata({ ...plan, answers, week: undefined }, monday, library, evidence);
       const nextPlan = {
         ...plan,
         id: plan.id && !plan.id.startsWith('starter_') ? plan.id : 'plan_' + Date.now(),
+        plannerVersion: builtMeta.plannerVersion,
         confirmed: true,
         personalisationSource: 'onboarding' as const,
         createdAt,
         answers,
+        week: builtMeta.week,
+        subjectTargets: builtMeta.subjectTargets,
+        assessmentMinutes: builtMeta.assessmentMinutes,
+        rationale: builtMeta.rationale,
         weeklyChecklist: buildGoalsForPreferences(answers),
       };
-      nextPlan.week = { monday, days: buildWeek(nextPlan, monday, library) };
       void confirmPlan(
         {
           ...data,
@@ -916,56 +1091,61 @@ export function PathToIISER({ planner, onNavigate, dashboardData, slsData, actio
         onboardingPreferences,
       );
     }
-  }, [phase, loading, entitlement.loading, entitlement.startedAt, saveError, onboardingPrefill, plan, monday, library, data, confirmPlan, onboardingPreferences]);
+  }, [phase, loading, entitlement.loading, entitlement.startedAt, saveError, onboardingPrefill, plan, monday, library, evidence, data, confirmPlan, onboardingPreferences]);
 
   const { week: rawWeek, days } = useMemo(
     () =>
       phase === 'ready'
-        ? scheduleWeek(data, dates, library, startKey, today, plan.createdAt || entitlement.startedAt)
+        ? scheduleWeek(data, dates, library, startKey, today, plan.createdAt || entitlement.startedAt, evidence)
         : { week: Array.from({ length: 7 }, () => [] as Session[]), days: [] as any[] },
-    [phase, data, dates, library, startKey, today, plan.createdAt, entitlement.startedAt],
+    [phase, data, dates, library, startKey, today, plan.createdAt, entitlement.startedAt, evidence],
   );
 
   const week = useMemo(() => {
     if (phase !== 'ready') return rawWeek;
-    const completedSet = new Set(dashboardData?.completed_lessons || []);
-    const masteredMap = new Map((slsData.mastery?.mastery ?? []).map(m => [m.chapterId, m.attemptCount > 0]));
-    const lastMockDay = dashboardData?.last_mock_date ? dateKey(new Date(dashboardData.last_mock_date)) : '';
-    const hasTodayMock = lastMockDay === todayKey && (dashboardData?.total_attempts ?? 0) > 0;
-    const hasPyq = (dashboardData?.pyq_attempts ?? 0) > 0;
-    return rawWeek.map((daySessions, di) => {
-      const k = dateKey(dates[di]);
-      return daySessions.map(s => {
-        if (s.done) return s;
-        if ((s.kind === 'Lesson' || s.kind === 'Revision') && s.chapter && completedSet.has('lesson_' + s.chapter)) {
-          return { ...s, done: true };
-        }
-        if (s.kind === 'Quiz' && s.chapter && masteredMap.get(s.chapter)) {
-          return { ...s, done: true };
-        }
-        if (k === todayKey && (s.kind === 'Mock test' || s.kind === 'Analysis') && hasTodayMock) {
-          return { ...s, done: true };
-        }
-        if (k === todayKey && s.kind === 'Past papers' && hasPyq) {
-          return { ...s, done: true };
-        }
-        return s;
-      });
+    return reconcileWeekProgress(rawWeek, dates, {
+      completedLessons: dashboardData?.completed_lessons ?? [],
+      quizzedChapters: (slsData.mastery?.mastery ?? []).filter(m => m.attemptCount > 0).map(m => m.chapterId),
+      lastMockDateKey: dashboardData?.last_mock_date ? istDateKey(dashboardData.last_mock_date) : null,
+      hasFullMockAttempt: (dashboardData?.total_attempts ?? 0) > 0,
+      hasPyqAttemptToday: (dashboardData?.pyq_attempts ?? 0) > 0,
+      todayIstKey: todayKey,
     });
   }, [phase, rawWeek, dates, todayKey, dashboardData, slsData.mastery]);
 
   const tasks = week[index] ?? [];
-  const current = tasks.find(task => !task.done);
+  const current = tasks.find(task => !task.done && !task.isFuture);
+  const selectedIsFuture = Boolean(selected && selected > todayKey);
   const goals = goalsFor(plan);
   const goalKey = (id: string) => monday + ':' + id;
+  // Weekly goals require genuine matching evidence — completing a lesson never satisfies the quiz goal.
   const autoGoalDone: Record<string, boolean> = {
-    quiz: (slsData.analytics?.analytics?.overall?.totalAttempts ?? 0) > 0 || (dashboardData?.completed_lessons_count ?? 0) > 0,
+    quiz: (slsData.analytics?.analytics?.overall?.totalAttempts ?? 0) > 0,
     paper: (dashboardData?.pyq_attempts ?? 0) > 0,
-    mock: (dashboardData?.total_attempts ?? 0) > 0 || (dashboardData?.best_score ?? 0) > 0,
+    mock: (dashboardData?.total_attempts ?? 0) > 0,
     review: false,
   };
   const isGoalDone = (id: string) => Boolean(data.checklist[goalKey(id)] || autoGoalDone[id]);
   const goalsDone = goals.filter(g => isGoalDone(g.id)).length;
+
+  const rationaleLines = useMemo(() => {
+    if (Array.isArray(plan.rationale) && plan.rationale.length > 0) return plan.rationale;
+    const blueprint = buildWeeklySlotBlueprint(profile.dailyHours, profile.currentStage);
+    const breakdowns = computeSubjectWeights(profile, blueprint.subjectMinutesPool, library, evidence);
+    const scheduled = new Map<string, number>();
+    week.flat().forEach(s => {
+      if (s.subject) scheduled.set(s.subject, (scheduled.get(s.subject) ?? 0) + s.minutes);
+    });
+    breakdowns.forEach(b => {
+      b.scheduledMinutes = scheduled.get(b.subject) ?? b.targetMinutes;
+    });
+    const hasActivity = Boolean(
+      (dashboardData?.completed_lessons_count ?? 0) > 0 ||
+        (dashboardData?.total_attempts ?? 0) > 0 ||
+        (slsData.analytics?.analytics?.overall?.totalAttempts ?? 0) > 0,
+    );
+    return buildPlanRationale(profile, breakdowns, blueprint.assessmentMinutesPool, evidence, hasActivity);
+  }, [plan.rationale, profile, library, evidence, week, dashboardData, slsData.analytics]);
 
   const measuredPriority = getPriorities(slsData).entries.find(p => library.entries.some(c => c.id === p.chapter && !c.locked));
   const dueReview = library.reviews.find(r => r.due && !r.entry.locked);
@@ -986,6 +1166,51 @@ export function PathToIISER({ planner, onNavigate, dashboardData, slsData, actio
         ? 'Chosen focus subject from setup · updates after quizzes & mocks'
         : 'Recommended next chapter';
 
+  // Optional adaptive adjustment suggestion — NEVER alters the confirmed week automatically.
+  const suggestionCandidate = useMemo(() => {
+    if (phase !== 'ready' || !measuredPriority) return null;
+    const ch = library.entries.find(c => c.id === measuredPriority.chapter && !c.locked);
+    if (!ch) return null;
+    const dismissKey = `${plan.id}:${monday}:${ch.id}`;
+    if (dismissedSuggestions[dismissKey]) return null;
+    try {
+      if (localStorage.getItem('mp_dismiss_suggest_' + dismissKey) === '1') return null;
+    } catch {
+      // Ignore storage access restrictions
+    }
+    const alreadyScheduled = week
+      .flat()
+      .some(s => !s.done && s.chapter === ch.id && (s.activityType === 'RECOVER' || s.activityType === 'REVISE'));
+    if (alreadyScheduled) return null;
+    const upcomingCount = week.flat().filter(s => !s.done && s.date >= todayKey).length;
+    if (upcomingCount === 0) return null;
+    return { chapter: ch, dismissKey };
+  }, [phase, measuredPriority, library.entries, plan.id, monday, dismissedSuggestions, week, todayKey]);
+
+  const proposedWeekPreview = useMemo(() => {
+    if (!reviewingSuggestion || !suggestionCandidate) return null;
+    return regenerateWeekPreservingProgress(
+      plan,
+      { ...profile, weakSubject: suggestionCandidate.chapter.subject, weakTopicHurdle: suggestionCandidate.chapter.id },
+      monday,
+      todayKey,
+      dates,
+      library,
+      data.dailySlots,
+      evidence,
+    );
+  }, [reviewingSuggestion, suggestionCandidate, plan, profile, monday, todayKey, dates, library, data.dailySlots, evidence]);
+
+  function dismissSuggestion(key: string) {
+    setDismissedSuggestions(prev => ({ ...prev, [key]: true }));
+    setReviewingSuggestion(false);
+    try {
+      localStorage.setItem('mp_dismiss_suggest_' + key, '1');
+    } catch {
+      // Ignore
+    }
+  }
+
   function handleFirstTimeCreate(answers: Profile, pref: Period, source: PersonalisationSource) {
     const nowIso = new Date().toISOString();
     const createdAt =
@@ -993,19 +1218,21 @@ export function PathToIISER({ planner, onNavigate, dashboardData, slsData, actio
       (entitlement.startedAt && Number.isFinite(Date.parse(entitlement.startedAt)) && entitlement.startedAt) ||
       nowIso;
     const customId = plan.id && !plan.id.startsWith('starter_') ? plan.id : 'plan_' + Date.now();
+    const builtMeta = buildPlanWithMetadata({ ...plan, answers, week: undefined }, monday, library, evidence);
     const nextPlan = {
       ...plan,
       id: customId,
+      plannerVersion: builtMeta.plannerVersion,
       confirmed: true,
       confirmedAt: nowIso,
       personalisationSource: source,
       createdAt,
       answers,
+      week: builtMeta.week,
+      subjectTargets: builtMeta.subjectTargets,
+      assessmentMinutes: builtMeta.assessmentMinutes,
+      rationale: builtMeta.rationale,
       weeklyChecklist: buildGoalsForPreferences(answers),
-    };
-    nextPlan.week = {
-      monday,
-      days: buildWeek({ ...nextPlan, week: undefined }, monday, library),
     };
     void confirmPlan(
       {
@@ -1017,35 +1244,52 @@ export function PathToIISER({ planner, onNavigate, dashboardData, slsData, actio
     );
   }
 
-  async function commitUpdate(patch: Partial<Snapshot>, answers = profile): Promise<boolean> {
-    const changed = (['dailyHours', 'weakSubject', 'strongSubject', 'weakTopicHurdle', 'currentStage', 'stream'] as const).some(
-      key => answers[key] !== profile[key],
-    );
+  async function commitUpdate(
+    patch: Partial<Snapshot>,
+    answers = profile,
+    options?: { regenerate?: boolean },
+  ): Promise<boolean> {
+    const changed =
+      Boolean(options?.regenerate) ||
+      (['dailyHours', 'weakSubject', 'strongSubject', 'weakTopicHurdle', 'currentStage', 'stream'] as const).some(
+        key => answers[key] !== profile[key],
+      );
     const customId = plan.id && !plan.id.startsWith('starter_') ? plan.id : 'plan_' + Date.now();
     const createdAt =
       plan.createdAt ||
       (entitlement.startedAt && Number.isFinite(Date.parse(entitlement.startedAt))
         ? entitlement.startedAt
         : new Date().toISOString());
+    const regen = changed
+      ? regenerateWeekPreservingProgress(plan, answers, monday, todayKey, dates, library, data.dailySlots, evidence)
+      : null;
     const updated = {
       ...plan,
       id: customId,
+      plannerVersion: regen ? regen.plannerVersion : plan.plannerVersion,
       confirmed: true,
       confirmedAt: plan.confirmedAt || createdAt,
       createdAt,
       answers,
+      subjectTargets: regen ? regen.subjectTargets : plan.subjectTargets,
+      assessmentMinutes: regen ? regen.assessmentMinutes : plan.assessmentMinutes,
+      rationale: regen ? regen.rationale : plan.rationale,
       weeklyChecklist: changed ? buildGoalsForPreferences(answers) : plan.weeklyChecklist,
+      week: {
+        monday,
+        days: regen ? regen.days : days,
+      },
     };
-    updated.week = {
-      monday,
-      days: changed
-        ? regenerateWeekPreservingProgress(plan, answers, monday, todayKey, dates, library, data.dailySlots)
-        : days,
-    };
-    return save({ ...data, ...patch, plan: updated });
+    return save({ ...data, ...patch, plan: updated }, { regenerate: changed });
   }
 
   function toggle(group: 'dailySlots' | 'missionSteps' | 'checklist', key: string) {
+    if (group === 'dailySlots' || group === 'missionSteps') {
+      const targetDate = extractDateKeyFromMarkKey(key);
+      if (targetDate && targetDate > todayKey && !data[group][key]) {
+        return;
+      }
+    }
     const marks = { ...data[group] };
     if (marks[key]) delete marks[key];
     else marks[key] = true;
@@ -1143,7 +1387,49 @@ export function PathToIISER({ planner, onNavigate, dashboardData, slsData, actio
               </div>
             </div>
           </section>
-          <WeekProgress sessions={week.flat()} />
+          <WeekProgress sessions={week.flat()} trackedSeconds={dashboardData?.total_study_time ?? 0} />
+          <details className="is-card mp-why">
+            <summary>
+              <Sparkles size={16} aria-hidden="true" />
+              <span>Why this plan?</span>
+              <ChevronDown size={16} aria-hidden="true" />
+            </summary>
+            <div className="mp-why-body">
+              <div className="mp-why-meta">
+                <span><strong>Stage:</strong> {stages[profile.currentStage].name}</span>
+                {profile.weakSubject && (
+                  <span>
+                    <strong>Focus:</strong> {profile.weakSubject} ({duration(minutes(week.flat().filter(s => s.subject === profile.weakSubject)))})
+                  </span>
+                )}
+                {profile.strongSubject && (
+                  <span>
+                    <strong>Strongest:</strong> {profile.strongSubject} ({duration(minutes(week.flat().filter(s => s.subject === profile.strongSubject)))})
+                  </span>
+                )}
+              </div>
+              <ul>
+                {rationaleLines.map((line, i) => (
+                  <li key={i}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          </details>
+          {suggestionCandidate && (
+            <div className="is-card mp-suggest" role="status">
+              <p>
+                Your latest assessments suggest that <strong>{suggestionCandidate.chapter.title}</strong> needs more practice. Would you like to adjust upcoming sessions?
+              </p>
+              <div className="mp-suggest-actions">
+                <button type="button" className="mp-link" onClick={() => setReviewingSuggestion(true)}>
+                  Review changes
+                </button>
+                <button type="button" className="mp-suggest-keep" onClick={() => dismissSuggestion(suggestionCandidate.dismissKey)}>
+                  Keep current plan
+                </button>
+              </div>
+            </div>
+          )}
           <div className="mp-column">
             <section className="is-card mp-calendar" aria-label="Study schedule">
               <div className="mp-head">
@@ -1228,6 +1514,12 @@ export function PathToIISER({ planner, onNavigate, dashboardData, slsData, actio
                   />
                 ))}
               </ol>
+              {selectedIsFuture && tasks.length > 0 && (
+                <p className="mp-future-banner" role="note">
+                  <CalendarDays size={15} aria-hidden="true" />
+                  Future sessions stay locked for completion until their scheduled day. You can still open any topic to study ahead.
+                </p>
+              )}
               {current ? (
                 <SessionGuide
                   key={current.key}
@@ -1237,12 +1529,12 @@ export function PathToIISER({ planner, onNavigate, dashboardData, slsData, actio
                   toggle={key => toggle('missionSteps', key)}
                   onNavigate={onNavigate}
                 />
-              ) : (
+              ) : tasks.every(t => t.done) ? (
                 <p role="status" className="mp-finished">
                   <CircleCheck size={18} />
                   All sessions complete for {shortDate(dates[index])}
                 </p>
-              )}
+              ) : null}
             </section>
             <section className="is-card mp-roadmap">
               <div className="mp-head">
@@ -1263,6 +1555,19 @@ export function PathToIISER({ planner, onNavigate, dashboardData, slsData, actio
                 ))}
               </div>
               <p>{stages[profile.currentStage].detail}</p>
+              <ul className="mp-roadmap-list">
+                {stageActions[profile.currentStage].map(item => (
+                  <li key={item}>
+                    <Check size={14} aria-hidden="true" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mp-milestones" aria-label="Verified milestones">
+                <span><strong>{dashboardData?.completed_lessons_count ?? 0}</strong> lessons done</span>
+                <span><strong>{slsData.analytics?.analytics?.overall?.totalAttempts ?? 0}</strong> quizzes taken</span>
+                <span><strong>{dashboardData?.total_attempts ?? 0}</strong> full mocks</span>
+              </div>
             </section>
           </div>
           <div className="mp-column">
@@ -1286,7 +1591,11 @@ export function PathToIISER({ planner, onNavigate, dashboardData, slsData, actio
                   />
                   <span>
                     {task}
-                    {autoGoalDone[id] && !data.checklist[goalKey(id)] ? ' · Done' : ''}
+                    {autoGoalDone[id]
+                      ? ' · Verified'
+                      : data.checklist[goalKey(id)]
+                        ? ' · Marked done'
+                        : ''}
                   </span>
                 </div>
               ))}
@@ -1317,11 +1626,35 @@ export function PathToIISER({ planner, onNavigate, dashboardData, slsData, actio
           saveError={syncState === 'unsaved' ? saveError : null}
           close={() => setEditing(false)}
           apply={async (answers, pref) => {
-            const ok = await commitUpdate({ schedulePref: pref }, answers);
+            const ok = await commitUpdate({ schedulePref: pref }, answers, { regenerate: true });
             if (!ok) {
               throw new Error('Could not sync updated plan preferences. Retry without losing edits.');
             }
             setEditing(false);
+          }}
+        />
+      )}
+
+      {reviewingSuggestion && suggestionCandidate && proposedWeekPreview && (
+        <SuggestionDialog
+          chapterTitle={suggestionCandidate.chapter.title}
+          chapterSubject={suggestionCandidate.chapter.subject}
+          dates={dates}
+          todayKey={todayKey}
+          currentDays={days}
+          proposedDays={proposedWeekPreview.days}
+          saving={syncBusy}
+          onClose={() => setReviewingSuggestion(false)}
+          onKeep={() => dismissSuggestion(suggestionCandidate.dismissKey)}
+          onApply={async () => {
+            const ok = await commitUpdate(
+              {},
+              { ...profile, weakSubject: suggestionCandidate.chapter.subject, weakTopicHurdle: suggestionCandidate.chapter.id },
+              { regenerate: true },
+            );
+            if (ok) {
+              setReviewingSuggestion(false);
+            }
           }}
         />
       )}

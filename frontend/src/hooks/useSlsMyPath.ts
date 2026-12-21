@@ -115,7 +115,7 @@ export function useSlsMyPath(active: boolean) {
     started: false,
     sending: false,
     creating: false,
-    pending: null as { snapshot: Snapshot; resolve?: (ok: boolean) => void }[] | null,
+    pending: null as { snapshot: Snapshot; regenerate?: boolean; resolve?: (ok: boolean) => void }[] | null,
   });
 
   useEffect(() => {
@@ -207,6 +207,7 @@ export function useSlsMyPath(active: boolean) {
         try {
           const res = await requestStudyPlan(token, {
             mode: 'confirm',
+            ...(latest.regenerate ? { regenerate: true } : {}),
             ...latest.snapshot,
           });
           if (!res?.success || res.cloudSynced !== true) {
@@ -286,7 +287,7 @@ export function useSlsMyPath(active: boolean) {
 
   // Confirmed plan edits (session checks, weekly checklist, morning/evening switch, PlanEditor updates)
   const save = useCallback(
-    (value: Snapshot): Promise<boolean> => {
+    (value: Snapshot, options?: { regenerate?: boolean }): Promise<boolean> => {
       const owner = session.current;
       if (!token || token !== owner.token || token !== localStorage.getItem('IAT_TOKEN')) {
         return Promise.resolve(false);
@@ -296,7 +297,7 @@ export function useSlsMyPath(active: boolean) {
       setData(value);
       return new Promise<boolean>((resolve) => {
         if (!owner.pending) owner.pending = [];
-        owner.pending.push({ snapshot: value, resolve });
+        owner.pending.push({ snapshot: value, regenerate: options?.regenerate, resolve });
         void flushQueue();
       });
     },

@@ -1,5 +1,33 @@
 import { LESSONS_DATA, type LessonItem } from '../../data/lessons';
 import type { libraryData } from './lessonLibrary';
+import {
+  ACTIVITY_TYPE_META,
+  addDaysToDateKey,
+  generateIntelligentWeek,
+  istDateKey,
+  type ActivityType,
+  type CompletionRule,
+  type EvidenceSummaryInput,
+  type LegacyKind,
+  type SubjectWeightBreakdown,
+} from './studyPlanEngine';
+import { hasVerifiedQuickMock } from './chapterMetadata';
+
+export {
+  ACTIVITY_TYPE_META,
+  istDateKey,
+  isFutureDateKey,
+  extractDateKeyFromMarkKey,
+  generateIntelligentWeek,
+  computeSubjectWeights,
+  buildPlanRationale,
+  buildWeeklySlotBlueprint,
+  assignSubjectsToSlots,
+  type ActivityType,
+  type CompletionRule,
+  type EvidenceSummaryInput,
+  type SubjectWeightBreakdown,
+} from './studyPlanEngine';
 
 type Library = ReturnType<typeof libraryData>;
 type Subject = LessonItem['subject'];
@@ -67,12 +95,27 @@ export type OnboardingPreferences = {
   completedAt?: string;
 };
 type Marks = Record<string, boolean>;
-type Kind = 'Lesson' | 'Quiz' | 'Revision' | 'Past papers' | 'Mock test' | 'Analysis';
-export type Block = { kind: Kind; chapter?: string; minutes: number };
+type Kind = LegacyKind;
+export type Block = {
+  id?: string;
+  date?: string;
+  kind: Kind;
+  activityType?: ActivityType;
+  chapter?: string;
+  subject?: Subject;
+  minutes: number;
+  objective?: string;
+  reason?: string;
+  completionRule?: CompletionRule;
+  isPracticeOnly?: boolean;
+  practiceLabel?: string;
+  practiceVariantNote?: string;
+};
 type Goal = { id: string; task: string };
 export type Plan = {
   id: string;
   createdAt: string;
+  plannerVersion?: number;
   confirmed?: boolean;
   confirmedAt?: string;
   updatedAt?: string;
@@ -80,6 +123,9 @@ export type Plan = {
   onboardingPreferences?: OnboardingPreferences;
   answers: Profile;
   week?: { monday: string; days: Block[][] };
+  subjectTargets?: Partial<Record<Subject, number>>;
+  assessmentMinutes?: number;
+  rationale?: string[];
   weeklyChecklist?: Goal[];
 };
 export type Snapshot = {
@@ -371,7 +417,9 @@ function validDayBlocks(day: Block[], allowedMinutes: number[]) {
       b =>
         Number.isInteger(b?.minutes) &&
         b.minutes > 0 &&
-        (b.chapter ? catalogue.has(b.chapter) && ['Lesson', 'Quiz', 'Revision'].includes(b.kind) : Object.hasOwn(otherRoutes, b.kind)),
+        (b.chapter
+          ? catalogue.has(b.chapter) && ['Lesson', 'Quiz', 'Revision'].includes(b.kind)
+          : Object.hasOwn(otherRoutes, b.kind) || b.activityType === 'MIXED_REVISION'),
     ) &&
     allowedMinutes.includes(day.reduce((n, b) => n + b.minutes, 0))
   );
@@ -398,79 +446,40 @@ export function planStartKey(plan: Pick<Plan, 'createdAt'>, accountStartedAt?: s
   return todayKey;
 }
 
-export function buildWeek(plan: Plan, monday: string, library: Library): Block[][] {
-  const { dailyHours, weakSubject, weakTopicHurdle, strongSubject, currentStage, stream } = plan.answers;
+export function buildWeek(
+  plan: Plan,
+  monday: string,
+  library: Library,
+  evidence?: EvidenceSummaryInput,
+): Block[][] {
+  const { dailyHours } = plan.answers;
+  // Never silently reshuffle an already-persisted week (preserves both v1 legacy and v2 confirmed plans).
   if (plan.week?.monday === monday && validWeek(plan.week.days, dailyHours)) return plan.week.days;
-  const seededStarter = !plan.id;
-  const queue = seededStarter
-    ? [...library.entries.filter(e => !e.done), ...library.entries]
-    : [
-        ...library.reviews.filter(r => r.due).map(r => r.entry),
-        ...library.recent.filter(e => !e.done),
-        ...library.recommendations.map(r => r.entry),
-        ...library.entries.filter(e => !e.done),
-        ...library.entries,
-      ];
-  const picks = new Map(
-    subjects.map(subject => {
-      const ids = queue.filter(e => e.subject === subject && !e.locked).map(e => e.id);
-      if (weakTopicHurdle && ids.includes(weakTopicHurdle)) ids.unshift(weakTopicHurdle);
-      return [subject, [...new Set(ids)]];
-    }),
-  );
+  return generateIntelligentWeek(plan.answers, monday, library, evidence).days;
+}
 
-  // Respect user's focus & background without ever excluding any of the four IAT subjects.
-  const bridgeSubject: Subject | '' = stream === 'PCM' ? 'Biology' : stream === 'PCB' ? 'Mathematics' : '';
-  const evidenceFirst = queue.find(e => !e.locked)?.subject || 'Physics';
-  const first: Subject = weakSubject || bridgeSubject || evidenceFirst;
-  const rotation: Subject[] = [first];
-  if (bridgeSubject && bridgeSubject !== first && bridgeSubject !== strongSubject) {
-    rotation.push(bridgeSubject);
-  }
-  for (const s of subjects) {
-    if (!rotation.includes(s) && s !== strongSubject) rotation.push(s);
-  }
-  if (strongSubject && !rotation.includes(strongSubject)) {
-    rotation.push(strongSubject);
-  }
-
-  const lengths = blockLengths[dailyHours];
-  // Rotate all four subjects across the shorter days. Keep a lesson and its quiz on separate days.
-  const order = [
-    [0, 1, 2, 3],
-    [3, 0, 1, 2],
-    [0, 2, 3, 1],
-    [1, 3, 0, 2],
-    [0, 1, 2, 3],
-    [2, 0, 3, 1],
-  ];
-  const draws = new Map<Subject, number>();
-  return Array.from({ length: 7 }, (_, day) => {
-    if (day === 6) {
-      const sunday: Block[] = [{ kind: 'Mock test', minutes: 180 }];
-      if (dailyHours > 3) sunday.push({ kind: 'Analysis', minutes: 60 }, { kind: 'Past papers', minutes: 60 });
-      if (dailyHours === 8) sunday.push({ kind: 'Revision', chapter: picks.get(first)![0], minutes: 90 }, { kind: 'Past papers', minutes: 90 });
-      return sunday;
-    }
-    return lengths.map((minutes, i): Block => {
-      const isPyqDay = currentStage === 'REVISION' ? day % 2 === 0 || dailyHours === 8 : day % 2 === 1 || dailyHours === 8;
-      if (i === lengths.length - 1 && isPyqDay && lengths.length >= 3) {
-        return { kind: 'Past papers', minutes };
-      }
-      const subject = rotation[order[day][i]];
-      const ids = picks.get(subject)!;
-      const n = draws.get(subject) || 0;
-      draws.set(subject, n + 1);
-      const chapter = ids[Math.floor(n / 2) % ids.length];
-      const kind =
-        n % 2 === 1
-          ? 'Quiz'
-          : currentStage === 'REVISION' || library.reviews.some(r => r.due && r.entry.id === chapter)
-            ? 'Revision'
-            : 'Lesson';
-      return { chapter, kind, minutes };
-    });
-  });
+export function buildPlanWithMetadata(
+  plan: Plan,
+  monday: string,
+  library: Library,
+  evidence?: EvidenceSummaryInput,
+): {
+  week: { monday: string; days: Block[][] };
+  plannerVersion: number;
+  subjectTargets: Record<Subject, number>;
+  assessmentMinutes: number;
+  rationale: string[];
+  breakdowns: SubjectWeightBreakdown[];
+} {
+  const generated = generateIntelligentWeek(plan.answers, monday, library, evidence);
+  return {
+    week: { monday, days: generated.days },
+    plannerVersion: generated.plannerVersion,
+    subjectTargets: generated.subjectTargets,
+    assessmentMinutes: generated.assessmentMinutes,
+    rationale: generated.rationale,
+    breakdowns: generated.breakdowns,
+  };
 }
 
 // Regenerate today/future days when editing preferences mid-week while preserving past days & already completed days.
@@ -482,28 +491,62 @@ export function regenerateWeekPreservingProgress(
   dates: Date[],
   library: Library,
   dailySlots: Marks,
-): Block[][] {
-  const freshDays = buildWeek({ ...existingPlan, answers: newAnswers, week: undefined }, monday, library);
+  evidence?: EvidenceSummaryInput,
+): { days: Block[][]; subjectTargets: Record<Subject, number>; assessmentMinutes: number; rationale: string[]; plannerVersion: 2 } {
+  const generated = generateIntelligentWeek(newAnswers, monday, library, evidence);
+  const freshDays = generated.days;
   if (
     existingPlan.week?.monday !== monday ||
     !Array.isArray(existingPlan.week.days) ||
     existingPlan.week.days.length !== 7
   ) {
-    return freshDays;
+    return {
+      days: freshDays,
+      subjectTargets: generated.subjectTargets,
+      assessmentMinutes: generated.assessmentMinutes,
+      rationale: generated.rationale,
+      plannerVersion: 2,
+    };
   }
-  return freshDays.map((freshDay, di) => {
-    const key = dates[di] ? dateKey(dates[di]) : '';
+  const merged = freshDays.map((freshDay, di) => {
+    const key = dates[di] ? dateKey(dates[di]) : addDaysToDateKey(monday, di);
     const prevDay = existingPlan.week!.days[di];
     if (!Array.isArray(prevDay) || !prevDay.length) return freshDay;
     const isPastDay = Boolean(key && key < todayKey);
     const hasCompletedBlock = Boolean(
-      key && prevDay.some(b => dailySlots[[key, b.kind, b.chapter, b.minutes].join(':')]),
+      key && prevDay.some(b => {
+        const legacyKey = [key, b.kind, b.chapter, b.minutes].join(':');
+        const stableKey = b.id ? `${key}:${b.id}` : '';
+        return Boolean(dailySlots[legacyKey] || (stableKey && dailySlots[stableKey]));
+      }),
     );
     if (isPastDay || hasCompletedBlock) {
       return prevDay;
     }
     return freshDay;
   });
+  return {
+    days: merged,
+    subjectTargets: generated.subjectTargets,
+    assessmentMinutes: generated.assessmentMinutes,
+    rationale: generated.rationale,
+    plannerVersion: 2,
+  };
+}
+
+function defaultActivityTypeForBlock(b: Block): ActivityType {
+  if (b.activityType && Object.hasOwn(ACTIVITY_TYPE_META, b.activityType)) return b.activityType;
+  if (b.kind === 'Mock test') return 'FULL_MOCK';
+  if (b.kind === 'Analysis') return 'MOCK_ANALYSIS';
+  if (b.kind === 'Past papers') return 'PYQ_PRACTICE';
+  if (b.kind === 'Quiz') return 'CHAPTER_QUIZ';
+  if (b.kind === 'Revision') return b.chapter ? 'REVISE' : 'MIXED_REVISION';
+  return 'LEARN';
+}
+
+export function blockSlotKey(block: Block, dayKey: string): string {
+  // Stable v2 session IDs preserve exact 1-to-1 identity; legacy v1 blocks keep their original key format.
+  return block.id ? `${dayKey}:${block.id}` : [dayKey, block.kind, block.chapter, block.minutes].join(':');
 }
 
 export function sessionsFor(blocks: Block[], date: Date, pref: Period, library: Library, marks: Marks, minStartMinutes?: number) {
@@ -515,27 +558,200 @@ export function sessionsFor(blocks: Block[], date: Date, pref: Period, library: 
     minStartMinutes != null && pref === 'MORNING'
       ? Math.max(baseStart, Math.min(minStartMinutes, latestFit))
       : baseStart;
-  return blocks.map(({ chapter, kind, minutes }) => {
-    const entry = library.entries.find(e => e.id === chapter);
+  const dayKey = dateKey(date);
+  return blocks.map(block => {
+    const { chapter, kind, minutes } = block;
+    const activityType = defaultActivityTypeForBlock(block);
+    const meta = ACTIVITY_TYPE_META[activityType];
+    const entry = chapter ? library.entries.find(e => e.id === chapter) : undefined;
+    const isPracticeSet = activityType === 'PRACTISE' && entry && hasVerifiedQuickMock(entry.id);
+    const canRecoverViaPractice = activityType === 'RECOVER' && entry && entry.locked && hasVerifiedQuickMock(entry.id);
     const destination = entry
-      ? {
-          title: entry.title,
-          route: entry.locked ? 'subscription:smart_lessons' : '/smart-lessons/' + entry.id + (kind === 'Quiz' ? '::quiz' : ''),
-          action: entry.locked
-            ? 'View Pro Pass'
-            : kind === 'Quiz'
-              ? 'Start quiz'
-              : kind === 'Revision'
-                ? 'Revise chapter'
-                : entry.read
-                  ? 'Continue lesson'
-                  : 'Start lesson',
-        }
-      : otherRoutes[kind as keyof typeof otherRoutes];
-    const key = [dateKey(date), kind, chapter, minutes].join(':');
+      ? isPracticeSet
+        ? {
+            title: entry.title,
+            route: 'mock_tests:quick:' + entry.id,
+            action: 'Start practice set',
+            destinationLocked: false,
+          }
+        : canRecoverViaPractice
+          ? {
+              title: entry.title,
+              route: 'mock_tests:quick:' + entry.id,
+              action: 'Practise weak chapter',
+              destinationLocked: false,
+            }
+          : {
+              title: entry.title,
+              route: entry.locked ? 'subscription:smart_lessons' : '/smart-lessons/' + entry.id + (kind === 'Quiz' ? '::quiz' : ''),
+              action: entry.locked
+                ? 'View Pro Pass'
+                : activityType === 'CHAPTER_QUIZ' || kind === 'Quiz'
+                  ? 'Start quiz'
+                  : activityType === 'RECOVER'
+                    ? 'Review weak concepts'
+                    : activityType === 'REVISE' || kind === 'Revision'
+                      ? 'Review chapter notes'
+                      : activityType === 'CONTINUE' || entry.read
+                        ? 'Continue lesson'
+                        : 'Start lesson',
+              destinationLocked: entry.locked,
+            }
+      : activityType === 'MIXED_REVISION'
+        ? {
+            title: block.subject ? `Mixed ${block.subject} PYQ revision` : 'Mixed IAT PYQ revision',
+            route: 'pyqs',
+            action: 'Practise mixed PYQs',
+            destinationLocked: false,
+          }
+        : {
+            ...otherRoutes[kind as keyof typeof otherRoutes],
+            destinationLocked: false,
+          };
+
+    const key = blockSlotKey(block, dayKey);
+    const legacyFallbackKey = [dayKey, kind, chapter, minutes].join(':');
+    const markedDone = Boolean(marks[key] || (block.id && marks[legacyFallbackKey]));
     const time = clock(start);
     start += minutes + 15;
-    return { ...destination, chapter, subject: entry?.subject, locked: entry?.locked, kind, key, minutes, time, done: !!marks[key] };
+    return {
+      ...destination,
+      id: block.id ?? key,
+      date: dayKey,
+      chapter,
+      subject: block.subject ?? entry?.subject,
+      locked: destination.destinationLocked,
+      kind,
+      activityType,
+      activityLabel: meta.label,
+      objective: block.objective ?? meta.defaultObjective,
+      reason: block.reason ?? '',
+      completionRule: block.completionRule ?? meta.completionRule,
+      isPracticeOnly: Boolean(block.isPracticeOnly || isPracticeSet),
+      practiceLabel: block.practiceLabel,
+      practiceVariantNote: block.practiceVariantNote,
+      key,
+      minutes,
+      time,
+      done: markedDone,
+      markedDone,
+      verifiedDone: false,
+      completionStatus: (markedDone ? 'marked_done' : 'pending') as 'pending' | 'marked_done' | 'verified',
+      isFuture: false,
+      earlyLearned: false,
+      evidenceRef: undefined as string | undefined,
+    };
+  });
+}
+
+export interface ReconciliationEvidence {
+  completedLessons: Iterable<string>;
+  quizzedChapters: Iterable<string>;
+  lastMockDateKey?: string | null;
+  hasFullMockAttempt?: boolean;
+  hasPyqAttemptToday?: boolean;
+  todayIstKey?: string;
+}
+
+/**
+ * Shared 1-to-1 idempotent reconciliation for BOTH PathToIISER and DashboardHome.
+ * - One lesson completion satisfies at most one eligible LEARN/CONTINUE session.
+ * - One chapter quiz attempt satisfies at most one eligible CHAPTER_QUIZ session.
+ * - Future sessions are NEVER auto-completed or manually unlocked; early learning is preserved & surfaced honestly.
+ */
+export function reconcileWeekProgress(
+  rawWeek: Session[][],
+  dates: Date[],
+  evidence: ReconciliationEvidence,
+): Session[][] {
+  const todayIst = evidence.todayIstKey ?? istDateKey();
+  const completedLessons = new Set(
+    Array.from(evidence.completedLessons || []).map(id => String(id).replace(/^lesson_/, '')),
+  );
+  const quizzedChapters = new Set(Array.from(evidence.quizzedChapters || []));
+  const consumedLesson = new Set<string>();
+  const consumedQuiz = new Set<string>();
+  let consumedFullMock = false;
+  let consumedPyq = false;
+
+  return rawWeek.map((daySessions, di) => {
+    const dayKey = dates[di] ? dateKey(dates[di]) : '';
+    const isFuture = Boolean(dayKey && dayKey > todayIst);
+    return daySessions.map(session => {
+      if (isFuture) {
+        const earlyLearned = Boolean(
+          session.chapter &&
+            (session.activityType === 'LEARN' || session.activityType === 'CONTINUE') &&
+            completedLessons.has(session.chapter),
+        );
+        return {
+          ...session,
+          isFuture: true,
+          earlyLearned,
+          completionStatus: session.markedDone ? ('marked_done' as const) : ('pending' as const),
+          done: session.markedDone,
+          verifiedDone: false,
+        };
+      }
+
+      let verified = false;
+      let evidenceRef: string | undefined;
+
+      if (
+        (session.activityType === 'LEARN' || session.activityType === 'CONTINUE') &&
+        session.chapter &&
+        completedLessons.has(session.chapter) &&
+        !consumedLesson.has(session.chapter)
+      ) {
+        verified = true;
+        evidenceRef = `lesson_${session.chapter}`;
+        consumedLesson.add(session.chapter);
+      } else if (
+        session.activityType === 'CHAPTER_QUIZ' &&
+        session.chapter &&
+        quizzedChapters.has(session.chapter) &&
+        !consumedQuiz.has(session.chapter)
+      ) {
+        verified = true;
+        evidenceRef = `quiz_${session.chapter}`;
+        consumedQuiz.add(session.chapter);
+      } else if (
+        session.activityType === 'FULL_MOCK' &&
+        dayKey === todayIst &&
+        evidence.hasFullMockAttempt &&
+        evidence.lastMockDateKey === todayIst &&
+        !consumedFullMock
+      ) {
+        verified = true;
+        evidenceRef = `mock_${todayIst}`;
+        consumedFullMock = true;
+      } else if (
+        session.activityType === 'PYQ_PRACTICE' &&
+        dayKey === todayIst &&
+        evidence.hasPyqAttemptToday &&
+        !consumedPyq
+      ) {
+        verified = true;
+        evidenceRef = `pyq_${todayIst}`;
+        consumedPyq = true;
+      }
+
+      const completionStatus = verified
+        ? ('verified' as const)
+        : session.markedDone
+          ? ('marked_done' as const)
+          : ('pending' as const);
+
+      return {
+        ...session,
+        isFuture: false,
+        earlyLearned: false,
+        verifiedDone: verified,
+        completionStatus,
+        evidenceRef,
+        done: verified || session.markedDone,
+      };
+    });
   });
 }
 
@@ -546,9 +762,10 @@ export function scheduleWeek(
   startKey: string,
   now = new Date(),
   anchorIso?: string,
+  evidence?: EvidenceSummaryInput,
 ) {
   const monday = dateKey(dates[0]);
-  const days = buildWeek(snapshot.plan, monday, library);
+  const days = buildWeek(snapshot.plan, monday, library, evidence);
   const todayKey = dateKey(now);
   const rawAnchor = anchorIso || snapshot.plan.createdAt;
   const parsedAnchor = rawAnchor ? new Date(rawAnchor) : null;
@@ -558,7 +775,11 @@ export function scheduleWeek(
   const week = days.map((blocks, i) => {
     const key = dateKey(dates[i]);
     if (key < startKey) return [] as Session[];
-    const hasDone = blocks.some(b => snapshot.dailySlots[[key, b.kind, b.chapter, b.minutes].join(':')]);
+    const hasDone = blocks.some(b => {
+      const k1 = blockSlotKey(b, key);
+      const k2 = [key, b.kind, b.chapter, b.minutes].join(':');
+      return Boolean(snapshot.dailySlots[k1] || snapshot.dailySlots[k2]);
+    });
     const minStart =
       key === todayKey && snapshot.schedulePref === 'MORNING' && !hasDone && anchorOnToday && anchorMinutes >= 7 * 60
         ? Math.ceil((anchorMinutes + 15) / 30) * 30

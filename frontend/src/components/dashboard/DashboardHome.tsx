@@ -13,7 +13,15 @@ import { resolveHeroRecommendation } from './heroRecommendation';
 import { useStudyCountdown } from './studyTarget';
 import { subjects } from './insightData';
 import { libraryData } from './lessonLibrary';
-import { dateKey, datesFor, duration, planStartKey, scheduleWeek } from './aiPathGenerator';
+import {
+  dateKey,
+  datesFor,
+  duration,
+  istDateKey,
+  planStartKey,
+  reconcileWeekProgress,
+  scheduleWeek,
+} from './aiPathGenerator';
 import { LESSONS_DATA } from '../../data/lessons';
 
 const subjectCards = subjects.map(({ name, tone }) => ({
@@ -83,19 +91,41 @@ export function DashboardHome({
   const started = hasStats || !!plan?.hasData;
   const tasks = activities(plan);
   const now = new Date();
-  const todayKey = dateKey(now);
+  const todayKey = istDateKey(now);
   const today = useMemo(() => now, [todayKey]);
-  const dates = useMemo(() => datesFor(today), [todayKey]);
+  const dates = useMemo(() => {
+    const [y, m, d] = todayKey.split('-').map(Number);
+    return datesFor(new Date(y, m - 1, d, 12));
+  }, [todayKey]);
   const library = useMemo(() => libraryData(data, slsData, entitlement.isPro, plan), [data, slsData, entitlement.isPro, plan]);
   const planReady = planner.phase === 'ready';
   const startKey = planStartKey(planner.data.plan, entitlement.startedAt, today);
-  const { week } = useMemo(
+  const { week: rawWeek } = useMemo(
     () => (planReady ? scheduleWeek(planner.data, dates, library, startKey, today) : { week: Array.from({ length: 7 }, () => []) }),
     [planReady, planner.data, dates, library, startKey, today],
   );
+  const todayIst = todayKey;
+  const week = useMemo(
+    () =>
+      planReady
+        ? reconcileWeekProgress(rawWeek, dates, {
+            completedLessons: data?.completed_lessons ?? [],
+            quizzedChapters: (slsData.mastery?.mastery ?? []).filter(m => m.attemptCount > 0).map(m => m.chapterId),
+            lastMockDateKey: data?.last_mock_date ? istDateKey(data.last_mock_date) : null,
+            hasFullMockAttempt: (data?.total_attempts ?? 0) > 0,
+            hasPyqAttemptToday: (data?.pyq_attempts ?? 0) > 0,
+            todayIstKey: todayIst,
+          })
+        : rawWeek,
+    [planReady, rawWeek, dates, data, slsData.mastery, todayIst],
+  );
   const todayIndex = dates.findIndex(d => dateKey(d) === todayKey);
   const todaySessions = planReady && todayIndex >= 0 ? week[todayIndex] : [];
-  const nextPlannedSession = todaySessions.find(s => !s.done) ?? week.flat().find(s => !s.done) ?? null;
+  const nextPlannedSession =
+    todaySessions.find(s => !s.done) ??
+    week.flat().find(s => !s.done && !s.isFuture) ??
+    week.flat().find(s => !s.done) ??
+    null;
   const heroRec = resolveHeroRecommendation({ plan, started, planReady, nextPlannedSession });
   const next = tasks[0];
   const pathWaiting = planner.phase === 'loading' || planner.phase === 'generating' || entitlement.loading;
@@ -234,7 +264,8 @@ export function DashboardHome({
                 const isReview = task.kind === 'Revision';
                 const Icon = task.done ? CircleCheck : isTest ? ClipboardCheck : task.kind === 'Past papers' ? Files : isReview ? RotateCcw : BookOpen;
                 const tone = task.done ? 'mint' : isTest ? 'violet' : task.kind === 'Past papers' ? 'peach' : isReview ? 'mint' : 'sky';
-                const detail = [task.subject, task.time, duration(task.minutes), task.done ? 'Done' : null].filter(Boolean).join(' · ');
+                const statusText = task.verifiedDone ? 'Verified' : task.markedDone ? 'Marked done' : null;
+                const detail = [task.activityLabel || task.kind, task.subject, task.time, duration(task.minutes), statusText].filter(Boolean).join(' · ');
                 return (
                   <button key={task.key} onClick={() => onNavigate(task.route)}>
                     <span className={'is-tile ' + tone}><Icon /></span>

@@ -246,6 +246,60 @@ body:has(.mp-editor[open]) { overflow: hidden; }
   border-radius: 10px; background: #006dce; color: #fff; font-size: 13px; font-weight: 600;
 }
 .mp-focus-origin { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+/* Phase 2.1 — Rationale, activity types, future locks & roadmap details */
+.mp-prog-sub { display: inline; font-size: 12px; color: var(--muted); }
+.mp-grid .mp-why { grid-column: 1 / -1; padding: 14px var(--pad); }
+.mp-why summary { display: flex; align-items: center; gap: 9px; cursor: pointer; list-style: none; font-size: 14px; font-weight: 600; color: var(--ink); }
+.mp-why summary::-webkit-details-marker { display: none; }
+.mp-why summary > svg:first-child { color: var(--blue); }
+.mp-why summary > svg:last-child { margin-left: auto; color: var(--muted); transition: transform .16s ease; }
+.mp-why[open] summary > svg:last-child { transform: rotate(180deg); }
+.mp-why-body { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
+.mp-why-meta { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--muted); }
+.mp-why-meta strong { color: var(--ink); font-weight: 600; }
+.mp-why-body ul { margin: 0; padding-left: 18px; list-style: disc; display: grid; gap: 6px; font-size: 13px; line-height: 1.55; color: var(--muted); }
+.mp-why-body ul li::marker { color: var(--blue); }
+.mp-suggest {
+  grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px; padding: 14px var(--pad);
+  border-color: color-mix(in srgb, var(--blue) 28%, var(--line)); background: var(--soft);
+}
+.mp-suggest p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink); flex: 1 1 280px; }
+.mp-suggest-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.mp-suggest-keep { font-size: 13px; font-weight: 500; color: var(--muted); min-height: 36px; padding: 0 10px; border-radius: 8px; }
+.mp-suggest-keep:hover { color: var(--ink); background: var(--panel); }
+.mp-suggest-body { padding: 18px 23px; display: grid; gap: 12px; font-size: 13px; line-height: 1.55; color: var(--muted); }
+.mp-suggest-body strong { color: var(--ink); }
+.mp-diff-list { margin: 0; padding-left: 18px; list-style: disc; display: grid; gap: 6px; }
+.mp-activity-label { font-style: normal; font-weight: 600; color: var(--ink); }
+.mp-status-tag {
+  font-style: normal; font-size: 11px; font-weight: 600; margin-left: 8px; padding: 1px 7px; border-radius: 6px;
+  display: inline-block; vertical-align: baseline;
+}
+.mp-status-tag.is-verified { background: color-mix(in srgb, #008163 14%, transparent); color: #007459; }
+.dark .mp-status-tag.is-verified { color: #5eead4; }
+.mp-status-tag.is-marked { background: var(--wash); color: var(--muted); }
+.mp-status-tag.is-early { background: color-mix(in srgb, var(--blue) 12%, transparent); color: var(--blue); }
+.mp-task-obj, .mp-task-note, .mp-early-note, .mp-future-note {
+  display: block; font-size: 12px; line-height: 1.45; color: var(--muted);
+}
+.mp-task-note { font-style: italic; }
+.mp-early-note { color: var(--blue); }
+.mp-future-note { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); }
+.mp-future-banner {
+  display: flex; align-items: center; gap: 8px; padding: 11px 0 14px; font-size: 12px; color: var(--muted);
+}
+.mp-mark-disabled { opacity: .45; }
+.mp-mark-disabled input { cursor: not-allowed; }
+.mp-guide-reason { font-size: 12px; color: var(--muted); margin: 4px 0 10px; line-height: 1.5; }
+.mp-roadmap-list { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 7px; font-size: 13px; color: var(--muted); }
+.mp-roadmap-list li { display: flex; align-items: flex-start; gap: 8px; line-height: 1.45; }
+.mp-roadmap-list svg { color: var(--blue); flex: none; margin-top: 2px; }
+.mp-milestones {
+  margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line);
+  display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 12px; color: var(--muted);
+}
+.mp-milestones strong { color: var(--ink); font-weight: 600; }
 @media (max-width: 680px) {
   .mp-setup-fields { grid-template-columns: 1fr; }
   .mp-page .mp-setup-hero {

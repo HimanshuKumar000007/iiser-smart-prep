@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
+  getIstDateKey,
   classifyStudyPlanRow,
   buildUpsertStudyPlanPayload,
 } = require('../services/studyPlanService');
@@ -137,4 +138,131 @@ test('Confirmed save rejects starter_ IDs and missing required choices under mod
   assert.equal(valid.confirmed, true);
   assert.equal(valid.confirmedAt, '2026-12-20T10:05:00.000Z');
   assert.equal(valid.upsertPayload.schedule_preference, 'EVENING');
+});
+
+test('Backend enforces Asia/Kolkata future-session lock, prevents tampered metadata bypass, and preserves legacy rows', () => {
+  // IST midnight boundary check
+  assert.equal(getIstDateKey('2026-12-21T18:29:59.000Z'), '2026-12-21');
+  assert.equal(getIstDateKey('2026-12-21T18:30:00.000Z'), '2026-12-22');
+
+  const storedRow = {
+    user_id: 'u-lock',
+    plan_data: {
+      id: 'plan_lock_1',
+      confirmed: true,
+      confirmedAt: '2026-12-21T03:00:00.000Z',
+      answers: { dailyHours: 5, stream: 'PCB', currentStage: 'STARTING', weakSubject: 'Mathematics', strongSubject: 'Biology' },
+      week: {
+        monday: '2026-12-21',
+        days: [
+          [{ id: 's_mon_0', date: '2026-12-21', kind: 'Lesson', chapter: 'math_sets', minutes: 90 }],
+          [], [], [], [], [],
+          [{ id: 's_sun_0', date: '2026-12-27', kind: 'Mock test', minutes: 180 }],
+        ],
+      },
+    },
+    daily_slots: { '2026-12-25:Lesson:phy_units:90': true }, // Pre-existing historical future mark must remain preserved
+    mission_steps: {},
+    checklist_state: {},
+    schedule_preference: 'MORNING',
+  };
+
+  // 1. Direct future date key rejected
+  const rejectDirect = buildUpsertStudyPlanPayload({
+    userId: 'u-lock',
+    existingRow: storedRow,
+    body: {
+      mode: 'confirm',
+      schedulePref: 'MORNING',
+      plan: storedRow.plan_data,
+      dailySlots: { ...storedRow.daily_slots, '2026-12-27:s_sun_0': true },
+    },
+    nowIso: '2026-12-21T10:00:00.000Z',
+  });
+  assert.equal(rejectDirect.status, 400);
+  assert.equal(rejectDirect.code, 'FUTURE_SESSION_LOCKED');
+
+  // 2. Tampered prefix pretending Sunday's session ID is Monday rejected via stored week cross-check
+  const rejectTampered = buildUpsertStudyPlanPayload({
+    userId: 'u-lock',
+    existingRow: storedRow,
+    body: {
+      mode: 'confirm',
+      schedulePref: 'MORNING',
+      plan: storedRow.plan_data,
+      dailySlots: { ...storedRow.daily_slots, '2026-12-21:s_sun_0': true },
+    },
+    nowIso: '2026-12-21T10:00:00.000Z',
+  });
+  assert.equal(rejectTampered.status, 400);
+  assert.equal(rejectTampered.code, 'FUTURE_SESSION_LOCKED');
+
+  // 3. Today's mark succeeds, pre-existing historical future mark preserved, client-supplied verified flags stripped,
+  //    and stored week schedule stays stable when answers did not change & regenerate is false.
+  const okUpdate = buildUpsertStudyPlanPayload({
+    userId: 'u-lock',
+    existingRow: storedRow,
+    body: {
+      mode: 'confirm',
+      schedulePref: 'EVENING',
+      plan: {
+        ...storedRow.plan_data,
+        week: {
+          monday: '2026-12-21',
+          days: [
+            [{ id: 's_tampered', date: '2026-12-21', kind: 'Quiz', chapter: 'bio_diversity', minutes: 90, verified: true, completedAt: 'fake' }],
+            [], [], [], [], [], [],
+          ],
+        },
+      },
+      dailySlots: { ...storedRow.daily_slots, '2026-12-21:s_mon_0': true },
+    },
+    nowIso: '2026-12-21T10:00:00.000Z',
+  });
+  assert.equal(okUpdate.confirmed, true);
+  assert.equal(okUpdate.upsertPayload.daily_slots['2026-12-21:s_mon_0'], true);
+  assert.equal(okUpdate.upsertPayload.daily_slots['2026-12-25:Lesson:phy_units:90'], true);
+  assert.equal(okUpdate.upsertPayload.plan_data.week.days[0][0].id, 's_mon_0');
+  assert.equal(okUpdate.upsertPayload.plan_data.week.days[0][0].verified, undefined);
+
+  // 4. Explicit regenerate=true updates the stored week AND strips spoofed verification metadata
+  const regen = buildUpsertStudyPlanPayload({
+    userId: 'u-lock',
+    existingRow: storedRow,
+    body: {
+      mode: 'confirm',
+      regenerate: true,
+      schedulePref: 'MORNING',
+      plan: {
+        ...storedRow.plan_data,
+        week: {
+          monday: '2026-12-21',
+          days: [
+            [{ id: 's_new_0', date: '2026-12-21', kind: 'Lesson', chapter: 'math_sets', minutes: 90, verified: true, evidenceRef: 'fake' }],
+            [], [], [], [], [], [],
+          ],
+        },
+      },
+    },
+    nowIso: '2026-12-21T10:00:00.000Z',
+  });
+  assert.equal(regen.upsertPayload.plan_data.week.days[0][0].id, 's_new_0');
+  assert.equal(regen.upsertPayload.plan_data.week.days[0][0].verified, undefined);
+  assert.equal(regen.upsertPayload.plan_data.week.days[0][0].evidenceRef, undefined);
+});
+
+test('NO_QUICK_MOCK_IDS matches backend/data/quickMockCatalog.json exactly', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const cat = require('../data/quickMockCatalog.json');
+  const metaSrc = fs.readFileSync(path.resolve(__dirname, '../../frontend/src/components/dashboard/chapterMetadata.ts'), 'utf8');
+  const setMatch = metaSrc.match(/NO_QUICK_MOCK_IDS[^=]*=\s*new Set\(\[([\s\S]*?)\]\)/);
+  assert.ok(setMatch, 'NO_QUICK_MOCK_IDS set not found');
+  const frontendExcluded = [...setMatch[1].matchAll(/'([^']+)'/g)].map(m => m[1]).sort();
+  const actualMissing = Object.values(cat)
+    .flat()
+    .filter(ch => !ch.mocks.some(m => m.status === 'AVAILABLE'))
+    .map(ch => ch.chapterId)
+    .sort();
+  assert.deepEqual(frontendExcluded, actualMissing);
 });

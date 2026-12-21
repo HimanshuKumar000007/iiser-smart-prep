@@ -15,6 +15,81 @@ const ALLOWED_CAMPUSES = new Set([
 ]);
 const ALLOWED_RANKS = new Set(['Top 100 AIR', 'Top 500 AIR', 'Top 2000 AIR']);
 
+function getIstDateKey(nowIso) {
+  const dt = nowIso ? new Date(nowIso) : new Date();
+  const safe = Number.isNaN(dt.getTime()) ? new Date() : dt;
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(safe);
+  const y = parts.find(p => p.type === 'year')?.value || '1970';
+  const m = parts.find(p => p.type === 'month')?.value || '01';
+  const d = parts.find(p => p.type === 'day')?.value || '01';
+  return `${y}-${m}-${d}`;
+}
+
+function extractDateKeyFromSlotKey(slotKey) {
+  const match = /^(\d{4}-\d{2}-\d{2}):/.exec(String(slotKey || ''));
+  return match ? match[1] : null;
+}
+
+function buildStoredSessionDateMap(planData) {
+  const map = new Map();
+  const week = planData?.week;
+  if (!week || !Array.isArray(week.days) || typeof week.monday !== 'string') return map;
+  const [y, m, d] = week.monday.split('-').map(Number);
+  if (!y || !m || !d) return map;
+  week.days.forEach((dayBlocks, di) => {
+    if (!Array.isArray(dayBlocks)) return;
+    const dt = new Date(Date.UTC(y, m - 1, d + di));
+    const derivedKey = [
+      dt.getUTCFullYear(),
+      String(dt.getUTCMonth() + 1).padStart(2, '0'),
+      String(dt.getUTCDate()).padStart(2, '0'),
+    ].join('-');
+    for (const block of dayBlocks) {
+      if (block && typeof block.id === 'string' && block.id) {
+        map.set(block.id, typeof block.date === 'string' ? block.date : derivedKey);
+      }
+    }
+  });
+  return map;
+}
+
+function validateFutureSessionMarks(nextMarks, prevMarks, storedSessionDates, todayIst) {
+  if (!nextMarks || typeof nextMarks !== 'object' || Array.isArray(nextMarks)) return null;
+  for (const [key, val] of Object.entries(nextMarks)) {
+    if (val !== true) continue;
+    // Allow preserving an already-saved historical mark (no destructive migration).
+    if (prevMarks && prevMarks[key] === true) continue;
+
+    // 1. Check YYYY-MM-DD prefix inside key
+    const dateFromKey = extractDateKeyFromSlotKey(key);
+    if (dateFromKey && dateFromKey > todayIst) {
+      return {
+        error: 'Future scheduled sessions cannot be marked complete before their scheduled day.',
+        code: 'FUTURE_SESSION_LOCKED',
+        status: 400,
+      };
+    }
+
+    // 2. Cross-check session ID against the server-stored week schedule so modified key prefixes cannot bypass the lock.
+    const rest = dateFromKey ? key.slice(dateFromKey.length + 1) : key;
+    const baseId = rest.replace(/:\d+$/, '');
+    const storedDate = storedSessionDates.get(rest) || storedSessionDates.get(baseId);
+    if (storedDate && storedDate > todayIst) {
+      return {
+        error: 'Future scheduled sessions cannot be marked complete before their scheduled day.',
+        code: 'FUTURE_SESSION_LOCKED',
+        status: 400,
+      };
+    }
+  }
+  return null;
+}
+
 function sanitizeMarks(obj) {
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return {};
   const clean = {};
@@ -24,6 +99,27 @@ function sanitizeMarks(obj) {
     }
   }
   return clean;
+}
+
+function sanitizePlanBlocksForStorage(week) {
+  if (!week || typeof week !== 'object' || !Array.isArray(week.days)) return week;
+  const cleanDays = week.days.map(day =>
+    Array.isArray(day)
+      ? day.map(block => {
+          if (!block || typeof block !== 'object') return block;
+          // Strip client-supplied verification/completion metadata — manual marks live strictly in daily_slots.
+          const { verified, verifiedDone, completionStatus, evidenceRef, completedAt, earlyLearned, isFuture, done, markedDone, ...safe } = block;
+          return safe;
+        })
+      : day,
+  );
+  return { ...week, days: cleanDays };
+}
+
+function sameAnswers(a, b) {
+  if (!a || !b) return false;
+  const keys = ['dailyHours', 'stream', 'currentStage', 'weakSubject', 'strongSubject', 'weakTopicHurdle'];
+  return keys.every(k => String(a[k] ?? '') === String(b[k] ?? ''));
 }
 
 function sanitizeOnboardingPreferences(raw) {
@@ -255,7 +351,18 @@ function buildUpsertStudyPlanPayload({ userId, existingRow, body, nowIso }) {
     return { error: validationError, status: 400 };
   }
 
-  const { plan, checklist, missionSteps, dailySlots, schedulePref } = body;
+  const todayIst = getIstDateKey(nowIso);
+  const storedSessionDates = buildStoredSessionDateMap(existingState.plan);
+  const { plan, checklist, missionSteps, dailySlots, schedulePref, regenerate } = body;
+  const nextDailySlots = dailySlots !== undefined ? sanitizeMarks(dailySlots) : existingState.dailySlots;
+  const nextMissionSteps = missionSteps !== undefined ? sanitizeMarks(missionSteps) : existingState.missionSteps;
+
+  const dailyFutureErr = validateFutureSessionMarks(nextDailySlots, existingState.dailySlots, storedSessionDates, todayIst);
+  if (dailyFutureErr) return dailyFutureErr;
+
+  const missionFutureErr = validateFutureSessionMarks(nextMissionSteps, existingState.missionSteps, storedSessionDates, todayIst);
+  if (missionFutureErr) return missionFutureErr;
+
   const resolvedPref = schedulePref === 'EVENING' ? 'EVENING' : 'MORNING';
   const confirmedAt =
     existingState.confirmedAt ||
@@ -270,8 +377,24 @@ function buildUpsertStudyPlanPayload({ userId, existingRow, body, nowIso }) {
     existingState.personalisationSource ||
     (onboardingPreferences ? 'onboarding' : 'direct_setup');
 
+  // Preserve an existing confirmed week schedule silently when preferences did not change and caller did not explicitly request regeneration.
+  const keepStoredWeek =
+    existingState.confirmed &&
+    !regenerate &&
+    existingState.plan?.week &&
+    plan.week?.monday &&
+    existingState.plan.week.monday === plan.week.monday &&
+    sameAnswers(existingState.plan.answers, plan.answers);
+
+  const sanitizedWeek = keepStoredWeek
+    ? existingState.plan.week
+    : plan.week
+      ? sanitizePlanBlocksForStorage(plan.week)
+      : undefined;
+
   const storedPlan = {
     ...plan,
+    ...(sanitizedWeek ? { week: sanitizedWeek } : {}),
     confirmed: true,
     confirmedAt,
     updatedAt: nowIso,
@@ -284,8 +407,8 @@ function buildUpsertStudyPlanPayload({ userId, existingRow, body, nowIso }) {
       user_id: userId,
       plan_data: storedPlan,
       checklist_state: checklist !== undefined ? sanitizeMarks(checklist) : existingState.checklist,
-      mission_steps: missionSteps !== undefined ? sanitizeMarks(missionSteps) : existingState.missionSteps,
-      daily_slots: dailySlots !== undefined ? sanitizeMarks(dailySlots) : existingState.dailySlots,
+      mission_steps: nextMissionSteps,
+      daily_slots: nextDailySlots,
       schedule_preference: resolvedPref,
       updated_at: nowIso,
     },
@@ -298,6 +421,9 @@ function buildUpsertStudyPlanPayload({ userId, existingRow, body, nowIso }) {
 }
 
 module.exports = {
+  getIstDateKey,
+  extractDateKeyFromSlotKey,
+  validateFutureSessionMarks,
   sanitizeOnboardingPreferences,
   classifyStudyPlanRow,
   buildUpsertStudyPlanPayload,
