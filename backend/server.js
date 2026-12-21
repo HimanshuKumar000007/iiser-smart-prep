@@ -48,6 +48,7 @@ const mockRecommendations = require("./services/mockRecommendations");
 const studentActionOrchestrator = require("./services/studentActionOrchestrator");
 const studyCoachPresenter = require("./services/studyCoachPresenter");
 const performanceInsightsService = require("./services/performanceInsightsService");
+const { gradeChapterQuizQuestions } = require("./services/chapterQuizGrader");
 const { attemptDataCache, CACHE_DURATION, invalidateAttemptDataCache } = require("./services/attemptCache");
 // (mailer import removed)
 
@@ -2251,7 +2252,7 @@ app.get("/api/dashboard-summary", authMiddleware, async (req, res) => {
     const quizStudySeconds = quizAttempts.reduce((sum, q) => sum + Math.max(0, Number(q.total_time_seconds) || 0), 0);
     const total_study_time = resultStudySeconds + quizStudySeconds;
 
-    // 7. Subject-wise performance computed from actual per-question attempts (answered questions only)
+    // 7. Subject-wise performance & unified assessment accuracy (excluding skips)
     const subjectStats = {};
     const mockTestResultIds = new Set(mockTests.map(m => m.id).filter(Boolean));
     const questionRowsForMocks = mockQuestionAttempts.filter(qa =>
@@ -2266,7 +2267,7 @@ app.get("/api/dashboard-summary", authMiddleware, async (req, res) => {
         if (!subject || subject === 'Unknown') return;
         const isAnswered = qa.selected_answer !== null && qa.selected_answer !== undefined && qa.selected_answer !== -1;
         if (!subjectStats[subject]) {
-          subjectStats[subject] = { attemptIds: new Set(), total_correct: 0, total_answered: 0 };
+          subjectStats[subject] = { attemptIds: new Set(), total_correct: 0, total_answered: 0, quizCount: 0, quizCorrect: 0, quizAnswered: 0 };
         }
         subjectStats[subject].attemptIds.add(qa.mock_result_id);
         if (isAnswered) {
@@ -2278,7 +2279,7 @@ app.get("/api/dashboard-summary", authMiddleware, async (req, res) => {
       mockTests.forEach(result => {
         const subject = result.subject || "General";
         if (!subjectStats[subject]) {
-          subjectStats[subject] = { attemptIds: new Set(), total_correct: 0, total_answered: 0 };
+          subjectStats[subject] = { attemptIds: new Set(), total_correct: 0, total_answered: 0, quizCount: 0, quizCorrect: 0, quizAnswered: 0 };
         }
         if (result.id) subjectStats[subject].attemptIds.add(result.id);
         else subjectStats[subject].attemptIds.add(`row_${subjectStats[subject].attemptIds.size}`);
@@ -2287,18 +2288,57 @@ app.get("/api/dashboard-summary", authMiddleware, async (req, res) => {
       });
     }
 
+    let quiz_attempts_count = 0;
+    let quizCorrectTotal = 0;
+    let quizAnsweredTotal = 0;
+    quizAttempts.forEach(qa => {
+      quiz_attempts_count++;
+      const corr = qa.correct_answers || 0;
+      const wrong = qa.wrong_answers || 0;
+      const answered = corr + wrong;
+      quizCorrectTotal += corr;
+      quizAnsweredTotal += answered;
+      const subj = qa.subject;
+      if (!subj || subj === 'Unknown') return;
+      if (!subjectStats[subj]) {
+        subjectStats[subj] = { attemptIds: new Set(), total_correct: 0, total_answered: 0, quizCount: 0, quizCorrect: 0, quizAnswered: 0 };
+      }
+      subjectStats[subj].quizCount += 1;
+      subjectStats[subj].quizCorrect += corr;
+      subjectStats[subj].quizAnswered += answered;
+    });
+
+    const quiz_accuracy = quizAnsweredTotal > 0 ? Math.round((quizCorrectTotal / quizAnsweredTotal) * 100) : null;
+    const overall_assessed_questions = totalAnswered + quizAnsweredTotal;
+    const overall_assessed_accuracy = overall_assessed_questions > 0
+      ? Math.round(((totalCorrect + quizCorrectTotal) / overall_assessed_questions) * 100)
+      : null;
+
     const subject_performance = Object.entries(subjectStats)
-      .filter(([, stats]) => stats.total_answered > 0)
-      .map(([subject, stats]) => ({
-        subject,
-        attempts: stats.attemptIds.size,
-        accuracy: Math.round((stats.total_correct / stats.total_answered) * 100)
-      }));
+      .filter(([, stats]) => (stats.total_answered + stats.quizAnswered) > 0)
+      .map(([subject, stats]) => {
+        const combinedAnswered = stats.total_answered + stats.quizAnswered;
+        const combinedCorrect = stats.total_correct + stats.quizCorrect;
+        return {
+          subject,
+          attempts: stats.attemptIds.size,
+          mockAccuracy: stats.total_answered > 0 ? Math.round((stats.total_correct / stats.total_answered) * 100) : null,
+          quizAttempts: stats.quizCount,
+          quizAccuracy: stats.quizAnswered > 0 ? Math.round((stats.quizCorrect / stats.quizAnswered) * 100) : null,
+          assessedQuestions: combinedAnswered,
+          accuracy: combinedAnswered > 0 ? Math.round((combinedCorrect / combinedAnswered) * 100) : 0
+        };
+      });
 
     res.json({
       name: user?.name || user?.email?.split('@')[0] || "Aspirant",
       accuracy,
       total_attempts,
+      quiz_attempts_count,
+      quiz_accuracy,
+      quiz_questions_answered: quizAnsweredTotal,
+      overall_assessed_accuracy,
+      overall_assessed_questions,
       pyq_attempts,
       streak_days,
       best_score,
@@ -2507,17 +2547,24 @@ app.post("/api/chapter-quiz/submit", authMiddleware, quizSubmitRateLimiter, quiz
       }
       seenOrders.add(q.question_order);
 
-      // Derive correctness & stats
-      const isCorrect = q.selectedOption !== null && q.selectedOption !== undefined && q.selectedOption === q.correctAnswerIndex;
-      if (isCorrect) {
-        correct_answers++;
-      } else if (q.selectedOption === null || q.selectedOption === undefined) {
-        unanswered_answers++;
-      } else {
-        wrong_answers++;
-      }
       total_time_seconds += q.time_taken_seconds;
     }
+
+    // Grade against authoritative server-side chapter quiz catalog when available
+    const graded = gradeChapterQuizQuestions({
+      chapterId: chapter_id,
+      questions
+    });
+    if (graded.mismatchCount > 0) {
+      console.warn(
+        `[chapter-quiz/submit] Overrode ${graded.mismatchCount} client correctAnswerIndex value(s) from authoritative catalog for ${chapter_id}`
+      );
+    }
+
+    correct_answers = graded.correctCount;
+    wrong_answers = graded.wrongCount;
+    unanswered_answers = graded.unansweredCount;
+    total_time_seconds = graded.totalTimeSeconds;
 
     // Double check totals consistency
     if (correct_answers + wrong_answers + unanswered_answers !== total_questions) {
@@ -2579,17 +2626,17 @@ app.post("/api/chapter-quiz/submit", authMiddleware, quizSubmitRateLimiter, quiz
 
     const quizAttemptId = parentData[0].id;
 
-    // Prepare child records
-    const childRecords = questions.map(q => ({
+    // Prepare child records (using authoritative graded metadata)
+    const childRecords = graded.gradedQuestions.map(q => ({
       quiz_attempt_id: quizAttemptId,
       user_id,
       chapter_id,
       question_id: q.question_id,
       topic_id: q.topic_id,
       difficulty: q.difficulty,
-      selected_answer: q.selectedOption !== undefined ? q.selectedOption : null,
-      correct_answer: q.correctAnswerIndex,
-      is_correct: q.selectedOption !== null && q.selectedOption !== undefined && q.selectedOption === q.correctAnswerIndex,
+      selected_answer: q.selected_answer,
+      correct_answer: q.correct_answer,
+      is_correct: q.is_correct,
       time_taken_seconds: q.time_taken_seconds,
       estimated_time_seconds: q.estimated_time_seconds,
       question_order: q.question_order,

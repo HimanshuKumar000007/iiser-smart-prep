@@ -294,7 +294,6 @@ function generateMasteryStates(analyticsResponse, weaknessResponse, parentAttemp
 
   const chAnalyticsList = analyticsResponse?.analytics?.chapters || [];
 
-  console.log("DEBUG generateMasteryStates - weaknessResponse:", JSON.stringify(weaknessResponse, null, 2));
   const masteryList = catalogKeys.map(chId => {
     const catEntry = catalog[chId];
     const chAna = chAnalyticsList.find(a => a.chapterId === chId);

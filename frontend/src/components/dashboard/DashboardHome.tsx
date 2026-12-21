@@ -88,7 +88,7 @@ export function DashboardHome({
   student, data, slsData, loading, slsLoading, unavailable, plan, planning, planner, entitlement, onNavigate, onRetry, children,
 }: HomeProps) {
   const [measure, setMeasure] = useState('lessons');
-  const hasStats = !loading && !unavailable && !!(data?.total_attempts || data?.completed_lessons_count || data?.streak_days);
+  const hasStats = !loading && !unavailable && !!(data?.total_attempts || data?.quiz_attempts_count || data?.completed_lessons_count || data?.streak_days);
   const started = hasStats || !!plan?.hasData;
   const tasks = activities(plan);
   const now = new Date();
@@ -137,13 +137,22 @@ export function DashboardHome({
   const next = tasks[0];
   const firstName = student.trim().split(/\s+/)[0];
   const showName = firstName.length > 0 && firstName.length <= 16 && !['Student', 'Aspirant'].includes(firstName);
-  const accuracy = data?.total_attempts ? Math.round(data.accuracy) + '%' : '—';
+  const accuracy = data?.total_attempts
+    ? Math.round(data.accuracy) + '%'
+    : data?.overall_assessed_accuracy != null
+      ? Math.round(data.overall_assessed_accuracy) + '%'
+      : '—';
+  const accuracyLabel = data?.total_attempts
+    ? 'Mock accuracy'
+    : data?.quiz_attempts_count
+      ? 'Quiz accuracy'
+      : 'Accuracy';
   const days = useStudyCountdown();
   const stats = [
     { label: 'Day streak', value: data?.streak_days, icon: Flame, tone: 'peach', route: 'path' },
-    { label: 'Lessons done', value: data?.completed_lessons_count, icon: BookOpen, tone: 'sky', route: 'smart_lessons' },
+    { label: data?.completed_lessons_count === 1 ? 'Lesson done' : 'Lessons done', value: data?.completed_lessons_count, icon: BookOpen, tone: 'sky', route: 'smart_lessons' },
     { label: 'Mock attempts', value: data?.total_attempts, icon: ClipboardCheck, tone: 'violet', route: 'mock_tests:history' },
-    { label: 'Accuracy', value: accuracy, icon: Target, tone: 'mint', route: 'analytics' },
+    { label: accuracyLabel, value: accuracy, icon: Target, tone: 'mint', route: 'analytics' },
   ];
 
   function open(activity: Activity) {
@@ -207,10 +216,15 @@ export function DashboardHome({
           {subjectCards.map(({ name, tone, count }) => {
             const row = data?.subject_performance?.find(r => r.subject.toLowerCase() === name.toLowerCase());
             const lessons = !hasStats || measure === 'lessons';
+            const hasSubjectAssessment = Boolean((row?.attempts ?? 0) > 0 || (row?.quizAttempts ?? 0) > 0);
             const percent = !hasStats ? null : lessons ? data?.lessonProgressMap[name] :
-              row?.attempts ? Math.round(row.accuracy) : null;
+              hasSubjectAssessment && row ? Math.round(row.accuracy) : null;
             const detail = percent == null ? (lessons ? count + ' chapters' : 'No attempts') :
-              percent + (lessons ? '% complete' : '% accuracy');
+              percent + (lessons
+                ? '% complete'
+                : (row?.attempts ?? 0) === 0 && (row?.quizAttempts ?? 0) > 0
+                  ? '% quiz accuracy'
+                  : '% accuracy');
             return (
               <button key={name} className={tone} onClick={() => onNavigate(lessons ? 'smart_lessons:' + name : 'analytics')}
                 aria-label={name + ', ' + detail + (lessons ? ', open lessons' : ', open performance')}>

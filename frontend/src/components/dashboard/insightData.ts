@@ -1,5 +1,6 @@
 import { Atom, Dna, FlaskConical, Pi } from 'lucide-react';
 import { LESSONS_DATA } from '../../data/lessons';
+import { formatTopicLabel } from '../../data/topicLabels';
 import catalog from '../../data/mockTests/mockCatalog.json';
 import { count, percentage, requireData } from '../../hooks/useStudentResource';
 import type { MockResultAnalysisData } from '../../hooks/useMockResultAnalysis';
@@ -82,7 +83,9 @@ export function getPriorities(lessons: SlsDashboardData) {
   const analysis = lessons.weaknesses?.weaknessAnalysis;
   const due = new Set(lessons.revision?.revisionQueue.filter(item => item?.isDue).map(item => item.chapterId));
   const entries: Priority[] = [];
-  let measured = false;
+  let measured =
+    (lessons.analytics?.analytics?.overall?.totalAttempts ?? 0) > 0 ||
+    (lessons.mastery?.mastery?.some(m => m.attemptCount > 0) ?? false);
   let invalid = false;
   if (analysis) {
     const seen = new Set<string>();
@@ -102,7 +105,9 @@ export function getPriorities(lessons: SlsDashboardData) {
       if (String(item.severity) === 'none') continue;
       if (!chapter || !Object.hasOwn(labels, item.severity)) { invalid = true; continue; }
       if (!topic && seen.has(chapter.id)) continue;
-      const title = topic && typeof item.topicTitle === 'string' && item.topicTitle.trim() ? item.topicTitle : chapter.title;
+      const title = topic
+        ? (typeof item.topicTitle === 'string' && item.topicTitle.trim() ? item.topicTitle : formatTopicLabel(item.topicId))
+        : chapter.title;
       const id = chapter.id + '-' + title;
       if (ids.has(id)) continue;
       ids.add(id);
@@ -116,6 +121,76 @@ export function getPriorities(lessons: SlsDashboardData) {
   return { entries: entries.sort((a, b) => b.weight - a.weight), measured, invalid };
 }
 
+export type RevisitConcept = {
+  id: string;
+  chapter: string;
+  chapterTitle: string;
+  subject: string;
+  title: string;
+  accuracy: number;
+  missedCount: number;
+  sampleSize: number;
+};
+
+export function getConceptsToRevisit(lessons: SlsDashboardData): RevisitConcept[] {
+  const wa = lessons.weaknesses?.weaknessAnalysis;
+  const chapters = lessons.analytics?.analytics?.chapters ?? [];
+  const chapterSubject = new Map<string, { subject: string; title: string }>(
+    LESSONS_DATA.map((l) => [l.id, { subject: l.subject, title: l.title }])
+  );
+  chapters.forEach((c) => {
+    if (!chapterSubject.has(c.chapterId)) {
+      chapterSubject.set(c.chapterId, { subject: c.subject, title: c.chapterId });
+    }
+  });
+
+  const out: RevisitConcept[] = [];
+  const seen = new Set<string>();
+  const addItem = (
+    chapterId: string,
+    topicId: string,
+    topicTitle: string | undefined,
+    accuracy: number,
+    missedCount: number,
+    sampleSize: number
+  ) => {
+    const key = `${chapterId}::${topicId}`;
+    if (seen.has(key) || !topicId) return;
+    seen.add(key);
+    const meta = chapterSubject.get(chapterId);
+    if (!meta || !subjects.some((s) => s.name === meta.subject)) return;
+    out.push({
+      id: key,
+      chapter: chapterId,
+      chapterTitle: meta.title,
+      subject: meta.subject,
+      title: topicTitle || formatTopicLabel(topicId),
+      accuracy: Math.round(accuracy),
+      missedCount: Math.max(1, missedCount),
+      sampleSize: Math.max(1, sampleSize),
+    });
+  };
+
+  for (const t of [...(wa?.conceptsToRevisit ?? []), ...(wa?.insufficientEvidence?.topics ?? [])]) {
+    if (!t || (t.accuracy ?? 100) >= 100) continue;
+    addItem(
+      t.chapterId,
+      t.topicId,
+      t.topicTitle,
+      t.accuracy,
+      t.incorrectCount ?? 1,
+      t.questionsAttempted ?? t.questionCount ?? 1
+    );
+  }
+
+  for (const t of lessons.analytics?.analytics?.topics ?? []) {
+    if (!t || ((t.wrong ?? 0) <= 0 && (t.accuracy ?? 100) >= 100)) continue;
+    addItem(t.chapterId, t.topicId, undefined, t.accuracy, t.wrong || 1, t.attempts || 1);
+  }
+
+  return out.sort((a, b) => b.missedCount - a.missedCount || a.accuracy - b.accuracy);
+}
+
 export function getReviews(lessons: SlsDashboardData) {
   const reviews = (lessons.revision?.revisionQueue ?? []).flatMap(item => {
     const chapter = chapters.get(item?.chapterId);
@@ -125,7 +200,15 @@ export function getReviews(lessons: SlsDashboardData) {
   const mastery = (lessons.mastery?.mastery ?? []).flatMap(item => {
     const chapter = chapters.get(item?.chapterId);
     if (!chapter || !count(item.attemptCount) || !item.attemptCount || !percentage(item.masteryScore)) return [];
-    return [{ ...chapter, detail: Math.round(item.masteryScore) + '/100' }];
+    const stateLabel =
+      item.state === 'MASTERED'
+        ? 'Mastered'
+        : item.state === 'STRONG'
+          ? 'Strong'
+          : item.state === 'WEAK'
+            ? 'Needs review'
+            : 'In progress';
+    return [{ ...chapter, detail: `${Math.round(item.masteryScore)}/100 · ${stateLabel}` }];
   });
   return { reviews, mastery };
 }
