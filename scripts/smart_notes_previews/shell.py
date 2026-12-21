@@ -31,7 +31,7 @@ def render_header(context: str = "chapter") -> str:
       <div class="sp-head sp-wrap">
         <a class="sp-brand" href="/"><svg aria-hidden="true"><use href="#sp-mark"/></svg><span>IISER <b>SmartPrep</b></span></a>
         <nav class="sp-nav" aria-label="Main navigation">
-          <a class="sp-button sp-mobile sp-drawer-cta" href="/onboarding">Get started <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+          <a class="sp-button sp-mobile sp-drawer-cta" href="/login?mode=signup">Get started <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
           <details>
             <summary class="is-current">Learn <svg aria-hidden="true"><use href="#sp-chevron"/></svg></summary>
             <div class="sp-list">
@@ -71,7 +71,7 @@ def render_header(context: str = "chapter") -> str:
         </nav>
         <div class="sp-head-end">
           <a class="sp-login sp-desktop" href="/login">Log in</a>
-          <a class="sp-button sp-head-cta" href="/onboarding">Get started <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+          <a class="sp-button sp-head-cta" href="/login?mode=signup">Get started <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
           <button class="sp-icon sp-mobile" id="open-menu" type="button" hidden aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu" aria-haspopup="dialog">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
           </button>
