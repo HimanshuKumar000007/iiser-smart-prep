@@ -101,10 +101,10 @@ export function WeakAreasPage(props: Props) {
     </> : <section className="is-card wa-empty" role="status">
       {measured && !unavailable ? <CheckCircle2/> : <Target/>}
       <h2>{pending ? 'Checking your practice…' : unavailable ? 'Practice results unavailable' :
-        subject ? 'No priority topics in ' + subject : measured ? 'No priority topics right now' : 'Find your first focus area'}</h2>
+        subject ? 'No priority topics in ' + subject : measured ? 'No priority topics right now' : 'Discover your focus areas'}</h2>
       {!pending && <>
         <p>{subject ? 'Choose another subject or try a chapter quiz to check your understanding.' :
-          'Take a chapter quiz or Full Mock 01. Your results help identify which topics to revisit.'}</p>
+          'Complete a chapter quiz or full mock to find topics that need more practice.'}</p>
         <div className="wa-actions">
           <button onClick={() => onNavigate('smart_lessons' + (subject ? ':' + subject : ''))}><BookOpen/>Smart Lessons</button>
           <button className="wa-practise" onClick={() => subject ? setSubject('') : onNavigate('mock_tests:mocks:IAT_FULL_01')}>

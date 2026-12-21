@@ -164,6 +164,19 @@ html:has(.is-drawer[open]) {overflow:hidden}
 .is-tasks button:hover strong,.is-tasks button:hover>svg,.is-stats button:hover strong {color:var(--blue)}
 .is-tasks .is-tile {width:40px;height:40px;border-radius:12px}
 .is-tasks .is-tile svg {width:20px;height:20px}
+.is-plan-setup {display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:2px 0 16px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.is-plan-desc {margin:0;font-size:14px;line-height:1.6;color:var(--muted);max-width:52ch}
+.is-plan-cta {
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:10px 20px;
+  border-radius:11px;background:#006dce;color:#ffffff;font-weight:600;font-size:14px;line-height:1.25;
+  border:1px solid transparent;cursor:pointer;transition:background-color .16s ease,transform .12s ease
+}
+.is-plan-cta svg {color:#ffffff;flex-shrink:0;transition:transform .16s ease}
+.is-plan-cta:hover {background:#005bb0}
+.is-plan-cta:hover svg {transform:translateX(2px)}
+.is-plan-cta:active {background:#004e98;transform:translateY(1px)}
+.is-plan-cta:focus-visible {outline:2px solid #006dce;outline-offset:2px}
+.dark .is-plan-cta:focus-visible {outline-color:#78b7ff}
 
 /* Inline tutor */
 .is-assistant {
@@ -284,6 +297,10 @@ html:has(.is-drawer[open]) {overflow:hidden}
   .is-home .is-assistant textarea {font-size:16px}
   .is-prompts button {min-height:44px}
 }
+@media (max-width:640px) {
+  .is-plan-setup {align-items:stretch}
+  .is-plan-cta {width:100%}
+}
 @media (max-width:520px) {
 .is-banner {background:linear-gradient(155deg,#e6f3ff 35%,transparent 78%),linear-gradient(#a3d7ff,#fff1d3 85%)}
   .dark .is-banner {background:linear-gradient(155deg,#162c47 36%,transparent 78%),linear-gradient(#101d40,#495d89 74%)}
@@ -292,8 +309,10 @@ html:has(.is-drawer[open]) {overflow:hidden}
   .is-kicker {font-size:9px}
   .is-kicker:before {width:16px}
   .is-art {max-width:min(85%,350px);right:-9%}
-  .is-next {max-width:61%;font-size:12px}
-  .is-actions {max-width:62%}
+  .is-banner .is-next {max-width:61%;font-size:12px}
+  .is-banner .is-actions {max-width:62%}
+  .is-plan-cta {min-height:44px;font-size:14px;padding:11px 18px}
+  .is-plan-cta svg {width:17px}
   .is-subject-grid {gap:10px}
   .is-subject-grid button {min-height:98px;border-radius:15px;padding:13px}
   .is-subject-grid strong {font-size:15px}
@@ -313,8 +332,8 @@ html:has(.is-drawer[open]) {overflow:hidden}
   .is-top .is-brand {font-size:14px;gap:4px}
   .is-top .is-brand svg {width:25px}
   .is-section-heading h2 {font-size:16px}
-  .is-actions button {font-size:11px}
-  .is-actions button svg {display:none}
+  .is-banner .is-actions button {font-size:11px}
+  .is-banner .is-actions button svg {display:none}
   .is-card {padding-inline:13px}
   .is-stats button {padding-inline:6% 1%;font-size:10px}
   .is-tasks button {gap:9px}

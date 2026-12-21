@@ -132,7 +132,7 @@ export function PerformanceInsights({ dashboardData, onNavigate }: Props) {
       </svg><strong>{current == null ? '—' : current + '%'}</strong></div>
       <div>
         <h2>Preparation readiness</h2>
-        <p>{current == null ? insights.loading ? 'Syncing results…' : partial || insights.error ? 'Waiting for results' : 'Complete a quiz to get started.' :
+        <p>{current == null ? insights.loading ? 'Syncing results…' : partial || insights.error ? 'Waiting for results' : 'Complete a chapter quiz for an early estimate or take a full mock for a more complete assessment.' :
           readinessTarget(data!)}</p>
         <button className="mc-link" onClick={() => setHelp(true)}><CircleHelp size={15}/>How it works</button>
       </div>
