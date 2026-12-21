@@ -70,6 +70,7 @@ test('resolveHeroRecommendation selects honest State A/B/C/D labels without fabr
     }),
     started: true,
     planReady: false,
+    isPro: true,
   });
   assert.equal(stateB.state, 'B_CONTINUE_LEARNING');
   assert.equal(stateB.prefix, 'Continue learning');
@@ -84,6 +85,7 @@ test('resolveHeroRecommendation selects honest State A/B/C/D labels without fabr
         id: 'act-rev',
         type: 'COMPLETE_DUE_REVISION',
         source: 'REVISION_QUEUE',
+        evidenceLevel: 'SUFFICIENT',
         chapterId: 'chem_basic_concepts',
         chapterTitle: 'Some Basic Concepts of Chemistry',
         title: 'Some Basic Concepts of Chemistry',
@@ -93,6 +95,7 @@ test('resolveHeroRecommendation selects honest State A/B/C/D labels without fabr
     }),
     started: true,
     planReady: false,
+    isPro: true,
   });
   assert.equal(stateD.state, 'D_RECOMMENDED_REVISION');
   assert.equal(stateD.prefix, 'Recommended revision');
@@ -103,6 +106,7 @@ test('resolveHeroRecommendation selects honest State A/B/C/D labels without fabr
     plan: makePlan(),
     started: false,
     planReady: true,
+    isPro: true,
     nextPlannedSession: {
       title: 'Laws of Motion',
       route: '/smart-lessons/phy_mechanics',
