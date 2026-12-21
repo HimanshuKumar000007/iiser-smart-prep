@@ -3119,15 +3119,24 @@ app.post("/api/lesson/session", authMiddleware, lessonAccess, async (req, res) =
     if (!chapterId || !subject) {
       return res.status(400).json({ error: "Missing required fields chapterId or subject" });
     }
+    const cleanChapterId = String(chapterId).replace(/^lesson_/, '');
 
-    const { data: existingSession } = await supabase
-      .from("student_lesson_sessions")
-      .select("status, scroll_progress")
-      .eq("user_id", userId)
-      .eq("chapter_id", chapterId)
-      .maybeSingle();
+    const [{ data: existingSession }, { data: existingCompletedRow }] = await Promise.all([
+      supabase
+        .from("student_lesson_sessions")
+        .select("status, scroll_progress")
+        .eq("user_id", userId)
+        .eq("chapter_id", cleanChapterId)
+        .maybeSingle(),
+      supabase
+        .from("mock_results")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("mock_id", `lesson_${cleanChapterId}`)
+        .maybeSingle()
+    ]);
 
-    const alreadyCompleted = existingSession?.status === 'completed';
+    const alreadyCompleted = existingSession?.status === 'completed' || Boolean(existingCompletedRow);
     const nextStatus = alreadyCompleted ? 'completed' : (status || 'started');
     const nextProgress = alreadyCompleted
       ? 100
@@ -3137,7 +3146,7 @@ app.post("/api/lesson/session", authMiddleware, lessonAccess, async (req, res) =
       .from("student_lesson_sessions")
       .upsert([{
         user_id: userId,
-        chapter_id: chapterId,
+        chapter_id: cleanChapterId,
         subject,
         scroll_progress: nextProgress,
         status: nextStatus,
@@ -3166,19 +3175,29 @@ app.patch("/api/lesson/session/progress", authMiddleware, lessonAccess, async (r
     if (!chapterId || scrollProgress === undefined) {
       return res.status(400).json({ error: "Missing chapterId or scrollProgress" });
     }
+    const cleanChapterId = String(chapterId).replace(/^lesson_/, '');
 
-    const { data: existingSession } = await supabase
-      .from("student_lesson_sessions")
-      .select("status, scroll_progress")
-      .eq("user_id", userId)
-      .eq("chapter_id", chapterId)
-      .maybeSingle();
+    const [{ data: existingSession }, { data: existingCompletedRow }] = await Promise.all([
+      supabase
+        .from("student_lesson_sessions")
+        .select("status, scroll_progress")
+        .eq("user_id", userId)
+        .eq("chapter_id", cleanChapterId)
+        .maybeSingle(),
+      supabase
+        .from("mock_results")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("mock_id", `lesson_${cleanChapterId}`)
+        .maybeSingle()
+    ]);
 
-    const alreadyCompleted = existingSession?.status === 'completed';
-    const status = alreadyCompleted ? 'completed' : (scrollProgress === 100 ? 'viewed_to_end' : 'in_progress');
+    const alreadyCompleted = existingSession?.status === 'completed' || Boolean(existingCompletedRow);
+    const clampedProgress = Math.min(100, Math.max(0, Number(scrollProgress) || 0));
+    const status = alreadyCompleted ? 'completed' : (clampedProgress === 100 ? 'viewed_to_end' : 'in_progress');
     const nextProgress = alreadyCompleted
       ? 100
-      : Math.max(Number(scrollProgress) || 0, Number(existingSession?.scroll_progress) || 0);
+      : Math.max(clampedProgress, Number(existingSession?.scroll_progress) || 0);
 
     const { error } = await supabase
       .from("student_lesson_sessions")
@@ -3188,7 +3207,7 @@ app.patch("/api/lesson/session/progress", authMiddleware, lessonAccess, async (r
         last_active_at: new Date().toISOString()
       })
       .eq("user_id", userId)
-      .eq("chapter_id", chapterId);
+      .eq("chapter_id", cleanChapterId);
 
     if (error) throw error;
     res.json({ success: true });
@@ -3256,7 +3275,7 @@ app.post("/api/lesson/session/complete", authMiddleware, lessonAccess, async (re
             subject,
             difficulty: "Standard"
           }]);
-        if (insertErr) throw insertErr;
+        if (insertErr && insertErr.code !== '23505') throw insertErr;
       }
     } else {
       const { error: deleteErr } = await supabase
@@ -3499,11 +3518,31 @@ app.get("/api/student/action-plan", authMiddleware, async (req, res) => {
       console.error("Error fetching revisions:", revisionsRes.reason || "database error");
     }
 
-    // Derive active lessons from database sessions instead of relying on frontend query params (G4 fix)
+    // Merge authoritative completed chapters from BOTH student_lesson_sessions and legacy mock_results rows
+    const completedChapterIdsSet = new Set();
+    lessonSessions.forEach(s => {
+      if (s && s.status === 'completed' && s.chapter_id) {
+        completedChapterIdsSet.add(String(s.chapter_id).replace(/^lesson_/, ''));
+      }
+    });
+    rawMockResults.forEach(mr => {
+      if (mr && (mr.mock_title === 'SMART_LESSON' || (mr.mock_id && mr.mock_id.startsWith('lesson_')))) {
+        const cleanId = String(mr.mock_id || '').replace(/^lesson_/, '');
+        if (cleanId) completedChapterIdsSet.add(cleanId);
+      }
+    });
+    const completedChapterIds = Array.from(completedChapterIdsSet);
+
+    // Derive active lessons from database sessions, excluding any already completed chapters
     const activeLessons = lessonSessions
-      .filter(s => s.status === 'started' || s.status === 'in_progress' || s.status === 'viewed_to_end')
+      .filter(s => {
+        if (!s || !s.chapter_id) return false;
+        const cleanId = String(s.chapter_id).replace(/^lesson_/, '');
+        if (completedChapterIdsSet.has(cleanId)) return false;
+        return s.status === 'started' || s.status === 'in_progress' || s.status === 'viewed_to_end';
+      })
       .map(s => ({
-        chapterId: s.chapter_id,
+        chapterId: String(s.chapter_id).replace(/^lesson_/, ''),
         progress: s.scroll_progress,
         lastOpened: new Date(s.last_active_at).getTime()
       }))
@@ -3573,12 +3612,14 @@ app.get("/api/student/action-plan", authMiddleware, async (req, res) => {
       mockLearningActions: mockLearningActionsRes,
       slsMastery,
       activeLessons,
+      completedChapterIds,
       mockAttemptsCount: mockResults.length,
       evidence: {
         quizAttempts: parentAttempts,
         mockResults,
         lessonSessions,
-        revisions
+        revisions,
+        completedChapterIds
       }
     });
 

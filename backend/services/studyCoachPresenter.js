@@ -67,14 +67,14 @@ function presentStudyCoach({
     }
   }
 
-  // 3. Select Actionable Plan Actions (top 3)
+  // 3. Select Actionable Plan Actions (top 3), excluding already-completed actions
   const planCandidates = [];
-  if (actionPlan.primaryAction && actionPlan.primaryAction.type !== 'NO_ACTION') {
+  if (actionPlan.primaryAction && actionPlan.primaryAction.type !== 'NO_ACTION' && actionPlan.primaryAction.state !== 'COMPLETED') {
     planCandidates.push(actionPlan.primaryAction);
   }
   if (Array.isArray(actionPlan.secondaryActions)) {
     actionPlan.secondaryActions.forEach(a => {
-      if (a && a.type !== 'NO_ACTION' && !planCandidates.some(p => p.id === a.id)) {
+      if (a && a.type !== 'NO_ACTION' && a.state !== 'COMPLETED' && !planCandidates.some(p => p.id === a.id)) {
         planCandidates.push(a);
       }
     });
@@ -131,6 +131,7 @@ function presentStudyCoach({
       durationSource,
       reasonCode: action.type,
       chapterId: action.chapterId || null,
+      chapterTitle: action.chapterTitle || null,
       subject: action.subject || null,
       ctaLabel
     };
@@ -170,7 +171,7 @@ function presentStudyCoach({
     } else if (primary && (primary.type === 'QUIZ' || primary.type === 'PYQ' || primary.reasonCode === 'REVISE_CRITICAL_CHAPTER' || primary.reasonCode === 'POST_MOCK_REVISION' || primary.chapterId)) {
       status = "NEEDS_FOCUS";
       coachTitle = primary.subject ? `Strengthen ${primary.subject} foundations` : "Strengthen weak chapters";
-      coachMessage = `${primary.description || 'Targeted review needed'} in ${primary.chapterId || 'weak chapters'}.`;
+      coachMessage = `${primary.description || 'Targeted review needed'} in ${primary.chapterTitle || primary.subject || 'priority chapters'}.`;
       coachReason = "Based on low accuracy or repeated mistakes.";
     } else if (primary && primary.type === 'FULL_MOCK') {
       status = "MOCK_READY";

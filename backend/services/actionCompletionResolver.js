@@ -18,8 +18,18 @@ function resolveActionState(action, evidence = {}) {
     quizAttempts = [],
     mockResults = [],
     lessonSessions = [],
-    revisions = []
+    revisions = [],
+    completedChapterIds = []
   } = evidence;
+  const completedSet = new Set(
+    (Array.isArray(completedChapterIds) ? completedChapterIds : Array.from(completedChapterIds || []))
+      .map(id => String(id).replace(/^lesson_/, ''))
+  );
+  lessonSessions.forEach(s => {
+    if (s && s.status === 'completed' && s.chapter_id) {
+      completedSet.add(String(s.chapter_id).replace(/^lesson_/, ''));
+    }
+  });
 
   const { type, chapterId, mockId, topicId } = action;
 
@@ -33,14 +43,17 @@ function resolveActionState(action, evidence = {}) {
   switch (type) {
     case 'RESUME_ACTIVE_LESSON': {
       if (!chapterId) return 'AVAILABLE';
+      const cleanId = String(chapterId).replace(/^lesson_/, '');
+      if (completedSet.has(cleanId)) return 'COMPLETED';
+
       // Find the corresponding lesson session
-      const session = lessonSessions.find(s => s.chapter_id === chapterId);
+      const session = lessonSessions.find(s => String(s.chapter_id).replace(/^lesson_/, '') === cleanId);
       if (!session) return 'AVAILABLE';
 
       // Check if a subsequent quiz attempt exists after this session was started
       const startedEpoch = new Date(session.started_at).getTime();
       const hasCompletedQuiz = quizAttempts.some(q => 
-        q.chapter_id === chapterId && 
+        String(q.chapter_id).replace(/^lesson_/, '') === cleanId && 
         new Date(q.completed_at || q.created_at).getTime() > startedEpoch
       );
 
@@ -49,7 +62,7 @@ function resolveActionState(action, evidence = {}) {
       }
 
       if (session.scroll_progress === 100 || session.status === 'viewed_to_end') {
-        return 'IN_PROGRESS'; // Viewed to end but quiz not submitted yet
+        return 'IN_PROGRESS'; // Viewed to end but chapter completion / quiz not submitted yet
       }
 
       if (session.scroll_progress > 0) {
@@ -193,11 +206,13 @@ function resolveActionState(action, evidence = {}) {
 
     case 'START_NEW_LESSON': {
       if (!chapterId) return 'AVAILABLE';
+      const cleanId = String(chapterId).replace(/^lesson_/, '');
+      if (completedSet.has(cleanId)) return 'COMPLETED';
 
-      const hasAttempt = quizAttempts.some(q => q.chapter_id === chapterId);
+      const hasAttempt = quizAttempts.some(q => String(q.chapter_id).replace(/^lesson_/, '') === cleanId);
       if (hasAttempt) return 'COMPLETED';
 
-      const session = lessonSessions.find(s => s.chapter_id === chapterId);
+      const session = lessonSessions.find(s => String(s.chapter_id).replace(/^lesson_/, '') === cleanId);
       if (session) {
         if (session.scroll_progress > 0) return 'IN_PROGRESS';
         return 'STARTED';

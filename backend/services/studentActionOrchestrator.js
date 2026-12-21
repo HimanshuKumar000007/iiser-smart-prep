@@ -39,12 +39,25 @@ function buildStudentActionPlan({
   mockLearningActions = [],
   slsMastery = [],
   activeLessons = [],
+  completedChapterIds = [],
   mockAttemptsCount = 0,
   completedMissions = [], // Kept for compatibility / direct manual filters if any
   evidence = {}
 } = {}) {
   const candidates = [];
   const generatedAt = new Date().toISOString();
+  const completedSet = new Set(
+    (Array.isArray(completedChapterIds) ? completedChapterIds : Array.from(completedChapterIds || []))
+      .map(id => String(id).replace(/^lesson_/, ''))
+  );
+  if (Array.isArray(evidence?.lessonSessions)) {
+    evidence.lessonSessions.forEach(s => {
+      if (s && s.status === 'completed' && s.chapter_id) {
+        completedSet.add(String(s.chapter_id).replace(/^lesson_/, ''));
+      }
+    });
+  }
+  const quizAttemptsEvidence = Array.isArray(evidence?.quizAttempts) ? evidence.quizAttempts : [];
 
   // Helper to determine evidence level from attempts
   function getEvidenceLevel(attempts) {
@@ -353,17 +366,50 @@ function buildStudentActionPlan({
   if (Array.isArray(activeLessons)) {
     activeLessons.forEach(item => {
       if (!item.chapterId) return;
-      const cat = lookupCatalog(item.chapterId);
+      const cleanId = String(item.chapterId).replace(/^lesson_/, '');
+      if (completedSet.has(cleanId)) return; // Never ask the student to continue/complete a completed chapter.
+
+      const cat = lookupCatalog(cleanId);
       const chapterTitle = cat.chapterTitle || "General";
       const subject = cat.subject || "General";
+      const progress = Math.min(100, Math.max(0, Number(item.progress) || 0));
+
+      // If scroll reached 100% without formal completion, avoid claiming "Complete it to unlock the chapter quiz."
+      if (progress >= 100) {
+        const hasQuizAttempt = quizAttemptsEvidence.some(q => String(q.chapter_id).replace(/^lesson_/, '') === cleanId);
+        if (hasQuizAttempt) return;
+        const definitionId = `active-lesson::${cleanId}::quiz`;
+        const id = `${definitionId}::${item.lastOpened || 0}`;
+        candidates.push({
+          id,
+          definitionId,
+          type: 'COMPLETE_PENDING_QUIZ',
+          source: 'LEARNING_PROGRESS',
+          title: `Check understanding: ${chapterTitle}`,
+          description: `You've reached the end of ${chapterTitle}. Take the chapter quiz to check which concepts need more practice.`,
+          subject,
+          chapterId: cleanId,
+          chapterTitle,
+          route: `/smart-lessons/${cleanId}::quiz`,
+          ctaLabel: 'Take chapter quiz',
+          priority: BASE_PRIORITIES.PENDING_QUIZ,
+          priorityBand: getPriorityBand(BASE_PRIORITIES.PENDING_QUIZ),
+          evidenceLevel: 'SUFFICIENT',
+          reasons: [`Review your understanding of ${chapterTitle} with a short chapter quiz.`],
+          metadata: {
+            progress,
+            lastOpened: item.lastOpened
+          },
+          generatedAt
+        });
+        return;
+      }
 
       const basePriority = BASE_PRIORITIES.CONTINUE_ACTIVE_LESSON;
-      const progress = item.progress || 0;
-      // Urgency modifier matches progress: higher progress = higher urgency to finish
       const urgencyMod = Math.round(progress * 0.15);
       const priority = basePriority + urgencyMod;
 
-      const definitionId = `active-lesson::${item.chapterId}`;
+      const definitionId = `active-lesson::${cleanId}`;
       const id = `${definitionId}::${item.lastOpened || 0}`;
 
       candidates.push({
@@ -372,16 +418,18 @@ function buildStudentActionPlan({
         type: 'RESUME_ACTIVE_LESSON',
         source: 'LEARNING_PROGRESS',
         title: `Resume: ${chapterTitle}`,
-        description: `You are currently ${progress}% through this lesson. Complete it to unlock the chapter quiz.`,
+        description: progress > 0
+          ? `You are ${progress}% through ${chapterTitle}. Pick up where you left off.`
+          : `Pick up where you left off in ${chapterTitle}.`,
         subject,
-        chapterId: item.chapterId,
+        chapterId: cleanId,
         chapterTitle,
-        route: `/smart-lessons/${item.chapterId}`,
-        ctaLabel: 'Continue Lesson',
+        route: `/smart-lessons/${cleanId}`,
+        ctaLabel: 'Resume lesson',
         priority,
         priorityBand: getPriorityBand(priority),
         evidenceLevel: 'SUFFICIENT',
-        reasons: [`Complete your active, unfinished lesson in ${chapterTitle}.`],
+        reasons: [`Continue your unfinished lesson in ${chapterTitle}.`],
         metadata: {
           progress,
           lastOpened: item.lastOpened
@@ -455,8 +503,9 @@ function buildStudentActionPlan({
   });
 
   // Resolve state for ALL deduplicated candidates
+  const enrichedEvidence = { ...evidence, completedChapterIds: Array.from(completedSet) };
   deduplicatedCandidates.forEach(c => {
-    c.state = resolveActionState(c, evidence);
+    c.state = resolveActionState(c, enrichedEvidence);
   });
 
   // Active candidates for CTAs must only be AVAILABLE, STARTED, or IN_PROGRESS
@@ -565,7 +614,7 @@ function getPriorityBand(score) {
 
 function getSystemOnboardingFallback(generatedAt) {
   const defaultChapterId = "phy_units";
-  const item = learningCatalog[defaultChapterId] || { chapterTitle: "Units & Measurements", subject: "Physics" };
+  const item = learningCatalog[defaultChapterId] || { chapterTitle: "Units, Measurements & Error Analysis", subject: "Physics" };
   return {
     id: 'system-fallback::onboarding::0',
     definitionId: 'system-fallback::onboarding',
