@@ -29,6 +29,13 @@ type Insights = {
     totalResponses?: number;
     aggregateQuizAccuracy?: number | null;
     studyStreak: number;
+    streak?: {
+      currentStreak: number;
+      longestStreak: number;
+      lastQualifyingActivityDate: string | null;
+      hasStudiedToday: boolean;
+      timezone: string;
+    };
     mocksCompleted: number;
     chapterQuizzesCompleted?: number;
     quizAccuracy?: number | null;
@@ -101,7 +108,8 @@ export function parsePerformance(input: unknown) {
     totalResponses: o.totalResponses ?? o.questionsSolved,
     aggregateQuizAccuracy: o.aggregateQuizAccuracy ?? r.quizAccuracy ?? o.quizAccuracy ?? null,
     questions: complete ? o.questionsSolved : null,
-    streak: complete ? o.studyStreak : null,
+    streak: complete ? (o.streak?.currentStreak ?? o.studyStreak) : null,
+    streakInfo: complete ? (o.streak ?? null) : null,
     scores: complete ? scores : [],
     weak: topics(result.weakTopics),
     weakConcepts: topics(result.weakConcepts),

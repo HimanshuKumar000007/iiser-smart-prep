@@ -46,6 +46,8 @@ export type PlannedSessionSummary = {
   minutes?: number;
   done?: boolean;
   verifiedDone?: boolean;
+  verifiedDateKey?: string;
+  timingRelation?: 'today' | 'same_day' | 'late';
   markedDone?: boolean;
   isFuture?: boolean;
   skipped?: boolean;

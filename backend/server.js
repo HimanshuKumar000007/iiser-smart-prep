@@ -50,6 +50,7 @@ const studyCoachPresenter = require("./services/studyCoachPresenter");
 const performanceInsightsService = require("./services/performanceInsightsService");
 const { gradeChapterQuizQuestions } = require("./services/chapterQuizGrader");
 const { attemptDataCache, CACHE_DURATION, invalidateAttemptDataCache } = require("./services/attemptCache");
+const { calculateStudyStreak } = require("./services/studyStreakEngine");
 // (mailer import removed)
 
 
@@ -2142,12 +2143,13 @@ app.get("/api/dashboard-summary", authMiddleware, async (req, res) => {
       throw userError;
     }
 
-    // 2. Fetch mock results, quiz attempts, per-question mock attempts, and lesson sessions in parallel
-    const [mockResultsRes, quizAttemptsRes, mockQuestionRes, lessonSessionsRes] = await Promise.all([
+    // 2. Fetch mock results, quiz attempts, per-question mock attempts, lesson sessions, and revisions in parallel
+    const [mockResultsRes, quizAttemptsRes, mockQuestionRes, lessonSessionsRes, revisionsRes] = await Promise.all([
       supabase.from("mock_results").select("*").eq("user_id", user_id).order("created_at", { ascending: false }),
       supabase.from("chapter_quiz_attempts").select("*").eq("user_id", user_id),
       supabase.from("mock_question_attempts").select("mock_result_id, subject, selected_answer, is_correct, mock_id").eq("user_id", user_id),
-      supabase.from("student_lesson_sessions").select("chapter_id, status, last_active_at").eq("user_id", user_id)
+      supabase.from("student_lesson_sessions").select("*").eq("user_id", user_id),
+      supabase.from("student_revisions").select("*").eq("user_id", user_id).eq("status", "completed")
     ]);
 
     if (mockResultsRes.error) throw mockResultsRes.error;
@@ -2158,69 +2160,32 @@ app.get("/api/dashboard-summary", authMiddleware, async (req, res) => {
     const mockQuestionAttempts = ((!mockQuestionRes.error && mockQuestionRes.data) ? mockQuestionRes.data : [])
       .filter(qa => qa && qa.mock_id !== 'quick_mock' && !(qa.mock_id && qa.mock_id.startsWith('qm_')));
     const lessonSessions = (!lessonSessionsRes.error && lessonSessionsRes.data) ? lessonSessionsRes.data : [];
-
-    const allResults = [...results];
-    quizAttempts.forEach(pa => {
-      if (pa.created_at || pa.started_at) {
-        allResults.push({ created_at: pa.created_at || pa.started_at });
-      }
-    });
-    lessonSessions.forEach(ls => {
-      if (ls.last_active_at) {
-        allResults.push({ created_at: ls.last_active_at });
-      }
-    });
+    const revisions = (!revisionsRes.error && revisionsRes.data) ? revisionsRes.data : [];
 
     // 3. Separate mock tests from lessons
-    const lessonResults = results.filter(r => 
-      r.mock_title === 'SMART_LESSON' || 
+    const lessonResults = results.filter(r =>
+      r.mock_title === 'SMART_LESSON' ||
       (r.mock_id && r.mock_id.startsWith('lesson_'))
     );
-    const mockTests = results.filter(r => 
-      r.score !== undefined && 
+    const mockTests = results.filter(r =>
+      r.score !== undefined &&
       r.score !== null &&
-      r.mock_title !== 'SMART_LESSON' && 
+      r.mock_title !== 'SMART_LESSON' &&
       !(r.mock_id && r.mock_id.startsWith('lesson_')) &&
       !(r.mock_id && r.mock_id.startsWith('pyq_')) &&
       r.mock_id !== 'quick_mock'
     );
     const fullMocks = mockTests.filter(r => !(r.mock_id && r.mock_id.startsWith('qm_')));
 
-    // 4. Calculate streak days from all activity dates
-    let streak_days = 0;
-    const dates = new Set();
-    allResults.forEach(r => {
-      if (r.created_at) {
-        try {
-          const d = new Date(r.created_at);
-          if (!isNaN(d.getTime())) {
-            dates.add(d.toISOString().split('T')[0]);
-          }
-        } catch (e) {
-          // Safe skip
-        }
-      }
+    // 4. Canonical Study Streak & Date-Stamped Qualifying Activity Events (Asia/Kolkata)
+    const streakInfo = calculateStudyStreak({
+      mockResults: results,
+      parentAttempts: quizAttempts,
+      lessonSessions,
+      revisions,
+      now: new Date()
     });
-
-    if (dates.size > 0) {
-      const sortedDates = Array.from(dates).sort((a, b) => new Date(b).getTime() - new Date(a).getTime());
-      
-      const todayStr = new Date().toISOString().split('T')[0];
-      const yesterdayStr = new Date(Date.now() - 86400000).toISOString().split('T')[0];
-      
-      if (sortedDates[0] === todayStr || sortedDates[0] === yesterdayStr) {
-        let currentDate = new Date(sortedDates[0]);
-        while (true) {
-          const dateStr = currentDate.toISOString().split('T')[0];
-          if (dates.has(dateStr)) {
-            streak_days++;
-            currentDate.setDate(currentDate.getDate() - 1);
-          } else {
-            break;
-          }
-        }
-      }
-    }
+    const streak_days = streakInfo.currentStreak;
 
     // 5. Mock test stats
     const total_attempts = mockTests.length;
@@ -2341,6 +2306,18 @@ app.get("/api/dashboard-summary", authMiddleware, async (req, res) => {
       overall_assessed_questions,
       pyq_attempts,
       streak_days,
+      streak: {
+        currentStreak: streakInfo.currentStreak,
+        longestStreak: streakInfo.longestStreak,
+        lastQualifyingActivityDate: streakInfo.lastQualifyingActivityDate,
+        hasStudiedToday: streakInfo.hasStudiedToday,
+        timezone: streakInfo.timezone
+      },
+      completed_lesson_events: streakInfo.events.lessonEvents,
+      quiz_attempt_events: streakInfo.events.quizEvents,
+      mock_attempt_dates: streakInfo.events.mockDates,
+      pyq_attempt_dates: streakInfo.events.pyqDates,
+      revision_completion_events: streakInfo.events.revisionEvents,
       best_score,
       subject_performance,
       last_mock_date,
@@ -3276,7 +3253,7 @@ app.post("/api/lesson/session", authMiddleware, lessonAccess, async (req, res) =
     const [{ data: existingSession }, { data: existingCompletedRow }] = await Promise.all([
       supabase
         .from("student_lesson_sessions")
-        .select("status, scroll_progress")
+        .select("*")
         .eq("user_id", userId)
         .eq("chapter_id", cleanChapterId)
         .maybeSingle(),
@@ -3289,6 +3266,9 @@ app.post("/api/lesson/session", authMiddleware, lessonAccess, async (req, res) =
     ]);
 
     const alreadyCompleted = existingSession?.status === 'completed' || Boolean(existingCompletedRow);
+    if (existingSession?.status === 'completed' && Number(existingSession.scroll_progress) >= 100) {
+      return res.json({ success: true, session: existingSession });
+    }
     const nextStatus = alreadyCompleted ? 'completed' : (status || 'started');
     const nextProgress = alreadyCompleted
       ? 100
@@ -3332,7 +3312,7 @@ app.patch("/api/lesson/session/progress", authMiddleware, lessonAccess, async (r
     const [{ data: existingSession }, { data: existingCompletedRow }] = await Promise.all([
       supabase
         .from("student_lesson_sessions")
-        .select("status, scroll_progress")
+        .select("*")
         .eq("user_id", userId)
         .eq("chapter_id", cleanChapterId)
         .maybeSingle(),
@@ -3345,6 +3325,9 @@ app.patch("/api/lesson/session/progress", authMiddleware, lessonAccess, async (r
     ]);
 
     const alreadyCompleted = existingSession?.status === 'completed' || Boolean(existingCompletedRow);
+    if (existingSession?.status === 'completed' && Number(existingSession.scroll_progress) >= 100) {
+      return res.json({ success: true });
+    }
     const clampedProgress = Math.min(100, Math.max(0, Number(scrollProgress) || 0));
     const status = alreadyCompleted ? 'completed' : (clampedProgress === 100 ? 'viewed_to_end' : 'in_progress');
     const nextProgress = alreadyCompleted
@@ -3650,8 +3633,10 @@ app.get("/api/student/action-plan", authMiddleware, async (req, res) => {
       console.error("Error fetching mock question attempts:", mockAttemptsRes.reason || "database error");
     }
 
-    // Separate real mocks (exclude Quick Mocks and PYQs)
+    // Separate real mocks (exclude Quick Mocks and PYQs); retain PYQs for canonical streak engine
     const mockResults = rawMockResults.filter(mr => mr.mock_id !== "quick_mock" && !mr.mock_id?.startsWith("qm_") && !mr.mock_id?.startsWith("pyq_"));
+    const pyqMockResults = rawMockResults.filter(mr => mr.mock_id && mr.mock_id.startsWith("pyq_"));
+    const rawQuizParentAttempts = [...parentAttempts];
     const mockQuestionAttempts = rawMockQuestionAttempts.filter(mq => mq.mock_id !== "quick_mock" && !mq.mock_id?.startsWith("qm_") && !mq.mock_id?.startsWith("pyq_"));
 
     let lessonSessions = [];
@@ -3894,8 +3879,10 @@ app.get("/api/student/performance-insights", authMiddleware, async (req, res) =>
       console.error("Error fetching mock question attempts in insights");
     }
 
-    // Separate real mocks (exclude Quick Mocks and PYQs)
+    // Separate real mocks (exclude Quick Mocks and PYQs); retain PYQs for canonical streak engine
     const mockResults = rawMockResults.filter(mr => mr.mock_id !== "quick_mock" && !mr.mock_id?.startsWith("qm_") && !mr.mock_id?.startsWith("pyq_"));
+    const pyqMockResults = rawMockResults.filter(mr => mr.mock_id && mr.mock_id.startsWith("pyq_"));
+    const rawQuizParentAttempts = [...parentAttempts];
     const mockQuestionAttempts = rawMockQuestionAttempts.filter(mq => mq.mock_id !== "quick_mock" && !mq.mock_id?.startsWith("qm_") && !mq.mock_id?.startsWith("pyq_"));
     const pyqQuestionAttempts = rawMockQuestionAttempts.filter(mq => mq.mock_id?.startsWith("pyq_"));
 
@@ -3990,8 +3977,10 @@ app.get("/api/student/performance-insights", authMiddleware, async (req, res) =>
     const performanceInsights = performanceInsightsService.calculatePerformanceInsights({
       userObj,
       parentAttempts,
+      rawParentAttempts: rawQuizParentAttempts,
       questionAttempts,
       mockResults,
+      pyqResults: pyqMockResults,
       mockQuestionAttempts,
       lessonSessions,
       revisions,

@@ -9,6 +9,7 @@ const mockAnalytics = require("./mockAnalytics");
 const mockLearningActions = require("./mockLearningActions");
 const mockRecommendations = require("./mockRecommendations");
 const studentActionOrchestrator = require("./studentActionOrchestrator");
+const { calculateStudyStreak } = require("./studyStreakEngine");
 
 const HERO_SUBJECTS = ['Physics', 'Chemistry', 'Biology', 'Mathematics'];
 
@@ -19,15 +20,18 @@ const HERO_SUBJECTS = ['Physics', 'Chemistry', 'Biology', 'Mathematics'];
 function calculatePerformanceInsights({
   userObj,
   parentAttempts = [],
+  rawParentAttempts = null,
   questionAttempts = [],
   mockResults = [],
+  pyqResults = [],
   mockQuestionAttempts = [],
   lessonSessions = [],
   revisions = [],
   daysUntilExam = 330,
   examLabel = "IISER IAT 2027",
   currentPhaseId = "FOUNDATION",
-  sources = {}
+  sources = {},
+  now = new Date()
 }) {
   // 1. Calculate SLS indicators
   let slsAnalyticsRes = null;
@@ -129,48 +133,15 @@ function calculatePerformanceInsights({
   const uniqueMockQuestions = new Set(mockQuestionAttempts.filter(q => isAnsweredRow(q) && !isQuickMockId(q.mock_id)).map(q => `${q.mock_id || q.mock_title || 'mock'}_${q.question_id}`));
   const questionsSolved = uniqueSlsQuestions.size + uniqueMockQuestions.size;
 
-  // 5. Calculate Streak
-  let streak_days = 0;
-  const allResults = (mockResults || []).filter(r => r && !isQuickMockId(r.mock_id));
-  parentAttempts.forEach(pa => {
-    if (pa.created_at || pa.started_at) {
-      allResults.push({ created_at: pa.created_at || pa.started_at });
-    }
+  // 5. Canonical Streak Engine (shared Asia/Kolkata engine across Dashboard & Performance)
+  const streakInfo = calculateStudyStreak({
+    mockResults: [...(Array.isArray(mockResults) ? mockResults : []), ...(Array.isArray(pyqResults) ? pyqResults : [])],
+    parentAttempts: Array.isArray(rawParentAttempts) ? rawParentAttempts : parentAttempts,
+    lessonSessions,
+    revisions,
+    now
   });
-  
-  const dates = new Set();
-  allResults.forEach(r => {
-    const val = r.created_at || r.started_at;
-    if (val) {
-      try {
-        const d = new Date(val);
-        if (!isNaN(d.getTime())) {
-          dates.add(d.toISOString().split('T')[0]);
-        }
-      } catch (e) {
-        // Safe skip invalid dates
-      }
-    }
-  });
-
-  if (dates.size > 0) {
-    const sortedDates = Array.from(dates).sort((a, b) => new Date(b).getTime() - new Date(a).getTime());
-    const todayStr = new Date().toISOString().split('T')[0];
-    const yesterdayStr = new Date(Date.now() - 86400000).toISOString().split('T')[0];
-    
-    if (sortedDates[0] === todayStr || sortedDates[0] === yesterdayStr) {
-      let currentDate = new Date(sortedDates[0]);
-      while (true) {
-        const dateStr = currentDate.toISOString().split('T')[0];
-        if (dates.has(dateStr)) {
-          streak_days++;
-          currentDate.setDate(currentDate.getDate() - 1);
-        } else {
-          break;
-        }
-      }
-    }
-  }
+  const streak_days = streakInfo.currentStreak;
 
   // 6. Lesson completions map (normalize away any 'lesson_' prefix so it matches learningCatalog chapterId)
   const completedSet = new Set();
@@ -544,7 +515,14 @@ function calculatePerformanceInsights({
       mocksCompleted: totalMocksCompleted,
       chapterQuizzesCompleted: parentAttempts.length,
       quizAccuracy: quizAccuracy !== null ? Math.round(quizAccuracy) : null,
-      studyStreak: streak_days
+      studyStreak: streak_days,
+      streak: {
+        currentStreak: streakInfo.currentStreak,
+        longestStreak: streakInfo.longestStreak,
+        lastQualifyingActivityDate: streakInfo.lastQualifyingActivityDate,
+        hasStudiedToday: streakInfo.hasStudiedToday,
+        timezone: streakInfo.timezone
+      }
     },
     readiness: {
       current: readinessScore,

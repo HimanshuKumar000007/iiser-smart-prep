@@ -15,6 +15,7 @@ import { useStudyCountdown } from './studyTarget';
 import { subjects } from './insightData';
 import { libraryData } from './lessonLibrary';
 import {
+  buildReconciliationEvidence,
   dateKey,
   datesFor,
   duration,
@@ -109,16 +110,9 @@ export function DashboardHome({
   const week = useMemo(
     () =>
       planReady
-        ? reconcileWeekProgress(rawWeek, dates, {
-            completedLessons: data?.completed_lessons ?? [],
-            quizzedChapters: (slsData.mastery?.mastery ?? []).filter(m => m.attemptCount > 0).map(m => m.chapterId),
-            lastMockDateKey: data?.last_mock_date ? istDateKey(data.last_mock_date) : null,
-            hasFullMockAttempt: (data?.total_attempts ?? 0) > 0,
-            hasPyqAttemptToday: (data?.pyq_attempts ?? 0) > 0,
-            todayIstKey: todayIst,
-          })
+        ? reconcileWeekProgress(rawWeek, dates, buildReconciliationEvidence(data, slsData, todayIst))
         : rawWeek,
-    [planReady, rawWeek, dates, data, slsData.mastery, todayIst],
+    [planReady, rawWeek, dates, data, slsData, todayIst],
   );
   const todayIndex = dates.findIndex(d => dateKey(d) === todayKey);
   const todaySessions = planReady && todayIndex >= 0 ? week[todayIndex] : [];
@@ -284,7 +278,11 @@ export function DashboardHome({
                 const isReview = task.kind === 'Revision';
                 const Icon = task.done ? CircleCheck : isTest ? ClipboardCheck : task.kind === 'Past papers' ? Files : isReview ? RotateCcw : BookOpen;
                 const tone = task.done ? 'mint' : isTest ? 'violet' : task.kind === 'Past papers' ? 'peach' : isReview ? 'mint' : 'sky';
-                const statusText = task.verifiedDone ? 'Verified' : task.markedDone ? 'Marked done' : null;
+                const statusText = task.verifiedDone
+                  ? (task.timingRelation === 'late' ? 'Completed late' : 'Verified')
+                  : task.markedDone
+                    ? 'Marked done'
+                    : null;
                 const chapterEst = !task.done && task.kind === 'Lesson' && task.chapter
                   ? getLessonDurationMeta(task.chapter).estimatedMinutes
                   : null;

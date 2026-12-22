@@ -70,6 +70,21 @@ export interface PerformanceTrendData {
   firstScore: number;
 }
 
+export interface DatedActivityEvent {
+  id?: string;
+  chapterId: string;
+  dateKey: string;
+  completedAt?: string;
+}
+
+export interface CanonicalStudyStreak {
+  currentStreak: number;
+  longestStreak: number;
+  lastQualifyingActivityDate: string | null;
+  hasStudiedToday: boolean;
+  timezone: string;
+}
+
 export interface DashboardSummaryRaw {
   name: string;
   accuracy: number;
@@ -81,6 +96,12 @@ export interface DashboardSummaryRaw {
   overall_assessed_questions?: number;
   pyq_attempts?: number;
   streak_days: number;
+  streak?: CanonicalStudyStreak;
+  completed_lesson_events?: DatedActivityEvent[];
+  quiz_attempt_events?: DatedActivityEvent[];
+  mock_attempt_dates?: string[];
+  pyq_attempt_dates?: string[];
+  revision_completion_events?: DatedActivityEvent[];
   best_score: number;
   subject_performance: SubjectPerformance[];
   last_mock_date: string | null;
