@@ -3111,11 +3111,21 @@ app.get("/api/sls/recommendations", authMiddleware, async (req, res) => {
             masteryLabel: m.displayLabel || m.masteryLabel,
             evidenceTier: m.evidenceTier,
             trend: m.trend,
+            qualifyingStrongAttemptCount: m.qualifyingStrongAttemptCount,
+            qualifyingMasteredAttemptCount: m.qualifyingMasteredAttemptCount,
+            qualifyingStudyDays: m.qualifyingStudyDays,
+            qualifyingSpanHours: m.qualifyingSpanHours,
+            retentionVerified: m.retentionVerified,
+            masteryEligible: m.masteryEligible,
+            blockingReasons: m.blockingReasons,
+            distinctAssessmentDays: m.distinctAssessmentDays,
             canonicalInterpretation: m.canonicalInterpretation
           } : {}),
           ...(rev ? {
             nextRevisionAt: rev.nextReviewAt,
             nextRevisionDateIst: rev.nextReviewDateIst,
+            scheduledIntervalDays: rev.scheduledIntervalDays,
+            scheduleReason: rev.scheduleReason,
             dueStatus: rev.dueStatus
           } : {})
         }];
@@ -3183,12 +3193,19 @@ app.get("/api/sls/recommendations", authMiddleware, async (req, res) => {
             trend: m.trend,
             qualifyingStrongAttemptCount: m.qualifyingStrongAttemptCount,
             qualifyingMasteredAttemptCount: m.qualifyingMasteredAttemptCount,
+            qualifyingStudyDays: m.qualifyingStudyDays,
+            qualifyingSpanHours: m.qualifyingSpanHours,
+            retentionVerified: m.retentionVerified,
+            masteryEligible: m.masteryEligible,
+            blockingReasons: m.blockingReasons,
             distinctAssessmentDays: m.distinctAssessmentDays,
             canonicalInterpretation: m.canonicalInterpretation
           } : {}),
           ...(rev ? {
             nextRevisionAt: rev.nextReviewAt,
             nextRevisionDateIst: rev.nextReviewDateIst,
+            scheduledIntervalDays: rev.scheduledIntervalDays,
+            scheduleReason: rev.scheduleReason,
             dueStatus: rev.dueStatus,
             targetedConceptReviewNeeded: rev.targetedConceptReviewNeeded
           } : {})

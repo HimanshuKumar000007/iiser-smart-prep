@@ -233,6 +233,9 @@ function Coach({
           {coach.recentDeltaSummary && (
             <p style={{ fontSize: '0.78rem', opacity: 0.78 }}>{coach.recentDeltaSummary}</p>
           )}
+          {(!coach.conceptToRevisit || coach.recentRecoveredCount === 0) && coach.recentRecoveryNote && (
+            <p style={{ fontSize: '0.78rem', opacity: 0.82, marginTop: 2 }}>{coach.recentRecoveryNote}</p>
+          )}
         </div>
       )}
       <h3>{primary.heading}</h3>
@@ -241,26 +244,47 @@ function Coach({
         <button className="ir-primary" onClick={() => navigate(primary.route)}>
           {primary.ctaLabel}<ArrowRight size={16}/>
         </button>
-        <button className="is-link" onClick={() => navigate('path')}>View My Path <ArrowUpRight size={16}/></button>
+        {coach.recentQuizChapterId && coach.recentQuizSubject && coach.recentQuizChapterId !== primary.chapterId && (pro !== false || freeLessonIds.has(coach.recentQuizChapterId)) ? (
+          <button className="is-link" onClick={() => navigate(`/smart-lessons/${coach.recentQuizChapterId}`)}>
+            Review {coach.recentQuizSubject} <ArrowUpRight size={16}/>
+          </button>
+        ) : (
+          <button className="is-link" onClick={() => navigate('path')}>View My Path <ArrowUpRight size={16}/></button>
+        )}
       </div>
       {coach.conceptToRevisit && (() => {
         const list = coach.recentMissedTopics?.length ? coach.recentMissedTopics : [coach.conceptToRevisit];
         const activeList = list.filter(c => !c.historicalOnly);
         const shown = (activeList.length > 0 ? activeList : list).slice(0, 2);
         const totalMissed = activeList.length;
+        const totalRecovered = list.length;
         const primaryChId = shown[0].chapterId;
         const primaryChTitle = shown[0].chapterTitle;
+        const latestChSubject = coach.recentQuizSubject || 'chapter';
+        const recoveredBody = coach.recentRecoveryNote
+          ? coach.recentRecoveryNote
+          : totalRecovered === 1
+            ? 'You answered this correctly in your latest quiz. Revisit it during your next revision to strengthen retention.'
+            : totalRecovered === 2
+              ? 'You corrected both of these concepts in your latest quiz. Review them again during your next revision to strengthen retention.'
+              : 'You answered these correctly in your latest quiz. Review them again during your next revision to strengthen retention.';
+        const activeBody = totalMissed === 1
+          ? `This concept caused a mistake in your latest ${latestChSubject} quiz. Review it before your next attempt.`
+          : `These concepts caused mistakes in your latest ${latestChSubject} quiz. Review them before your next attempt.`;
         return (
           <div className="ir-optional-row" style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line, rgba(148,163,184,0.22))' }}>
             <span className="ir-label">
               {activeList.length === 0
-                ? 'Earlier miss · answered right recently'
+                ? `${totalRecovered} ${totalRecovered === 1 ? 'concept' : 'concepts'} recovered`
                 : totalMissed === 1
                   ? '1 concept worth revisiting'
                   : totalMissed > 2
                     ? `${totalMissed} concepts need attention. Start with these two.`
                     : `${totalMissed} concepts worth revisiting`}
             </span>
+            <p style={{ fontSize: '0.78rem', opacity: 0.78, marginTop: 3 }}>
+              {activeList.length === 0 ? recoveredBody : activeBody}
+            </p>
             <ul style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: '0.84rem' }}>
               {shown.map(item => (
                 <li key={`${item.chapterId}::${item.topicId}`} style={{ marginBottom: 2 }}>
@@ -268,20 +292,15 @@ function Coach({
                 </li>
               ))}
             </ul>
-            {activeList.length === 0 && (
-              <p style={{ fontSize: '0.78rem', opacity: 0.78, marginTop: 2 }}>
-                You answered this correctly in your latest attempt. Revisit it later to strengthen retention.
-              </p>
-            )}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 6 }}>
               {(pro !== false || freeLessonIds.has(primaryChId)) && (
                 <button className="is-link" onClick={() => navigate(`/smart-lessons/${primaryChId}`)}>
                   {totalMissed > 1 ? `Review ${totalMissed} concepts` : `Review in ${primaryChTitle}`} <ArrowRight size={15}/>
                 </button>
               )}
-              {totalMissed > 2 && (
+              {(totalMissed > 2 || (activeList.length === 0 && totalRecovered > 2)) && (
                 <button className="is-link" onClick={() => navigate('weak_areas')}>
-                  View all {totalMissed} <ArrowRight size={15}/>
+                  View all {activeList.length > 0 ? totalMissed : totalRecovered} <ArrowRight size={15}/>
                 </button>
               )}
             </div>
@@ -315,11 +334,22 @@ function Topics({ lessons, failed, navigate, pro }: {
   const totalTopics = active.length + resolved.length;
   return <section id="weak-area-report" tabIndex={-1} className="is-card ir-topics">
     <div className="ir-head">
-      <h2><Target/> Topics to strengthen</h2>
+      <h2>
+        <Target/>{' '}
+        {active.length > 0
+          ? 'Topics to strengthen'
+          : resolved.length > 0
+            ? 'Recently recovered concepts'
+            : 'Discover what to practise'}
+      </h2>
       <button className="is-link" onClick={() => navigate('weak_areas')}>Weak areas <ArrowRight size={15}/></button>
     </div>
     {topList.length > 0 ? <>
-      <p>{active.length > 0 ? 'Unresolved concepts from your recent assessments' : 'Earlier misses answered correctly in your latest quiz'}</p>
+      <p>
+        {active.length > 0
+          ? 'Unresolved concepts from your recent assessments'
+          : 'You answered these correctly in your latest assessments. Revisit them later to strengthen retention.'}
+      </p>
       <ul>
         {topList.slice(0, 2).map(row => {
           const subject = subjects.find(s => s.name === row.subject)!;
@@ -359,7 +389,7 @@ function Topics({ lessons, failed, navigate, pro }: {
         <summary>{label} <span>{items.length} {items.length === 1 ? 'chapter' : 'chapters'}</span><ChevronDown size={15}/></summary>
         {label === 'Chapter mastery progress' && (
           <p className="text-xs opacity-70" style={{ padding: '6px 0 8px' }}>
-            Mastery (0–100) reflects accuracy (50%), consistency (20%), improvement (15%), and repeated quiz evidence (15%). Full mastery requires 3+ qualifying assessments (90%+) with no active concept gaps or declining trend.
+            Mastery (0–100) reflects accuracy (50%), consistency (20%), improvement (15%), and repeated quiz evidence (15%). Mastered requires 3+ qualifying assessments (90%+) across 2+ study days at least 24 hours apart, with no active concept gaps or declining trend.
           </p>
         )}
         {items.map(item => {

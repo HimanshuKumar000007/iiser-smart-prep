@@ -217,16 +217,20 @@ test("Phase 4.3 Revision scheduler does NOT regress Dec 30 -> Dec 23 after a cle
   assert.equal(step1.mastery.state, "LEARNING");
   assert.equal(step1.rev.scheduledIntervalDays, 2);
 
+  // Phase 5.5 policy: all 3 attempts in this fixture are same-day (2026-12-21, 2h span < 24h),
+  // so revision stays capped at 2 days until spaced retention is demonstrated.
   assert.equal(step2.mastery.state, "STRONG");
-  assert.ok(step2.rev.scheduledIntervalDays >= 7);
+  assert.equal(step2.rev.scheduledIntervalDays, 2);
 
-  // Attempt 3 scored 18/18 (100%): must stay STRONG and never drop backward to 2 days!
+  // Attempt 3 scored 18/18 (100%): stays STRONG and never regresses below prior same-day interval
   assert.equal(step3.mastery.state, "STRONG");
   assert.ok(
     step3.rev.scheduledIntervalDays >= step2.rev.scheduledIntervalDays,
     `Expected revision horizon (${step3.rev.scheduledIntervalDays}d) >= Attempt 2 (${step2.rev.scheduledIntervalDays}d)`
   );
-  assert.ok(step3.rev.scheduleReason.includes("Strong"));
+  assert.equal(step3.rev.scheduledIntervalDays, 2);
+  // Pre-reconciliation fixture retains 1 stale Q18 topic tag ("injective-onto-quadratic") with latestOutcome=incorrect.
+  assert.match(step3.rev.scheduleReason, /active concept gap|recovery|24 hours|retention/i);
   assert.match(step3.rev.nextReviewDateIst, /^\d{4}-\d{2}-\d{2}$/);
 });
 
@@ -299,9 +303,14 @@ test("Phase 4.3 Historical Audit & Reconciliation matches exact 3-attempt fixtur
   assert.equal(afterCartTopic.attempts, 3);
   assert.equal(afterCartTopic.accuracy, 100);
 
+  // Phase 5.5 policy: reconciliation restores 3/3 qualifying 90%+ attempts, but all 3 happened
+  // on 2026-12-21 (2h span < 24h), so chapter stays STRONG pending spaced retention verification.
   const afterMastery = applied.afterSnapshot.mastery.mastery.find(m => m.chapterId === "math_sets");
-  assert.equal(afterMastery.state, "MASTERED");
-  assert.equal(afterMastery.masteryLevel, "MASTERED");
+  assert.equal(afterMastery.state, "STRONG");
+  assert.equal(afterMastery.masteryLevel, "STRONG");
+  assert.equal(afterMastery.eligibility.qualifyingMasteredAttemptCount, 3);
+  assert.equal(afterMastery.retentionVerified, false);
+  assert.ok(afterMastery.blockingReasons.includes("SPACED_RETENTION_PENDING"));
 
   // Re-running reconciliation on reconciled data is 100% idempotent
   const secondRun = reconcileQuizAttempts({

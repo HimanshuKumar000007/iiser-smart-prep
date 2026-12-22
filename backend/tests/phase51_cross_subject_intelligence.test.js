@@ -175,10 +175,13 @@ test("Tests 01-03: Chemistry 18/18 keeps 74/100 formula, emits Strong first atte
   assert.equal(chem.canonicalInterpretation.recommendationType, "reinforce_retention");
   assert.match(chem.canonicalInterpretation.explanation, /74|initial|first|follow-up/i);
 
-  // Math non-regression: 3 attempts (17, 16, 18) with all blockers resolved -> >=85 Mastered
-  assert.equal(math.state, "MASTERED");
+  // Math Phase 5.5 policy: 3 attempts (17/18, 16/18, 18/18) has only 2 qualifying 90%+ attempts
+  // (16/18 = 88.89% does not qualify) -> stays STRONG pending 3rd qualifying 90%+ attempt.
+  assert.equal(math.state, "STRONG");
   assert.ok(math.masteryScore >= 85);
-  assert.equal(math.displayLabel, "Mastered");
+  assert.equal(math.displayLabel, "Strong");
+  assert.equal(math.eligibility.qualifyingMasteredAttemptCount, 2);
+  assert.equal(math.retentionVerified, false);
 
   const insights = calculatePerformanceInsights({
     userObj: { id: "u-51", name: "Test Student", exam: "IAT 2027" },
@@ -497,7 +500,8 @@ test("Tests 22-24: HTTP /api/sls/recommendations & /api/chapter-quiz/submit retu
     assert.equal(mathRecJson.chapterContext.previousAttemptCorrect, 16);
     assert.equal(mathRecJson.chapterContext.previousAttemptTotal, 18);
     assert.equal(mathRecJson.chapterContext.comparableDeltaCorrect, 2);
-    assert.equal(mathRecJson.chapterContext.masteryLabel, "Mastered");
+    assert.equal(mathRecJson.chapterContext.masteryLabel, "Strong");
+    assert.equal(mathRecJson.chapterContext.qualifyingMasteredAttemptCount, 2);
 
     // Submit a new chem_basic_concepts attempt with explicit submission_id & verify syncVersion + idempotency
     const chemQs = Object.values(chapterQuizCatalog.chem_basic_concepts.questions).map((q, idx) => ({

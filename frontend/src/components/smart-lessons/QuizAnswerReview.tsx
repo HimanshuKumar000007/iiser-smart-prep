@@ -95,7 +95,7 @@ export const QuizAnswerReview: React.FC<QuizAnswerReviewProps> = ({
               chapter mastery, which weights accuracy (50%), consistency across attempts (20%), improvement over prior checks (15%), and repeated quiz evidence (15%).
               {attemptCount === 1
                 ? ' A follow-up assessment after revision confirms retention and unlocks Strong/Mastered status.'
-                : ' Full mastery unlocks at 3+ strong attempts (90%+) with no unresolved concept gaps.'}
+                : ' Full mastery unlocks at 3+ qualifying assessments (90%+) across 2+ study days at least 24 hours apart, with no active concept gaps or declining trend.'}
               {nextRevisionLabel ? ` Scheduled next revision: ${nextRevisionLabel}.` : ''}
             </>
           ) : (
@@ -109,7 +109,7 @@ export const QuizAnswerReview: React.FC<QuizAnswerReviewProps> = ({
           <div className="mt-3 pt-3 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-white/60">
             <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5">
               <strong className="text-white/85 block mb-0.5">Learning vs Strong vs Mastered</strong>
-              <span>A chapter marked completed means you finished reading. “Strong” unlocks at 2+ attempts (85%+ latest &amp; best). “Mastered” requires 3+ strong attempts (90%+ latest &amp; best, 85%+ weighted) with no unresolved weak concepts, while trend is shown separately.</span>
+              <span>A chapter marked completed means you finished reading. “Strong” unlocks at 2+ attempts (85%+ latest &amp; best). “Mastered” requires 3+ qualifying assessments (90%+ unrounded, 85%+ cumulative, score 75+) across 2+ study days at least 24 hours apart, with no active concept gaps or declining trend.</span>
             </div>
             <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5">
               <strong className="text-white/85 block mb-0.5">Overall Readiness</strong>

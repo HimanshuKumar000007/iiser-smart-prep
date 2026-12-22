@@ -88,13 +88,73 @@ function sortAttemptsChronologically(attempts) {
   });
 }
 
+const DEFAULT_STUDY_TIMEZONE = "Asia/Kolkata";
+
+function resolveStudyTimezone(tz) {
+  if (typeof tz !== "string" || !tz.trim()) return DEFAULT_STUDY_TIMEZONE;
+  try {
+    new Intl.DateTimeFormat("en-CA", { timeZone: tz.trim() }).format(new Date(0));
+    return tz.trim();
+  } catch {
+    return DEFAULT_STUDY_TIMEZONE;
+  }
+}
+
+function makeDayFormatter(tz) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: resolveStudyTimezone(tz),
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  });
+}
+
+function formatStudyDayKey(ts, formatter) {
+  if (!ts) return null;
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return null;
+  const parts = formatter.formatToParts(d);
+  const y = parts.find(p => p.type === "year")?.value;
+  const m = parts.find(p => p.type === "month")?.value;
+  const day = parts.find(p => p.type === "day")?.value;
+  return y && m && day ? `${y}-${m}-${day}` : null;
+}
+
+function filterValidDistinctAttempts(rawParentAttempts) {
+  const seenIds = new Set();
+  const seenSubmissions = new Set();
+  return rawParentAttempts.filter(a => {
+    if (!a || typeof a !== "object") return false;
+    if (a.practice_only === true) return false;
+    if (typeof a.status === "string" && a.status.trim() && a.status.trim().toLowerCase() !== "completed") return false;
+    const tot = Number(a.total_questions);
+    const corr = Number(a.correct_answers);
+    if (Number.isFinite(tot) && tot <= 0) return false;
+    if (Number.isFinite(corr) && (corr < 0 || (Number.isFinite(tot) && corr > tot))) return false;
+    if (a.id !== undefined && a.id !== null && String(a.id).trim() !== "") {
+      const idKey = String(a.id).trim();
+      if (seenIds.has(idKey)) return false;
+      seenIds.add(idKey);
+    }
+    if (a.submission_id !== undefined && a.submission_id !== null && String(a.submission_id).trim() !== "") {
+      const subKey = String(a.submission_id).trim();
+      if (seenSubmissions.has(subKey)) return false;
+      seenSubmissions.add(subKey);
+    }
+    return true;
+  });
+}
+
 /**
  * Core aggregation logic.
  * Expects raw inputs for parentAttempts and questionAttempts.
  */
-function aggregateMetrics(rawParentAttempts, rawQuestionAttempts) {
-  const parentAttempts = Array.isArray(rawParentAttempts) ? rawParentAttempts : [];
+function aggregateMetrics(rawParentAttempts, rawQuestionAttempts, options = {}) {
+  const rawParents = Array.isArray(rawParentAttempts) ? rawParentAttempts : [];
+  const parentAttempts = filterValidDistinctAttempts(rawParents);
   const questionAttempts = Array.isArray(rawQuestionAttempts) ? rawQuestionAttempts : [];
+  const studyTimezone = resolveStudyTimezone(options?.studyTimezone);
+  const studyDayFormatter = makeDayFormatter(studyTimezone);
 
   if (parentAttempts.length === 0) {
     return createEmptyAnalytics();
@@ -547,22 +607,7 @@ function aggregateMetrics(rawParentAttempts, rawQuestionAttempts) {
     }
   });
 
-  const istDayFormatter = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Kolkata",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  });
-  const toIstDayKey = (ts) => {
-    if (!ts) return null;
-    const d = new Date(ts);
-    if (Number.isNaN(d.getTime())) return null;
-    const parts = istDayFormatter.formatToParts(d);
-    const y = parts.find(p => p.type === "year")?.value;
-    const m = parts.find(p => p.type === "month")?.value;
-    const day = parts.find(p => p.type === "day")?.value;
-    return y && m && day ? `${y}-${m}-${day}` : null;
-  };
+  const toIstDayKey = (ts) => formatStudyDayKey(ts, studyDayFormatter);
 
   const distinctAnsweredKeys = new Set();
   const distinctSeenKeys = new Set();
@@ -608,19 +653,54 @@ function aggregateMetrics(rawParentAttempts, rawQuestionAttempts) {
     const rawPrevAcc = prevTot > 0 ? (prevCorr / prevTot) * 100 : null;
     const comparableWithPrevious = Boolean(latestAtt && prevAtt && latestTot > 0 && latestTot === prevTot);
     const assessmentDaySet = new Set();
+    const qualifyingDaySet = new Set();
+    const qualifyingTimestampsMs = [];
+    const attemptsByDay = new Map();
     let qualifyingStrongAttemptCount = 0;
     let qualifyingMasteredAttemptCount = 0;
     chAttempts.forEach(att => {
-      const dk = toIstDayKey(att.completed_at || att.created_at);
-      if (dk) assessmentDaySet.add(dk);
+      const ts = att.completed_at || att.created_at;
+      const ms = ts ? Date.parse(ts) : NaN;
+      const dk = toIstDayKey(ts);
+      if (dk) {
+        assessmentDaySet.add(dk);
+        attemptsByDay.set(dk, (attemptsByDay.get(dk) || 0) + 1);
+      }
       const t = nonNegativeInt(att.total_questions);
       const c = nonNegativeInt(att.correct_answers);
-      if (t > 0) {
+      if (t > 0 && c >= 0 && c <= t) {
         const rawAcc = (c / t) * 100;
         if (rawAcc >= 85) qualifyingStrongAttemptCount += 1;
-        if (rawAcc >= 90) qualifyingMasteredAttemptCount += 1;
+        if (rawAcc >= 90) {
+          qualifyingMasteredAttemptCount += 1;
+          if (dk) qualifyingDaySet.add(dk);
+          if (Number.isFinite(ms)) qualifyingTimestampsMs.push(ms);
+        }
       }
     });
+    const minQualMs = qualifyingTimestampsMs.length > 0 ? Math.min(...qualifyingTimestampsMs) : null;
+    const maxQualMs = qualifyingTimestampsMs.length > 0 ? Math.max(...qualifyingTimestampsMs) : null;
+    const qualifyingSpanHours = minQualMs !== null && maxQualMs !== null && qualifyingTimestampsMs.length >= 2
+      ? parseFloat(((maxQualMs - minQualMs) / 3600000).toFixed(4))
+      : 0;
+    const latestDayKey = latestAtt ? toIstDayKey(latestAtt.completed_at || latestAtt.created_at) : null;
+    const sameDayAttemptCount = latestDayKey ? (attemptsByDay.get(latestDayKey) || 0) : 0;
+    const sameDayRecovery = Boolean(
+      latestAtt &&
+      latestDayKey &&
+      rawLatestAcc !== null &&
+      rawLatestAcc >= 90 &&
+      chAttempts.slice(0, -1).some(a => {
+        const aDay = toIstDayKey(a.completed_at || a.created_at);
+        const t = nonNegativeInt(a.total_questions);
+        const c = nonNegativeInt(a.correct_answers);
+        return aDay === latestDayKey && t > 0 && (c / t) * 100 < 90;
+      })
+    );
+    const isRetentionVerified = qualifyingMasteredAttemptCount >= 3 && qualifyingDaySet.size >= 2 && qualifyingSpanHours >= 24;
+    const nextRetentionEligibleAt = minQualMs !== null && !isRetentionVerified && qualifyingSpanHours < 24
+      ? new Date(minQualMs + 24 * 3600000).toISOString()
+      : null;
     return {
       ...ch,
       cumulativeAccuracy: chAttempts.length > 0 ? cumSummary.exact : ch.accuracy,
@@ -631,6 +711,15 @@ function aggregateMetrics(rawParentAttempts, rawQuestionAttempts) {
       distinctAssessmentDays: assessmentDaySet.size,
       qualifyingStrongAttemptCount,
       qualifyingMasteredAttemptCount,
+      qualifyingStudyDays: qualifyingDaySet.size,
+      qualifyingSpanHours,
+      firstQualifyingAt: minQualMs !== null ? new Date(minQualMs).toISOString() : null,
+      latestQualifyingAt: maxQualMs !== null ? new Date(maxQualMs).toISOString() : null,
+      sameDayAttemptCount,
+      sameDayRecovery,
+      isRetentionVerified,
+      nextRetentionEligibleAt,
+      studyTimezone,
       latestAttemptId: latestAtt?.id ? String(latestAtt.id) : null,
       latestAttemptCorrect: latestAtt ? latestCorr : null,
       latestAttemptTotal: latestAtt ? latestTot : null,

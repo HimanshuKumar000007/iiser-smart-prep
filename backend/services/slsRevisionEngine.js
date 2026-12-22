@@ -3,14 +3,29 @@
  */
 
 const REVISION_CONFIG = Object.freeze({
-  VERSION: "1.0",
+  VERSION: "2.0",
   MAX_REVISION_ITEMS: 10,
+  POLICY: Object.freeze({
+    BELOW_60_DAYS: 1,
+    BAND_60_79_DAYS: 2,
+    BAND_80_89_DECLINING_DAYS: 2,
+    BAND_80_89_STABLE_DAYS: 3,
+    FIRST_STRONG_90_DAYS: 2,          // Configurable 2-3d heuristic; aligns with 24 Dec initial check
+    SAME_DAY_RECOVERY_DAYS: 2,        // Same-day retakes / mistake recoveries never jump to 8+ days
+    SAME_DAY_RETAKE_CAP_DAYS: 2,
+    ACTIVE_GAP_CAP_DAYS: 2,
+    DELAYED_STRONG_DAYS: 5,           // Strong performance spaced >=24h across 2+ study days
+    CONFIRMED_MASTERED_DAYS: 10,      // First confirmed Mastered with spaced retention
+    REPEATED_DELAYED_MASTERED_DAYS: 14,
+    RELAPSE_LOW_DAYS: 1,
+    RELAPSE_MODERATE_DAYS: 2
+  }),
   BASE_INTERVALS: Object.freeze({
     WEAK: 1,
     LEARNING: 2,
     IMPROVING: 3,
-    STRONG: 7,
-    MASTERED: 14
+    STRONG: 5,
+    MASTERED: 10
   }),
   WEIGHTS: Object.freeze({
     URGENCY_MAX: 25,
@@ -88,63 +103,79 @@ function buildRevisionQueue(masteryList, recommendationsList, evaluationTimestam
     // NEW state does not generate revision items
     if (m.state === "NEW") return;
 
-    // 1. Determine base interval (prefer explicit masteryLevel if present, else state)
-    const effectiveLevel = m.state;
-    let interval = REVISION_CONFIG.BASE_INTERVALS[effectiveLevel] || 2;
-
-    // 2. Apply modifiers in documented fixed order:
-    // Modifier 1: Declining Trend (multiply by 0.5)
-    if (m.trend === "declining") {
-      interval *= 0.5;
-    }
-    // Modifier 2: Improving Trend (multiply by 1.25)
-    else if (m.trend === "improving") {
-      interval *= 1.25;
-    }
-
-    // Modifier 3: High Evidence (multiply by 1.2)
-    if (m.evidenceLevel === "high") {
-      interval *= 1.2;
-    }
-
-    // Round interval to integer days before applying caps
-    interval = Math.round(interval);
-
-    // Modifier 4: Critical/High Weakness (cap at 1 day)
-    if (m.state === "WEAK") {
-      interval = Math.min(interval, 1);
-    }
-
-    // Modifier 5: Active Blocking Topic Weakness (cap at 2 days).
-    // Historical topic misses resolved in a strong/clean latest attempt (>=85%) do NOT
-    // slash an existing STRONG/MASTERED maintenance horizon back down to 2 days.
+    // 1. Deterministic Phase 5.5 spaced-retention scheduling policy
+    const P = REVISION_CONFIG.POLICY;
     const latestAcc = Number(m.latestAttemptAccuracy ?? 100);
+    const bestAcc = Number(m.bestAttemptAccuracy ?? latestAcc);
     const latestWrong = Number(m.latestAttemptWrong ?? 0);
+    const qualMastered = Number(m.qualifyingMasteredAttemptCount ?? m.qualifyingAttempts ?? m.eligibility?.qualifyingMasteredAttemptCount ?? 0);
+    const qualDays = Number(m.qualifyingStudyDays ?? m.eligibility?.qualifyingStudyDays ?? 0);
+    const qualSpanHours = Number(m.qualifyingSpanHours ?? m.eligibility?.qualifyingSpanHours ?? 0);
+    const retentionVerified = Boolean(
+      m.retentionVerified ?? m.eligibility?.retentionVerified ?? (qualMastered >= 3 && qualDays >= 2 && qualSpanHours >= 24)
+    );
+    const sameDayRecovery = Boolean(m.sameDayRecovery);
     const distinctDays = Number(m.distinctAssessmentDays ?? m.eligibility?.distinctAssessmentDays ?? 0);
     const attemptCount = Number(m.attemptCount ?? m.eligibility?.attemptsCompleted ?? 0);
-    const activeBlocking = Array.isArray(m.blockingWeaknesses)
-      ? m.blockingWeaknesses.filter(b => !(b && b.resolvedInLatestAttempt === true && latestAcc >= 85))
-      : [];
-    if (activeBlocking.length > 0) {
-      interval = Math.min(interval, 2);
-    }
+    const activeBlocking = Array.isArray(m.activeConceptGaps)
+      ? m.activeConceptGaps
+      : Array.isArray(m.blockingWeaknesses)
+        ? m.blockingWeaknesses.filter(b => !(b && b.resolvedInLatestAttempt === true && latestAcc >= 85))
+        : [];
+    const isRelapse = Boolean((m.trend === "declining" && bestAcc >= 90 && latestAcc < 90) || (m.state === "WEAK" && bestAcc >= 90));
 
-    // Modifier 6: Declining scores (e.g. 18/18 -> 16/18 introducing new mistakes) cannot inflate revision spacing.
-    if (m.trend === "declining") {
-      interval = Math.min(interval, 2);
+    let interval;
+    let scheduleReason;
+    if (m.state === "WEAK" || latestAcc < 60) {
+      interval = isRelapse ? P.RELAPSE_LOW_DAYS : P.BELOW_60_DAYS;
+      scheduleReason = isRelapse
+        ? `Scheduled ${interval} day after your score dipped so you can stabilize foundational concepts early.`
+        : `Scheduled ${interval} day after latest attempt to reinforce foundational accuracy.`;
+    } else if (activeBlocking.length > 0) {
+      interval = P.ACTIVE_GAP_CAP_DAYS;
+      scheduleReason = `Scheduled ${interval} days after latest attempt to review ${activeBlocking.length} active concept ${activeBlocking.length === 1 ? "gap" : "gaps"}.`;
+    } else if (latestAcc < 80) {
+      interval = P.BAND_60_79_DAYS;
+      scheduleReason = `Scheduled ${interval} days out to strengthen concepts before extending revision spacing.`;
+    } else if (latestAcc < 90) {
+      interval = m.trend === "declining" || isRelapse ? P.BAND_80_89_DECLINING_DAYS : P.BAND_80_89_STABLE_DAYS;
+      scheduleReason = m.trend === "declining"
+        ? `Kept at ${interval} days because your latest attempt dipped; review missed concepts before spacing further.`
+        : `Scheduled ${interval} days out to reach 90%+ consistently across the chapter.`;
+    } else if (attemptCount <= 1) {
+      interval = P.FIRST_STRONG_90_DAYS;
+      scheduleReason = `Scheduled ${interval} days after your strong first attempt to verify initial retention.`;
+    } else if (sameDayRecovery || qualDays < 2 || qualSpanHours < 24) {
+      interval = P.SAME_DAY_RECOVERY_DAYS;
+      scheduleReason = sameDayRecovery
+        ? `Great recovery. Revisit these concepts in ${interval} days to check how well you remember them.`
+        : `Scheduled ${interval} days out because recent strong attempts were within 24 hours; delayed recall confirms retention.`;
+    } else if (m.state === "MASTERED" && retentionVerified) {
+      interval = qualDays >= 3 && qualMastered >= 4 ? P.REPEATED_DELAYED_MASTERED_DAYS : P.CONFIRMED_MASTERED_DAYS;
+      scheduleReason = `Scheduled ${interval} days out based on confirmed ${m.masteryLabel || "Mastered"} retention across ${qualDays} study days.`;
+    } else {
+      interval = P.DELAYED_STRONG_DAYS;
+      scheduleReason = `Scheduled ${interval} days out based on Strong performance across ${qualDays || distinctDays} study days.`;
     }
 
     const targetedConceptReviewNeeded = Boolean(activeBlocking.length > 0 || latestWrong > 0);
 
-    // Preserve monotonic interval when mastery improved/maintained cleanly without active blockers
+    // Preserve monotonic interval ONLY when spaced retention was genuinely maintained without decline or active blockers.
     const prevDays = Number(priorIntervals[m.chapterId] ?? m.priorIntervalDays ?? 0);
     if (
       prevDays > 0 &&
       m.trend !== "declining" &&
       m.state !== "WEAK" &&
-      activeBlocking.length === 0
+      activeBlocking.length === 0 &&
+      !sameDayRecovery &&
+      (retentionVerified || (qualDays >= 2 && qualSpanHours >= 24))
     ) {
       interval = Math.max(interval, prevDays);
+    }
+
+    // Hard cap on same-day unverified retakes so repeated rapid attempts never inflate revision spacing.
+    if (!retentionVerified && (qualDays < 2 || qualSpanHours < 24 || sameDayRecovery)) {
+      interval = Math.min(interval, P.SAME_DAY_RETAKE_CAP_DAYS);
     }
 
     // Clamp final interval between 1 and 30 days
@@ -233,14 +264,6 @@ function buildRevisionQueue(masteryList, recommendationsList, evaluationTimestam
     if (m.state === "WEAK") reasonCodes.push("WEAKNESS_INTERVENTION");
     if (activeBlocking.length > 0) reasonCodes.push("TOPIC_BLOCKER_REVIEW");
 
-    const scheduleReason = m.state === "WEAK"
-      ? `Scheduled ${interval} day${interval === 1 ? "" : "s"} after latest attempt to reinforce foundational accuracy.`
-      : activeBlocking.length > 0
-        ? `Scheduled ${interval} day${interval === 1 ? "" : "s"} after latest attempt due to an active concept gap.`
-        : m.trend === "declining"
-          ? `Kept at ${interval} day${interval === 1 ? "" : "s"} because your latest attempt dipped; review missed concepts before spacing further.`
-          : `Scheduled ${interval} day${interval === 1 ? "" : "s"} out based on ${m.masteryLabel || m.state} mastery (${m.trend === "improving" ? "improving" : m.trend || "steady"} trend).`;
-
     candidates.push({
       id: stableId,
       chapterId: m.chapterId,
@@ -252,6 +275,7 @@ function buildRevisionQueue(masteryList, recommendationsList, evaluationTimestam
       masteryScore: m.masteryScore,
       revisionType,
       targetedConceptReviewNeeded,
+      retentionVerified,
       distinctAssessmentDays: distinctDays,
       priorityScore,
       urgency,

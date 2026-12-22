@@ -121,16 +121,29 @@ export function resolveCanonicalMastery(
     masteryLevel = 'strong';
     masteryLabel = 'Strong';
     const qualMastered = chapter.eligibility?.qualifyingMasteredAttemptCount ?? chapter.canonicalInterpretation?.qualifyingMasteredAttemptCount ?? 0;
-    const distinctDays = chapter.eligibility?.distinctAssessmentDays ?? chapter.canonicalInterpretation?.distinctAssessmentDays ?? 0;
+    const qualDays = chapter.eligibility?.qualifyingStudyDays ?? chapter.canonicalInterpretation?.qualifyingStudyDays ?? 0;
+    const qualSpan = chapter.eligibility?.qualifyingSpanHours ?? chapter.canonicalInterpretation?.qualifyingSpanHours ?? 0;
+    const retentionVerified = Boolean(
+      chapter.eligibility?.retentionVerified ?? chapter.canonicalInterpretation?.retentionVerified ?? (qualMastered >= 3 && qualDays >= 2 && qualSpan >= 24)
+    );
+    const remainingQual = Math.max(0, 3 - qualMastered);
     recommendationType = blockingCount > 0 || latestAccuracy < 90 ? 'targeted_remediation' : 'reinforce_retention';
-    if (blockingCount > 0) {
-      explanation = `Strong recent performance (${latestAccuracy}% latest across ${attempts} assessments); revisit flagged concepts to unlock Mastered status.`;
+    if (blockingCount > 0 && (trend === 'declining' || latestAccuracy < 90)) {
+      explanation = `${historicalAccuracy}% cumulative accuracy across ${attempts} assessments (${qualMastered} of ${attempts} met the 90%+ mastery threshold). Your latest attempt scored ${latestAccuracy}% — strengthen ${blockingCount} active concept ${blockingCount === 1 ? 'gap' : 'gaps'} and reach 90%+ across 2+ study days to unlock Mastered status.`;
+    } else if (blockingCount > 0) {
+      explanation = `Strong recent performance (${latestAccuracy}% latest across ${attempts} assessments); strengthen ${blockingCount} active concept ${blockingCount === 1 ? 'gap' : 'gaps'} to unlock Mastered status.`;
     } else if (trend === 'declining' || latestAccuracy < 90) {
       explanation = `${historicalAccuracy}% cumulative accuracy across ${attempts} assessments (${qualMastered} of ${attempts} met the 90%+ mastery threshold). Your latest attempt scored ${latestAccuracy}% — review the missed concepts and reach 90%+ to confirm Mastered status.`;
-    } else if (distinctDays > 0 && distinctDays <= 1 && attempts >= 2) {
-      explanation = `Strong performance across ${attempts} assessments on the same day (${latestAccuracy}% latest). Revisit on a separate day after revision to confirm long-term mastery.`;
+    } else if (remainingQual > 0 && (qualDays < 2 || qualSpan < 24)) {
+      explanation = `Excellent progress. You’ve scored 90% or more in ${qualMastered} of ${attempts} assessments. Complete ${remainingQual} more qualifying quiz${remainingQual === 1 ? '' : 'zes'} on a later study day to demonstrate retention.`;
+    } else if (remainingQual > 0) {
+      explanation = `You’re performing strongly (${qualMastered} of ${attempts} met 90%+ across ${qualDays} study days). Complete ${remainingQual} more qualifying quiz${remainingQual === 1 ? '' : 'zes'} with 90%+ to unlock Mastered status.`;
+    } else if (!retentionVerified) {
+      explanation = `Strong performance across ${attempts} assessments (${qualMastered} met 90%+). Because your qualifying quizzes were taken within 24 hours, complete one more qualifying quiz on a later day to verify retention.`;
+    } else if (masteryScore < 75) {
+      explanation = `Strong performance (${qualMastered} of ${attempts} met 90%+). Continue practising to raise mastery from ${masteryScore}/100 to 75+ for Mastered status.`;
     } else {
-      explanation = `Strong performance across ${attempts} assessments (${latestAccuracy}% latest). ${qualMastered} of 3 qualifying 90%+ assessments completed.`;
+      explanation = `Strong performance across ${attempts} assessments (${latestAccuracy}% latest). Continue scheduled revision to maintain progress.`;
     }
   } else if (attempts === 1 && latestAccuracy >= 85 && blockingCount === 0 && trend !== 'declining') {
     masteryLevel = 'developing';

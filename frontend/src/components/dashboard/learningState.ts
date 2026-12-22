@@ -887,6 +887,10 @@ export type SmartCoachView = {
   recentCheckInHeadline?: string | null;
   recentSummary?: string | null;
   recentDeltaSummary?: string | null;
+  recentRecoveryNote?: string | null;
+  recentQuizChapterId?: string | null;
+  recentQuizSubject?: string | null;
+  recentRecoveredCount?: number;
   recentMissedTopics?: CoachRevisitConcept[];
   conceptToRevisit?: CoachRevisitConcept | null;
 };
@@ -935,54 +939,6 @@ export function resolveSmartCoachRecommendation(input: ResolveNextStudyActionInp
   const latestQuiz = recentAttemptsList.length > 0
     ? [...recentAttemptsList].sort((a, b) => Date.parse(b.completedAt || '') - Date.parse(a.completedAt || ''))[0]
     : null;
-  let recentCheckInHeadline: string | null = null;
-  let recentSummary: string | null = null;
-  let recentDeltaSummary: string | null = null;
-  if (latestQuiz) {
-    const chTitle = canonicalChapterTitle(latestQuiz.chapterId, latestQuiz.chapterId);
-    const chLesson = LESSONS_DATA.find(l => l.id === normalizeChapterId(latestQuiz.chapterId));
-    const subjLabel = chLesson?.subject || (latestQuiz as { subject?: string }).subject || 'Quiz';
-    recentCheckInHeadline = `${subjLabel} check-in`;
-    const answered = (latestQuiz.correct ?? 0) + (latestQuiz.wrong ?? 0);
-    const acc = answered > 0 ? Math.round((latestQuiz.correct / answered) * 100) : Math.round(latestQuiz.accuracy ?? 0);
-    const chAna = (input.slsData?.analytics?.analytics?.chapters ?? []).find(
-      c => normalizeChapterId(c.chapterId) === normalizeChapterId(latestQuiz.chapterId)
-    ) as {
-      attempts?: number;
-      latestAttemptCorrect?: number | null;
-      latestAttemptTotal?: number | null;
-      previousAttemptCorrect?: number | null;
-      previousAttemptTotal?: number | null;
-      isComparablePrevious?: boolean | null;
-      comparableDeltaCorrect?: number | null;
-    } | undefined;
-    if (
-      chAna &&
-      chAna.previousAttemptCorrect != null &&
-      chAna.previousAttemptTotal != null &&
-      chAna.latestAttemptTotal != null &&
-      chAna.previousAttemptTotal === chAna.latestAttemptTotal &&
-      chAna.isComparablePrevious !== false &&
-      typeof chAna.comparableDeltaCorrect === 'number'
-    ) {
-      const d = chAna.comparableDeltaCorrect;
-      if (d < 0) {
-        recentDeltaSummary = `${Math.abs(d)} fewer correct ${Math.abs(d) === 1 ? 'answer' : 'answers'} than your previous attempt (${chAna.previousAttemptCorrect}/${chAna.previousAttemptTotal} → ${latestQuiz.correct}/${latestQuiz.totalQuestions}).`;
-      } else if (d > 0) {
-        recentDeltaSummary = `${d} more correct ${d === 1 ? 'answer' : 'answers'} than your previous attempt (${chAna.previousAttemptCorrect}/${chAna.previousAttemptTotal} → ${latestQuiz.correct}/${latestQuiz.totalQuestions}).`;
-      } else {
-        recentDeltaSummary = `Consistent with your previous attempt (${chAna.previousAttemptCorrect}/${chAna.previousAttemptTotal}).`;
-      }
-    }
-    recentSummary =
-      acc === 100 && latestQuiz.totalQuestions > 0 && latestQuiz.correct === latestQuiz.totalQuestions
-        ? `Excellent work on ${chTitle} — you scored ${latestQuiz.correct}/${latestQuiz.totalQuestions} (100%) in your latest chapter quiz.`
-        : `Recent quiz: ${chTitle} (${latestQuiz.correct}/${latestQuiz.totalQuestions} · ${acc}%)`;
-  } else if (completedSet.size > 0) {
-    const firstCompleted = Array.from(completedSet)[0];
-    recentSummary = `Completed reading: ${canonicalChapterTitle(firstCompleted, firstCompleted)}`;
-  }
-
   // Collect ALL active unresolved missed concepts (latest-attempt chapter misses prioritized over historical resolved)
   const latestIsCleanSameChapter = (chapId: string) => Boolean(
     latestQuiz &&
@@ -1061,7 +1017,112 @@ export function resolveSmartCoachRecommendation(input: ResolveNextStudyActionInp
     return b.missedCount - a.missedCount || a.topicLabel.localeCompare(b.topicLabel);
   });
   const activeRevisit = allRevisitSorted.filter(c => !c.historicalOnly);
-  const recentMissedTopics = activeRevisit.length > 0 ? activeRevisit : allRevisitSorted.slice(0, 2);
+  const resolvedRevisit = allRevisitSorted.filter(c => c.historicalOnly);
+  const latestChNorm = latestQuiz ? normalizeChapterId(latestQuiz.chapterId) : null;
+  const sameChapterRecovered = latestChNorm
+    ? resolvedRevisit.filter(c => c.chapterId === latestChNorm)
+    : [];
+  const latestRev = latestChNorm
+    ? (input.slsData?.revision?.revisionQueue ?? []).find(r => normalizeChapterId(r.chapterId) === latestChNorm) ?? null
+    : null;
+  const formatCoachRevDate = (rev: typeof latestRev): string | null => {
+    if (!rev) return null;
+    if (rev.nextReviewDateIst && /^\d{4}-\d{2}-\d{2}$/.test(rev.nextReviewDateIst)) {
+      const d = new Date(`${rev.nextReviewDateIst}T00:00:00Z`);
+      if (!Number.isNaN(d.getTime())) {
+        return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+      }
+    }
+    if (rev.nextReviewAt && Number.isFinite(Date.parse(rev.nextReviewAt))) {
+      return new Date(rev.nextReviewAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' });
+    }
+    return null;
+  };
+  const recentRevDateText = formatCoachRevDate(latestRev);
+  const recentRevDays = typeof latestRev?.scheduledIntervalDays === 'number' && latestRev.scheduledIntervalDays > 0
+    ? latestRev.scheduledIntervalDays
+    : null;
+
+  // Populate chapter check-in copy AFTER partitioning active vs recovered concepts so grammar & context always match
+  let recentCheckInHeadline: string | null = null;
+  let recentSummary: string | null = null;
+  let recentDeltaSummary: string | null = null;
+  let recentRecoveryNote: string | null = null;
+  let recentQuizChapterId: string | null = null;
+  let recentQuizSubject: string | null = null;
+  if (latestQuiz) {
+    recentQuizChapterId = normalizeChapterId(latestQuiz.chapterId);
+    const chTitle = canonicalChapterTitle(latestQuiz.chapterId, latestQuiz.chapterId);
+    const chLesson = LESSONS_DATA.find(l => l.id === recentQuizChapterId);
+    const subjLabel = chLesson?.subject || (latestQuiz as { subject?: string }).subject || 'Quiz';
+    recentQuizSubject = subjLabel;
+    recentCheckInHeadline = `${subjLabel} check-in`;
+    const answered = (latestQuiz.correct ?? 0) + (latestQuiz.wrong ?? 0);
+    const acc = answered > 0 ? Math.round((latestQuiz.correct / answered) * 100) : Math.round(latestQuiz.accuracy ?? 0);
+    const isPerfect = acc === 100 && latestQuiz.totalQuestions > 0 && latestQuiz.correct === latestQuiz.totalQuestions;
+    const chAna = (input.slsData?.analytics?.analytics?.chapters ?? []).find(
+      c => normalizeChapterId(c.chapterId) === recentQuizChapterId
+    ) as {
+      attempts?: number;
+      latestAttemptCorrect?: number | null;
+      latestAttemptTotal?: number | null;
+      previousAttemptCorrect?: number | null;
+      previousAttemptTotal?: number | null;
+      isComparablePrevious?: boolean | null;
+      comparableDeltaCorrect?: number | null;
+    } | undefined;
+    const hasComparableDelta = Boolean(
+      chAna &&
+      chAna.previousAttemptCorrect != null &&
+      chAna.previousAttemptTotal != null &&
+      chAna.latestAttemptTotal != null &&
+      chAna.previousAttemptTotal === chAna.latestAttemptTotal &&
+      chAna.isComparablePrevious !== false &&
+      typeof chAna.comparableDeltaCorrect === 'number'
+    );
+    const delta = hasComparableDelta ? chAna!.comparableDeltaCorrect! : 0;
+    const isPerfectRecovery = isPerfect && hasComparableDelta && delta > 0 && sameChapterRecovered.length > 0;
+    if (isPerfectRecovery) {
+      recentSummary = `Excellent recovery — ${latestQuiz.correct}/${latestQuiz.totalQuestions}`;
+      const recoveredPhrase =
+        sameChapterRecovered.length === 1
+          ? 'the concept you missed previously'
+          : sameChapterRecovered.length === 2
+            ? 'both concepts you missed previously'
+            : `all ${sameChapterRecovered.length} concepts you missed previously`;
+      recentDeltaSummary = `You improved from ${chAna!.previousAttemptCorrect}/${chAna!.previousAttemptTotal} to ${latestQuiz.correct}/${latestQuiz.totalQuestions} and corrected ${recoveredPhrase}.`;
+      recentRecoveryNote = recentRevDateText
+        ? `Review ${sameChapterRecovered.length === 1 ? 'this concept' : 'these concepts'} on ${recentRevDateText} to check retention.`
+        : recentRevDays != null
+          ? `Review ${sameChapterRecovered.length === 1 ? 'this concept' : 'these concepts'} again in ${recentRevDays} ${recentRevDays === 1 ? 'day' : 'days'} to check retention.`
+          : `Revisit ${sameChapterRecovered.length === 1 ? 'this concept' : 'these concepts'} during your next revision to strengthen retention.`;
+    } else {
+      if (hasComparableDelta) {
+        if (delta < 0) {
+          recentDeltaSummary = `${Math.abs(delta)} fewer correct ${Math.abs(delta) === 1 ? 'answer' : 'answers'} than your previous attempt (${chAna!.previousAttemptCorrect}/${chAna!.previousAttemptTotal} → ${latestQuiz.correct}/${latestQuiz.totalQuestions}).`;
+        } else if (delta > 0) {
+          recentDeltaSummary = `${delta} more correct ${delta === 1 ? 'answer' : 'answers'} than your previous attempt (${chAna!.previousAttemptCorrect}/${chAna!.previousAttemptTotal} → ${latestQuiz.correct}/${latestQuiz.totalQuestions}).`;
+        } else {
+          recentDeltaSummary = `Consistent with your previous attempt (${chAna!.previousAttemptCorrect}/${chAna!.previousAttemptTotal}).`;
+        }
+      }
+      recentSummary = isPerfect
+        ? `Excellent work on ${chTitle} — you scored ${latestQuiz.correct}/${latestQuiz.totalQuestions} (100%) in your latest chapter quiz.`
+        : `Recent quiz: ${chTitle} (${latestQuiz.correct}/${latestQuiz.totalQuestions} · ${acc}%)`;
+      if (isPerfect && activeRevisit.length === 0 && sameChapterRecovered.length === 0) {
+        recentRecoveryNote = `Your latest ${subjLabel} quiz was error-free. Keep your progress going with your next scheduled session.`;
+      }
+    }
+  } else if (completedSet.size > 0) {
+    const firstCompleted = Array.from(completedSet)[0];
+    recentSummary = `Completed reading: ${canonicalChapterTitle(firstCompleted, firstCompleted)}`;
+  }
+
+  const recentMissedTopics = activeRevisit.length > 0
+    ? activeRevisit
+    : sameChapterRecovered.length > 0
+      ? sameChapterRecovered
+      : resolvedRevisit;
   const conceptToRevisit: CoachRevisitConcept | null = recentMissedTopics[0] ?? null;
 
   const classificationLabel =
@@ -1092,6 +1153,10 @@ export function resolveSmartCoachRecommendation(input: ResolveNextStudyActionInp
     recentCheckInHeadline,
     recentSummary,
     recentDeltaSummary,
+    recentRecoveryNote,
+    recentQuizChapterId,
+    recentQuizSubject,
+    recentRecoveredCount: activeRevisit.length === 0 ? recentMissedTopics.filter(c => c.historicalOnly).length : 0,
     recentMissedTopics,
     conceptToRevisit,
   };

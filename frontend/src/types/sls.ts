@@ -274,6 +274,12 @@ export interface SlsCanonicalMasteryInterpretation {
   confirmedWeakTopics: number;
   qualifyingStrongAttemptCount?: number;
   qualifyingMasteredAttemptCount?: number;
+  qualifyingStudyDays?: number;
+  qualifyingSpanHours?: number;
+  retentionVerified?: boolean;
+  masteryEligible?: boolean;
+  blockingReasons?: string[];
+  recentlyResolvedCount?: number;
   distinctAssessmentDays?: number;
   recommendationType:
     | 'reinforce_retention'
@@ -318,16 +324,25 @@ export interface SlsMasteryChapter {
     attemptsCompleted: number;
     qualifyingStrongAttemptCount?: number;
     qualifyingMasteredAttemptCount?: number;
+    qualifyingStudyDays?: number;
+    qualifyingSpanHours?: number;
+    retentionVerified?: boolean;
+    nextRetentionEligibleAt?: string | null;
     remainingMasteredAttempts?: number;
     distinctAssessmentDays?: number;
     minAttemptsForStrong: number;
     minAttemptsForMastered: number;
+    minQualifyingDaysForMastered?: number;
+    minRetentionSpanHours?: number;
+    minMasteryScoreForMastered?: number;
     minLatestAccuracyForMastered: number;
     minBestAccuracyForMastered: number;
     meetsLatestForMastered: boolean;
     meetsBestForMastered: boolean;
     blockingTopicsCount: number;
     blockingTopics: string[];
+    recentlyResolvedCount?: number;
+    blockingReasons?: string[];
     uniqueQuestionsAttempted?: number;
     totalResponses?: number;
     repeatedResponses?: number;
