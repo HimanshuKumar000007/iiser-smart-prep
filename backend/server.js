@@ -2586,7 +2586,24 @@ app.post("/api/chapter-quiz/submit", authMiddleware, quizSubmitRateLimiter, quiz
       return res.json({ success: true, attempt_id: existingAttempt[0].id, duplicate: true });
     }
 
-    // --- 4. Database Ingestion ---
+    // --- 4. Database Ingestion (backward-compatible additive provenance) ---
+    const isUndefinedColumnError = (err) => {
+      if (!err) return false;
+      const code = String(err.code || "");
+      const msg = String(err.message || err.details || "");
+      return code === "PGRST204" || code === "42703" || /column .* does not exist|could not find .* column/i.test(msg);
+    };
+
+    const rawElapsedSec = Number.isFinite(Number(req.body?.elapsed_wall_clock_seconds))
+      ? Math.max(0, Math.round(Number(req.body.elapsed_wall_clock_seconds)))
+      : Math.max(total_time_seconds, Math.round((new Date(completed_at).getTime() - new Date(started_at).getTime()) / 1000) || 0);
+    const rawActiveSec = Number.isFinite(Number(req.body?.active_time_seconds))
+      ? Math.max(0, Math.round(Number(req.body.active_time_seconds)))
+      : total_time_seconds;
+    const rawExcludedSec = Number.isFinite(Number(req.body?.excluded_background_seconds))
+      ? Math.max(0, Math.round(Number(req.body.excluded_background_seconds)))
+      : Math.max(0, rawElapsedSec - rawActiveSec);
+
     const parentRecord = {
       user_id,
       chapter_id,
@@ -2604,10 +2621,30 @@ app.post("/api/chapter-quiz/submit", authMiddleware, quizSubmitRateLimiter, quiz
       submission_id
     };
 
-    const { data: parentData, error: parentError } = await supabase
+    const parentRecordExtended = {
+      ...parentRecord,
+      scoring_policy_version: graded.provenance?.scoringPolicyVersion || "4.3.0",
+      catalog_version: graded.provenance?.catalogVersion || "2026-12-21-v4.3",
+      timing_mode: typeof req.body?.timing_mode === "string" ? req.body.timing_mode : "wall_clock",
+      active_time_seconds: rawActiveSec,
+      elapsed_wall_clock_seconds: rawElapsedSec,
+      excluded_background_seconds: rawExcludedSec,
+      timing_reliability: typeof req.body?.timing_reliability === "string" ? req.body.timing_reliability : "LEGACY_WALL_CLOCK"
+    };
+
+    let { data: parentData, error: parentError } = await supabase
       .from("chapter_quiz_attempts")
-      .insert([parentRecord])
+      .insert([parentRecordExtended])
       .select();
+
+    if (parentError && isUndefinedColumnError(parentError)) {
+      const retryBase = await supabase
+        .from("chapter_quiz_attempts")
+        .insert([parentRecord])
+        .select();
+      parentData = retryBase.data;
+      parentError = retryBase.error;
+    }
 
     if (parentError) {
       // Handle db-level unique constraint collision in case of concurrent race condition
@@ -2626,8 +2663,8 @@ app.post("/api/chapter-quiz/submit", authMiddleware, quizSubmitRateLimiter, quiz
 
     const quizAttemptId = parentData[0].id;
 
-    // Prepare child records (using authoritative graded metadata)
-    const childRecords = graded.gradedQuestions.map(q => ({
+    // Prepare child records (using authoritative graded metadata + additive provenance)
+    const childRecordsBase = graded.gradedQuestions.map(q => ({
       quiz_attempt_id: quizAttemptId,
       user_id,
       chapter_id,
@@ -2643,15 +2680,29 @@ app.post("/api/chapter-quiz/submit", authMiddleware, quizSubmitRateLimiter, quiz
       answered_at: completed_at
     }));
 
+    const childRecordsExtended = graded.gradedQuestions.map((q, idx) => ({
+      ...childRecordsBase[idx],
+      answer_key_version: q.answer_key_version,
+      question_content_hash: q.question_content_hash,
+      selected_option_text: q.selected_option_text,
+      grading_status: "GRADED_LIVE"
+    }));
+
     // Allow mock/stub hook for testing rollback
     let childError = null;
     if (req.headers["x-test-simulate-child-fail"] === "true") {
       childError = { message: "Simulated child insertion failure" };
     } else {
-      const { error } = await supabase
+      const extRes = await supabase
         .from("question_attempts")
-        .insert(childRecords);
-      childError = error;
+        .insert(childRecordsExtended);
+      childError = extRes.error;
+      if (childError && isUndefinedColumnError(childError)) {
+        const baseRes = await supabase
+          .from("question_attempts")
+          .insert(childRecordsBase);
+        childError = baseRes.error;
+      }
     }
 
     if (childError) {
@@ -2681,13 +2732,16 @@ app.post("/api/chapter-quiz/submit", authMiddleware, quizSubmitRateLimiter, quiz
 
     // Close loop: mark lesson session completed if temporally valid
     try {
-      const { data: session, error: sessionFetchErr } = await supabase
+      const baseSessionQuery = supabase
         .from("student_lesson_sessions")
         .select("*")
         .eq("user_id", user_id)
-        .eq("chapter_id", chapter_id)
-        .neq("status", "completed")
-        .maybeSingle();
+        .eq("chapter_id", chapter_id);
+      const sessionRes = typeof baseSessionQuery.neq === "function"
+        ? await baseSessionQuery.neq("status", "completed").maybeSingle()
+        : await baseSessionQuery.maybeSingle();
+      const sessionFetchErr = sessionRes?.error;
+      const session = sessionRes?.data && sessionRes.data.status !== "completed" ? sessionRes.data : null;
 
       if (!sessionFetchErr && session) {
         const sessionStarted = new Date(session.started_at || session.created_at).getTime();
@@ -2995,7 +3049,16 @@ app.get("/api/sls/recommendations", authMiddleware, async (req, res) => {
 
     // 3. Generate recommendations
     const recommendationsRes = slsRecommendationEngine.generateRecommendations(analyticsRes, weaknessRes, learningCatalog);
-    return res.json(recommendationsRes);
+    const requestedChapterId = typeof req.query?.chapterId === "string"
+      ? String(req.query.chapterId).replace(/^lesson_/, "").trim()
+      : null;
+    const chapterContext = requestedChapterId && recommendationsRes.chapterSummaries
+      ? (recommendationsRes.chapterSummaries[requestedChapterId] || null)
+      : null;
+    return res.json({
+      ...recommendationsRes,
+      ...(chapterContext ? { chapterContext } : {})
+    });
   } catch (err) {
     console.error("Unexpected error computing sls recommendations:", err);
     return res.status(500).json({ error: "Internal server error occurred" });

@@ -96,7 +96,7 @@ export function WeakAreasPage(props: Props) {
           return <li key={row.id} className={tone}>
             <span className="is-tile"><Icon/></span>
             <div><h3>{row.title}</h3><Evidence row={row}/></div>
-            <div className="wa-value"><strong>{row.accuracy}%</strong> accuracy
+            <div className="wa-value"><strong>{row.accuracy}%</strong> {row.historicalOnly ? 'historical avg' : 'accuracy'}
               <span><i style={{ width: row.accuracy + '%' }}/></span>
             </div>
             <Actions {...props} row={row}/>
@@ -116,9 +116,13 @@ export function WeakAreasPage(props: Props) {
           <span className="is-tile"><Icon/></span>
           <div>
             <h3>{item.title}</h3>
-            <span className="wa-meta">{item.subject} · {item.chapterTitle} · {item.missedCount} {item.missedCount === 1 ? 'miss' : 'misses'} in {item.sampleSize} Q sample</span>
+            <span className="wa-meta">
+              {item.historicalOnly
+                ? `${item.subject} · ${item.chapterTitle} · Answered right in latest quiz (${item.missedCount} earlier miss${item.missedCount === 1 ? '' : 'es'})`
+                : `${item.subject} · ${item.chapterTitle} · ${item.missedCount} ${item.missedCount === 1 ? 'miss' : 'misses'} in ${item.sampleSize} Q sample`}
+            </span>
           </div>
-          <div className="wa-value"><strong>{item.accuracy}%</strong> early signal
+          <div className="wa-value"><strong>{item.accuracy}%</strong> {item.historicalOnly ? 'historical avg' : 'early signal'}
             <span><i style={{ width: item.accuracy + '%' }}/></span>
           </div>
           <div className="wa-actions">

@@ -30,12 +30,12 @@ export function formatPlainMathProse(raw: string): string {
   let text = raw;
 
   // Set intersection / union / symmetric difference / composition in unambiguous set/function contexts
+  // Handles subscripted relation/set identifiers like R₁ ∪ R₂, R₁ ∩ R₂, R₁ ∘ R₂ without corrupting English words
   text = text.replace(/\bphi\b/g, '∅');
-  text = text.replace(/([A-Za-z0-9)'\}\]])\s+n\s+([A-Z({\[]|[A-Z]')/g, '$1 ∩ $2');
-  text = text.replace(/([A-Za-z0-9)'\}\]])\s+U\s+([A-Z({\[]|[A-Z]')/g, '$1 ∪ $2');
-  text = text.replace(/\b([A-Z])\s+Delta\s+([A-Z])\b/g, '$1 Δ $2');
-  text = text.replace(/\bf\s+o\s+g\b/g, 'f ∘ g');
-  text = text.replace(/\bg\s+o\s+f\b/g, 'g ∘ f');
+  text = text.replace(/(?:(?<![A-Za-z0-9])([A-Z](?:['′]|[\u2080-\u2089])?)|([)'\}\]]))\s+n\s+([A-Z({\[]|[A-Z]['′])/g, '$1$2 ∩ $3');
+  text = text.replace(/(?:(?<![A-Za-z0-9])([A-Z](?:['′]|[\u2080-\u2089])?)|([)'\}\]]))\s+U\s+([A-Z({\[]|[A-Z]['′])/g, '$1$2 ∪ $3');
+  text = text.replace(/\b([A-Z][\u2080-\u2089]?)\s+Delta\s+([A-Z][\u2080-\u2089]?)\b/g, '$1 Δ $2');
+  text = text.replace(/(?<![A-Za-z0-9])([fghRST](?:['′]|[\u2080-\u2089])?)\s+o\s+([fghRST](?:['′]|[\u2080-\u2089])?)(?![A-Za-z])/g, '$1 ∘ $2');
 
   // Function mappings & domains (e.g. "f: R -> R", "A -> B") and limit arrows
   text = text.replace(/<->|<=>/g, '↔');

@@ -50,6 +50,53 @@ function calculateStdDev(accuracies) {
   return Math.sqrt(variance);
 }
 
+function buildEligibilityInfo({
+  attempts,
+  latestAttemptAccuracy,
+  bestAttemptAccuracy,
+  weightedAccuracy,
+  chWeak,
+  blockingTopics,
+  trend
+}) {
+  const thStrong = MASTERY_CONFIG.THRESHOLDS.STRONG;
+  const thMastered = MASTERY_CONFIG.THRESHOLDS.MASTERED;
+  const unmetRequirements = [];
+  if (attempts < thMastered.minAttempts) {
+    unmetRequirements.push(`Complete ${thMastered.minAttempts - attempts} more quiz attempt${thMastered.minAttempts - attempts === 1 ? "" : "s"} (${attempts}/${thMastered.minAttempts})`);
+  }
+  if (latestAttemptAccuracy < thMastered.minLatestAccuracy) {
+    unmetRequirements.push(`Latest score >= ${thMastered.minLatestAccuracy}% (currently ${Math.round(latestAttemptAccuracy)}%)`);
+  }
+  if (weightedAccuracy < thMastered.minWeightedAccuracy) {
+    unmetRequirements.push(`Cumulative accuracy >= ${thMastered.minWeightedAccuracy}% (currently ${Math.round(weightedAccuracy)}%)`);
+  }
+  if (MASTERY_CONFIG.THRESHOLDS.MASTERED.blockingChapterSeverities.includes(chWeak.severity)) {
+    unmetRequirements.push("Resolve chapter-level accuracy gap");
+  }
+  if (blockingTopics.length > 0) {
+    unmetRequirements.push(`Strengthen ${blockingTopics.length} flagged concept${blockingTopics.length === 1 ? "" : "s"}`);
+  }
+  if (trend === "declining") {
+    unmetRequirements.push("Stabilize declining score trend");
+  }
+  return {
+    attemptsCompleted: attempts,
+    minAttemptsForStrong: thStrong.minAttempts,
+    minAttemptsForMastered: thMastered.minAttempts,
+    minLatestAccuracyForMastered: thMastered.minLatestAccuracy,
+    minBestAccuracyForMastered: thMastered.minBestAccuracy,
+    meetsLatestForMastered: latestAttemptAccuracy >= thMastered.minLatestAccuracy,
+    meetsBestForMastered: bestAttemptAccuracy >= thMastered.minBestAccuracy,
+    blockingTopicsCount: blockingTopics.length,
+    blockingTopics: blockingTopics.map(b => b.topicId),
+    unmetRequirements,
+    summary: unmetRequirements.length === 0
+      ? "Meets all requirements for Mastered status."
+      : unmetRequirements[0]
+  };
+}
+
 /**
  * Pure function to evaluate mastery state and score for a single chapter
  */
@@ -61,6 +108,8 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
       chapterTitle: catEntry.chapterTitle,
       subject: catEntry.subject,
       state: "NEW",
+      masteryLevel: "NEW",
+      masteryLabel: "Not Started",
       masteryScore: 0,
       attemptCount: 0,
       weightedAccuracy: 0.0,
@@ -68,9 +117,19 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
       latestAttemptAccuracy: 0.0,
       bestAttemptAccuracy: 0.0,
       improvementPercentagePoints: 0.0,
+      trendDeltaPoints: 0.0,
       trend: "insufficient_history",
       evidenceLevel: "insufficient",
       blockingWeaknesses: [],
+      eligibility: buildEligibilityInfo({
+        attempts: 0,
+        latestAttemptAccuracy: 0,
+        bestAttemptAccuracy: 0,
+        weightedAccuracy: 0,
+        chWeak: { severity: "none" },
+        blockingTopics: [],
+        trend: "insufficient_history"
+      }),
       reasonCodes: ["NO_ATTEMPTS"]
     };
   }
@@ -98,12 +157,17 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
     reasons: []
   };
 
-  // Check for blocking topic weaknesses
+  // Check for blocking topic weaknesses (preserve resolvedInLatestAttempt provenance for revision scheduling)
   const weakTopics = weaknessAnalysis?.weakTopics || weaknessAnalysis?.weaknessAnalysis?.weakTopics || [];
   const chTopicsWeak = weakTopics.filter(w => w.chapterId === chapterId);
   const blockingTopics = chTopicsWeak.filter(w => 
     MASTERY_CONFIG.THRESHOLDS.MASTERED.blockingTopicSeverities.includes(w.severity)
-  ).map(w => ({ topicId: w.topicId, severity: w.severity }));
+  ).map(w => ({
+    topicId: w.topicId,
+    severity: w.severity,
+    resolvedInLatestAttempt: Boolean(w.resolvedInLatestAttempt),
+    historicalOnly: Boolean(w.historicalOnly)
+  }));
 
   // Filter raw attempts for consistency calculation
   const chAttempts = parentAttempts.filter(a => a.chapter_id === chapterId);
@@ -138,6 +202,16 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
   const rawMasteryScore = accuracyContrib + consistencyContrib + improvementContrib + evidenceContrib;
   const masteryScore = Math.round(Math.max(0, Math.min(100, rawMasteryScore)));
 
+  const eligibility = buildEligibilityInfo({
+    attempts,
+    latestAttemptAccuracy,
+    bestAttemptAccuracy,
+    weightedAccuracy,
+    chWeak,
+    blockingTopics,
+    trend
+  });
+
   // Mastery State Precedence Logic
   // 1. WEAK
   const isWeak = MASTERY_CONFIG.THRESHOLDS.WEAK.includes(chWeak.severity) && evidenceLevel !== "insufficient";
@@ -147,6 +221,8 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
       chapterTitle: catEntry.chapterTitle,
       subject: catEntry.subject,
       state: "WEAK",
+      masteryLevel: "WEAK",
+      masteryLabel: "Needs Attention",
       masteryScore,
       attemptCount: attempts,
       weightedAccuracy,
@@ -154,9 +230,11 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
       latestAttemptAccuracy,
       bestAttemptAccuracy,
       improvementPercentagePoints,
+      trendDeltaPoints: improvementPercentagePoints,
       trend,
       evidenceLevel,
       blockingWeaknesses: blockingTopics,
+      eligibility,
       reasonCodes: ["CONFIRMED_CHAPTER_WEAKNESS"]
     };
   }
@@ -177,6 +255,8 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
       chapterTitle: catEntry.chapterTitle,
       subject: catEntry.subject,
       state: "MASTERED",
+      masteryLevel: "MASTERED",
+      masteryLabel: "Mastered",
       masteryScore,
       attemptCount: attempts,
       weightedAccuracy,
@@ -184,41 +264,18 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
       latestAttemptAccuracy,
       bestAttemptAccuracy,
       improvementPercentagePoints,
+      trendDeltaPoints: improvementPercentagePoints,
       trend,
       evidenceLevel,
       blockingWeaknesses: [],
+      eligibility,
       reasonCodes: ["REPEATED_MASTERY_EVIDENCE"]
     };
   }
 
-  // 3. IMPROVING
-  const meetsImproving = 
-    attempts >= MASTERY_CONFIG.THRESHOLDS.IMPROVING.minAttempts &&
-    improvementPercentagePoints >= MASTERY_CONFIG.THRESHOLDS.IMPROVING.minImprovement &&
-    latestAttemptAccuracy >= MASTERY_CONFIG.THRESHOLDS.IMPROVING.minLatestAccuracy &&
-    latestAttemptAccuracy > firstAttemptAccuracy;
-
-  if (meetsImproving) {
-    return {
-      chapterId,
-      chapterTitle: catEntry.chapterTitle,
-      subject: catEntry.subject,
-      state: "IMPROVING",
-      masteryScore,
-      attemptCount: attempts,
-      weightedAccuracy,
-      firstAttemptAccuracy,
-      latestAttemptAccuracy,
-      bestAttemptAccuracy,
-      improvementPercentagePoints,
-      trend,
-      evidenceLevel,
-      blockingWeaknesses: blockingTopics,
-      reasonCodes: ["SIGNIFICANT_IMPROVEMENT"]
-    };
-  }
-
-  // 4. STRONG
+  // 3. STRONG — must always take precedence over IMPROVING trend so a high-performing
+  //    chapter (e.g. 91/100 with 100% latest) is never demoted to "IMPROVING" when its
+  //    improvement delta crosses +10 pts while an un-reconciled blocker prevents MASTERED.
   const meetsStrong = 
     attempts >= MASTERY_CONFIG.THRESHOLDS.STRONG.minAttempts &&
     latestAttemptAccuracy >= MASTERY_CONFIG.THRESHOLDS.STRONG.minLatestAccuracy &&
@@ -231,6 +288,8 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
       chapterTitle: catEntry.chapterTitle,
       subject: catEntry.subject,
       state: "STRONG",
+      masteryLevel: "STRONG",
+      masteryLabel: "Strong",
       masteryScore,
       attemptCount: attempts,
       weightedAccuracy,
@@ -238,10 +297,43 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
       latestAttemptAccuracy,
       bestAttemptAccuracy,
       improvementPercentagePoints,
+      trendDeltaPoints: improvementPercentagePoints,
       trend,
       evidenceLevel,
       blockingWeaknesses: blockingTopics,
+      eligibility,
       reasonCodes: ["CONSISTENT_STRONG_PERFORMANCE"]
+    };
+  }
+
+  // 4. IMPROVING (mid-range mastery with substantial positive growth)
+  const meetsImproving = 
+    attempts >= MASTERY_CONFIG.THRESHOLDS.IMPROVING.minAttempts &&
+    improvementPercentagePoints >= MASTERY_CONFIG.THRESHOLDS.IMPROVING.minImprovement &&
+    latestAttemptAccuracy >= MASTERY_CONFIG.THRESHOLDS.IMPROVING.minLatestAccuracy &&
+    latestAttemptAccuracy > firstAttemptAccuracy;
+
+  if (meetsImproving) {
+    return {
+      chapterId,
+      chapterTitle: catEntry.chapterTitle,
+      subject: catEntry.subject,
+      state: "IMPROVING",
+      masteryLevel: "DEVELOPING",
+      masteryLabel: "Developing",
+      masteryScore,
+      attemptCount: attempts,
+      weightedAccuracy,
+      firstAttemptAccuracy,
+      latestAttemptAccuracy,
+      bestAttemptAccuracy,
+      improvementPercentagePoints,
+      trendDeltaPoints: improvementPercentagePoints,
+      trend,
+      evidenceLevel,
+      blockingWeaknesses: blockingTopics,
+      eligibility,
+      reasonCodes: ["SIGNIFICANT_IMPROVEMENT"]
     };
   }
 
@@ -260,6 +352,8 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
     chapterTitle: catEntry.chapterTitle,
     subject: catEntry.subject,
     state: "LEARNING",
+    masteryLevel: "LEARNING",
+    masteryLabel: "Learning",
     masteryScore,
     attemptCount: attempts,
     weightedAccuracy,
@@ -267,9 +361,11 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
     latestAttemptAccuracy,
     bestAttemptAccuracy,
     improvementPercentagePoints,
+    trendDeltaPoints: improvementPercentagePoints,
     trend,
     evidenceLevel,
     blockingWeaknesses: blockingTopics,
+    eligibility,
     reasonCodes
   };
 }

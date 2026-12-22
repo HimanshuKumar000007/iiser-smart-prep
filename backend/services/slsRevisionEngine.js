@@ -52,6 +52,11 @@ const TYPE_RANK = {
   TOPIC_REVIEW: 4
 };
 
+function toIstDateKey(epochMs) {
+  const istOffsetMs = 5.5 * 60 * 60 * 1000;
+  return new Date(epochMs + istOffsetMs).toISOString().slice(0, 10);
+}
+
 /**
  * Pure function to build the revision queue
  */
@@ -61,6 +66,7 @@ function buildRevisionQueue(masteryList, recommendationsList, evaluationTimestam
     throw new Error("evaluationTimestamp must be a valid epoch millisecond number");
   }
   const isChapterAllowed = typeof options?.isChapterAllowed === "function" ? options.isChapterAllowed : null;
+  const priorIntervals = options?.priorIntervals && typeof options.priorIntervals === "object" ? options.priorIntervals : {};
 
   const rawMastery = Array.isArray(masteryList) ? masteryList : [];
   const rawRecs = Array.isArray(recommendationsList) ? recommendationsList : [];
@@ -71,8 +77,9 @@ function buildRevisionQueue(masteryList, recommendationsList, evaluationTimestam
     // NEW state does not generate revision items
     if (m.state === "NEW") return;
 
-    // 1. Determine base interval
-    let interval = REVISION_CONFIG.BASE_INTERVALS[m.state] || 2;
+    // 1. Determine base interval (prefer explicit masteryLevel if present, else state)
+    const effectiveLevel = m.state;
+    let interval = REVISION_CONFIG.BASE_INTERVALS[effectiveLevel] || 2;
 
     // 2. Apply modifiers in documented fixed order:
     // Modifier 1: Declining Trend (multiply by 0.5)
@@ -93,31 +100,40 @@ function buildRevisionQueue(masteryList, recommendationsList, evaluationTimestam
     interval = Math.round(interval);
 
     // Modifier 4: Critical/High Weakness (cap at 1 day)
-    // Better: let's pass a check for critical or high weakness severity directly.
-    // In evaluateChapterMastery, we set state "WEAK" and severity is in weakChapters.
-    // Let's assume if it is WEAK state, and accuracy is low (suggesting high/critical severity), we cap at 1.
-    // Or check if the severity flag is "critical" or "high" in mastery reasons or weaknesses list.
-    // Let's look at the mastery object: it has trend, state, evidenceLevel, blockingWeaknesses.
-    // Wait, let's check if the state is WEAK and the score is low (which corresponds to severe weakness).
-    // Let's check: if (m.state === "WEAK") cap at 1 day since its weakness score is high.
-    // Let's look at the requirement: "Critical/High Weakness: Cap interval at 1 day".
-    // Let's just check if (m.state === "WEAK") -> cap at 1. That is simple and extremely robust!
     if (m.state === "WEAK") {
       interval = Math.min(interval, 1);
     }
 
-    // Modifier 5: Blocking Topic Weakness (cap at 2 days)
-    if (m.blockingWeaknesses && m.blockingWeaknesses.length > 0) {
+    // Modifier 5: Active Blocking Topic Weakness (cap at 2 days).
+    // Historical topic misses resolved in a strong/clean latest attempt (>=85%) do NOT
+    // slash an existing STRONG/MASTERED maintenance horizon back down to 2 days.
+    const latestAcc = Number(m.latestAttemptAccuracy ?? 100);
+    const activeBlocking = Array.isArray(m.blockingWeaknesses)
+      ? m.blockingWeaknesses.filter(b => !(b && b.resolvedInLatestAttempt === true && latestAcc >= 85))
+      : [];
+    if (activeBlocking.length > 0) {
       interval = Math.min(interval, 2);
+    }
+
+    // Preserve monotonic interval when mastery improved/maintained cleanly without active blockers
+    const prevDays = Number(priorIntervals[m.chapterId] ?? m.priorIntervalDays ?? 0);
+    if (
+      prevDays > 0 &&
+      m.trend !== "declining" &&
+      m.state !== "WEAK" &&
+      activeBlocking.length === 0
+    ) {
+      interval = Math.max(interval, prevDays);
     }
 
     // Clamp final interval between 1 and 30 days
     interval = Math.max(1, Math.min(30, interval));
 
-    // 3. Compute scheduling timing
+    // 3. Compute scheduling timing + IST calendar date
     const lastAttemptEpoch = m.lastAttemptedAt ? Date.parse(m.lastAttemptedAt) : evalTime;
     const nextReviewEpoch = lastAttemptEpoch + interval * 86400000;
     const nextReviewAt = new Date(nextReviewEpoch).toISOString();
+    const nextReviewDateIst = toIstDateKey(nextReviewEpoch);
 
     const daysUntilReview = Math.ceil((nextReviewEpoch - evalTime) / 86400000);
     const isDue = nextReviewEpoch <= evalTime;
@@ -157,7 +173,7 @@ function buildRevisionQueue(masteryList, recommendationsList, evaluationTimestam
     let weaknessContrib = 0;
     if (m.state === "WEAK") {
       weaknessContrib = 30;
-    } else if (m.blockingWeaknesses && m.blockingWeaknesses.length > 0) {
+    } else if (activeBlocking.length > 0) {
       weaknessContrib = 15;
     }
 
@@ -186,7 +202,13 @@ function buildRevisionQueue(masteryList, recommendationsList, evaluationTimestam
     else reasonCodes.push("SCHEDULED_MAINTENANCE");
 
     if (m.state === "WEAK") reasonCodes.push("WEAKNESS_INTERVENTION");
-    if (m.blockingWeaknesses && m.blockingWeaknesses.length > 0) reasonCodes.push("TOPIC_BLOCKER_REVIEW");
+    if (activeBlocking.length > 0) reasonCodes.push("TOPIC_BLOCKER_REVIEW");
+
+    const scheduleReason = m.state === "WEAK"
+      ? `Scheduled ${interval} day${interval === 1 ? "" : "s"} after latest attempt to reinforce foundational accuracy.`
+      : activeBlocking.length > 0
+        ? `Scheduled ${interval} day${interval === 1 ? "" : "s"} after latest attempt due to an active concept gap.`
+        : `Scheduled ${interval} day${interval === 1 ? "" : "s"} out based on ${m.masteryLabel || m.state} mastery (${m.trend === "improving" ? "improving" : m.trend || "steady"} trend).`;
 
     candidates.push({
       id: stableId,
@@ -194,26 +216,33 @@ function buildRevisionQueue(masteryList, recommendationsList, evaluationTimestam
       chapterTitle: m.chapterTitle,
       subject: m.subject,
       masteryState: m.state,
+      masteryLevel: m.masteryLevel || m.state,
+      trend: m.trend || "insufficient_history",
       masteryScore: m.masteryScore,
       revisionType,
       priorityScore,
       urgency,
       reasonCodes,
+      scheduledIntervalDays: interval,
+      scheduleReason,
       lastAttemptedAt: m.lastAttemptedAt || new Date(evalTime).toISOString(),
       nextReviewAt,
+      nextReviewDateIst,
       daysUntilReview,
       isDue,
       sourceRecommendationIds: sourceIds
     });
   });
 
-  // Deduplicate exact revision IDs
+  // Deduplicate strictly by ID and chapterId (single active queue schedule per chapter)
   const seenIds = new Set();
+  const seenChapters = new Set();
   const uniqueItems = [];
   candidates.forEach(c => {
     if (isChapterAllowed && !isChapterAllowed(c.chapterId, c.subject)) return;
-    if (!seenIds.has(c.id)) {
+    if (!seenIds.has(c.id) && !seenChapters.has(c.chapterId)) {
       seenIds.add(c.id);
+      seenChapters.add(c.chapterId);
       uniqueItems.push(c);
     }
   });

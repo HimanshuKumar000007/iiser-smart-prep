@@ -1,0 +1,48 @@
+/**
+ * Read-Only Historical Quiz Integrity Audit CLI (Phase 4.3)
+ *
+ * Strictly dry-run by default: reads an exported JSON snapshot (never touches production Supabase).
+ * Usage:
+ *   node backend/scripts/audit_historical_quiz_integrity.js --fixture <path.json> [--user-id <id>] [--chapter-id <id>] [--attempt-id <id>] [--question-id <id>]
+ */
+const fs = require("node:fs");
+const path = require("node:path");
+const { reconcileQuizAttempts } = require("../services/assessmentReconciliationService");
+
+function parseCliArgs(argv = process.argv.slice(2)) {
+  const args = { target: {} };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === "--fixture" && argv[i + 1]) args.fixture = argv[++i];
+    else if (a === "--user-id" && argv[i + 1]) (args.target.userIds ||= []).push(argv[++i]);
+    else if (a === "--chapter-id" && argv[i + 1]) (args.target.chapterIds ||= []).push(argv[++i]);
+    else if (a === "--attempt-id" && argv[i + 1]) (args.target.attemptIds ||= []).push(argv[++i]);
+    else if (a === "--question-id" && argv[i + 1]) (args.target.questionIds ||= []).push(argv[++i]);
+  }
+  return args;
+}
+
+if (require.main === module) {
+  const parsed = parseCliArgs();
+  if (!parsed.fixture) {
+    console.log(JSON.stringify({
+      dryRun: true,
+      databaseModified: false,
+      usage: "node backend/scripts/audit_historical_quiz_integrity.js --fixture <snapshot.json> [--user-id u1] [--chapter-id math_sets]"
+    }, null, 2));
+    process.exit(0);
+  }
+  const snapshot = JSON.parse(fs.readFileSync(path.resolve(parsed.fixture), "utf8"));
+  const res = reconcileQuizAttempts({
+    parentAttempts: snapshot.chapter_quiz_attempts || snapshot.parentAttempts || [],
+    questionAttempts: snapshot.question_attempts || snapshot.questionAttempts || [],
+    mockResults: snapshot.mock_results || snapshot.mockResults || [],
+    lessonSessions: snapshot.student_lesson_sessions || snapshot.lessonSessions || [],
+    revisions: snapshot.student_revisions || snapshot.revisions || [],
+    target: parsed.target,
+    apply: false
+  });
+  console.log(JSON.stringify(res.auditReport, null, 2));
+}
+
+module.exports = { parseCliArgs };

@@ -211,7 +211,11 @@ function Coach({
       </div>
       {coach.conceptToRevisit && (
         <div className="ir-optional-row" style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line, rgba(148,163,184,0.22))' }}>
-          <span className="ir-label">Worth revisiting ({coach.conceptToRevisit.missedCount} {coach.conceptToRevisit.missedCount === 1 ? 'miss' : 'misses'})</span>
+          <span className="ir-label">
+            {coach.conceptToRevisit.historicalOnly
+              ? 'Earlier miss · answered right recently'
+              : `Worth revisiting (${coach.conceptToRevisit.missedCount} ${coach.conceptToRevisit.missedCount === 1 ? 'miss' : 'misses'})`}
+          </span>
           <p style={{ marginTop: 4 }}>{coach.conceptToRevisit.topicLabel} — {coach.conceptToRevisit.chapterTitle}</p>
           {(pro !== false || freeLessonIds.has(coach.conceptToRevisit.chapterId)) && (
             <button className="is-link" style={{ marginTop: 6 }} onClick={() => navigate(`/smart-lessons/${coach.conceptToRevisit!.chapterId}`)}>

@@ -148,21 +148,60 @@ export function PerformanceInsights({ dashboardData, onNavigate }: Props) {
       <Subjects data={data} dashboardData={dashboardData} onNavigate={onNavigate}/>
     </div>
     <div className="pf-next">
-      {[
-        { title: 'Chapters to revisit', icon: Target, tone: 'peach', list: data?.weak, empty: 'No chapters flagged yet.', link: 'Review weak areas', view: 'weak_areas' },
-        { title: 'Strong chapters', icon: CheckCheck, tone: 'mint', list: data?.strong, empty: 'Complete chapter quizzes to find your strengths.', link: 'Open My Path', view: 'path' },
-      ].map(({ title, icon: Icon, tone, list, empty, link, view }) => <section className={'is-card ' + tone} key={title}>
-        <h2><Icon size={19}/>{title}</h2>
-        {list?.length ? <><p>Latest chapter accuracy</p>{list.map((t, i) => {
-          const lesson = LESSONS_DATA.find(l => l.title.toLowerCase() === t.topic.toLowerCase());
-          const label = <><span>{t.topic}</span><strong>{t.accuracy}</strong></>;
-          return lesson ? <button className="pp-line pp-topic" key={i} onClick={() => onNavigate('smart_lessons:' + lesson.subject)}
-            aria-label={t.topic + ', ' + t.accuracy + ', browse ' + lesson.subject + ' lessons'}>{label}<ChevronRight size={14}/></button> :
-            <div className="pp-line pp-topic" key={i}>{label}</div>;
-        })}</> :
-          <p>{insights.loading ? 'Loading chapters…' : !data?.complete ? 'Waiting for chapter results.' : empty}</p>}
-        <button className="mc-link" onClick={() => onNavigate(view)}>{link}<ArrowRight size={15}/></button>
-      </section>)}
+      {(() => {
+        const hasQuizzes = (data?.chapterQuizzesCompleted ?? 0) > 0;
+        const weakConceptList = data?.weakConcepts ?? [];
+        const hasConceptOnly = !data?.weak?.length && weakConceptList.length > 0;
+        const revisitEmptyMsg = hasConceptOnly
+          ? `0 full chapters flagged — ${weakConceptList.length} concept${weakConceptList.length === 1 ? '' : 's'} worth revisiting.`
+          : hasQuizzes
+            ? 'No chapters require intensive revision yet.'
+            : 'Complete a chapter quiz to flag chapters or concepts to revisit.';
+        const strongEmptyMsg = hasQuizzes
+          ? 'Keep building attempts — Strong status unlocks after 2+ high-scoring chapter quizzes (≥ 85%).'
+          : 'Complete chapter quizzes to identify your strong chapters.';
+
+        return [
+          {
+            title: 'Chapters to revisit',
+            icon: Target,
+            tone: 'peach',
+            list: data?.weak?.length ? data.weak : weakConceptList,
+            isConceptFallback: hasConceptOnly,
+            empty: revisitEmptyMsg,
+            link: hasConceptOnly ? 'Review concepts' : 'Review weak areas',
+            view: 'weak_areas',
+          },
+          {
+            title: 'Strong chapters',
+            icon: CheckCheck,
+            tone: 'mint',
+            list: data?.strong,
+            isConceptFallback: false,
+            empty: strongEmptyMsg,
+            link: 'Open My Path',
+            view: 'path',
+          },
+        ].map(({ title, icon: Icon, tone, list, isConceptFallback, empty, link, view }) => <section className={'is-card ' + tone} key={title}>
+          <h2><Icon size={19}/>{title}</h2>
+          {list?.length ? <>
+            <p>{isConceptFallback ? 'Concepts worth revisiting (0 chapters flagged)' : 'Latest chapter accuracy'}</p>
+            {list.map((t, i) => {
+              const lesson = LESSONS_DATA.find(l => l.title.toLowerCase() === (t.chapterTitle || t.topic).toLowerCase());
+              const label = <><span>{t.topic}</span><strong>{t.accuracy}</strong></>;
+              if (isConceptFallback) {
+                return <button className="pp-line pp-topic" key={i} onClick={() => onNavigate('weak_areas')}
+                  aria-label={t.topic + ', ' + t.accuracy + ', open weak areas'}>{label}<ChevronRight size={14}/></button>;
+              }
+              return lesson ? <button className="pp-line pp-topic" key={i} onClick={() => onNavigate('smart_lessons:' + lesson.subject)}
+                aria-label={t.topic + ', ' + t.accuracy + ', browse ' + lesson.subject + ' lessons'}>{label}<ChevronRight size={14}/></button> :
+                <div className="pp-line pp-topic" key={i}>{label}</div>;
+            })}
+          </> :
+            <p>{insights.loading ? 'Loading chapters…' : !data?.complete ? 'Waiting for chapter results.' : empty}</p>}
+          <button className="mc-link" onClick={() => onNavigate(view)}>{link}<ArrowRight size={15}/></button>
+        </section>);
+      })()}
       <section className="is-card sky">
         <h2><FileText size={19}/>Previous papers</h2>
         <p>Accuracy on answered PYQs</p>

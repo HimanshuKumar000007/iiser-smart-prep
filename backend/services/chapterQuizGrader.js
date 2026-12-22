@@ -1,7 +1,23 @@
+const crypto = require("crypto");
 const defaultCatalog = require("../data/chapterQuizCatalog.json");
+const SCORING_POLICY_VERSION = "4.3.0";
+const CATALOG_VERSION = "2026-12-21-v4.3";
+
+function computeQuestionProvenanceHash(chapterId, questionId, catalogEntry, questionInput) {
+  const payload = JSON.stringify({
+    chapterId,
+    questionId,
+    topicId: catalogEntry?.topicId || questionInput?.topic_id || "",
+    difficulty: catalogEntry?.difficulty || questionInput?.difficulty || "",
+    correctAnswerIndex: Number.isInteger(catalogEntry?.correctAnswerIndex)
+      ? catalogEntry.correctAnswerIndex
+      : questionInput?.correctAnswerIndex ?? null
+  });
+  return crypto.createHash("sha256").update(payload).digest("hex").slice(0, 16);
+}
 
 /**
- * Resolves authoritative grading metadata for a submitted chapter-quiz item.
+ * Resolves authoritative grading metadata and provenance for a submitted chapter-quiz item.
  * When the question exists in the verified server catalog (`chapterQuizCatalog.json`),
  * the server-side `correctAnswerIndex` (and `topicId`/`difficulty`) override client input.
  * Legacy/synthetic IDs not present in the catalog still validate against 0..3 for test compatibility.
@@ -55,17 +71,25 @@ function gradeChapterQuizQuestions({
       : 0;
     totalTimeSeconds += timeTaken;
 
+    const selectedOptionText =
+      typeof q?.selectedOptionText === "string" && q.selectedOptionText.trim()
+        ? q.selectedOptionText.trim()
+        : null;
+
     return {
       question_id: q.question_id,
       topic_id: catalogEntry?.topicId || q.topic_id || "general",
       difficulty: catalogEntry?.difficulty || q.difficulty || "medium",
       selected_answer: sel,
+      selected_option_text: selectedOptionText,
       correct_answer: authoritativeCorrectIdx,
       is_correct: isCorrect,
       time_taken_seconds: timeTaken,
       estimated_time_seconds: catalogEntry?.estimatedTimeSeconds || q.estimated_time_seconds || 60,
       question_order: Number.isFinite(q?.question_order) ? q.question_order : i,
       usedAuthoritativeKey: Boolean(catalogEntry),
+      answer_key_version: CATALOG_VERSION,
+      question_content_hash: computeQuestionProvenanceHash(normalizedChapter, q?.question_id, catalogEntry, q)
     };
   });
 
@@ -83,9 +107,16 @@ function gradeChapterQuizQuestions({
     totalTimeSeconds,
     averageTimeSeconds,
     mismatchCount,
+    provenance: {
+      scoringPolicyVersion: SCORING_POLICY_VERSION,
+      catalogVersion: CATALOG_VERSION
+    }
   };
 }
 
 module.exports = {
+  SCORING_POLICY_VERSION,
+  CATALOG_VERSION,
+  computeQuestionProvenanceHash,
   gradeChapterQuizQuestions,
 };

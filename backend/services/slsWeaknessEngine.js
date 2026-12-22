@@ -274,13 +274,15 @@ function analyzeWeaknesses(analyticsResponse) {
     const evidenceLevel = getTopicEvidenceLevel(t.attempts);
     const weaknessScore = computeWeaknessScore(t.accuracy, t.speedRatio);
     const severity = getAccuracySeverity(t.accuracy);
+    const resolvedInLatestAttempt = Boolean(t.resolvedInLatestAttempt);
+    const historicalOnly = Boolean(resolvedInLatestAttempt && safeFloat(t.accuracy) < 100);
     const reasons = determineReasons(t.accuracy, t.speedRatio, evidenceLevel === "insufficient");
 
     const record = {
       chapterId: t.chapterId,
       chapterTitle: getChapterTitle(t.chapterId),
       topicId: t.topicId,
-      topicTitle: getTopicTitle(t.topicId),
+      topicTitle: t.topicTitle || getTopicTitle(t.topicId),
       accuracy: safeFloat(t.accuracy),
       speedRatio: safeFloat(t.speedRatio),
       questionCount: nonNegativeInt(t.attempts),
@@ -291,6 +293,9 @@ function analyzeWeaknesses(analyticsResponse) {
       correctCount: nonNegativeInt(t.correct),
       incorrectCount: nonNegativeInt(t.wrong),
       skippedCount: nonNegativeInt(t.unanswered),
+      latestAttemptAccuracy: t.latestAttemptAccuracy ?? null,
+      resolvedInLatestAttempt,
+      historicalOnly,
       weaknessScore,
       severity,
       evidenceLevel,
@@ -469,7 +474,9 @@ function analyzeWeaknesses(analyticsResponse) {
     .map(t => ({
       ...t,
       evidenceLevel: "insufficient",
-      reason: "Missed on a recent assessment sample — revisit this concept and practice a few more questions."
+      reason: t.historicalOnly
+        ? "Missed in an earlier attempt and answered correctly in your latest attempt — revisit briefly to lock in retention."
+        : "Missed on a recent assessment sample — revisit this concept and practice a few more questions."
     }))
     .sort((a, b) => (b.incorrectCount ?? 0) - (a.incorrectCount ?? 0) || (a.accuracy ?? 100) - (b.accuracy ?? 100));
 

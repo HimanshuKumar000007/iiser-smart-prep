@@ -413,12 +413,22 @@ export function resolveNextStudyAction(input: ResolveNextStudyActionInput): Stud
         subject: nextToday.subject || (chapId ? LESSON_MAP.get(chapId)?.subject : undefined),
         chapterId: chapId || undefined,
         chapterTitle: title,
-        heading: hasPartialProgress ? `Continue ${title}` : 'Your next scheduled lesson',
+        heading: hasPartialProgress
+          ? `Continue ${title}`
+          : actType === 'FULL_MOCK'
+            ? `Take ${title}`
+            : actType === 'PYQ'
+              ? `Practise ${title}`
+              : actType === 'QUIZ'
+                ? `Check understanding: ${title}`
+                : actType === 'REVISION'
+                  ? `Revise ${title}`
+                  : `Start ${title}`,
         prefix: hasPartialProgress ? 'Continue learning' : 'Up next',
         title,
         reason: hasPartialProgress && modSnap
           ? `You've completed ${modSnap.completed} of ${modSnap.total} modules in ${title}.${modSnap.nextModuleTitle ? ` Continue with ${modSnap.nextModuleTitle}.` : ''}`
-          : `Scheduled in today's study plan${nextToday.minutes ? ` (${formatPlannedMinutes(nextToday.minutes)})` : ''}.`,
+          : `Scheduled in today's ${nextToday.subject ? `${nextToday.subject} ` : ''}study plan${nextToday.minutes ? ` (${formatPlannedMinutes(nextToday.minutes)})` : ''}.`,
         completionState: hasPartialProgress ? 'IN_PROGRESS' : 'NOT_STARTED',
         source: 'STUDY_PLAN',
         classification: 'scheduled',
@@ -624,6 +634,7 @@ export type CoachRevisitConcept = {
   topicId: string;
   topicLabel: string;
   missedCount: number;
+  historicalOnly?: boolean;
 };
 
 export type SmartCoachView = {
@@ -687,33 +698,58 @@ export function resolveSmartCoachRecommendation(input: ResolveNextStudyActionInp
     recentSummary = `Completed reading: ${canonicalChapterTitle(firstCompleted, firstCompleted)}`;
   }
 
-  // First honest single-attempt or multi-attempt missed concept across SLS data
+  // First honest single-attempt or multi-attempt missed concept across SLS data,
+  // distinguishing current mistakes from historical mistakes resolved on a clean latest attempt.
   let conceptToRevisit: CoachRevisitConcept | null = null;
+  const latestIsCleanSameChapter = (chapId: string) => Boolean(
+    latestQuiz &&
+    normalizeChapterId(latestQuiz.chapterId) === normalizeChapterId(chapId) &&
+    (latestQuiz.wrong ?? 0) === 0
+  );
   const weaknessCandidates = [
     ...(input.slsData?.weaknesses?.weaknessAnalysis?.weakTopics ?? []),
     ...(input.slsData?.weaknesses?.weaknessAnalysis?.conceptsToRevisit ?? []),
     ...(input.slsData?.weaknesses?.weaknessAnalysis?.insufficientEvidence?.topics ?? []),
   ];
-  const candidateFromWeakness = weaknessCandidates.find((t) => t && t.accuracy < 100);
+  const candidateFromWeakness = weaknessCandidates
+    .filter((t) => t && t.accuracy < 100)
+    .sort((a, b) => {
+      const histA = a.historicalOnly || a.resolvedInLatestAttempt || latestIsCleanSameChapter(a.chapterId) ? 1 : 0;
+      const histB = b.historicalOnly || b.resolvedInLatestAttempt || latestIsCleanSameChapter(b.chapterId) ? 1 : 0;
+      if (histA !== histB) return histA - histB;
+      return (a.accuracy ?? 100) - (b.accuracy ?? 100);
+    })[0];
   if (candidateFromWeakness) {
+    const isHist = Boolean(
+      candidateFromWeakness.historicalOnly ||
+      candidateFromWeakness.resolvedInLatestAttempt ||
+      latestIsCleanSameChapter(candidateFromWeakness.chapterId)
+    );
     conceptToRevisit = {
       chapterId: candidateFromWeakness.chapterId,
       chapterTitle: canonicalChapterTitle(candidateFromWeakness.chapterId, candidateFromWeakness.chapterTitle || candidateFromWeakness.chapterId),
       topicId: candidateFromWeakness.topicId,
       topicLabel: candidateFromWeakness.topicTitle || formatTopicLabel(candidateFromWeakness.topicId),
       missedCount: candidateFromWeakness.incorrectCount ?? candidateFromWeakness.wrong ?? 1,
+      historicalOnly: isHist,
     };
   } else {
     const missedTopic = (input.slsData?.analytics?.analytics?.topics ?? [])
       .filter((t) => (t.wrong ?? 0) > 0 || ((t.attempts ?? 0) > 0 && t.accuracy < 100))
-      .sort((a, b) => a.accuracy - b.accuracy || (b.wrong ?? 0) - (a.wrong ?? 0))[0];
+      .sort((a, b) => {
+        const histA = a.resolvedInLatestAttempt || latestIsCleanSameChapter(a.chapterId) ? 1 : 0;
+        const histB = b.resolvedInLatestAttempt || latestIsCleanSameChapter(b.chapterId) ? 1 : 0;
+        if (histA !== histB) return histA - histB;
+        return a.accuracy - b.accuracy || (b.wrong ?? 0) - (a.wrong ?? 0);
+      })[0];
     if (missedTopic) {
       conceptToRevisit = {
         chapterId: missedTopic.chapterId,
         chapterTitle: canonicalChapterTitle(missedTopic.chapterId, missedTopic.chapterId),
         topicId: missedTopic.topicId,
-        topicLabel: formatTopicLabel(missedTopic.topicId),
+        topicLabel: missedTopic.topicTitle || formatTopicLabel(missedTopic.topicId),
         missedCount: missedTopic.wrong || 1,
+        historicalOnly: Boolean(missedTopic.resolvedInLatestAttempt || latestIsCleanSameChapter(missedTopic.chapterId)),
       };
     }
   }

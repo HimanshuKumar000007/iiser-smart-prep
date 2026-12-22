@@ -451,7 +451,7 @@ function calculatePerformanceInsights({
     .filter(m => m.attemptCount > 0 && (m.state === 'MASTERED' || m.state === 'STRONG'))
     .sort((a, b) => (b.masteryScore ?? 0) - (a.masteryScore ?? 0) || (b.latestAttemptAccuracy ?? 0) - (a.latestAttemptAccuracy ?? 0))
     .slice(0, 3)
-    .map(m => ({ topic: m.chapterTitle, accuracy: `${m.latestAttemptAccuracy}%` }));
+    .map(m => ({ topic: m.chapterTitle, accuracy: `${Math.round(Number(m.latestAttemptAccuracy) || 0)}%` }));
 
   // 12. Latest Mock
   const latestMockObj = realMockResults.length > 0 ? realMockResults[realMockResults.length - 1] : null;

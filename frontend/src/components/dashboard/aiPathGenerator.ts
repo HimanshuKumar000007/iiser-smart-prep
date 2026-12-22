@@ -592,9 +592,11 @@ export function sessionsFor(blocks: Block[], date: Date, pref: Period, library: 
                     ? 'Review weak concepts'
                     : activityType === 'REVISE' || kind === 'Revision'
                       ? 'Review chapter notes'
-                      : activityType === 'CONTINUE' || entry.read
-                        ? 'Continue lesson'
-                        : 'Start lesson',
+                      : entry.read
+                        ? 'Review lesson'
+                        : activityType === 'CONTINUE'
+                          ? 'Continue lesson'
+                          : 'Start lesson',
               destinationLocked: entry.locked,
             }
       : activityType === 'MIXED_REVISION'
@@ -741,15 +743,24 @@ export function reconcileWeekProgress(
         : session.markedDone
           ? ('marked_done' as const)
           : ('pending' as const);
+      const nextDone = verified || session.markedDone;
+      const nextAction = nextDone
+        ? (session.activityType === 'LEARN' || session.activityType === 'CONTINUE')
+          ? 'Review lesson'
+          : session.activityType === 'CHAPTER_QUIZ'
+            ? 'Retake quiz'
+            : session.action
+        : session.action;
 
       return {
         ...session,
+        action: nextAction,
         isFuture: false,
         earlyLearned: false,
         verifiedDone: verified,
         completionStatus,
         evidenceRef,
-        done: verified || session.markedDone,
+        done: nextDone,
       };
     });
   });

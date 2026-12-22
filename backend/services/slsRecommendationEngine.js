@@ -2,6 +2,8 @@
  * SLS Recommendation & Learning Action Engine — Core Service
  */
 
+const { formatTopicLabel } = require("./topicLabels");
+
 const RECOMMENDATION_CONFIG = Object.freeze({
   VERSION: "1.0",
   MAX_RECOMMENDATIONS: 5,
@@ -124,6 +126,26 @@ function generateRecommendations(analyticsResponse, weaknessResponse, catalog) {
   verifyCatalogIntegrity(catalog);
 
   const weakness = weaknessResponse.weaknessAnalysis;
+  const chaptersAnalytics = Array.isArray(analyticsResponse?.analytics?.chapters)
+    ? analyticsResponse.analytics.chapters
+    : [];
+  const chapterSummaryByChapter = new Map();
+  chaptersAnalytics.forEach(ch => {
+    if (!ch || !ch.chapterId) return;
+    chapterSummaryByChapter.set(ch.chapterId, {
+      chapterId: ch.chapterId,
+      subject: ch.subject || null,
+      attempts: ch.attempts || 0,
+      comparableAttempts: ch.comparableAttempts ?? ch.attempts ?? 0,
+      totalCorrect: ch.correct || 0,
+      totalQuestions: ch.totalQuestions || 0,
+      latestAttemptAccuracy: ch.latestAttemptAccuracy ?? ch.accuracy ?? 0,
+      cumulativeChapterAccuracy: ch.cumulativeAccuracy ?? ch.accuracy ?? 0,
+      bestAttemptAccuracy: ch.bestAttemptAccuracy ?? ch.accuracy ?? 0,
+      distinctQuestionsAttempted: ch.distinctQuestionsAttempted ?? null
+    });
+  });
+
   const candidates = [];
 
   // Helper to safely fetch catalog chapter info
@@ -152,6 +174,7 @@ function generateRecommendations(analyticsResponse, weaknessResponse, catalog) {
 
       const urgency = getUrgency(priorityScore);
       const id = `rec::REVISE_CHAPTER::${c.chapterId}::none::none`;
+      const chSummary = chapterSummaryByChapter.get(c.chapterId) || null;
 
       candidates.push({
         id,
@@ -160,7 +183,13 @@ function generateRecommendations(analyticsResponse, weaknessResponse, catalog) {
         chapterTitle: cat.chapterTitle,
         subject: cat.subject,
         topicId: null,
+        topicTitle: null,
         difficulty: null,
+        accuracyScope: "CHAPTER",
+        accuracyLabel: `Cumulative chapter accuracy (${cat.chapterTitle})`,
+        historicalOnly: false,
+        resolvedInLatestAttempt: Boolean(chSummary && chSummary.latestAttemptAccuracy === 100),
+        chapterSummary: chSummary,
         priorityScore,
         urgency,
         reasonCodes: c.reasons,
@@ -190,11 +219,22 @@ function generateRecommendations(analyticsResponse, weaknessResponse, catalog) {
         return; // Exclude invalid topics
       }
 
+      const chSummary = chapterSummaryByChapter.get(t.chapterId) || null;
+      const topicLabel = t.topicTitle || formatTopicLabel(t.topicId);
+      const resolvedNow = Boolean(t.resolvedInLatestAttempt);
+      const historicalOnly = Boolean(resolvedNow && t.accuracy < 100);
+
       const weaknessContrib = t.weaknessScore * RECOMMENDATION_CONFIG.WEIGHTS.WEAKNESS;
       const evidenceContrib = RECOMMENDATION_CONFIG.WEIGHTS.EVIDENCE[t.evidenceLevel] || 0;
-      const priorityScore = Math.round(Math.max(0, Math.min(100, weaknessContrib + evidenceContrib)));
+      let priorityScore = Math.round(Math.max(0, Math.min(100, weaknessContrib + evidenceContrib)));
+      let urgency = getUrgency(priorityScore);
 
-      const urgency = getUrgency(priorityScore);
+      // Historical-only mistakes resolved in the latest clean attempt must not appear urgent.
+      if (historicalOnly) {
+        priorityScore = Math.min(priorityScore, 35);
+        urgency = "low";
+      }
+
       const id = `rec::PRACTICE_TOPIC::${t.chapterId}::${t.topicId}::none`;
 
       candidates.push({
@@ -204,7 +244,13 @@ function generateRecommendations(analyticsResponse, weaknessResponse, catalog) {
         chapterTitle: cat.chapterTitle,
         subject: cat.subject,
         topicId: t.topicId,
+        topicTitle: topicLabel,
         difficulty: null,
+        accuracyScope: "TOPIC",
+        accuracyLabel: `Cumulative topic accuracy (${topicLabel})`,
+        historicalOnly,
+        resolvedInLatestAttempt: resolvedNow,
+        chapterSummary: chSummary,
         priorityScore,
         urgency,
         reasonCodes: t.reasons,
@@ -214,8 +260,9 @@ function generateRecommendations(analyticsResponse, weaknessResponse, catalog) {
           weaknessScore: t.weaknessScore,
           severity: t.severity,
           evidenceLevel: t.evidenceLevel,
-          attemptCount: null,
+          attemptCount: chSummary?.attempts ?? null,
           questionCount: t.questionCount,
+          latestAttemptAccuracy: t.latestAttemptAccuracy ?? null,
           trend: null
         }
       });
@@ -236,6 +283,7 @@ function generateRecommendations(analyticsResponse, weaknessResponse, catalog) {
 
       const urgency = getUrgency(priorityScore);
       const id = `rec::RETRY_CHAPTER_QUIZ::${c.chapterId}::none::none`;
+      const chSummary = chapterSummaryByChapter.get(c.chapterId) || null;
 
       candidates.push({
         id,
@@ -244,7 +292,13 @@ function generateRecommendations(analyticsResponse, weaknessResponse, catalog) {
         chapterTitle: cat.chapterTitle,
         subject: cat.subject,
         topicId: null,
+        topicTitle: null,
         difficulty: null,
+        accuracyScope: "CHAPTER",
+        accuracyLabel: `Cumulative chapter accuracy (${cat.chapterTitle})`,
+        historicalOnly: false,
+        resolvedInLatestAttempt: Boolean(chSummary && chSummary.latestAttemptAccuracy === 100),
+        chapterSummary: chSummary,
         priorityScore,
         urgency,
         reasonCodes: c.reasons,
@@ -281,7 +335,13 @@ function generateRecommendations(analyticsResponse, weaknessResponse, catalog) {
         chapterTitle: null,
         subject: null,
         topicId: null,
+        topicTitle: null,
         difficulty: d.difficulty,
+        accuracyScope: "DIFFICULTY",
+        accuracyLabel: `${d.difficulty.charAt(0).toUpperCase() + d.difficulty.slice(1)} question accuracy`,
+        historicalOnly: false,
+        resolvedInLatestAttempt: false,
+        chapterSummary: null,
         priorityScore,
         urgency,
         reasonCodes: d.reasons,
@@ -346,7 +406,13 @@ function generateRecommendations(analyticsResponse, weaknessResponse, catalog) {
       chapterTitle: null,
       subject: null,
       topicId: null,
+      topicTitle: null,
       difficulty: null,
+      accuracyScope: "SYLLABUS",
+      accuracyLabel: null,
+      historicalOnly: false,
+      resolvedInLatestAttempt: false,
+      chapterSummary: null,
       priorityScore: 20,
       urgency: "low",
       reasonCodes: hasInsufficient ? ["NEED_MORE_EVIDENCE"] : ["NO_CONFIRMED_WEAKNESS"],
@@ -419,10 +485,13 @@ function generateRecommendations(analyticsResponse, weaknessResponse, catalog) {
     topPriorityScore: topScore
   };
 
+  const chapterSummaries = Object.fromEntries(chapterSummaryByChapter.entries());
+
   return {
     success: true,
     hasData: true,
     recommendations,
+    chapterSummaries,
     summary,
     configVersion: RECOMMENDATION_CONFIG.VERSION
   };

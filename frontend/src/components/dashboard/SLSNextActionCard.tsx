@@ -19,6 +19,8 @@ import {
 } from 'lucide-react';
 import type { SlsRecommendation } from '../../types/sls';
 import { buildRecommendationExplanation } from '../../hooks/useSlsDashboard';
+import { formatTopicLabel } from '../../data/topicLabels';
+import { formatScopedAccuracyLabel } from '../../types/metrics';
 import { cn } from '../../lib/utils';
 
 // ── Subject palette ────────────────────────────────────────────────────
@@ -109,13 +111,22 @@ interface Props {
 export function SLSNextActionCard({ recommendation: rec, onNavigate, className }: Props) {
   const scfg  = sp(rec.subject);
   const ucfg  = URGENCY_CONFIG[rec.urgency] ?? URGENCY_CONFIG.low;
+  const topicTitle = rec.topicTitle || (rec.topicId ? formatTopicLabel(rec.topicId) : null);
   const explanation = buildRecommendationExplanation(
     rec.actionType,
     rec.chapterTitle,
     rec.topicId,
     rec.difficulty,
     rec.evidence?.accuracy,
+    { topicTitle, historicalOnly: rec.historicalOnly },
   );
+  const scopedLabel = formatScopedAccuracyLabel({
+    scope: rec.accuracyScope || (rec.actionType === 'PRACTICE_TOPIC' ? 'TOPIC' : rec.actionType === 'PRACTICE_DIFFICULTY' ? 'DIFFICULTY' : 'CHAPTER'),
+    chapterTitle: rec.chapterTitle,
+    topicTitle,
+    difficulty: rec.difficulty,
+    cumulative: true,
+  });
 
   function handleStart() {
     onNavigate?.(resolveNavigation(rec));
@@ -183,7 +194,7 @@ export function SLSNextActionCard({ recommendation: rec, onNavigate, className }
         {rec.evidence ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="text-[11px] text-white/40 font-medium">
-              Accuracy: <span className="text-rose-400 font-bold">
+              {scopedLabel}<span className="text-rose-400 font-bold">
                 {Math.round(rec.evidence.accuracy)}%
               </span>
             </span>

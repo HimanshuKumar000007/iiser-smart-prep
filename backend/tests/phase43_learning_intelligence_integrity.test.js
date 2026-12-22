@@ -1,0 +1,438 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+const chapterQuizCatalog = require("../data/chapterQuizCatalog.json");
+const learningCatalog = require("../data/learningCatalog.json");
+const slsAnalytics = require("../services/slsAnalytics");
+const slsWeaknessEngine = require("../services/slsWeaknessEngine");
+const slsRecommendationEngine = require("../services/slsRecommendationEngine");
+const slsMasteryEngine = require("../services/slsMasteryEngine");
+const slsRevisionEngine = require("../services/slsRevisionEngine");
+const { presentStudyCoach } = require("../services/studyCoachPresenter");
+const { calculatePerformanceInsights } = require("../services/performanceInsightsService");
+const {
+  METRIC_DEFINITIONS,
+  TIMING_RELIABILITY,
+  computeLatestQuizAccuracy,
+  computeCumulativeChapterAccuracy,
+  classifyTimingReliability
+} = require("../services/assessmentMetrics");
+const {
+  reconcileQuizAttempts,
+  resolveAuthoritativeQuestionOutcome
+} = require("../services/assessmentReconciliationService");
+const { gradeChapterQuizQuestions } = require("../services/chapterQuizGrader");
+
+/**
+ * Helper: builds all 18 math_sets question_attempt rows for one quiz attempt.
+ */
+function buildMathSetsAttemptRows({
+  attemptId,
+  userId = "u-43",
+  wrongQuestionIds = [],
+  staleQ7Bug = false,
+  staleQ18TopicTag = false,
+  answeredAt = "2026-12-21T09:00:00.000Z"
+}) {
+  const qs = Object.values(chapterQuizCatalog.math_sets.questions);
+  return qs.map((q, idx) => {
+    const isQ7Bug = staleQ7Bug && q.id === "math_sets-q7";
+    const isQ18 = q.id === "math_sets-q18";
+    const deliberatelyWrong = wrongQuestionIds.includes(q.id);
+    const storedCorrectIdx = isQ7Bug ? 2 : q.correctAnswerIndex;
+    const selectedIdx = deliberatelyWrong
+      ? (q.correctAnswerIndex + 1) % 4
+      : q.correctAnswerIndex; // User chose '4083' (index 1) on Q7!
+    const isCorrect = selectedIdx === storedCorrectIdx;
+
+    return {
+      id: `qa_${attemptId}_${idx}`,
+      quiz_attempt_id: attemptId,
+      user_id: userId,
+      chapter_id: "math_sets",
+      question_id: q.id,
+      topic_id: staleQ18TopicTag && isQ18 ? "injective-onto-quadratic" : q.topicId,
+      difficulty: q.difficulty,
+      selected_answer: selectedIdx,
+      correct_answer: storedCorrectIdx,
+      is_correct: isCorrect,
+      time_taken_seconds: 10,
+      estimated_time_seconds: q.estimatedTimeSeconds,
+      question_order: idx,
+      answered_at: answeredAt
+    };
+  });
+}
+
+function build3AttemptMathSetsFixture() {
+  // Attempt 1: 16/18 recorded (Q7 had wrong key=2; Q18 deliberately missed)
+  const q1 = buildMathSetsAttemptRows({
+    attemptId: "att-1",
+    wrongQuestionIds: ["math_sets-q18"],
+    staleQ7Bug: true,
+    staleQ18TopicTag: true,
+    answeredAt: "2026-12-21T09:00:00.000Z"
+  });
+  // Attempt 2: 17/18 recorded (Q7 had wrong key=2; all 18 mathematically correct)
+  const q2 = buildMathSetsAttemptRows({
+    attemptId: "att-2",
+    wrongQuestionIds: [],
+    staleQ7Bug: true,
+    staleQ18TopicTag: false,
+    answeredAt: "2026-12-21T10:00:00.000Z"
+  });
+  // Attempt 3: 18/18 recorded (correct keys, all 18 right, inactive gap recorded 34m9s)
+  const q3 = buildMathSetsAttemptRows({
+    attemptId: "att-3",
+    wrongQuestionIds: [],
+    staleQ7Bug: false,
+    staleQ18TopicTag: false,
+    answeredAt: "2026-12-21T11:00:00.000Z"
+  });
+
+  const makeParent = (id, rows, completedAt, timeSec = 180) => {
+    const corr = rows.filter(r => r.is_correct).length;
+    const wrong = rows.length - corr;
+    return {
+      id,
+      user_id: "u-43",
+      chapter_id: "math_sets",
+      subject: "Mathematics",
+      total_questions: rows.length,
+      correct_answers: corr,
+      wrong_answers: wrong,
+      unanswered_answers: 0,
+      accuracy: Number(((corr / rows.length) * 100).toFixed(2)),
+      total_time_seconds: timeSec,
+      average_time_seconds: Number((timeSec / rows.length).toFixed(2)),
+      status: "completed",
+      started_at: completedAt,
+      completed_at: completedAt,
+      created_at: completedAt
+    };
+  };
+
+  const parentAttempts = [
+    makeParent("att-1", q1, "2026-12-21T09:00:00.000Z", 180),
+    makeParent("att-2", q2, "2026-12-21T10:00:00.000Z", 180),
+    makeParent("att-3", q3, "2026-12-21T11:00:00.000Z", 2049)
+  ];
+
+  return {
+    parentAttempts,
+    questionAttempts: [...q1, ...q2, ...q3]
+  };
+}
+
+test("Phase 4.3 Metric Contract distinguishes distinctQuestionsAttempted vs totalAttemptedResponses and latest vs cumulative accuracy", () => {
+  assert.ok(METRIC_DEFINITIONS.latestQuizAccuracy);
+  assert.ok(METRIC_DEFINITIONS.cumulativeChapterAccuracy);
+  assert.ok(METRIC_DEFINITIONS.topicAccuracy);
+  assert.ok(METRIC_DEFINITIONS.distinctQuestionsSeen);
+
+  const { parentAttempts, questionAttempts } = build3AttemptMathSetsFixture();
+  const res = slsAnalytics.aggregateMetrics(parentAttempts, questionAttempts);
+
+  assert.equal(res.analytics.overall.totalQuestionsAttempted, 54);
+  assert.equal(res.analytics.overall.totalAttemptedResponses, 54);
+  assert.equal(res.analytics.overall.distinctQuestionsAttempted, 18);
+  assert.equal(res.analytics.overall.distinctQuestionsSeen, 18);
+
+  const ch = res.analytics.chapters.find(c => c.chapterId === "math_sets");
+  assert.equal(ch.attempts, 3);
+  assert.equal(ch.latestAttemptAccuracy, 100);
+  assert.equal(Math.round(ch.cumulativeAccuracy), 94);
+  assert.equal(ch.distinctQuestionsAttempted, 18);
+
+  const latestCalc = computeLatestQuizAccuracy(parentAttempts[2]);
+  const cumCalc = computeCumulativeChapterAccuracy(parentAttempts);
+  assert.equal(latestCalc.rounded, 100);
+  assert.equal(cumCalc.rounded, 94);
+});
+
+test("Phase 4.3 Topic recommendation carries topicTitle, accuracyScope=TOPIC, historicalOnly=true when latest attempt got topic right", () => {
+  const { parentAttempts, questionAttempts } = build3AttemptMathSetsFixture();
+  const analyticsRes = slsAnalytics.aggregateMetrics(parentAttempts, questionAttempts);
+  const cartTopic = analyticsRes.analytics.topics.find(
+    t => t.chapterId === "math_sets" && t.topicId === "cartesian-product-elements"
+  );
+  // Before reconciliation: 1/3 = 33.33%, yet resolved in latest Attempt 3 (18/18)!
+  assert.equal(Math.round(cartTopic.accuracy), 33);
+  assert.equal(cartTopic.resolvedInLatestAttempt, true);
+  assert.equal(cartTopic.latestAttemptAccuracy, 100);
+
+  const weaknessRes = slsWeaknessEngine.analyzeWeaknesses(analyticsRes);
+  const recsRes = slsRecommendationEngine.generateRecommendations(analyticsRes, weaknessRes, learningCatalog);
+  const topRec = recsRes.recommendations.find(r => r.topicId === "cartesian-product-elements");
+
+  assert.ok(topRec);
+  assert.equal(topRec.actionType, "PRACTICE_TOPIC");
+  assert.equal(topRec.accuracyScope, "TOPIC");
+  assert.equal(topRec.topicTitle, "Cartesian products and subset counting");
+  assert.equal(topRec.historicalOnly, true);
+  assert.equal(topRec.resolvedInLatestAttempt, true);
+  assert.equal(topRec.urgency, "low");
+  assert.equal(Math.round(topRec.chapterSummary.cumulativeChapterAccuracy), 94);
+  assert.equal(topRec.chapterSummary.latestAttemptAccuracy, 100);
+});
+
+test("Phase 4.3 Mastery engine evaluates STRONG before IMPROVING (91/100 + improving trend stays STRONG, never demoted to IMPROVING)", () => {
+  const { parentAttempts, questionAttempts } = build3AttemptMathSetsFixture();
+  const analyticsRes = slsAnalytics.aggregateMetrics(parentAttempts, questionAttempts);
+  const weaknessRes = slsWeaknessEngine.analyzeWeaknesses(analyticsRes);
+  const masteryRes = slsMasteryEngine.generateMasteryStates(analyticsRes, weaknessRes, parentAttempts, learningCatalog);
+
+  const mathSets = masteryRes.mastery.find(m => m.chapterId === "math_sets");
+  assert.equal(mathSets.state, "STRONG", `Expected STRONG even with pre-reconciliation blocker, got ${mathSets.state}`);
+  assert.equal(mathSets.masteryLevel, "STRONG");
+  assert.equal(mathSets.trend, "improving");
+  assert.ok(mathSets.masteryScore >= 85);
+  assert.ok(mathSets.eligibility);
+  assert.equal(mathSets.eligibility.minAttemptsForMastered, 3);
+});
+
+test("Phase 4.3 Revision scheduler does NOT regress Dec 30 -> Dec 23 after a clean 100% Attempt 3", () => {
+  const { parentAttempts, questionAttempts } = build3AttemptMathSetsFixture();
+  const evalTs = Date.parse("2026-12-21T12:00:00.000Z");
+
+  const runAfter = (count) => {
+    const subParents = parentAttempts.slice(0, count);
+    const ids = new Set(subParents.map(a => a.id));
+    const subQs = questionAttempts.filter(q => ids.has(q.quiz_attempt_id));
+    const a = slsAnalytics.aggregateMetrics(subParents, subQs);
+    const w = slsWeaknessEngine.analyzeWeaknesses(a);
+    const r = slsRecommendationEngine.generateRecommendations(a, w, learningCatalog);
+    const m = slsMasteryEngine.generateMasteryStates(a, w, subParents, learningCatalog);
+    const q = slsRevisionEngine.buildRevisionQueue(m.mastery, r.recommendations, evalTs);
+    return {
+      mastery: m.mastery.find(x => x.chapterId === "math_sets"),
+      rev: q.find(x => x.chapterId === "math_sets")
+    };
+  };
+
+  const step1 = runAfter(1);
+  const step2 = runAfter(2);
+  const step3 = runAfter(3);
+
+  assert.equal(step1.mastery.state, "LEARNING");
+  assert.equal(step1.rev.scheduledIntervalDays, 2);
+
+  assert.equal(step2.mastery.state, "STRONG");
+  assert.ok(step2.rev.scheduledIntervalDays >= 7);
+
+  // Attempt 3 scored 18/18 (100%): must stay STRONG and never drop backward to 2 days!
+  assert.equal(step3.mastery.state, "STRONG");
+  assert.ok(
+    step3.rev.scheduledIntervalDays >= step2.rev.scheduledIntervalDays,
+    `Expected revision horizon (${step3.rev.scheduledIntervalDays}d) >= Attempt 2 (${step2.rev.scheduledIntervalDays}d)`
+  );
+  assert.ok(step3.rev.scheduleReason.includes("Strong"));
+  assert.match(step3.rev.nextReviewDateIst, /^\d{4}-\d{2}-\d{2}$/);
+});
+
+test("Phase 4.3 Historical Audit & Reconciliation matches exact 3-attempt fixture, is idempotent, dry-run by default, and handles option-shuffle + stem-change safety", () => {
+  const { parentAttempts, questionAttempts } = build3AttemptMathSetsFixture();
+  const extraUnrelated = {
+    id: "att-other",
+    user_id: "u-99",
+    chapter_id: "phy_units",
+    subject: "Physics",
+    total_questions: 18,
+    correct_answers: 10,
+    wrong_answers: 8,
+    unanswered_answers: 0,
+    accuracy: 55.56,
+    total_time_seconds: 120,
+    average_time_seconds: 6.67,
+    status: "completed",
+    started_at: "2026-12-20T08:00:00.000Z",
+    completed_at: "2026-12-20T08:00:00.000Z",
+    created_at: "2026-12-20T08:00:00.000Z"
+  };
+
+  // Dry run first (default): inputs untouched, returned reconciled arrays equal original
+  const dryRun = reconcileQuizAttempts({
+    parentAttempts: [...parentAttempts, extraUnrelated],
+    questionAttempts,
+    target: { userIds: ["u-43"], chapterIds: ["math_sets"] }
+  });
+  assert.equal(dryRun.auditReport.dryRun, true);
+  assert.equal(dryRun.auditReport.databaseModified, false);
+  assert.equal(dryRun.auditReport.changedQuestionCount, 3); // 2 Q7 regrades + 1 Q18 topic remap
+  assert.equal(dryRun.auditReport.changedAttemptCount, 2); // Att 1: 16->17, Att 2: 17->18
+  assert.equal(dryRun.auditReport.summaryDiff.before.totalCorrect, 51);
+  assert.equal(dryRun.auditReport.summaryDiff.before.overallAccuracyRounded, 94);
+  assert.equal(dryRun.auditReport.summaryDiff.after.totalCorrect, 53);
+  assert.equal(dryRun.auditReport.summaryDiff.after.overallAccuracyRounded, 98);
+  // Original fixture unchanged in dry-run
+  assert.equal(parentAttempts[0].correct_answers, 16);
+  assert.equal(parentAttempts[1].correct_answers, 17);
+
+  // Explicit apply on copy: verify exact reconciled metrics, Cartesian 3/3 = 100%, MASTERED unlocked, timestamps preserved
+  const applied = reconcileQuizAttempts({
+    parentAttempts: [...parentAttempts, extraUnrelated],
+    questionAttempts,
+    target: { userIds: ["u-43"], chapterIds: ["math_sets"] },
+    apply: true,
+    reconciledAt: "2026-12-22T02:00:00.000Z",
+    batchId: "batch-43"
+  });
+
+  const att1 = applied.reconciledParentAttempts.find(a => a.id === "att-1");
+  const att2 = applied.reconciledParentAttempts.find(a => a.id === "att-2");
+  const att3 = applied.reconciledParentAttempts.find(a => a.id === "att-3");
+  const untouchedOther = applied.reconciledParentAttempts.find(a => a.id === "att-other");
+
+  assert.equal(att1.correct_answers, 17);
+  assert.equal(att1.accuracy, 94.44);
+  assert.equal(att1.completed_at, "2026-12-21T09:00:00.000Z"); // Timestamp preserved
+  assert.equal(att2.correct_answers, 18);
+  assert.equal(att2.accuracy, 100);
+  assert.equal(att3.correct_answers, 18);
+  assert.equal(untouchedOther.correct_answers, 10);
+  assert.equal(untouchedOther.reconciled_at, undefined);
+
+  const afterCartTopic = applied.afterSnapshot.analytics.analytics.topics.find(
+    t => t.chapterId === "math_sets" && t.topicId === "cartesian-product-elements"
+  );
+  assert.equal(afterCartTopic.correct, 3);
+  assert.equal(afterCartTopic.attempts, 3);
+  assert.equal(afterCartTopic.accuracy, 100);
+
+  const afterMastery = applied.afterSnapshot.mastery.mastery.find(m => m.chapterId === "math_sets");
+  assert.equal(afterMastery.state, "MASTERED");
+  assert.equal(afterMastery.masteryLevel, "MASTERED");
+
+  // Re-running reconciliation on reconciled data is 100% idempotent
+  const secondRun = reconcileQuizAttempts({
+    parentAttempts: applied.reconciledParentAttempts,
+    questionAttempts: applied.reconciledQuestionAttempts,
+    target: { userIds: ["u-43"], chapterIds: ["math_sets"] },
+    apply: true
+  });
+  assert.equal(secondRun.auditReport.changedQuestionCount, 0);
+  assert.equal(secondRun.auditReport.changedAttemptCount, 0);
+
+  // Ambiguous stem-revised question vs option-shuffle option-text matching
+  const shuffledOutcome = resolveAuthoritativeQuestionOutcome({
+    row: {
+      question_id: "math_trig-q17",
+      topic_id: "trig-triple-angle-eval",
+      selected_answer: 2,
+      selected_option_text: "1/sqrt(10)",
+      correct_answer: 1,
+      is_correct: false
+    },
+    chapterCatalog: chapterQuizCatalog.math_trig.questions,
+    optionTextCatalog: {
+      "math_trig-q17": { options: ["1/sqrt(10)", "2/sqrt(10)", "3/sqrt(10)", "0"] }
+    }
+  });
+  assert.equal(shuffledOutcome.classification, "OPTION_TEXT_MATCH_REGRADE");
+  assert.equal(shuffledOutcome.ambiguous, false);
+  assert.equal(shuffledOutcome.nextIsCorrect, true);
+
+  const ambiguousNoText = resolveAuthoritativeQuestionOutcome({
+    row: {
+      question_id: "math_trig-q17",
+      topic_id: "trig-triple-angle-eval",
+      selected_answer: 0,
+      correct_answer: 1,
+      is_correct: false
+    },
+    chapterCatalog: chapterQuizCatalog.math_trig.questions
+  });
+  assert.equal(ambiguousNoText.classification, "AMBIGUOUS_OPTION_OR_STEM_REVISED");
+  assert.equal(ambiguousNoText.ambiguous, true);
+});
+
+test("Phase 4.3 Timing Reliability distinguishes background-excluded active focus time vs legacy long idle sessions", () => {
+  // Active session: 2049s wall clock with 1920s backgrounded tab -> 129s active time, NOT flagged slow
+  const excludedReport = classifyTimingReliability({
+    activeTimeSeconds: 129,
+    elapsedWallClockSeconds: 2049,
+    hiddenBackgroundSeconds: 1920,
+    pausedSeconds: 0,
+    hasExplicitActiveTiming: true,
+    totalEstimatedSeconds: 1650
+  });
+  assert.equal(excludedReport.reliability, TIMING_RELIABILITY.ACTIVE_WITH_EXCLUSIONS);
+  assert.equal(excludedReport.shouldEvaluateSpeedLabel, true);
+  assert.equal(excludedReport.activeTimeSeconds, 129);
+  assert.equal(excludedReport.excludedBackgroundSeconds, 1920);
+
+  // Legacy wall clock session: 34m9s (2049s) when estimated was 10m (600s) -> inactivity detected
+  const legacyLong = classifyTimingReliability({
+    activeTimeSeconds: 2049,
+    elapsedWallClockSeconds: 2049,
+    hasExplicitActiveTiming: false,
+    totalEstimatedSeconds: 600
+  });
+  assert.equal(legacyLong.reliability, TIMING_RELIABILITY.INACTIVE_TIME_FLAGGED);
+  assert.equal(legacyLong.shouldEvaluateSpeedLabel, false);
+
+  // Grader attaches provenance deterministically
+  const graded = gradeChapterQuizQuestions({
+    chapterId: "math_sets",
+    questions: [
+      {
+        question_id: "math_sets-q7",
+        topic_id: "cartesian-product-elements",
+        difficulty: "medium",
+        selectedOption: 1,
+        selectedOptionText: "4083",
+        correctAnswerIndex: 2,
+        time_taken_seconds: 12,
+        estimated_time_seconds: 90,
+        question_order: 0
+      }
+    ]
+  });
+  assert.equal(graded.correctCount, 1);
+  assert.equal(graded.gradedQuestions[0].selected_option_text, "4083");
+  assert.ok(graded.gradedQuestions[0].question_content_hash);
+  assert.equal(graded.provenance.scoringPolicyVersion, "4.3.0");
+});
+
+test("Phase 4.3 Performance Insights shows Strong chapters once mastery reaches STRONG/MASTERED without dropping to IMPROVING", () => {
+  const { parentAttempts, questionAttempts } = build3AttemptMathSetsFixture();
+  const insights = calculatePerformanceInsights({
+    userObj: { name: "Test", email: "t@example.com" },
+    parentAttempts,
+    questionAttempts,
+    mockResults: [],
+    mockQuestionAttempts: [],
+    lessonSessions: [{ chapter_id: "math_sets", status: "completed" }],
+    revisions: [],
+    sources: { user: "available", sls: "available", mock: "available", revision: "available", lessonSessions: "available" }
+  });
+  assert.ok(insights.strongTopics.some(t => t.topic === "Sets, Relations and Functions"));
+  assert.equal(insights.overview.chapterQuizzesCompleted, 3);
+});
+
+test("Phase 4.3 Smart Coach does not drop or mislabel next scheduled action even at 5+ quiz attempts (SUFFICIENT evidence)", () => {
+  const { parentAttempts, questionAttempts } = build3AttemptMathSetsFixture();
+  const extra = [
+    ...parentAttempts,
+    { ...parentAttempts[2], id: "att-4", completed_at: "2026-12-21T12:00:00.000Z" },
+    { ...parentAttempts[2], id: "att-5", completed_at: "2026-12-21T13:00:00.000Z" }
+  ];
+  const coach = presentStudyCoach({
+    actionPlan: {
+      primaryAction: {
+        id: "act-phy",
+        type: "START_NEW_LESSON",
+        chapterId: "phy_units",
+        chapterTitle: "Units, Measurements & Error Analysis",
+        subject: "Physics",
+        ctaLabel: "Start lesson"
+      },
+      secondaryActions: []
+    },
+    quizAttempts: extra,
+    questionAttempts,
+    lessonSessions: [{ chapter_id: "math_sets", status: "completed" }]
+  });
+  assert.equal(coach.evidence.level, "SUFFICIENT");
+  assert.ok(coach.coachSummary.message.includes("Units, Measurements & Error Analysis"));
+});

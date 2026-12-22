@@ -89,8 +89,8 @@ export const QuizAnswerReview: React.FC<QuizAnswerReviewProps> = ({
         {showMasteryHelp && (
           <div className="mt-3 pt-3 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-white/60">
             <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5">
-              <strong className="text-white/85 block mb-0.5">Learning vs Mastered</strong>
-              <span>A chapter marked completed means you finished reading; “Mastered” requires sustained high accuracy across 3+ quiz attempts with no weak concepts remaining.</span>
+              <strong className="text-white/85 block mb-0.5">Learning vs Strong vs Mastered</strong>
+              <span>A chapter marked completed means you finished reading. “Strong” unlocks at 2+ attempts (85%+ latest &amp; best). “Mastered” requires 3+ strong attempts (90%+ latest &amp; best, 85%+ weighted) with no unresolved weak concepts, while trend is shown separately.</span>
             </div>
             <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5">
               <strong className="text-white/85 block mb-0.5">Overall Readiness</strong>
