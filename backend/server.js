@@ -2449,8 +2449,27 @@ function getRecentTrend(results) {
 }
 
 
+// In-flight double-submission guard per (user_id, submission_id)
+const inFlightQuizSubmissions = new Map();
+
+function buildCompletedRevisionsMap(rows) {
+  const map = {};
+  (Array.isArray(rows) ? rows : []).forEach(r => {
+    if (!r || !r.chapter_id || r.status !== "completed") return;
+    const ts = r.completed_at || r.started_at || r.created_at;
+    if (!ts) return;
+    const prev = map[r.chapter_id];
+    if (!prev || Date.parse(ts) > Date.parse(prev)) {
+      map[r.chapter_id] = ts;
+    }
+  });
+  return map;
+}
+
 // 3️⃣ SAVE CHAPTER QUIZ ATTEMPT (PROTECTED)
 app.post("/api/chapter-quiz/submit", authMiddleware, quizSubmitRateLimiter, quizAccess, async (req, res) => {
+  let inflightKey = null;
+  let resolveInflight = null;
   try {
     const {
       submission_id,
@@ -2574,7 +2593,18 @@ app.post("/api/chapter-quiz/submit", authMiddleware, quizSubmitRateLimiter, quiz
     const accuracy = total_questions > 0 ? parseFloat(((correct_answers / total_questions) * 100).toFixed(2)) : 0.0;
     const average_time_seconds = total_questions > 0 ? parseFloat((total_time_seconds / total_questions).toFixed(2)) : 0.0;
 
-    // --- 3. Idempotency Check (unique user_id + submission_id) ---
+    // --- 3. Idempotency Check (in-flight race guard + unique user_id + submission_id) ---
+    inflightKey = `${user_id}::${submission_id}`;
+    if (inFlightQuizSubmissions.has(inflightKey)) {
+      const winner = await inFlightQuizSubmissions.get(inflightKey);
+      if (winner?.attempt_id) {
+        return res.json({ success: true, attempt_id: winner.attempt_id, duplicate: true });
+      }
+      inflightKey = null;
+      return res.status(409).json({ error: "Duplicate quiz submission already in progress" });
+    }
+    inFlightQuizSubmissions.set(inflightKey, new Promise(resolve => { resolveInflight = resolve; }));
+
     const { data: existingAttempt, error: existingError } = await supabase
       .from("chapter_quiz_attempts")
       .select("*")
@@ -2583,6 +2613,9 @@ app.post("/api/chapter-quiz/submit", authMiddleware, quizSubmitRateLimiter, quiz
 
     if (existingAttempt && existingAttempt.length > 0) {
       console.log("Idempotent hit: Attempt already exists for submission_id:", submission_id);
+      if (resolveInflight) resolveInflight({ attempt_id: existingAttempt[0].id });
+      inFlightQuizSubmissions.delete(inflightKey);
+      inflightKey = null;
       return res.json({ success: true, attempt_id: existingAttempt[0].id, duplicate: true });
     }
 
@@ -2762,9 +2795,13 @@ app.post("/api/chapter-quiz/submit", authMiddleware, quizSubmitRateLimiter, quiz
 
     invalidateAttemptDataCache(user_id);
 
+    if (resolveInflight) resolveInflight({ attempt_id: quizAttemptId });
+    if (inflightKey) inFlightQuizSubmissions.delete(inflightKey);
     res.json({ success: true, attempt_id: quizAttemptId });
 
   } catch (error) {
+    if (resolveInflight) resolveInflight(null);
+    if (inflightKey) inFlightQuizSubmissions.delete(inflightKey);
     console.error("Quiz submission error:", error);
     res.status(500).json({ error: "Failed to submit quiz attempt" });
   }
@@ -3127,10 +3164,11 @@ app.get("/api/sls/revision-queue", authMiddleware, async (req, res) => {
       return res.status(500).json({ error: "Failed to retrieve student revision queue" });
     }
 
-    // Fetch parent/question attempts and user entitlement in parallel
-    const [[attemptsResult, questionsResult], userEntRes] = await Promise.all([
+    // Fetch parent/question attempts, completed revisions, and user entitlement in parallel
+    const [[attemptsResult, questionsResult], userEntRes, revisionsRes] = await Promise.all([
       fetchUserAttemptData(user_id),
-      supabase.from("users").select("plan, is_pro, plan_expiry").eq("id", user_id).maybeSingle()
+      supabase.from("users").select("plan, is_pro, plan_expiry").eq("id", user_id).maybeSingle(),
+      supabase.from("student_revisions").select("chapter_id, status, completed_at, started_at").eq("user_id", user_id).eq("status", "completed")
     ]);
 
     if (attemptsResult.error) {
@@ -3166,11 +3204,15 @@ app.get("/api/sls/revision-queue", authMiddleware, async (req, res) => {
 
     // 5. Generate Revision Queue (filter Pro-locked chapters out for non-Pro accounts)
     const evaluationTimestamp = Date.now();
+    const completedRevisionsByChapter = buildCompletedRevisionsMap(revisionsRes?.data);
     const queue = slsRevisionEngine.buildRevisionQueue(
       masteryRes.mastery,
       recommendationsRes.recommendations,
       evaluationTimestamp,
-      { isChapterAllowed: hasProAccess ? null : (chapterId, subject) => isFreeLesson(chapterId, subject) }
+      {
+        completedRevisionsByChapter,
+        isChapterAllowed: hasProAccess ? null : (chapterId, subject) => isFreeLesson(chapterId, subject)
+      }
     );
 
     // Calculate queue summary
@@ -3679,7 +3721,8 @@ app.get("/api/student/action-plan", authMiddleware, async (req, res) => {
         // SLS revision queue
         if (sources.revision === "available") {
           try {
-            revisionQueue = slsRevisionEngine.buildRevisionQueue(slsMastery, slsRecommendations, Date.now()) || [];
+            const completedRevisionsByChapter = buildCompletedRevisionsMap(revisions);
+            revisionQueue = slsRevisionEngine.buildRevisionQueue(slsMastery, slsRecommendations, Date.now(), { completedRevisionsByChapter }) || [];
           } catch (err) {
             sources.revision = "unavailable";
             console.error("Error generating revision queue for orchestrator:", err);

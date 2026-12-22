@@ -57,7 +57,9 @@ function buildEligibilityInfo({
   weightedAccuracy,
   chWeak,
   blockingTopics,
-  trend
+  trend,
+  uniqueQuestionsAttempted = 0,
+  totalResponses = 0
 }) {
   const thStrong = MASTERY_CONFIG.THRESHOLDS.STRONG;
   const thMastered = MASTERY_CONFIG.THRESHOLDS.MASTERED;
@@ -90,6 +92,9 @@ function buildEligibilityInfo({
     meetsBestForMastered: bestAttemptAccuracy >= thMastered.minBestAccuracy,
     blockingTopicsCount: blockingTopics.length,
     blockingTopics: blockingTopics.map(b => b.topicId),
+    uniqueQuestionsAttempted,
+    totalResponses,
+    repeatedResponses: Math.max(0, totalResponses - uniqueQuestionsAttempted),
     unmetRequirements,
     summary: unmetRequirements.length === 0
       ? "Meets all requirements for Mastered status."
@@ -140,7 +145,14 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
   const latestAttemptAccuracy = chAna.latestAttemptAccuracy;
   const bestAttemptAccuracy = chAna.bestAttemptAccuracy;
   const improvementPercentagePoints = chAna.improvementPercentagePoints;
-  const lastAttemptedAt = chAna.lastAttemptedAt;
+  const chAttempts = parentAttempts.filter(a => a.chapter_id === chapterId);
+  const latestParentTimestamp = chAttempts.reduce((latestTs, a) => {
+    const raw = a.completed_at || a.created_at;
+    const ms = raw ? Date.parse(raw) : NaN;
+    if (!Number.isFinite(ms)) return latestTs;
+    return !latestTs || ms > Date.parse(latestTs) ? raw : latestTs;
+  }, null);
+  const lastAttemptedAt = chAna.lastAttemptedAt || latestParentTimestamp || null;
 
   // Derive trend from analytics if present, fallback to config standard
   const trend = chAna.attempts >= 2 
@@ -169,8 +181,7 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
     historicalOnly: Boolean(w.historicalOnly)
   }));
 
-  // Filter raw attempts for consistency calculation
-  const chAttempts = parentAttempts.filter(a => a.chapter_id === chapterId);
+  // Filter raw attempts for consistency calculation & repeated-question accounting
   const accuracies = chAttempts.map(a => {
     const tot = a.total_questions || 0;
     return tot > 0 ? ((a.correct_answers || 0) / tot) * 100 : 0.0;
@@ -182,13 +193,20 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
 
   // 2. Consistency Component (max 20) — require 2+ attempts or 5+ questions before full consistency bonus
   const totalQuestionsInChapter = chAttempts.reduce((sum, a) => sum + (a.total_questions || 0), 0);
+  const totalResponses = Number.isFinite(Number(chAna.totalQuestions)) ? Number(chAna.totalQuestions) : totalQuestionsInChapter;
+  const uniqueQuestionsAttempted = Number.isFinite(Number(chAna.distinctQuestionsAttempted))
+    ? Number(chAna.distinctQuestionsAttempted)
+    : Math.min(totalResponses, chAttempts[chAttempts.length - 1]?.total_questions || totalResponses);
+  const repeatedResponses = Math.max(0, totalResponses - uniqueQuestionsAttempted);
+
   const stdDev = calculateStdDev(accuracies);
   const rawConsistency = Math.max(0, 20 - stdDev * MASTERY_CONFIG.CONSISTENCY_PENALTY_FACTOR);
-  const consistencyContrib = (attempts >= 2 || totalQuestionsInChapter >= 5)
+  const hasMeaningfulSampleDiversity = uniqueQuestionsAttempted >= 5 || totalQuestionsInChapter >= 5;
+  const consistencyContrib = (attempts >= 2 && hasMeaningfulSampleDiversity) || totalQuestionsInChapter >= 5
     ? rawConsistency
     : totalQuestionsInChapter < 3
       ? 0
-      : Math.round(rawConsistency * (totalQuestionsInChapter / 5));
+      : Math.round(rawConsistency * (Math.min(5, Math.max(uniqueQuestionsAttempted, totalQuestionsInChapter)) / 5));
 
   // 3. Improvement Component (max 15)
   const improvementContrib = Math.max(0, Math.min(15, improvementPercentagePoints));
@@ -209,8 +227,19 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
     weightedAccuracy,
     chWeak,
     blockingTopics,
-    trend
+    trend,
+    uniqueQuestionsAttempted,
+    totalResponses
   });
+
+  const evidenceMetrics = {
+    lastAttemptedAt,
+    uniqueQuestionsAttempted,
+    totalResponses,
+    repeatedResponses,
+    newQuestionEvidenceCount: uniqueQuestionsAttempted,
+    repeatedQuestionEvidenceCount: repeatedResponses
+  };
 
   // Mastery State Precedence Logic
   // 1. WEAK
@@ -235,6 +264,7 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
       evidenceLevel,
       blockingWeaknesses: blockingTopics,
       eligibility,
+      ...evidenceMetrics,
       reasonCodes: ["CONFIRMED_CHAPTER_WEAKNESS"]
     };
   }
@@ -269,6 +299,7 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
       evidenceLevel,
       blockingWeaknesses: [],
       eligibility,
+      ...evidenceMetrics,
       reasonCodes: ["REPEATED_MASTERY_EVIDENCE"]
     };
   }
@@ -302,6 +333,7 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
       evidenceLevel,
       blockingWeaknesses: blockingTopics,
       eligibility,
+      ...evidenceMetrics,
       reasonCodes: ["CONSISTENT_STRONG_PERFORMANCE"]
     };
   }
@@ -333,6 +365,7 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
       evidenceLevel,
       blockingWeaknesses: blockingTopics,
       eligibility,
+      ...evidenceMetrics,
       reasonCodes: ["SIGNIFICANT_IMPROVEMENT"]
     };
   }
@@ -366,6 +399,7 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
     evidenceLevel,
     blockingWeaknesses: blockingTopics,
     eligibility,
+    ...evidenceMetrics,
     reasonCodes
   };
 }

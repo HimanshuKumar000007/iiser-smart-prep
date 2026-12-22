@@ -70,12 +70,13 @@ function resolveAuthoritativeQuestionOutcome({
   if (!catQ) {
     return {
       classification: "UNKNOWN_QUESTION_UNCHANGED",
-      ambiguous: false,
+      resolutionStatus: "UNRESOLVED",
+      ambiguous: true,
       changed: false,
       nextCorrectAnswer: row?.correct_answer,
       nextTopicId: row?.topic_id,
       nextIsCorrect: Boolean(row?.is_correct),
-      reason: "Question ID not present in current catalog."
+      reason: "Question ID not present in current catalog; classified as UNRESOLVED."
     };
   }
 
@@ -87,6 +88,24 @@ function resolveAuthoritativeQuestionOutcome({
   const selectedIdx = row?.selected_answer;
   const storedCorrectIdx = row?.correct_answer;
   const oldIsCorrect = Boolean(row?.is_correct);
+  const hasMalformedSelection =
+    selectedIdx !== null &&
+    selectedIdx !== undefined &&
+    selectedIdx !== -1 &&
+    (!Number.isInteger(selectedIdx) || selectedIdx < 0 || selectedIdx > 3);
+
+  if (hasMalformedSelection) {
+    return {
+      classification: "MISSING_OR_MALFORMED_SELECTION",
+      resolutionStatus: "UNRESOLVED",
+      ambiguous: true,
+      changed: false,
+      nextCorrectAnswer: storedCorrectIdx,
+      nextTopicId: row?.topic_id || authoritativeTopic,
+      nextIsCorrect: oldIsCorrect,
+      reason: "Recorded selected_answer is missing or out of bounds; classified as UNRESOLVED."
+    };
+  }
 
   // Check if option-shuffle text matching is available & unambiguous
   const optionEntries = optionTextCatalog?.[row.question_id]?.options;
@@ -98,8 +117,10 @@ function resolveAuthoritativeQuestionOutcome({
     if (matchedIdx !== -1) {
       const nextIsCorrect = matchedIdx === authoritativeIdx;
       const changed = nextIsCorrect !== oldIsCorrect || storedCorrectIdx !== authoritativeIdx || topicChanged;
+      const wasTarget = SAFE_INDEX_REGRADABLE_IDS.has(row.question_id) || Boolean(row?.reconciled_at);
       return {
         classification: nextIsCorrect !== oldIsCorrect ? "OPTION_TEXT_MATCH_REGRADE" : (topicChanged ? "TOPIC_TAG_UPDATED" : "VERIFIED_MATCH"),
+        resolutionStatus: !changed && wasTarget ? "ALREADY_CORRECTED" : (nextIsCorrect !== oldIsCorrect ? "REGRADED" : (topicChanged ? "TOPIC_UPDATED" : "VERIFIED_MATCH")),
         ambiguous: false,
         changed,
         nextCorrectAnswer: authoritativeIdx,
@@ -110,17 +131,18 @@ function resolveAuthoritativeQuestionOutcome({
     }
   }
 
-  // Stem or option semantics changed materially -> flag ambiguous, do not silently guess score changes
+  // Stem or option semantics changed materially -> flag UNRESOLVED, do not silently guess score changes
   if (OPTION_OR_STEM_REVISED_IDS.has(row.question_id)) {
     const hasMismatch = Number.isInteger(storedCorrectIdx) && storedCorrectIdx !== authoritativeIdx;
     return {
       classification: hasMismatch || topicChanged ? "AMBIGUOUS_OPTION_OR_STEM_REVISED" : "VERIFIED_MATCH",
+      resolutionStatus: hasMismatch ? "UNRESOLVED" : (row?.reconciled_at ? "ALREADY_CORRECTED" : "VERIFIED_MATCH"),
       ambiguous: hasMismatch,
-      changed: topicChanged,
+      changed: !hasMismatch && topicChanged,
       nextCorrectAnswer: storedCorrectIdx,
-      nextTopicId: authoritativeTopic,
+      nextTopicId: hasMismatch ? row?.topic_id : authoritativeTopic,
       nextIsCorrect: oldIsCorrect,
-      reason: "Options or stem revised meaningfully; score preserved unless explicit credit policy is applied."
+      reason: "Options or stem revised meaningfully; classified UNRESOLVED unless unambiguous option text matches."
     };
   }
 
@@ -136,17 +158,19 @@ function resolveAuthoritativeQuestionOutcome({
     if (!isSafelyRegradable) {
       return {
         classification: "INDEX_MISMATCH_REVIEW_REQUIRED",
+        resolutionStatus: "UNRESOLVED",
         ambiguous: true,
-        changed: topicChanged,
+        changed: false,
         nextCorrectAnswer: storedCorrectIdx,
-        nextTopicId: authoritativeTopic,
+        nextTopicId: row?.topic_id || authoritativeTopic,
         nextIsCorrect: oldIsCorrect,
-        reason: "Stored correct_answer differs from catalog outside explicit safe-regrade allowlist."
+        reason: "Stored correct_answer differs from catalog outside explicit safe-regrade allowlist; UNRESOLVED."
       };
     }
 
     return {
       classification: "SAFE_INDEX_REGRADE",
+      resolutionStatus: "REGRADED",
       ambiguous: false,
       changed: true,
       nextCorrectAnswer: authoritativeIdx,
@@ -159,6 +183,7 @@ function resolveAuthoritativeQuestionOutcome({
   if (topicChanged) {
     return {
       classification: "TOPIC_TAG_UPDATED",
+      resolutionStatus: "TOPIC_UPDATED",
       ambiguous: false,
       changed: true,
       nextCorrectAnswer: authoritativeIdx,
@@ -168,14 +193,16 @@ function resolveAuthoritativeQuestionOutcome({
     };
   }
 
+  const wasTarget = SAFE_INDEX_REGRADABLE_IDS.has(row.question_id) || Boolean(row?.reconciled_at);
   return {
     classification: "VERIFIED_MATCH",
+    resolutionStatus: wasTarget ? "ALREADY_CORRECTED" : "VERIFIED_MATCH",
     ambiguous: false,
     changed: false,
     nextCorrectAnswer: authoritativeIdx,
     nextTopicId: authoritativeTopic,
     nextIsCorrect: oldIsCorrect,
-    reason: "Matches authoritative catalog."
+    reason: wasTarget ? "Already aligned with authoritative catalog." : "Matches authoritative catalog."
   };
 }
 
@@ -194,7 +221,30 @@ function matchesFilter(row, target = {}) {
   if (Array.isArray(target.questionIds) && target.questionIds.length > 0 && row.question_id) {
     if (!target.questionIds.includes(row.question_id)) return false;
   }
+  if (Array.isArray(target.quizVersions) && target.quizVersions.length > 0) {
+    const rowVersion = row.answer_key_version || row.scoring_policy_version || null;
+    if (!rowVersion || !target.quizVersions.includes(String(rowVersion))) return false;
+  }
   return true;
+}
+
+function redactUserId(uid) {
+  if (!uid) return "redacted";
+  const s = String(uid);
+  if (s.length <= 6) return `***${s.slice(-2)}`;
+  return `user_***${s.slice(-6)}`;
+}
+
+function redactAuditReport(report) {
+  if (!report || typeof report !== "object") return report;
+  return {
+    ...report,
+    redacted: true,
+    attemptChanges: (report.attemptChanges || []).map(a => ({
+      ...a,
+      userId: redactUserId(a.userId)
+    }))
+  };
 }
 
 function computeIntelligenceSnapshot({
@@ -306,6 +356,8 @@ function reconcileQuizAttempts({
 
   const questionChanges = [];
   const ambiguousItems = [];
+  let alreadyCorrectedCount = 0;
+  let unresolvedCount = 0;
   const nextQuestionAttempts = beforeQuestionCopy.map(row => {
     if (!matchesFilter(row, target)) return { ...row };
     const cleanCh = String(row.chapter_id || "").replace(/^lesson_/, "");
@@ -316,11 +368,16 @@ function reconcileQuizAttempts({
       optionTextCatalog
     });
 
-    if (resolution.ambiguous) {
+    if (resolution.resolutionStatus === "ALREADY_CORRECTED") {
+      alreadyCorrectedCount += 1;
+    }
+    if (resolution.ambiguous || resolution.resolutionStatus === "UNRESOLVED") {
+      unresolvedCount += 1;
       ambiguousItems.push({
         quiz_attempt_id: row.quiz_attempt_id,
         question_id: row.question_id,
         classification: resolution.classification,
+        resolutionStatus: "UNRESOLVED",
         reason: resolution.reason
       });
     }
@@ -452,7 +509,8 @@ function reconcileQuizAttempts({
     (Array.isArray(target.userIds) && target.userIds.length > 0) ||
     (Array.isArray(target.chapterIds) && target.chapterIds.length > 0) ||
     (Array.isArray(target.attemptIds) && target.attemptIds.length > 0) ||
-    (Array.isArray(target.questionIds) && target.questionIds.length > 0)
+    (Array.isArray(target.questionIds) && target.questionIds.length > 0) ||
+    (Array.isArray(target.quizVersions) && target.quizVersions.length > 0)
   );
 
   const beforeSummarySnap = hasTargetFilter
@@ -491,10 +549,13 @@ function reconcileQuizAttempts({
     scannedQuestionCount: beforeQuestionCopy.length,
     changedQuestionCount: questionChanges.length,
     changedAttemptCount: attemptChanges.length,
+    alreadyCorrectedCount,
+    unresolvedCount,
     ambiguousCount: ambiguousItems.length,
     questionChanges,
     attemptChanges,
     ambiguousItems,
+    unresolvedItems: ambiguousItems,
     summaryDiff: {
       scopedToTarget: hasTargetFilter,
       before: {
@@ -546,5 +607,6 @@ module.exports = {
   OPTION_OR_STEM_REVISED_IDS,
   resolveAuthoritativeQuestionOutcome,
   reconcileQuizAttempts,
-  computeIntelligenceSnapshot
+  computeIntelligenceSnapshot,
+  redactAuditReport
 };

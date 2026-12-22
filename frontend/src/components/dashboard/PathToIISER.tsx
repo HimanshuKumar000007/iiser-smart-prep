@@ -1157,7 +1157,22 @@ export function PathToIISER({ planner, onNavigate, dashboardData, slsData, actio
     return buildPlanRationale(profile, breakdowns, blueprint.assessmentMinutesPool, evidence, hasActivity);
   }, [plan.rationale, profile, library, evidence, week, dashboardData, slsData.analytics]);
 
-  const measuredPriority = getPriorities(slsData).entries.find(p => library.entries.some(c => c.id === p.chapter && !c.locked));
+  const masteryMap = useMemo(
+    () => new Map((slsData.mastery?.mastery ?? []).map(m => [m.chapterId, m])),
+    [slsData.mastery]
+  );
+
+  // Exclude resolved historical-only priorities and chapters that already scored >=85% cleanly in their latest quiz
+  const measuredPriority = getPriorities(slsData).entries.find(p => {
+    const ch = library.entries.find(c => c.id === p.chapter && !c.locked);
+    if (!ch) return false;
+    if (p.historicalOnly) return false;
+    const m = masteryMap.get(p.chapter);
+    if (m && (m.state === 'MASTERED' || (m.state === 'STRONG' && (m.latestAttemptAccuracy ?? 0) >= 85 && !(m.blockingWeaknesses || []).some(b => !b.resolvedInLatestAttempt)))) {
+      return false;
+    }
+    return true;
+  });
   const dueReview = library.reviews.find(r => r.due && !r.entry.locked);
   const selfReportedEntry = profile.weakSubject
     ? library.entries.find(e => e.id === profile.weakTopicHurdle && !e.locked) ||
@@ -1168,8 +1183,11 @@ export function PathToIISER({ planner, onNavigate, dashboardData, slsData, actio
     library.entries.find(c => c.id === measuredPriority?.chapter) ||
     selfReportedEntry ||
     library.recommendations.find(r => !r.entry.locked)?.entry;
+  const dueReviewMastery = dueReview ? masteryMap.get(dueReview.entry.id) : undefined;
   const focusOrigin = dueReview
-    ? 'Measured revision due from your attempt history'
+    ? dueReviewMastery && (dueReviewMastery.latestAttemptAccuracy ?? 0) >= 85 && dueReviewMastery.state !== 'WEAK'
+      ? 'Your latest quiz shows strong understanding · short spaced revision helps retention'
+      : 'Measured revision due from your attempt history'
     : measuredPriority
       ? 'Measured weak area from your quiz & mock accuracy'
       : selfReportedEntry

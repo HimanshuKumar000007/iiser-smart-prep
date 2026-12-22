@@ -132,7 +132,7 @@ export function PerformanceInsights({ dashboardData, onNavigate }: Props) {
       </svg><strong>{current != null && data?.isEstimateAvailable ? current + '%' : '—'}</strong></div>
       <div>
         <h2>Preparation readiness</h2>
-        <p>{!insights.data?.isEstimateAvailable || current == null ? insights.loading ? 'Syncing results…' : partial || insights.error ? 'Waiting for results' : insights.data?.state === 'LIMITED_ASSESSMENT_EVIDENCE' ? `Chapter quiz assessed (${insights.data.quizAccuracy ?? current}% on answered questions across ${insights.data.assessedSubjectsCount} of 4 subjects). Take a full mock to unlock your overall IAT readiness estimate.` : 'Complete a chapter quiz for an early estimate or take a full mock for a more complete assessment.' :
+        <p>{!insights.data?.isEstimateAvailable || current == null ? insights.loading ? 'Syncing results…' : partial || insights.error ? 'Waiting for results' : insights.data?.state === 'LIMITED_ASSESSMENT_EVIDENCE' ? `Chapter practice: ${insights.data.chapterQuizzesCompleted} ${insights.data.chapterQuizzesCompleted === 1 ? 'quiz' : 'quizzes'} · ${insights.data.distinctQuestionsAttempted} unique Qs · ${insights.data.totalResponses} responses · ${Math.round(insights.data.aggregateQuizAccuracy ?? insights.data.quizAccuracy ?? current)}% aggregate accuracy (${insights.data.assessedSubjectsCount} of 4 subjects). Take a full mock to unlock exam-level analysis.` : 'Complete a chapter quiz for an early estimate or take a full mock for a more complete assessment.' :
           readinessTarget(data!)}</p>
         <button className="mc-link" onClick={() => setHelp(true)}><CircleHelp size={15}/>How it works</button>
       </div>
@@ -155,11 +155,13 @@ export function PerformanceInsights({ dashboardData, onNavigate }: Props) {
         const revisitEmptyMsg = hasConceptOnly
           ? `0 full chapters flagged — ${weakConceptList.length} concept${weakConceptList.length === 1 ? '' : 's'} worth revisiting.`
           : hasQuizzes
-            ? 'No chapters require intensive revision yet.'
-            : 'Complete a chapter quiz to flag chapters or concepts to revisit.';
+            ? 'No significant weaknesses detected from your current practice.'
+            : 'Complete your first chapter quiz to discover topics worth reviewing.';
         const strongEmptyMsg = hasQuizzes
-          ? 'Keep building attempts — Strong status unlocks after 2+ high-scoring chapter quizzes (≥ 85%).'
-          : 'Complete chapter quizzes to identify your strong chapters.';
+          ? (data?.chapterQuizzesCompleted ?? 0) === 1
+            ? 'Your first results are available. More practice will help us identify consistent strengths.'
+            : 'Your quiz performance is improving. Complete additional varied practice to establish reliable chapter mastery.'
+          : 'Complete your first chapter quiz to discover your strengths.';
 
         return [
           {
@@ -185,10 +187,13 @@ export function PerformanceInsights({ dashboardData, onNavigate }: Props) {
         ].map(({ title, icon: Icon, tone, list, isConceptFallback, empty, link, view }) => <section className={'is-card ' + tone} key={title}>
           <h2><Icon size={19}/>{title}</h2>
           {list?.length ? <>
-            <p>{isConceptFallback ? 'Concepts worth revisiting (0 chapters flagged)' : 'Latest chapter accuracy'}</p>
+            <p>{isConceptFallback ? 'Concepts worth revisiting (0 chapters flagged)' : 'Latest accuracy & chapter mastery'}</p>
             {list.map((t, i) => {
               const lesson = LESSONS_DATA.find(l => l.title.toLowerCase() === (t.chapterTitle || t.topic).toLowerCase());
-              const label = <><span>{t.topic}</span><strong>{t.accuracy}</strong></>;
+              const displayRight = !isConceptFallback && t.masteryScore != null
+                ? `${t.accuracy} · Mastery ${t.masteryScore}/100`
+                : t.accuracy;
+              const label = <><span>{t.topic}</span><strong>{displayRight}</strong></>;
               if (isConceptFallback) {
                 return <button className="pp-line pp-topic" key={i} onClick={() => onNavigate('weak_areas')}
                   aria-label={t.topic + ', ' + t.accuracy + ', open weak areas'}>{label}<ChevronRight size={14}/></button>;

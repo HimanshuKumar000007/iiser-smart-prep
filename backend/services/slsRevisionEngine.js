@@ -57,6 +57,13 @@ function toIstDateKey(epochMs) {
   return new Date(epochMs + istOffsetMs).toISOString().slice(0, 10);
 }
 
+function diffIstDays(targetIst, referenceIst) {
+  const t = Date.parse(`${targetIst}T00:00:00Z`);
+  const r = Date.parse(`${referenceIst}T00:00:00Z`);
+  if (!Number.isFinite(t) || !Number.isFinite(r)) return 0;
+  return Math.round((t - r) / 86400000);
+}
+
 /**
  * Pure function to build the revision queue
  */
@@ -65,8 +72,12 @@ function buildRevisionQueue(masteryList, recommendationsList, evaluationTimestam
   if (isNaN(evalTime)) {
     throw new Error("evaluationTimestamp must be a valid epoch millisecond number");
   }
+  const todayIst = toIstDateKey(evalTime);
   const isChapterAllowed = typeof options?.isChapterAllowed === "function" ? options.isChapterAllowed : null;
   const priorIntervals = options?.priorIntervals && typeof options.priorIntervals === "object" ? options.priorIntervals : {};
+  const completedRevisionsByChapter = options?.completedRevisionsByChapter && typeof options.completedRevisionsByChapter === "object"
+    ? options.completedRevisionsByChapter
+    : {};
 
   const rawMastery = Array.isArray(masteryList) ? masteryList : [];
   const rawRecs = Array.isArray(recommendationsList) ? recommendationsList : [];
@@ -129,14 +140,21 @@ function buildRevisionQueue(masteryList, recommendationsList, evaluationTimestam
     // Clamp final interval between 1 and 30 days
     interval = Math.max(1, Math.min(30, interval));
 
-    // 3. Compute scheduling timing + IST calendar date
-    const lastAttemptEpoch = m.lastAttemptedAt ? Date.parse(m.lastAttemptedAt) : evalTime;
-    const nextReviewEpoch = lastAttemptEpoch + interval * 86400000;
+    // 3. Compute scheduling timing anchored strictly to qualifying learning events + IST calendar boundaries
+    const rawAttemptMs = m.lastAttemptedAt ? Date.parse(m.lastAttemptedAt) : NaN;
+    const rawRevisionAt = completedRevisionsByChapter[m.chapterId] || null;
+    const rawRevisionMs = rawRevisionAt ? Date.parse(rawRevisionAt) : NaN;
+    const anchorEpoch = Number.isFinite(rawAttemptMs) || Number.isFinite(rawRevisionMs)
+      ? Math.max(Number.isFinite(rawAttemptMs) ? rawAttemptMs : -Infinity, Number.isFinite(rawRevisionMs) ? rawRevisionMs : -Infinity)
+      : evalTime;
+    const nextReviewEpoch = anchorEpoch + interval * 86400000;
     const nextReviewAt = new Date(nextReviewEpoch).toISOString();
     const nextReviewDateIst = toIstDateKey(nextReviewEpoch);
 
-    const daysUntilReview = Math.ceil((nextReviewEpoch - evalTime) / 86400000);
-    const isDue = nextReviewEpoch <= evalTime;
+    const daysUntilReview = diffIstDays(nextReviewDateIst, todayIst);
+    const isDue = nextReviewDateIst <= todayIst;
+    const isOverdue = nextReviewDateIst < todayIst;
+    const dueStatus = isOverdue ? "OVERDUE" : isDue ? "DUE_TODAY" : "UPCOMING";
 
     // 4. Map to matching recommendations for revision type and source ids
     const chRecs = rawRecs.filter(r => r.chapterId === m.chapterId);
@@ -179,7 +197,7 @@ function buildRevisionQueue(masteryList, recommendationsList, evaluationTimestam
 
     let overdueContrib = 0;
     if (isDue) {
-      const daysOverdue = Math.max(0, Math.ceil((evalTime - nextReviewEpoch) / 86400000));
+      const daysOverdue = Math.max(0, -daysUntilReview);
       overdueContrib = Math.min(25, Math.max(0, daysOverdue * 2.5));
     }
 
@@ -198,7 +216,8 @@ function buildRevisionQueue(masteryList, recommendationsList, evaluationTimestam
     const stableId = `revision::${revisionType}::${m.chapterId}::${topicId || "none"}`;
 
     const reasonCodes = [];
-    if (isDue) reasonCodes.push("REVIEW_OVERDUE");
+    if (isOverdue) reasonCodes.push("REVIEW_OVERDUE");
+    else if (isDue) reasonCodes.push("REVIEW_DUE_TODAY");
     else reasonCodes.push("SCHEDULED_MAINTENANCE");
 
     if (m.state === "WEAK") reasonCodes.push("WEAKNESS_INTERVENTION");
@@ -225,11 +244,13 @@ function buildRevisionQueue(masteryList, recommendationsList, evaluationTimestam
       reasonCodes,
       scheduledIntervalDays: interval,
       scheduleReason,
-      lastAttemptedAt: m.lastAttemptedAt || new Date(evalTime).toISOString(),
+      lastAttemptedAt: Number.isFinite(anchorEpoch) ? new Date(anchorEpoch).toISOString() : new Date(evalTime).toISOString(),
       nextReviewAt,
       nextReviewDateIst,
       daysUntilReview,
       isDue,
+      isOverdue,
+      dueStatus,
       sourceRecommendationIds: sourceIds
     });
   });
@@ -275,5 +296,7 @@ function buildRevisionQueue(masteryList, recommendationsList, evaluationTimestam
 
 module.exports = {
   REVISION_CONFIG,
-  buildRevisionQueue
+  buildRevisionQueue,
+  toIstDateKey,
+  diffIstDays
 };

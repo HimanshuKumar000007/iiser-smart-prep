@@ -436,3 +436,142 @@ test("Phase 4.3 Smart Coach does not drop or mislabel next scheduled action even
   assert.equal(coach.evidence.level, "SUFFICIENT");
   assert.ok(coach.coachSummary.message.includes("Units, Measurements & Error Analysis"));
 });
+
+test("Phase 4.3.1 Clock-controlled Revision Date Stability across Dec 21 -> Dec 22 -> Dec 23 DUE -> Dec 24 OVERDUE & UTC/IST midnight", () => {
+  const analyticsRes = {
+    success: true,
+    hasData: true,
+    analytics: {
+      overall: {},
+      chapters: [{
+        chapterId: "math_sets",
+        subject: "Mathematics",
+        attempts: 1,
+        totalQuestions: 18,
+        correct: 15,
+        wrong: 3,
+        unanswered: 0,
+        accuracy: 83.33,
+        firstAttemptAccuracy: 83.33,
+        latestAttemptAccuracy: 83.33,
+        bestAttemptAccuracy: 83.33,
+        improvementPercentagePoints: 0,
+        distinctQuestionsAttempted: 18,
+        lastAttemptedAt: "2026-12-21T18:45:00.000Z" // Dec 22 00:15 IST! (UTC Dec 21 vs IST Dec 22)
+      }],
+      topics: [],
+      difficulties: []
+    }
+  };
+  const mastery = slsMasteryEngine.generateMasteryStates(analyticsRes, { weakChapters: [], weakTopics: [] }, [{
+    id: "att-clock-1",
+    chapter_id: "math_sets",
+    total_questions: 18,
+    correct_answers: 15,
+    completed_at: "2026-12-21T16:30:00.000Z" // Dec 21 22:00 IST
+  }], learningCatalog);
+  const mathMastery = mastery.mastery.find(m => m.chapterId === "math_sets");
+  assert.ok(mathMastery.lastAttemptedAt, "slsMasteryEngine must always propagate lastAttemptedAt");
+
+  // Force Dec 21 22:00 IST anchor cleanly
+  const dec21Mastery = { ...mathMastery, state: "LEARNING", masteryLevel: "LEARNING", lastAttemptedAt: "2026-12-21T16:30:00.000Z" };
+  const dec21Evening = Date.parse("2026-12-21T17:00:00.000Z"); // 22:30 IST Dec 21
+  const dec22Morning = Date.parse("2026-12-22T03:30:00.000Z"); // 09:00 IST Dec 22
+  const dec23Morning = Date.parse("2026-12-23T03:30:00.000Z"); // 09:00 IST Dec 23 (same IST day before 22:00!)
+  const dec24Morning = Date.parse("2026-12-24T03:30:00.000Z"); // 09:00 IST Dec 24
+
+  const r21 = slsRevisionEngine.buildRevisionQueue([dec21Mastery], [], dec21Evening)[0];
+  const r22 = slsRevisionEngine.buildRevisionQueue([dec21Mastery], [], dec22Morning)[0];
+  const r23 = slsRevisionEngine.buildRevisionQueue([dec21Mastery], [], dec23Morning)[0];
+  const r24 = slsRevisionEngine.buildRevisionQueue([dec21Mastery], [], dec24Morning)[0];
+
+  assert.equal(r21.nextReviewDateIst, "2026-12-23");
+  assert.equal(r22.nextReviewDateIst, "2026-12-23"); // Dec 22 check MUST NOT shift Dec 23 -> Dec 24
+  assert.equal(r22.isDue, false);
+  assert.equal(r22.dueStatus, "UPCOMING");
+  assert.equal(r23.isDue, true);
+  assert.equal(r23.dueStatus, "DUE_TODAY");
+  assert.equal(r24.isDue, true);
+  assert.equal(r24.dueStatus, "OVERDUE");
+
+  // Completed revision advances anchor; historical regrade does NOT
+  const rAfterRev = slsRevisionEngine.buildRevisionQueue([dec21Mastery], [], dec24Morning, {
+    completedRevisionsByChapter: { math_sets: "2026-12-23T05:00:00.000Z" }
+  })[0];
+  assert.equal(rAfterRev.nextReviewDateIst, "2026-12-25");
+  assert.equal(rAfterRev.isDue, false);
+});
+
+test("Phase 4.3.1 All 18 Math Sets questions match mathematical Q5/Q7/Q13 ground truth, preserve Q5 mistake, track unique vs repeated Qs, classify UNRESOLVED & redact PII", () => {
+  const { redactAuditReport } = require("../services/assessmentReconciliationService");
+  const catalog = require("../data/chapterQuizCatalog.json").math_sets.questions;
+  assert.equal(Object.keys(catalog).length, 18);
+  assert.equal(catalog["math_sets-q5"].correctAnswerIndex, 2);
+  assert.equal(catalog["math_sets-q7"].correctAnswerIndex, 1);
+  assert.equal(catalog["math_sets-q13"].correctAnswerIndex, 1);
+
+  const qAllIds = Object.keys(catalog);
+  const mkRows = (aid, wrongMap, staleQ7, at) => qAllIds.map((qid, idx) => {
+    const q = catalog[qid];
+    const storedCorrect = staleQ7 && qid === "math_sets-q7" ? 2 : q.correctAnswerIndex;
+    const selected = wrongMap[qid] !== undefined ? wrongMap[qid] : q.correctAnswerIndex;
+    return {
+      id: `${aid}-${qid}`,
+      quiz_attempt_id: aid,
+      user_id: "user_secret_12345678",
+      chapter_id: "math_sets",
+      question_id: qid,
+      topic_id: q.topicId,
+      difficulty: q.difficulty,
+      selected_answer: selected,
+      correct_answer: storedCorrect,
+      is_correct: selected === storedCorrect,
+      time_taken_seconds: 15,
+      estimated_time_seconds: q.estimatedTimeSeconds,
+      question_order: idx,
+      answered_at: at
+    };
+  });
+
+  // Production fixture: Att1 (Q5 genuine mistake + Q7 wrong key => 16/18), Att2 (Q7 wrong key => 17/18), Att3 (18/18)
+  const p1 = mkRows("att-1", { "math_sets-q5": 0 }, true, "2026-12-21T08:00:00Z");
+  const p2 = mkRows("att-2", {}, true, "2026-12-21T09:00:00Z");
+  const p3 = mkRows("att-3", {}, false, "2026-12-21T10:00:00Z");
+  const mkParent = (id, rows, at) => {
+    const c = rows.filter(r => r.is_correct).length;
+    return { id, user_id: "user_secret_12345678", chapter_id: "math_sets", subject: "Mathematics", total_questions: 18, correct_answers: c, wrong_answers: 18 - c, unanswered_answers: 0, accuracy: Number(((c / 18) * 100).toFixed(2)), total_time_seconds: 270, average_time_seconds: 15, status: "completed", completed_at: at };
+  };
+  const parents = [mkParent("att-1", p1, "2026-12-21T08:00:00Z"), mkParent("att-2", p2, "2026-12-21T09:00:00Z"), mkParent("att-3", p3, "2026-12-21T10:00:00Z")];
+  const children = [...p1, ...p2, ...p3];
+
+  const out = reconcileQuizAttempts({ parentAttempts: parents, questionAttempts: children, apply: true, target: { questionIds: ["math_sets-q7", "math_sets-q5"] } });
+  assert.equal(out.auditReport.summaryDiff.before.totalCorrect, 51);
+  assert.equal(out.auditReport.summaryDiff.after.totalCorrect, 53);
+  assert.equal(out.auditReport.summaryDiff.after.overallAccuracyExact, 98.15);
+  assert.equal(out.auditReport.summaryDiff.after.overallAccuracyRounded, 98);
+  assert.equal(out.auditReport.alreadyCorrectedCount, 1); // Att3 Q7 already matches authoritative key
+
+  // Genuine Q5 mistake in Att1 stays is_correct: false!
+  const att1Q5 = out.reconciledQuestionAttempts.find(r => r.quiz_attempt_id === "att-1" && r.question_id === "math_sets-q5");
+  assert.equal(att1Q5.is_correct, false);
+
+  // Repeated 18 questions x 3 attempts = 18 unique Qs, 54 total responses (never 54 unique)
+  const masteryEntry = out.afterSnapshot.mastery.mastery.find(m => m.chapterId === "math_sets");
+  assert.equal(masteryEntry.uniqueQuestionsAttempted, 18);
+  assert.equal(masteryEntry.totalResponses, 54);
+  assert.equal(masteryEntry.repeatedResponses, 36);
+
+  // PII Redaction masks userId
+  const redacted = redactAuditReport(out.auditReport);
+  assert.ok(redacted.attemptChanges[0].userId.startsWith("user_***"));
+  assert.ok(!redacted.attemptChanges[0].userId.includes("secret"));
+
+  // Corrupted/missing selection classifies as UNRESOLVED without guessing marks
+  const unresolvedOut = reconcileQuizAttempts({
+    parentAttempts: [parents[0]],
+    questionAttempts: [{ ...p1[0], question_id: "unknown_deleted_q", selected_answer: 1, correct_answer: 0, is_correct: false }],
+    apply: false
+  });
+  assert.equal(unresolvedOut.auditReport.unresolvedCount, 1);
+  assert.equal(unresolvedOut.auditReport.unresolvedItems[0].resolutionStatus, "UNRESOLVED");
+});

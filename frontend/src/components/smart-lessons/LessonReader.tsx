@@ -173,6 +173,8 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
   const completionSavingRef = useRef(false);
 
   const [masteryInfo, setMasteryInfo] = useState<any>(null);
+  const [chapterAttempts, setChapterAttempts] = useState<any[]>([]);
+  const [showPreviousAttempts, setShowPreviousAttempts] = useState(false);
   const [loadingMastery, setLoadingMastery] = useState<boolean>(() => {
     try {
       return Boolean(localStorage.getItem('IAT_TOKEN'));
@@ -335,33 +337,41 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
 
     const apiBase = getApiBase();
 
-    fetch(`${apiBase}/api/sls/mastery`, {
-      headers: {
-        'Authorization': `Bearer ${token}`
-      }
-    })
-      .then(r => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json();
+    Promise.all([
+      fetch(`${apiBase}/api/sls/mastery`, {
+        headers: { 'Authorization': `Bearer ${token}` }
       })
-      .then(data => {
-        if (active && data?.success && Array.isArray(data.mastery)) {
-          const found = data.mastery.find((m: any) => m.chapterId === lesson.id);
-          if (found) {
-            setMasteryInfo(found);
-          } else {
-            setMasteryInfo(null);
+        .then(r => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return r.json();
+        })
+        .then(data => {
+          if (active && data?.success && Array.isArray(data.mastery)) {
+            const found = data.mastery.find((m: any) => m.chapterId === lesson.id);
+            setMasteryInfo(found || null);
           }
-        }
+        })
+        .catch(err => {
+          console.error('Error fetching mastery data for LessonReader:', err);
+        }),
+      fetch(`${apiBase}/api/sls/analytics`, {
+        headers: { 'Authorization': `Bearer ${token}` }
       })
-      .catch(err => {
-        console.error('Error fetching mastery data for LessonReader:', err);
-      })
-      .finally(() => {
-        if (active) {
-          setLoadingMastery(false);
-        }
-      });
+        .then(r => (r.ok ? r.json() : null))
+        .then(data => {
+          if (active && data?.success && Array.isArray(data.analytics?.recentAttempts)) {
+            const list = data.analytics.recentAttempts.filter((a: any) => a?.chapterId === lesson.id);
+            setChapterAttempts(list);
+          }
+        })
+        .catch(() => {
+          // Optional historical attempts drawer — degrade gracefully
+        })
+    ]).finally(() => {
+      if (active) {
+        setLoadingMastery(false);
+      }
+    });
 
     return () => {
       active = false;
@@ -1487,7 +1497,7 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
                 <div className="h-6 w-48 bg-white/10 rounded" />
               </div>
             ) : masteryInfo && masteryInfo.attemptCount > 0 ? (
-              <div className="max-w-xs mx-auto p-4 rounded-2xl bg-white/[0.02] border border-white/5 space-y-2 text-xs">
+              <div className="max-w-md mx-auto p-4 rounded-2xl bg-white/[0.02] border border-white/5 space-y-2.5 text-xs">
                 <p className="font-semibold text-white/70 uppercase tracking-wider text-[10px]">Previous Performance</p>
                 <div className="grid grid-cols-3 gap-2 text-center pt-1">
                   <div>
@@ -1503,6 +1513,59 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
                     <span className="text-white/40 text-[10px]">Best Score</span>
                   </div>
                 </div>
+                {chapterAttempts.length > 0 && (
+                  <div className="pt-2 border-t border-white/10">
+                    <button
+                      type="button"
+                      onClick={() => setShowPreviousAttempts(v => !v)}
+                      aria-expanded={showPreviousAttempts}
+                      className="text-[11px] font-semibold text-cyan-300 hover:text-cyan-200 transition-colors cursor-pointer"
+                    >
+                      {showPreviousAttempts
+                        ? 'Hide previous attempts'
+                        : `View previous attempts (${chapterAttempts.length})`}
+                    </button>
+                    {showPreviousAttempts && (
+                      <div className="mt-2.5 space-y-1.5 text-left">
+                        {chapterAttempts.map((att, idx) => {
+                          const totalN = chapterAttempts.length - idx;
+                          const prevAtt = chapterAttempts[idx + 1];
+                          const acc = Math.round(Number(att.accuracy ?? 0));
+                          const prevAcc = prevAtt ? Math.round(Number(prevAtt.accuracy ?? 0)) : null;
+                          const delta = prevAcc !== null ? acc - prevAcc : null;
+                          const dtLabel = att.completedAt
+                            ? new Date(att.completedAt).toLocaleDateString('en-IN', {
+                                timeZone: 'Asia/Kolkata',
+                                day: 'numeric',
+                                month: 'short',
+                              })
+                            : 'Saved';
+                          return (
+                            <div
+                              key={att.attemptId || idx}
+                              className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white/[0.03] border border-white/5 text-[11px]"
+                            >
+                              <span className="text-white/80 font-semibold">
+                                Attempt #{totalN} · <span className="text-white/50 font-normal">{dtLabel}</span>
+                              </span>
+                              <span className="text-white/75 tabular-nums">
+                                <strong className="text-white">{att.correct}/{att.totalQuestions}</strong> ({acc}%)
+                                <span className="text-white/45 ml-1.5">
+                                  · {att.wrong} wrong{att.unanswered > 0 ? ` · ${att.unanswered} skipped` : ''}
+                                </span>
+                                {delta !== null && delta !== 0 && (
+                                  <span className={delta > 0 ? 'text-emerald-400 ml-1.5 font-semibold' : 'text-amber-300 ml-1.5 font-semibold'}>
+                                    {delta > 0 ? `+${delta}%` : `${delta}%`}
+                                  </span>
+                                )}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             ) : null}
 

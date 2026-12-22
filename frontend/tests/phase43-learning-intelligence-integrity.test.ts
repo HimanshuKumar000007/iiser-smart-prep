@@ -4,7 +4,8 @@ import { resolveQuizGuidanceState } from '../src/components/smart-lessons/QuizRe
 import { ChapterQuizActiveTimer } from '../src/components/smart-lessons/chapterQuizTimer';
 import { classifyChapterQuizTiming, formatScopedAccuracyLabel } from '../src/types/metrics';
 import { resolveNextStudyAction } from '../src/components/dashboard/learningState';
-import { getConceptsToRevisit } from '../src/components/dashboard/insightData';
+import { getConceptsToRevisit, getPriorities } from '../src/components/dashboard/insightData';
+import { resolveSmartCoachRecommendation } from '../src/components/dashboard/learningState';
 import { parsePerformance } from '../src/components/dashboard/performanceData';
 import { buildWeek, scheduleWeek, reconcileWeekProgress } from '../src/components/dashboard/aiPathGenerator';
 import type { SlsDashboardData } from '../src/types/sls';
@@ -306,5 +307,108 @@ describe('Phase 4.3 — Learning Intelligence, Recommendations, Timing & Math Fo
     });
     expect(parsed.strong).toEqual([{ topic: 'Sets, Relations and Functions', accuracy: '94%' }]);
     expect(parsed.weakConcepts).toEqual([{ chapterId: 'math_sets', topic: 'Cartesian products', accuracy: '33%', missedCount: 2 }]);
+  });
+
+  test('Phase 4.3.1 Smart Coach celebrates 18/18, matches scheduled 75-minute Chemistry Chapter Quiz CTA, and My Path avoids false remedial alerts', () => {
+    const coach = resolveSmartCoachRecommendation({
+      plan: { success: true, hasData: true, primaryAction: null, secondaryActions: [], dailyMissions: [], summary: { evidenceLevel: 'LIMITED', activePriorities: 0, criticalActions: 0 }, sources: {}, generatedAt: '' } as unknown as StudentActionPlan,
+      dashboardData: {
+        name: 'Aarav', completed_lessons: ['lesson_math_sets'], completed_lessons_count: 1, total_attempts: 0,
+      } as unknown as DashboardData,
+      slsData: {
+        analytics: {
+          success: true,
+          hasData: true,
+          analytics: {
+            overall: { totalAttempts: 3, uniqueChaptersAttempted: 1, totalQuestionsAttempted: 54, totalCorrect: 53, totalWrong: 1, totalUnanswered: 0, overallAccuracy: 98.15, totalActiveTimeSeconds: 500, averageTimePerQuestion: 9 },
+            subjects: [],
+            chapters: [],
+            topics: [{
+              chapterId: 'math_sets', topicId: 'cartesian-product-elements', attempts: 3, correct: 3, wrong: 0, unanswered: 0,
+              accuracy: 100, resolvedInLatestAttempt: true, latestAttemptAccuracy: 100,
+              totalTimeSeconds: 45, averageTimeSeconds: 15, averageEstimatedTimeSeconds: 90, speedRatio: 0.17,
+            }],
+            difficulties: [],
+            speed: { overallAverageActualTimeSeconds: 9, overallAverageEstimatedTimeSeconds: 90, overallSpeedRatio: 0.1, fasterThanExpectedCount: 54, nearExpectedCount: 0, slowerThanExpectedCount: 0 },
+            recentAttempts: [{
+              attemptId: 'att-3', chapterId: 'math_sets', subject: 'Mathematics',
+              totalQuestions: 18, correct: 18, wrong: 0, unanswered: 0, accuracy: 100,
+              totalTimeSeconds: 300, averageTimeSeconds: 16, completedAt: '2026-12-21T10:00:00Z',
+            }],
+          },
+        },
+        weaknesses: {
+          success: true,
+          hasData: true,
+          weaknessAnalysis: {
+            summary: { totalWeakTopics: 0, totalWeakChapters: 0, criticalWeaknessCount: 0, highWeaknessCount: 0, moderateWeaknessCount: 0, mildWeaknessCount: 0, strongestWeaknessScore: 0 },
+            weakTopics: [{
+              chapterId: 'math_sets', topicId: 'cartesian-product-elements', topicTitle: 'Cartesian products and subset counting',
+              accuracy: 33.33, speedRatio: 0.2, weaknessScore: 60, severity: 'high', evidenceLevel: 'low',
+              reasons: ['LOW_ACCURACY'], questionCount: 3, historicalOnly: true, resolvedInLatestAttempt: true,
+            }],
+            weakChapters: [],
+          },
+        },
+        recommendations: null,
+        mastery: {
+          success: true,
+          hasData: true,
+          mastery: [{
+            chapterId: 'math_sets', chapterTitle: 'Sets, Relations and Functions', subject: 'Mathematics',
+            state: 'STRONG', masteryLevel: 'STRONG', masteryLabel: 'Strong', masteryScore: 91,
+            attemptCount: 3, weightedAccuracy: 94.44, latestAttemptAccuracy: 100, bestAttemptAccuracy: 100,
+            firstAttemptAccuracy: 88.89, trend: 'improving', evidenceLevel: 'high', blockingWeaknesses: [],
+          }],
+          summary: { totalChapters: 78, newCount: 77, learningCount: 0, weakCount: 0, improvingCount: 0, strongCount: 1, masteredCount: 0, averageMasteryScore: 91 },
+        },
+        revision: null,
+      },
+      started: true,
+      planReady: true,
+      loading: false,
+      isPro: true,
+      todaySessions: [{
+        key: 'chem-q1',
+        title: 'Some Basic Concepts of Chemistry',
+        route: '/smart-lessons/chem_basic_concepts::quiz',
+        kind: 'Quiz',
+        activityType: 'CHAPTER_QUIZ',
+        subject: 'Chemistry',
+        chapter: 'chem_basic_concepts',
+        minutes: 75,
+        done: false,
+      }],
+    });
+
+    expect(coach.recentSummary).toBe(
+      'Excellent work on Sets, Relations and Functions — you scored 18/18 (100%) in your latest chapter quiz.'
+    );
+    expect(coach.primary.heading).toBe('Up next: Some Basic Concepts of Chemistry');
+    expect(coach.primary.ctaLabel).toBe('Start Chemistry Quiz');
+    expect(coach.primary.reason).toBe('Your next scheduled activity is a 75-minute Chemistry chapter quiz.');
+
+    // Verify historicalOnly flag is attached by getPriorities so My Path excludes clean 100% chapters from remedial alarms
+    const priorities = getPriorities({
+      analytics: null,
+      weaknesses: {
+        success: true,
+        hasData: true,
+        weaknessAnalysis: {
+          summary: { totalWeakTopics: 1, totalWeakChapters: 0, criticalWeaknessCount: 0, highWeaknessCount: 1, moderateWeaknessCount: 0, mildWeaknessCount: 0, strongestWeaknessScore: 60 },
+          weakTopics: [{
+            chapterId: 'math_sets', topicId: 'cartesian-product-elements', topicTitle: 'Cartesian products and subset counting',
+            accuracy: 33.33, speedRatio: 0.2, weaknessScore: 60, severity: 'high', evidenceLevel: 'low',
+            reasons: ['LOW_ACCURACY'], questionCount: 3, historicalOnly: true, resolvedInLatestAttempt: true,
+          }],
+          weakChapters: [],
+        },
+      },
+      recommendations: null,
+      mastery: null,
+      revision: null,
+    });
+    expect(priorities.entries[0].historicalOnly).toBe(true);
+    expect(priorities.entries[0].priority).toBe('Resolved recently');
   });
 });

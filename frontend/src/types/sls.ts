@@ -274,6 +274,12 @@ export interface SlsMasteryChapter {
   firstAttemptAccuracy: number;
   trend: 'improving' | 'declining' | 'stable' | 'insufficient_history';
   trendDeltaPoints?: number;
+  lastAttemptedAt?: string | null;
+  uniqueQuestionsAttempted?: number;
+  totalResponses?: number;
+  repeatedResponses?: number;
+  newQuestionEvidenceCount?: number;
+  repeatedQuestionEvidenceCount?: number;
   evidenceLevel: 'low' | 'medium' | 'high' | 'insufficient';
   blockingWeaknesses: Array<{ topicId: string; severity: string; resolvedInLatestAttempt?: boolean; historicalOnly?: boolean }>;
   eligibility?: {
@@ -286,6 +292,9 @@ export interface SlsMasteryChapter {
     meetsBestForMastered: boolean;
     blockingTopicsCount: number;
     blockingTopics: string[];
+    uniqueQuestionsAttempted?: number;
+    totalResponses?: number;
+    repeatedResponses?: number;
     unmetRequirements: string[];
     summary: string;
   };
@@ -323,8 +332,13 @@ export interface SlsRevisionItem {
   urgency: string;
   lastAttemptedAt: string | null;
   nextReviewAt: string | null;
+  nextReviewDateIst?: string;
+  scheduledIntervalDays?: number;
+  scheduleReason?: string;
   daysUntilReview: number;
   isDue: boolean;
+  isOverdue?: boolean;
+  dueStatus?: 'OVERDUE' | 'DUE_TODAY' | 'UPCOMING';
 }
 
 export interface SlsRevisionSummary {

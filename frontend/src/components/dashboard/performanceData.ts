@@ -8,12 +8,26 @@ export type ReadinessState =
   | 'FIRST_FULL_MOCK'
   | 'ESTABLISHED_ASSESSMENT_HISTORY';
 
-type Topic = { topic: string; accuracy: string; chapterTitle?: string; missedCount?: number };
+type Topic = {
+  topic: string;
+  accuracy: string;
+  chapterTitle?: string;
+  missedCount?: number;
+  masteryScore?: number;
+  masteryState?: string;
+  cumulativeAccuracy?: number;
+  attempts?: number;
+  questionCount?: number;
+  historicalOnly?: boolean;
+};
 type Subject = { name: string; score: number; status: string };
 type Insights = {
   success: boolean;
   overview: {
     questionsSolved: number;
+    distinctQuestionsAttempted?: number;
+    totalResponses?: number;
+    aggregateQuizAccuracy?: number | null;
     studyStreak: number;
     mocksCompleted: number;
     chapterQuizzesCompleted?: number;
@@ -83,6 +97,9 @@ export function parsePerformance(input: unknown) {
     assessedChaptersCount: r.assessedChaptersCount ?? 0,
     assessedSubjectsCount: r.assessedSubjectsCount ?? scores.length,
     quizAccuracy: r.quizAccuracy ?? o.quizAccuracy ?? null,
+    distinctQuestionsAttempted: o.distinctQuestionsAttempted ?? o.questionsSolved,
+    totalResponses: o.totalResponses ?? o.questionsSolved,
+    aggregateQuizAccuracy: o.aggregateQuizAccuracy ?? r.quizAccuracy ?? o.quizAccuracy ?? null,
     questions: complete ? o.questionsSolved : null,
     streak: complete ? o.studyStreak : null,
     scores: complete ? scores : [],

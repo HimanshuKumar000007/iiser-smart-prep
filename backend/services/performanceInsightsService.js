@@ -42,10 +42,19 @@ function calculatePerformanceInsights({
       weaknessRes = slsWeaknessEngine.analyzeWeaknesses(slsAnalyticsRes);
       masteryRes = slsMasteryEngine.generateMasteryStates(slsAnalyticsRes, weaknessRes, parentAttempts, learningCatalog);
       slsRecommendations = slsRecommendationEngine.generateRecommendations(slsAnalyticsRes, weaknessRes, learningCatalog)?.recommendations || [];
+      const completedRevisionsByChapter = {};
+      (Array.isArray(revisions) ? revisions : []).forEach(r => {
+        if (!r || !r.chapter_id || r.status !== "completed") return;
+        const ts = r.completed_at || r.started_at || r.created_at;
+        if (!ts) return;
+        const prev = completedRevisionsByChapter[r.chapter_id];
+        if (!prev || Date.parse(ts) > Date.parse(prev)) completedRevisionsByChapter[r.chapter_id] = ts;
+      });
       revisionQueue = slsRevisionEngine.buildRevisionQueue(
         masteryRes.mastery,
         slsRecommendations,
-        Date.now()
+        Date.now(),
+        { completedRevisionsByChapter }
       );
     } catch (err) {
       console.error("[PerformanceInsightsService] SLS engine error:", err);
@@ -434,7 +443,13 @@ function calculatePerformanceInsights({
     .filter(m => m.attemptCount > 0 && (m.state === 'WEAK' || m.state === 'LEARNING'))
     .sort((a, b) => (a.latestAttemptAccuracy ?? 0) - (b.latestAttemptAccuracy ?? 0) || (a.masteryScore ?? 0) - (b.masteryScore ?? 0) || (b.attemptCount ?? 0) - (a.attemptCount ?? 0))
     .slice(0, 3)
-    .map(m => ({ topic: m.chapterTitle, accuracy: `${m.latestAttemptAccuracy}%` }));
+    .map(m => ({
+      topic: m.chapterTitle,
+      accuracy: `${Math.round(Number(m.latestAttemptAccuracy) || 0)}%`,
+      masteryScore: Math.round(Number(m.masteryScore) || 0),
+      masteryState: m.state,
+      attempts: m.attemptCount
+    }));
 
   const weakConcepts = (weaknessRes?.weaknessAnalysis?.conceptsToRevisit || [])
     .slice(0, 4)
@@ -444,14 +459,23 @@ function calculatePerformanceInsights({
       topicId: t.topicId,
       topic: t.topicTitle || formatTopicLabel(t.topicId),
       accuracy: `${Math.round(t.accuracy ?? 0)}%`,
-      missedCount: t.incorrectCount ?? t.wrong ?? 1
+      missedCount: t.incorrectCount ?? t.wrong ?? 1,
+      questionCount: t.questionsAttempted ?? t.questionCount ?? 1,
+      historicalOnly: Boolean(t.historicalOnly || t.resolvedInLatestAttempt)
     }));
     
   const strongTopics = (masteryRes?.mastery || [])
     .filter(m => m.attemptCount > 0 && (m.state === 'MASTERED' || m.state === 'STRONG'))
     .sort((a, b) => (b.masteryScore ?? 0) - (a.masteryScore ?? 0) || (b.latestAttemptAccuracy ?? 0) - (a.latestAttemptAccuracy ?? 0))
     .slice(0, 3)
-    .map(m => ({ topic: m.chapterTitle, accuracy: `${Math.round(Number(m.latestAttemptAccuracy) || 0)}%` }));
+    .map(m => ({
+      topic: m.chapterTitle,
+      accuracy: `${Math.round(Number(m.latestAttemptAccuracy) || 0)}%`,
+      masteryScore: Math.round(Number(m.masteryScore) || 0),
+      masteryState: m.state,
+      cumulativeAccuracy: Math.round(Number(m.weightedAccuracy) || 0),
+      attempts: m.attemptCount
+    }));
 
   // 12. Latest Mock
   const latestMockObj = realMockResults.length > 0 ? realMockResults[realMockResults.length - 1] : null;
@@ -514,6 +538,9 @@ function calculatePerformanceInsights({
       readiness: readinessScore,
       readinessState,
       questionsSolved,
+      distinctQuestionsAttempted: slsAnalyticsRes?.analytics?.overall?.distinctQuestionsAttempted ?? questionsSolved,
+      totalResponses: slsAnalyticsRes?.analytics?.overall?.totalQuestionsAttempted ?? 0,
+      aggregateQuizAccuracy: slsAnalyticsRes?.analytics?.overall?.overallAccuracy ?? null,
       mocksCompleted: totalMocksCompleted,
       chapterQuizzesCompleted: parentAttempts.length,
       quizAccuracy: quizAccuracy !== null ? Math.round(quizAccuracy) : null,
