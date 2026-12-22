@@ -10,7 +10,7 @@ module.exports = function(app, authMiddleware) {
             if (!prompt) return res.status(400).json({ error: "Prompt required" });
 
             // Check if API key is present
-            const nvidiaKey = process.env.NVIDIA_API_KEY || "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";
+            const nvidiaKey = process.env.NVIDIA_API_KEY;
             const deepseekKey = process.env.DEEPSEEK_API_KEY;
             const isNvidia = !!nvidiaKey && nvidiaKey.startsWith("nvapi-");
             const apiKey = isNvidia ? nvidiaKey : deepseekKey;
@@ -25,7 +25,31 @@ module.exports = function(app, authMiddleware) {
             const apiUrl = isNvidia 
                 ? "https://integrate.api.nvidia.com/v1/chat/completions" 
                 : "https://api.deepseek.com/v1/chat/completions";
-            const model = isNvidia ? (process.env.NVIDIA_MODEL || "nvidia/nemotron-3.5-bolt-e4b") : "deepseek-chat";
+            const model = isNvidia ? (process.env.NVIDIA_MODEL || "nvidia/nemotron-3.5-lightning-30b-a3b") : "deepseek-chat";
+
+            const bodyPayload = {
+                model: model,
+                messages: [
+                    { 
+                        role: "system", 
+                        content: `You are an expert IISER IAT Mentor. 
+                        Analyze test data and return ONLY a valid JSON object. 
+                        Do NOT include any Markdown formatting in the response.
+                        Format:
+                        {
+                          "mistake": "Biggest performance-killing mistake in 1-2 sentences.",
+                          "fix": "Specific, actionable technical fix for the next study session.",
+                          "strategy": "High-level test-taking strategy based on their speed/accuracy.",
+                          "boost": "One specific projection (e.g. +40 marks) and what to change to get it."
+                        }`
+                    },
+                    { role: "user", content: prompt }
+                ],
+                response_format: { type: "json_object" }
+            };
+            if (isNvidia && model.includes("nemotron")) {
+                bodyPayload.chat_template_kwargs = { enable_thinking: false };
+            }
 
             const response = await fetch(apiUrl, {
                 method: "POST",
@@ -33,26 +57,7 @@ module.exports = function(app, authMiddleware) {
                     "Authorization": `Bearer ${apiKey}`,
                     "Content-Type": "application/json"
                 },
-                body: JSON.stringify({
-                    model: model,
-                    messages: [
-                        { 
-                            role: "system", 
-                            content: `You are an expert IISER IAT Mentor. 
-                            Analyze test data and return ONLY a valid JSON object. 
-                            Do NOT include any Markdown formatting in the response.
-                            Format:
-                            {
-                              "mistake": "Biggest performance-killing mistake in 1-2 sentences.",
-                              "fix": "Specific, actionable technical fix for the next study session.",
-                              "strategy": "High-level test-taking strategy based on their speed/accuracy.",
-                              "boost": "One specific projection (e.g. +40 marks) and what to change to get it."
-                            }`
-                        },
-                        { role: "user", content: prompt }
-                    ],
-                    response_format: { type: "json_object" }
-                })
+                body: JSON.stringify(bodyPayload)
             });
 
             if (!response.ok) {

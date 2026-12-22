@@ -1785,8 +1785,8 @@ app.post("/api/ai-chat", async (req, res) => {
     ];
 
     // ── Call NVIDIA AI (or DeepSeek fallback) ─────────
-    const nvidiaKey = process.env.NVIDIA_API_KEY || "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";
-    const nvidiaModel = process.env.NVIDIA_MODEL || "nvidia/nemotron-3.5-bolt-e4b";
+    const nvidiaKey = process.env.NVIDIA_API_KEY;
+    const nvidiaModel = process.env.NVIDIA_MODEL || "nvidia/nemotron-3.5-lightning-30b-a3b";
 
     const isNvidia = !!nvidiaKey && nvidiaKey.startsWith("nvapi-");
     const apiUrl = isNvidia 
@@ -1795,18 +1795,27 @@ app.post("/api/ai-chat", async (req, res) => {
     const apiKey = isNvidia ? nvidiaKey : process.env.DEEPSEEK_API_KEY;
     const model = isNvidia ? nvidiaModel : "deepseek-chat";
 
+    if (!apiKey || apiKey === "your_deepseek_api_key_here") {
+      return res.status(503).json({ error: "AI Tutor is temporarily unavailable." });
+    }
+
+    const requestBody = {
+      model: model,
+      messages: fullMessages,
+      stream: true,
+      max_tokens: MAX_TOKENS
+    };
+    if (isNvidia && model.includes("nemotron")) {
+      requestBody.chat_template_kwargs = { enable_thinking: false };
+    }
+
     const aiRes = await fetch(apiUrl, {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${apiKey}`,
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({
-        model: model,
-        messages: fullMessages,
-        stream: true,
-        max_tokens: MAX_TOKENS
-      })
+      body: JSON.stringify(requestBody)
     });
 
     if (!aiRes.ok) {
