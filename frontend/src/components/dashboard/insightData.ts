@@ -75,7 +75,7 @@ export function parseAnalysis(payload: unknown, paper: Attempt) {
 export type Analysis = ReturnType<typeof parseAnalysis>;
 export type Priority = {
   id: string; chapter: string; title: string; subject: string; count: number; unit: string;
-  priority: string; accuracy: number; weight: number; due: boolean;
+  priority: string; accuracy: number; weight: number; due: boolean; historicalOnly?: boolean;
 };
 
 const labels = { critical: 'High priority', high: 'High priority', moderate: 'Needs practice', mild: 'Review' };
@@ -114,7 +114,11 @@ export function getPriorities(lessons: SlsDashboardData) {
       seen.add(chapter.id);
       entries.push({
         id, chapter: chapter.id, title, subject: chapter.subject, count: samples, unit: topic ? 'questions' : samples === 1 ? 'quiz' : 'quizzes',
-        accuracy: Math.round(item.accuracy), priority: labels[item.severity], weight: item.weaknessScore, due: due.has(chapter.id),
+        accuracy: Math.round(item.accuracy),
+        priority: (topic && ((item as any).historicalOnly || (item as any).resolvedInLatestAttempt)) ? 'Resolved recently' : labels[item.severity],
+        weight: item.weaknessScore,
+        due: due.has(chapter.id),
+        historicalOnly: Boolean(topic && ((item as any).historicalOnly || (item as any).resolvedInLatestAttempt)),
       });
     }
   }
@@ -130,11 +134,18 @@ export type RevisitConcept = {
   accuracy: number;
   missedCount: number;
   sampleSize: number;
+  historicalOnly?: boolean;
 };
 
 export function getConceptsToRevisit(lessons: SlsDashboardData): RevisitConcept[] {
   const wa = lessons.weaknesses?.weaknessAnalysis;
   const chapters = lessons.analytics?.analytics?.chapters ?? [];
+  const latestQuizByChapter = new Map<string, { wrong: number }>();
+  for (const r of lessons.analytics?.analytics?.recentAttempts ?? []) {
+    if (r?.chapterId && !latestQuizByChapter.has(r.chapterId)) {
+      latestQuizByChapter.set(r.chapterId, { wrong: r.wrong ?? 0 });
+    }
+  }
   const chapterSubject = new Map<string, { subject: string; title: string }>(
     LESSONS_DATA.map((l) => [l.id, { subject: l.subject, title: l.title }])
   );
@@ -152,13 +163,16 @@ export function getConceptsToRevisit(lessons: SlsDashboardData): RevisitConcept[
     topicTitle: string | undefined,
     accuracy: number,
     missedCount: number,
-    sampleSize: number
+    sampleSize: number,
+    historicalFlag?: boolean
   ) => {
     const key = `${chapterId}::${topicId}`;
     if (seen.has(key) || !topicId) return;
     seen.add(key);
     const meta = chapterSubject.get(chapterId);
     if (!meta || !subjects.some((s) => s.name === meta.subject)) return;
+    const latestCh = latestQuizByChapter.get(chapterId);
+    const historicalOnly = Boolean(historicalFlag || (latestCh && latestCh.wrong === 0));
     out.push({
       id: key,
       chapter: chapterId,
@@ -168,6 +182,7 @@ export function getConceptsToRevisit(lessons: SlsDashboardData): RevisitConcept[
       accuracy: Math.round(accuracy),
       missedCount: Math.max(1, missedCount),
       sampleSize: Math.max(1, sampleSize),
+      historicalOnly,
     });
   };
 
@@ -179,16 +194,30 @@ export function getConceptsToRevisit(lessons: SlsDashboardData): RevisitConcept[
       t.topicTitle,
       t.accuracy,
       t.incorrectCount ?? 1,
-      t.questionsAttempted ?? t.questionCount ?? 1
+      t.questionsAttempted ?? t.questionCount ?? 1,
+      Boolean((t as any).historicalOnly || (t as any).resolvedInLatestAttempt)
     );
   }
 
   for (const t of lessons.analytics?.analytics?.topics ?? []) {
     if (!t || ((t.wrong ?? 0) <= 0 && (t.accuracy ?? 100) >= 100)) continue;
-    addItem(t.chapterId, t.topicId, undefined, t.accuracy, t.wrong || 1, t.attempts || 1);
+    addItem(
+      t.chapterId,
+      t.topicId,
+      t.topicTitle,
+      t.accuracy,
+      t.wrong || 1,
+      t.attempts || 1,
+      Boolean(t.resolvedInLatestAttempt)
+    );
   }
 
-  return out.sort((a, b) => b.missedCount - a.missedCount || a.accuracy - b.accuracy);
+  return out.sort(
+    (a, b) =>
+      (a.historicalOnly ? 1 : 0) - (b.historicalOnly ? 1 : 0) ||
+      b.missedCount - a.missedCount ||
+      a.accuracy - b.accuracy
+  );
 }
 
 export function getReviews(lessons: SlsDashboardData) {

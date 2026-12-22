@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react';
+import { formatTopicLabel } from '../data/topicLabels';
 import { count, requireData, useStudentResource } from './useStudentResource';
 import type { SlsDashboardData } from '../types/sls';
 
@@ -57,25 +58,32 @@ export function buildRecommendationExplanation(
   topicId: string | null,
   difficulty: string | null,
   accuracy: number | null | undefined,
+  options?: { topicTitle?: string | null; historicalOnly?: boolean }
 ): string {
   const ch = chapterTitle ?? 'this chapter';
-  const accStr = accuracy != null ? ` (Accuracy: ${Math.round(accuracy)}%)` : '';
+  const topicLabel = options?.topicTitle || (topicId ? formatTopicLabel(topicId) : null);
+  const accStr = accuracy != null ? ` (${Math.round(accuracy)}%)` : '';
 
   switch (actionType) {
     case 'REVISE_CHAPTER':
-      return `Critical weakness detected in ${ch}${accStr}. Revise core concepts now.`;
+      return `Chapter review needed in ${ch}${accuracy != null ? ` (cumulative chapter accuracy: ${Math.round(accuracy)}%)` : ''}. Revise core concepts now.`;
     case 'PRACTICE_TOPIC':
-      return topicId
-        ? `Practice specific question sets for topic "${topicId}" under ${ch}.`
-        : `Practice focused question sets in ${ch}.`;
+      if (options?.historicalOnly) {
+        return topicLabel
+          ? `You got "${topicLabel}" right on your latest check. Earlier misses put cumulative topic accuracy at ${Math.round(accuracy ?? 0)}% — revisit briefly later to lock in retention.`
+          : `You got this concept right on your latest check — revisit briefly later to strengthen retention.`;
+      }
+      return topicLabel
+        ? `Practise focused sets on "${topicLabel}" in ${ch}${accuracy != null ? ` (cumulative topic accuracy: ${Math.round(accuracy)}%)` : ''}.`
+        : `Practise focused concept sets in ${ch}${accStr}.`;
     case 'RETRY_CHAPTER_QUIZ':
       return `Re-attempt the chapter quiz for ${ch} to verify your understanding${accStr}.`;
     case 'PRACTICE_DIFFICULTY':
       return difficulty
-        ? `Focus on ${difficulty} level questions in ${ch} to build confidence.`
+        ? `Focus on ${difficulty} level questions in ${ch} to build consistency.`
         : `Targeted practice needed in ${ch}.`;
     case 'CONTINUE_LEARNING':
     default:
-      return `Your learning is on track. Keep progressing through the syllabus.`;
+      return `Your learning is on track. Continue progressing through your study plan.`;
   }
 }

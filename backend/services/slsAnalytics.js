@@ -3,6 +3,8 @@
  */
 
 const RECENT_ATTEMPTS_LIMIT = 20;
+const { formatTopicLabel } = require("./topicLabels");
+const { computeCumulativeChapterAccuracy } = require("./assessmentMetrics");
 
 // --- Defensive Data Normalization Helpers ---
 function finiteNum(val, def = 0) {
@@ -517,10 +519,108 @@ function aggregateMetrics(rawParentAttempts, rawQuestionAttempts) {
     completedAt: a.completed_at || a.created_at || null
   }));
 
-  // 8. Coverage Metadata (Source of truth: parentAttempts/questionAttempts)
+  // 8. Latest-attempt topic resolution + distinct-question coverage enrichment (Phase 4.3)
+  const latestAttemptByChapter = new Map();
+  sortedParentAttempts.forEach(a => {
+    if (!a || !a.chapter_id) return;
+    latestAttemptByChapter.set(a.chapter_id, a);
+  });
+
+  const latestTopicStatsMap = new Map();
+  questionAttempts.forEach(q => {
+    if (!q || !q.chapter_id || !q.topic_id) return;
+    const latestParent = latestAttemptByChapter.get(q.chapter_id);
+    if (!latestParent || !latestParent.id) return;
+    if (String(q.quiz_attempt_id || "") !== String(latestParent.id)) return;
+    const key = `${q.chapter_id}::${q.topic_id}`;
+    if (!latestTopicStatsMap.has(key)) {
+      latestTopicStatsMap.set(key, { total: 0, correct: 0, wrong: 0, unanswered: 0 });
+    }
+    const entry = latestTopicStatsMap.get(key);
+    entry.total += 1;
+    if (q.selected_answer === null || q.selected_answer === undefined || q.selected_answer === -1) {
+      entry.unanswered += 1;
+    } else if (q.is_correct) {
+      entry.correct += 1;
+    } else {
+      entry.wrong += 1;
+    }
+  });
+
+  const distinctAnsweredKeys = new Set();
+  const distinctSeenKeys = new Set();
+  const distinctByChapter = new Map();
+  questionAttempts.forEach(q => {
+    if (!q || !q.question_id) return;
+    const chKey = q.chapter_id || "unknown";
+    const key = `${chKey}::${q.question_id}`;
+    distinctSeenKeys.add(key);
+    if (q.selected_answer !== null && q.selected_answer !== undefined && q.selected_answer !== -1) {
+      distinctAnsweredKeys.add(key);
+      if (!distinctByChapter.has(chKey)) distinctByChapter.set(chKey, new Set());
+      distinctByChapter.get(chKey).add(q.question_id);
+    }
+  });
+
+  const parentByChapterMap = new Map();
+  sortedParentAttempts.forEach(a => {
+    if (!a || !a.chapter_id) return;
+    if (!parentByChapterMap.has(a.chapter_id)) parentByChapterMap.set(a.chapter_id, []);
+    parentByChapterMap.get(a.chapter_id).push(a);
+  });
+
+  const enrichedChapters = chapters.map(ch => {
+    const chAttempts = parentByChapterMap.get(ch.chapterId) || [];
+    const cumSummary = computeCumulativeChapterAccuracy(chAttempts);
+    const answered = ch.correct + ch.wrong;
+    const answeredAccuracy = answered > 0 ? safeFloat((ch.correct / answered) * 100) : 0.0;
+    const distinctQuestions = distinctByChapter.get(ch.chapterId)?.size || 0;
+    return {
+      ...ch,
+      cumulativeAccuracy: chAttempts.length > 0 ? cumSummary.exact : ch.accuracy,
+      comparableAttempts: ch.attempts,
+      answeredQuestions: answered,
+      answeredAccuracy,
+      distinctQuestionsAttempted: distinctQuestions
+    };
+  });
+
+  const enrichedTopics = topics.map(t => {
+    const latestStats = latestTopicStatsMap.get(`${t.chapterId}::${t.topicId}`);
+    const latestTotal = latestStats ? latestStats.total : null;
+    const latestCorrect = latestStats ? latestStats.correct : null;
+    const latestWrong = latestStats ? latestStats.wrong : null;
+    const latestAttemptAccuracy = latestTotal && latestTotal > 0
+      ? safeFloat((latestCorrect / latestTotal) * 100)
+      : null;
+    const resolvedInLatestAttempt = Boolean(
+      latestStats && latestStats.total > 0 && latestStats.wrong === 0 && latestStats.unanswered === 0
+    );
+    return {
+      ...t,
+      topicTitle: formatTopicLabel(t.topicId),
+      latestAttemptTotal: latestTotal,
+      latestAttemptCorrect: latestCorrect,
+      latestAttemptWrong: latestWrong,
+      latestAttemptAccuracy,
+      resolvedInLatestAttempt
+    };
+  });
+
+  const enrichedOverall = {
+    ...overall,
+    distinctQuestionsAttempted: distinctAnsweredKeys.size,
+    distinctQuestionsSeen: distinctSeenKeys.size,
+    totalAttemptedResponses: overall.totalQuestionsAttempted,
+    eligibleScoredResponses: overall.totalCorrect + overall.totalWrong
+  };
+
+  // 9. Coverage Metadata (Source of truth: parentAttempts/questionAttempts)
   const coverage = {
     totalAttemptRecords: sortedParentAttempts.length,
     totalQuestionRecords: questionAttempts.length,
+    distinctQuestionsAttempted: distinctAnsweredKeys.size,
+    distinctQuestionsSeen: distinctSeenKeys.size,
     uniqueChaptersAttempted: uniqueChapters.size,
     uniqueTopicsAttempted: uniqueTopicsSet.size,
     firstActivityAt: sortedParentAttempts[0].completed_at || sortedParentAttempts[0].created_at || null,
@@ -531,10 +631,10 @@ function aggregateMetrics(rawParentAttempts, rawQuestionAttempts) {
     success: true,
     hasData: true,
     analytics: {
-      overall,
+      overall: enrichedOverall,
       subjects,
-      chapters,
-      topics,
+      chapters: enrichedChapters,
+      topics: enrichedTopics,
       difficulties,
       speed,
       recentAttempts,

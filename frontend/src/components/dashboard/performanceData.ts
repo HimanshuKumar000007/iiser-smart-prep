@@ -8,12 +8,26 @@ export type ReadinessState =
   | 'FIRST_FULL_MOCK'
   | 'ESTABLISHED_ASSESSMENT_HISTORY';
 
-type Topic = { topic: string; accuracy: string };
+type Topic = {
+  topic: string;
+  accuracy: string;
+  chapterTitle?: string;
+  missedCount?: number;
+  masteryScore?: number;
+  masteryState?: string;
+  cumulativeAccuracy?: number;
+  attempts?: number;
+  questionCount?: number;
+  historicalOnly?: boolean;
+};
 type Subject = { name: string; score: number; status: string };
 type Insights = {
   success: boolean;
   overview: {
     questionsSolved: number;
+    distinctQuestionsAttempted?: number;
+    totalResponses?: number;
+    aggregateQuizAccuracy?: number | null;
     studyStreak: number;
     mocksCompleted: number;
     chapterQuizzesCompleted?: number;
@@ -37,6 +51,7 @@ type Insights = {
   sourceAvailability: Record<string, string>;
   subjectPerformance: Subject[];
   weakTopics: Topic[];
+  weakConcepts?: Topic[];
   strongTopics: Topic[];
 };
 export function parsePerformance(input: unknown) {
@@ -63,8 +78,11 @@ export function parsePerformance(input: unknown) {
   const isEstimateAvailable =
     r.isEstimateAvailable ?? (inferredState === 'FIRST_FULL_MOCK' || inferredState === 'ESTABLISHED_ASSESSMENT_HISTORY');
   const isProvisional = r.isProvisional ?? inferredState === 'FIRST_FULL_MOCK';
-  const topics = (list: Topic[]) => complete && Array.isArray(list) ?
-    list.filter(t => typeof t?.topic === 'string' && /^(100|\d{1,2})%$/.test(t.accuracy)).slice(0, 4) : [];
+  const topics = (list: Topic[] | undefined) => complete && Array.isArray(list) ?
+    list
+      .filter(t => typeof t?.topic === 'string' && /^(100(?:\.0+)?|\d{1,2}(?:\.\d+)?)%$/.test(t.accuracy))
+      .map(t => ({ ...t, accuracy: `${Math.round(parseFloat(t.accuracy))}%` }))
+      .slice(0, 4) : [];
   return {
     complete,
     target: r.target,
@@ -79,10 +97,14 @@ export function parsePerformance(input: unknown) {
     assessedChaptersCount: r.assessedChaptersCount ?? 0,
     assessedSubjectsCount: r.assessedSubjectsCount ?? scores.length,
     quizAccuracy: r.quizAccuracy ?? o.quizAccuracy ?? null,
+    distinctQuestionsAttempted: o.distinctQuestionsAttempted ?? o.questionsSolved,
+    totalResponses: o.totalResponses ?? o.questionsSolved,
+    aggregateQuizAccuracy: o.aggregateQuizAccuracy ?? r.quizAccuracy ?? o.quizAccuracy ?? null,
     questions: complete ? o.questionsSolved : null,
     streak: complete ? o.studyStreak : null,
     scores: complete ? scores : [],
     weak: topics(result.weakTopics),
+    weakConcepts: topics(result.weakConcepts),
     strong: topics(result.strongTopics),
   };
 }

@@ -29,6 +29,7 @@ import { CheckCircle2, XCircle, MinusCircle, Clock, Zap,
 import { formatTopicLabel } from '../../data/topicLabels';
 import { QuizAnswerReview } from './QuizAnswerReview';
 import type { QuizQuestion } from '../../data/lessonContent';
+import { formatScopedAccuracyLabel, type ChapterSummaryContext, type TimingReliabilityReport } from '../../types/metrics';
 import { cn, getApiBase } from '../../lib/utils';
 
 // ── Types ─────────────────────────────────────────────────────────────
@@ -43,6 +44,8 @@ interface QuizAttemptData {
   lessonId: string;
   lessonTitle: string;
   subject: string;
+  /** Optional active-focus timing reliability report (excludes background/paused intervals) */
+  timingReport?: TimingReliabilityReport | null;
 }
 
 interface TopicRow {
@@ -57,13 +60,20 @@ interface TopicRow {
   speedRatio: number;
 }
 
-interface TopSLSRecommendation {
+export interface TopSLSRecommendation {
   actionType: string;
   chapterId: string | null;
   chapterTitle: string | null;
+  topicId?: string | null;
+  topicTitle?: string | null;
   difficulty?: string | null;
+  accuracyScope?: string | null;
+  accuracyLabel?: string | null;
+  historicalOnly?: boolean;
+  resolvedInLatestAttempt?: boolean;
+  chapterSummary?: ChapterSummaryContext | null;
   urgency: string;
-  evidence: { accuracy: number; questionCount?: number | null } | null;
+  evidence: { accuracy: number; questionCount?: number | null; latestAttemptAccuracy?: number | null } | null;
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────
@@ -97,7 +107,7 @@ function getSpeedLabel(ratio: number, accuracy?: number): { label: string; color
 const RING_RADIUS = 42;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
-function AccuracyRing({ accuracy }: { accuracy: number }) {
+function AccuracyRing({ accuracy, correctCount, totalQuestions }: { accuracy: number; correctCount: number; totalQuestions: number }) {
   const strokeDashoffset = RING_CIRCUMFERENCE * (1 - accuracy / 100);
   const grade = getScoreGrade(accuracy);
   const strokeColor =
@@ -123,13 +133,13 @@ function AccuracyRing({ accuracy }: { accuracy: number }) {
           style={{ filter: `drop-shadow(0 0 6px ${strokeColor}55)` }}
         />
       </svg>
-      {/* Centre text */}
+      {/* Centre text — keeps ring concise without duplicating the top status badge */}
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span className={cn('text-2xl font-display font-black leading-none', grade.color)}>
           {Math.round(accuracy)}%
         </span>
-        <span className="text-[9px] text-white/40 font-bold uppercase tracking-wider mt-0.5">
-          {grade.label}
+        <span className="text-[10px] text-white/45 font-bold tracking-wider mt-1">
+          {correctCount}/{totalQuestions} Qs
         </span>
       </div>
     </div>
@@ -157,8 +167,162 @@ interface Props {
   onRetakeQuiz?: () => void;
 }
 
+export function resolveQuizGuidanceState(params: {
+  lessonId: string;
+  lessonTitle: string;
+  correctCount: number;
+  totalQuestions: number;
+  wrongOrSkippedCount: number;
+  latestAccuracy: number;
+  slsRec: TopSLSRecommendation | null;
+  chapterContext: ChapterSummaryContext | null;
+  topicStats?: Array<{ topicId: string; wrong: number; skipped: number }>;
+  slsUnavailable?: boolean;
+}) {
+  const {
+    lessonId,
+    lessonTitle,
+    correctCount,
+    totalQuestions,
+    wrongOrSkippedCount,
+    latestAccuracy,
+    slsRec,
+    chapterContext,
+    topicStats = [],
+    slsUnavailable = false,
+  } = params;
+
+  const isCleanAttempt = wrongOrSkippedCount === 0;
+  const effectiveChapterSummary = slsRec?.chapterSummary ?? chapterContext;
+  const cumulativeAcc = effectiveChapterSummary?.cumulativeChapterAccuracy ?? null;
+  const attemptTotal = effectiveChapterSummary?.attempts ?? null;
+  const matchedTopicLocal = slsRec?.topicId
+    ? topicStats.find(t => t.topicId === slsRec.topicId) ?? null
+    : null;
+  const isTopicGotRightToday = Boolean(
+    slsRec?.actionType === 'PRACTICE_TOPIC' &&
+    (slsRec.historicalOnly ||
+      slsRec.resolvedInLatestAttempt ||
+      (matchedTopicLocal && matchedTopicLocal.wrong === 0 && matchedTopicLocal.skipped === 0))
+  );
+  const topicDisplayName =
+    slsRec?.topicTitle ||
+    (slsRec?.topicId ? formatTopicLabel(slsRec.topicId) : null);
+
+  if (isCleanAttempt && (!slsRec || slsRec.actionType === 'CONTINUE_LEARNING' || isTopicGotRightToday)) {
+    const headline = `Excellent work — ${correctCount}/${totalQuestions}`;
+    const body =
+      cumulativeAcc != null && attemptTotal != null && attemptTotal > 1 && Math.round(cumulativeAcc) < 100
+        ? `You answered every question correctly in this attempt. Your cumulative chapter accuracy is ${Math.round(cumulativeAcc)}% across ${attemptTotal} attempts.`
+        : `You answered every question correctly in ${lessonTitle}. You can review any explanation below or continue your study plan.`;
+    const historicalNote =
+      isTopicGotRightToday && slsRec?.evidence
+        ? `${formatScopedAccuracyLabel({
+            scope: 'TOPIC',
+            topicTitle: topicDisplayName,
+            cumulative: true,
+          })}${Math.round(slsRec.evidence.accuracy)}% — You got this concept right today. Revisit it later to strengthen retention.`
+        : null;
+
+    return {
+      mode: 'CLEAN_PLAN_FIRST' as const,
+      headline,
+      body,
+      historicalNote,
+      primaryCtaLabel: 'Continue My Study Plan',
+      primaryRoute: 'path',
+      secondaryCtaLabel: 'Review Answers',
+      scopedLabel: null as string | null,
+      slsUnavailable,
+    };
+  }
+
+  if (slsRec) {
+    const explicitScope = slsRec.accuracyScope || (
+      slsRec.actionType === 'PRACTICE_TOPIC' ? 'TOPIC' :
+      slsRec.actionType === 'PRACTICE_DIFFICULTY' ? 'DIFFICULTY' :
+      slsRec.actionType === 'CONTINUE_LEARNING' ? 'SYLLABUS' :
+      'CHAPTER'
+    );
+    const scopedLabel = slsRec.evidence
+      ? explicitScope === 'DIFFICULTY' && slsRec.difficulty
+        ? `${slsRec.difficulty.charAt(0).toUpperCase() + slsRec.difficulty.slice(1)} question accuracy: `
+        : formatScopedAccuracyLabel({
+            scope: explicitScope,
+            chapterTitle: slsRec.chapterTitle,
+            topicTitle: topicDisplayName,
+            difficulty: slsRec.difficulty,
+            currentLessonId: lessonId,
+            targetChapterId: slsRec.chapterId,
+            cumulative: true,
+          })
+      : null;
+
+    let headline =
+      slsRec.actionType === 'PRACTICE_DIFFICULTY'
+        ? `Practice more ${slsRec.difficulty || 'targeted'} questions`
+        : slsRec.actionType === 'PRACTICE_TOPIC' && topicDisplayName
+          ? `Focus on ${topicDisplayName} in ${slsRec.chapterTitle || lessonTitle}`
+          : slsRec.chapterTitle && slsRec.chapterId !== lessonId
+            ? `${actionCTA(slsRec.actionType).label}: ${slsRec.chapterTitle}`
+            : `${actionCTA(slsRec.actionType).label} for ${lessonTitle}`;
+
+    let body = '';
+    if (slsRec.actionType === 'REVISE_CHAPTER') {
+      body = latestAccuracy < 55
+        ? `This attempt scored ${Math.round(latestAccuracy)}% — revise core definitions and worked examples in ${lessonTitle} before retrying.`
+        : 'Re-read the core concepts and formula summary, then check your missed answers below.';
+    } else if (slsRec.actionType === 'RETRY_CHAPTER_QUIZ') {
+      body = 'Review your missed solutions below, then re-attempt this quiz — aim for ≥ 85% across attempts.';
+    } else if (slsRec.actionType === 'PRACTICE_TOPIC') {
+      body = matchedTopicLocal && (matchedTopicLocal.wrong > 0 || matchedTopicLocal.skipped > 0)
+        ? `You missed ${matchedTopicLocal.wrong + matchedTopicLocal.skipped} question${matchedTopicLocal.wrong + matchedTopicLocal.skipped === 1 ? '' : 's'} in ${topicDisplayName || 'this concept'} on this attempt. Review those explanations below.`
+        : `You answered ${topicDisplayName || 'this concept'} correctly today, though earlier attempts place its cumulative topic accuracy at ${Math.round(slsRec.evidence?.accuracy ?? 0)}%.`;
+    } else if (slsRec.actionType === 'PRACTICE_DIFFICULTY') {
+      body = wrongOrSkippedCount === 0
+        ? `Across your ${slsRec.difficulty || 'targeted'} difficulty questions${slsRec.evidence?.questionCount ? ` (${slsRec.evidence.questionCount} attempted across quiz history)` : ''}, your cumulative question accuracy is ${Math.round(slsRec.evidence?.accuracy ?? 0)}% — reinforce these to lock in mastery.`
+        : `Focus on ${slsRec.difficulty || 'targeted'} difficulty questions (${wrongOrSkippedCount} missed/skipped in this quiz${slsRec.evidence?.questionCount ? `; ${Math.round(slsRec.evidence?.accuracy ?? 0)}% across ${slsRec.evidence.questionCount} ${slsRec.difficulty || 'targeted'} Qs total` : ''}).`;
+    } else {
+      body = wrongOrSkippedCount > 0
+        ? `You scored ${correctCount}/${totalQuestions} (${Math.round(latestAccuracy)}%) in this attempt. Review the ${wrongOrSkippedCount} missed question${wrongOrSkippedCount === 1 ? '' : 's'} below, then continue your study plan.`
+        : 'Clean attempt! Move on to the next session in your study plan.';
+    }
+
+    return {
+      mode: 'SLS_RECOMMENDATION' as const,
+      headline,
+      body,
+      historicalNote: null as string | null,
+      primaryCtaLabel: actionCTA(slsRec.actionType).label,
+      primaryRoute: slsRec.chapterId ? `/smart-lessons/${slsRec.chapterId}` : 'path',
+      secondaryCtaLabel: 'Study Plan',
+      scopedLabel,
+      cumulativeAcc,
+      attemptTotal,
+      topicDisplayName,
+      slsUnavailable,
+    };
+  }
+
+  return {
+    mode: 'FALLBACK' as const,
+    headline: wrongOrSkippedCount > 0
+      ? `Review ${wrongOrSkippedCount} missed question${wrongOrSkippedCount === 1 ? '' : 's'} in ${lessonTitle}`
+      : `Clean quiz attempt in ${lessonTitle}`,
+    body: wrongOrSkippedCount > 0
+      ? `You scored ${correctCount}/${totalQuestions} (${Math.round(latestAccuracy)}%) in ${lessonTitle}. Review those solutions below before moving on.`
+      : `You answered every question correctly in ${lessonTitle}. Head back to your study plan or review solutions below.`,
+    historicalNote: null as string | null,
+    primaryCtaLabel: 'Continue My Study Plan',
+    primaryRoute: 'path',
+    secondaryCtaLabel: 'Retry Quiz',
+    scopedLabel: null as string | null,
+    slsUnavailable,
+  };
+}
+
 export function QuizResultsScreen({ attempt, onNavigate, onRetakeQuiz }: Props) {
-  const { questions, selectedAnswers, questionTimes, lessonId, lessonTitle, subject } = attempt;
+  const { questions, selectedAnswers, questionTimes, lessonId, lessonTitle, subject, timingReport } = attempt;
 
   // ── Phase 1: Instant local metrics ───────────────────────────────────
 
@@ -228,7 +392,9 @@ export function QuizResultsScreen({ attempt, onNavigate, onRetakeQuiz }: Props) 
   // ── Phase 2: Async SLS recommendation fetch ───────────────────────────
 
   const [slsRec, setSlsRec] = useState<TopSLSRecommendation | null>(null);
+  const [chapterContext, setChapterContext] = useState<ChapterSummaryContext | null>(null);
   const [slsLoading, setSlsLoading] = useState(true);
+  const [slsUnavailable, setSlsUnavailable] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -237,31 +403,53 @@ export function QuizResultsScreen({ attempt, onNavigate, onRetakeQuiz }: Props) 
 
     const API_BASE = getApiBase();
 
-    fetch(`${API_BASE}/api/sls/recommendations`, {
+    fetch(`${API_BASE}/api/sls/recommendations?chapterId=${encodeURIComponent(lessonId)}`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then(r => r.ok ? r.json() : null)
       .then(data => {
-        if (cancelled || !data?.recommendations?.length) { setSlsLoading(false); return; }
+        if (cancelled) return;
+        if (!data) {
+          setSlsUnavailable(true);
+          setSlsLoading(false);
+          return;
+        }
+        const ctx: ChapterSummaryContext | null =
+          data.chapterContext ||
+          (data.chapterSummaries && data.chapterSummaries[lessonId]) ||
+          null;
+        if (ctx) setChapterContext(ctx);
+
+        if (!data?.recommendations?.length) { setSlsLoading(false); return; }
         // Prefer a recommendation specifically targeting this chapter; otherwise allow global next recommendation
-        // while keeping its label accurate (never labeling global/difficulty accuracy as this chapter's accuracy).
+        // while keeping its label accurate (never labeling topic or global accuracy as chapter accuracy).
         const forThisChapter = data.recommendations.find(
           (r: any) => r.chapterId === lessonId
         );
         const top = forThisChapter ?? data.recommendations[0];
+        setSlsRec({
+          actionType: top.actionType,
+          chapterId: top.chapterId ?? null,
+          chapterTitle: top.chapterTitle ?? (top.chapterId === lessonId ? lessonTitle : null),
+          topicId: top.topicId ?? null,
+          topicTitle: top.topicTitle ?? (top.topicId ? formatTopicLabel(top.topicId) : null),
+          difficulty: top.difficulty ?? null,
+          accuracyScope: top.accuracyScope ?? null,
+          accuracyLabel: top.accuracyLabel ?? null,
+          historicalOnly: Boolean(top.historicalOnly),
+          resolvedInLatestAttempt: Boolean(top.resolvedInLatestAttempt),
+          chapterSummary: top.chapterSummary ?? ctx ?? null,
+          urgency: top.urgency,
+          evidence: top.evidence ?? null,
+        });
+        setSlsLoading(false);
+      })
+      .catch(() => {
         if (!cancelled) {
-          setSlsRec({
-            actionType: top.actionType,
-            chapterId: top.chapterId ?? null,
-            chapterTitle: top.chapterTitle ?? (top.chapterId === lessonId ? lessonTitle : null),
-            difficulty: top.difficulty ?? null,
-            urgency: top.urgency,
-            evidence: top.evidence ?? null,
-          });
+          setSlsUnavailable(true);
           setSlsLoading(false);
         }
-      })
-      .catch(() => { if (!cancelled) setSlsLoading(false); });
+      });
 
     return () => { cancelled = true; };
   }, [lessonId, lessonTitle]);
@@ -307,7 +495,7 @@ export function QuizResultsScreen({ attempt, onNavigate, onRetakeQuiz }: Props) 
 
         {/* Accuracy Ring */}
         <div className="relative z-10 flex-shrink-0">
-          <AccuracyRing accuracy={metrics.accuracy} />
+          <AccuracyRing accuracy={metrics.accuracy} correctCount={metrics.correct} totalQuestions={questions.length} />
         </div>
 
         {/* Score info */}
@@ -351,11 +539,21 @@ export function QuizResultsScreen({ attempt, onNavigate, onRetakeQuiz }: Props) 
                 <span className="text-white/35">skipped</span>
               </div>
             )}
-            <div className={cn('flex items-center gap-1.5 text-sm', speed.color)}>
-              {speed.icon}
-              <span className="font-bold">{speed.label}</span>
-              <span className="text-white/35 text-xs">({formatTime(metrics.totalTime)} total)</span>
-            </div>
+            {timingReport && !timingReport.shouldEvaluateSpeedLabel ? (
+              <div className="flex items-center gap-1.5 text-sm text-white/60">
+                <Clock className="w-3.5 h-3.5 text-amber-400" />
+                <span className="font-bold">Timing unverified</span>
+                <span className="text-white/35 text-xs">({formatTime(metrics.totalTime)} elapsed)</span>
+              </div>
+            ) : (
+              <div className={cn('flex items-center gap-1.5 text-sm', speed.color)}>
+                {speed.icon}
+                <span className="font-bold">{speed.label}</span>
+                <span className="text-white/35 text-xs">
+                  ({formatTime(metrics.totalTime)}{timingReport?.excludedBackgroundSeconds ? ' active' : ' total'})
+                </span>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -457,21 +655,31 @@ export function QuizResultsScreen({ attempt, onNavigate, onRetakeQuiz }: Props) 
         <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/8">
           <p className="text-[10px] font-black uppercase tracking-widest text-white/30 mb-3">Speed</p>
           <div className="flex items-end gap-2 mb-2">
-            <span className={cn('text-xl font-display font-black', speed.color)}>{speed.label}</span>
+            {timingReport && !timingReport.shouldEvaluateSpeedLabel ? (
+              <span className="text-base font-display font-black text-amber-300">Inactivity detected</span>
+            ) : (
+              <span className={cn('text-xl font-display font-black', speed.color)}>{speed.label}</span>
+            )}
           </div>
           <div className="space-y-1">
             <div className="flex justify-between text-[11px]">
-              <span className="text-white/35">Your time</span>
+              <span className="text-white/35">{timingReport ? 'Active quiz time' : 'Your time'}</span>
               <span className="text-white/60 font-semibold">{formatTime(metrics.totalTime)}</span>
             </div>
+            {timingReport && timingReport.excludedBackgroundSeconds >= 10 && (
+              <div className="flex justify-between text-[11px]">
+                <span className="text-white/35">Idle excluded</span>
+                <span className="text-cyan-300/80 font-semibold">{formatTime(timingReport.excludedBackgroundSeconds)}</span>
+              </div>
+            )}
             <div className="flex justify-between text-[11px]">
               <span className="text-white/35">Expected</span>
               <span className="text-white/60 font-semibold">{formatTime(metrics.totalEstimated)}</span>
             </div>
             <div className="flex justify-between text-[11px]">
               <span className="text-white/35">Ratio</span>
-              <span className={cn('font-bold', speed.color)}>
-                {metrics.speedRatio.toFixed(2)}×
+              <span className={cn('font-bold', timingReport && !timingReport.shouldEvaluateSpeedLabel ? 'text-white/50' : speed.color)}>
+                {timingReport && !timingReport.shouldEvaluateSpeedLabel ? '—' : `${metrics.speedRatio.toFixed(2)}×`}
               </span>
             </div>
           </div>
@@ -534,119 +742,172 @@ export function QuizResultsScreen({ attempt, onNavigate, onRetakeQuiz }: Props) 
                 <div className="h-3 bg-white/5 rounded-lg w-1/2" />
                 <div className="h-9 bg-white/8 rounded-xl mt-2" />
               </div>
-            ) : slsRec ? (
-              <div className="space-y-4">
-                {/* Recommendation text */}
-                <div>
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <span className={cn(
-                      'text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full border',
-                      slsRec.urgency === 'immediate' ? 'text-rose-400 bg-rose-500/10 border-rose-500/20' :
-                      slsRec.urgency === 'high'      ? 'text-orange-400 bg-orange-500/10 border-orange-500/20' :
-                      slsRec.urgency === 'moderate'  ? 'text-amber-400 bg-amber-500/10 border-amber-500/20' :
-                                                       'text-blue-400 bg-blue-500/10 border-blue-500/20',
-                    )}>
-                      {slsRec.urgency}
-                    </span>
-                    {slsRec.evidence && (
-                      <span className="text-[10px] text-white/30">
-                        {slsRec.chapterId === lessonId
-                          ? 'Chapter accuracy: '
-                          : slsRec.actionType === 'PRACTICE_DIFFICULTY' && slsRec.difficulty
-                            ? `${slsRec.difficulty.charAt(0).toUpperCase() + slsRec.difficulty.slice(1)} question accuracy: `
-                            : slsRec.chapterTitle
-                              ? `${slsRec.chapterTitle} accuracy: `
-                              : 'Overall assessed accuracy: '}
-                        <span className="text-white/55 font-bold">{Math.round(slsRec.evidence.accuracy)}%</span>
-                      </span>
+            ) : (() => {
+              const guidance = resolveQuizGuidanceState({
+                lessonId,
+                lessonTitle,
+                correctCount: metrics.correct,
+                totalQuestions: questions.length,
+                wrongOrSkippedCount: metrics.wrong + metrics.skipped,
+                latestAccuracy: metrics.accuracy,
+                slsRec,
+                chapterContext,
+                topicStats: metrics.topics,
+                slsUnavailable,
+              });
+
+              if (guidance.mode === 'CLEAN_PLAN_FIRST') {
+                return (
+                  <div className="space-y-3.5">
+                    <div>
+                      <p className="text-sm font-bold text-white leading-snug">
+                        {guidance.headline}
+                      </p>
+                      <p className="text-xs text-white/60 mt-1 leading-relaxed">
+                        {guidance.body}
+                      </p>
+                      {guidance.historicalNote && (
+                        <div className="mt-2.5 p-3 rounded-xl bg-white/[0.03] border border-white/10 text-xs text-white/65 leading-relaxed">
+                          {guidance.historicalNote}
+                        </div>
+                      )}
+                      {slsUnavailable && (
+                        <p className="text-[11px] text-white/40 mt-2">
+                          Additional chapter history is temporarily unavailable.
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => onNavigate?.('path')}
+                        className="flex-1 flex items-center justify-center gap-2 py-3 px-4 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-sm rounded-xl transition-all active:scale-[0.98] shadow-lg shadow-purple-500/20"
+                      >
+                        <BookOpen className="w-4 h-4" />
+                        {guidance.primaryCtaLabel}
+                        <ArrowRight className="w-3.5 h-3.5 ml-auto" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          document.getElementById('quiz-answer-review-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }}
+                        className="flex items-center justify-center gap-2 py-3 px-4 bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 text-white/80 hover:text-white font-semibold text-sm rounded-xl transition-all active:scale-[0.98]"
+                      >
+                        <LayoutDashboard className="w-4 h-4" />
+                        {guidance.secondaryCtaLabel}
+                      </button>
+                    </div>
+                  </div>
+                );
+              }
+
+              if (guidance.mode === 'SLS_RECOMMENDATION' && slsRec) {
+                return (
+                  <div className="space-y-4">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                        <span className={cn(
+                          'text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full border',
+                          slsRec.urgency === 'immediate' ? 'text-rose-400 bg-rose-500/10 border-rose-500/20' :
+                          slsRec.urgency === 'high'      ? 'text-orange-400 bg-orange-500/10 border-orange-500/20' :
+                          slsRec.urgency === 'moderate'  ? 'text-amber-400 bg-amber-500/10 border-amber-500/20' :
+                                                           'text-blue-400 bg-blue-500/10 border-blue-500/20',
+                        )}>
+                          {slsRec.urgency}
+                        </span>
+                        {slsRec.evidence && guidance.scopedLabel && (
+                          <span className="text-[11px] text-white/45">
+                            {guidance.scopedLabel}
+                            <span className="text-white/75 font-bold">{Math.round(slsRec.evidence.accuracy)}%</span>
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-sm font-bold text-white leading-snug">
+                        {guidance.headline}
+                      </p>
+                      <p className="text-xs text-white/50 mt-1 leading-relaxed">
+                        {guidance.body}
+                      </p>
+                      {guidance.cumulativeAcc != null && guidance.attemptTotal != null && guidance.attemptTotal > 1 && (
+                        <p className="text-[11px] text-white/40 mt-1.5">
+                          This attempt: <strong className="text-white/65">{Math.round(metrics.accuracy)}%</strong> · Cumulative chapter accuracy: <strong className="text-white/65">{Math.round(guidance.cumulativeAcc)}%</strong> ({guidance.attemptTotal} attempts)
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row gap-2.5">
+                      <button
+                        type="button"
+                        onClick={handleRecommendation}
+                        className="flex-1 flex items-center justify-center gap-2 py-3 px-4 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-sm rounded-xl transition-all active:scale-[0.98] shadow-lg shadow-purple-500/20"
+                      >
+                        {actionCTA(slsRec.actionType).destination === 'quiz'
+                          ? <RotateCcw className="w-4 h-4" />
+                          : <BookOpen className="w-4 h-4" />
+                        }
+                        {guidance.primaryCtaLabel}
+                        <ArrowRight className="w-3.5 h-3.5 ml-auto" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate?.('path')}
+                        className="flex items-center justify-center gap-2 py-3 px-4 bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 text-white/70 hover:text-white font-semibold text-sm rounded-xl transition-all active:scale-[0.98]"
+                      >
+                        <LayoutDashboard className="w-4 h-4" />
+                        Study Plan
+                      </button>
+                    </div>
+                  </div>
+                );
+              }
+
+              return (
+                <div className="space-y-2.5">
+                  <p className="text-sm font-bold text-white leading-snug">{guidance.headline}</p>
+                  <p className="text-xs text-white/60 leading-relaxed">{guidance.body}</p>
+                  {slsUnavailable && (
+                    <p className="text-[11px] text-white/40">
+                      Additional chapter history is unavailable right now — showing verified metrics for this attempt.
+                    </p>
+                  )}
+                  <div className="flex flex-col sm:flex-row gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate?.('path')}
+                      className="flex-1 flex items-center justify-center gap-2 py-3 px-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-sm rounded-xl transition-all active:scale-[0.98] shadow-lg"
+                    >
+                      <LayoutDashboard className="w-4 h-4" />
+                      {guidance.primaryCtaLabel}
+                    </button>
+                    {onRetakeQuiz && (
+                      <button
+                        type="button"
+                        onClick={onRetakeQuiz}
+                        className="flex items-center justify-center gap-2 py-3 px-4 bg-white/[0.08] hover:bg-white/[0.13] border border-white/10 text-white font-bold text-sm rounded-xl transition-all active:scale-[0.98]"
+                      >
+                        <RotateCcw className="w-4 h-4" />
+                        Retry Quiz
+                      </button>
                     )}
                   </div>
-                  <p className="text-sm font-bold text-white leading-snug">
-                    {slsRec.actionType === 'PRACTICE_DIFFICULTY'
-                      ? `Practice more ${slsRec.difficulty || 'targeted'} questions`
-                      : slsRec.chapterTitle && slsRec.chapterId !== lessonId
-                        ? `${actionCTA(slsRec.actionType).label}: ${slsRec.chapterTitle}`
-                        : `${actionCTA(slsRec.actionType).label} for ${lessonTitle}`
-                    }
-                  </p>
-                  <p className="text-xs text-white/40 mt-1 leading-relaxed">
-                    {slsRec.actionType === 'REVISE_CHAPTER'     && 'Re-read the core concepts and formula summary.'}
-                    {slsRec.actionType === 'RETRY_CHAPTER_QUIZ' && 'Take this quiz again — aim for ≥ 80% to move toward STRONG mastery.'}
-                    {slsRec.actionType === 'PRACTICE_TOPIC'     && 'Focus on the specific topics where you lost marks.'}
-                    {slsRec.actionType === 'PRACTICE_DIFFICULTY' && (
-                      metrics.wrong + metrics.skipped === 0
-                        ? `Across your ${slsRec.difficulty || 'targeted'} difficulty questions${slsRec.evidence?.questionCount ? ` (${slsRec.evidence.questionCount} attempted across quiz history)` : ''}, your cumulative accuracy is ${Math.round(slsRec.evidence?.accuracy ?? 0)}% — reinforce these to lock in mastery.`
-                        : `Focus on ${slsRec.difficulty || 'targeted'} difficulty questions (${metrics.wrong + metrics.skipped} missed/skipped in this quiz${slsRec.evidence?.questionCount ? `; ${Math.round(slsRec.evidence?.accuracy ?? 0)}% across ${slsRec.evidence.questionCount} ${slsRec.difficulty || 'targeted'} Qs total` : ''}).`
-                    )}
-                    {slsRec.actionType === 'CONTINUE_LEARNING'  && (
-                      metrics.wrong + metrics.skipped > 0
-                        ? `Strong performance! Review the ${metrics.wrong + metrics.skipped} missed question${metrics.wrong + metrics.skipped === 1 ? '' : 's'} below, then continue your study path.`
-                        : 'Great score! Move on to the next chapter to maintain momentum.'
-                    )}
-                  </p>
                 </div>
-
-                {/* CTA buttons */}
-                <div className="flex flex-col sm:flex-row gap-2.5">
-                  <button
-                    onClick={handleRecommendation}
-                    className="flex-1 flex items-center justify-center gap-2 py-3 px-4 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-sm rounded-xl transition-all active:scale-[0.98] shadow-lg shadow-purple-500/20"
-                  >
-                    {actionCTA(slsRec.actionType).destination === 'quiz'
-                      ? <RotateCcw className="w-4 h-4" />
-                      : <BookOpen className="w-4 h-4" />
-                    }
-                    {actionCTA(slsRec.actionType).label}
-                    <ArrowRight className="w-3.5 h-3.5 ml-auto" />
-                  </button>
-                  <button
-                    onClick={() => onNavigate?.('dashboard')}
-                    className="flex items-center justify-center gap-2 py-3 px-4 bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 text-white/70 hover:text-white font-semibold text-sm rounded-xl transition-all active:scale-[0.98]"
-                  >
-                    <LayoutDashboard className="w-4 h-4" />
-                    Dashboard
-                  </button>
-                </div>
-              </div>
-            ) : (
-              /* Fallback / post-quiz guidance — dynamic based on actual missed answers */
-              <div className="space-y-2.5">
-                <p className="text-sm text-white/60">
-                  {metrics.wrong + metrics.skipped > 0
-                    ? `You missed ${metrics.wrong + metrics.skipped} question${metrics.wrong + metrics.skipped === 1 ? '' : 's'} in ${lessonTitle}. Review those solutions below before moving on.`
-                    : `Clean quiz attempt in ${lessonTitle}. Head back to your study path or dashboard for your next scheduled session.`}
-                </p>
-                <div className="flex flex-col sm:flex-row gap-2.5">
-                  {onRetakeQuiz && (
-                    <button
-                      onClick={onRetakeQuiz}
-                      className="flex-1 flex items-center justify-center gap-2 py-3 px-4 bg-white/[0.08] hover:bg-white/[0.13] border border-white/10 text-white font-bold text-sm rounded-xl transition-all active:scale-[0.98]"
-                    >
-                      <RotateCcw className="w-4 h-4" />
-                      Retry Quiz
-                    </button>
-                  )}
-                  <button
-                    onClick={() => onNavigate?.('dashboard')}
-                    className="flex-1 flex items-center justify-center gap-2 py-3 px-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-sm rounded-xl transition-all active:scale-[0.98] shadow-lg"
-                  >
-                    <LayoutDashboard className="w-4 h-4" />
-                    Go to Dashboard
-                  </button>
-                </div>
-              </div>
-            )}
+              );
+            })()}
           </div>
         </div>
       </div>
 
       {/* ── How Mastery Works & Question-by-Question Answer Review ───────── */}
-      <QuizAnswerReview
-        questions={questions}
-        selectedAnswers={selectedAnswers}
-        questionTimes={questionTimes}
-        accuracyPct={metrics.accuracy}
-      />
+      <div id="quiz-answer-review-section">
+        <QuizAnswerReview
+          questions={questions}
+          selectedAnswers={selectedAnswers}
+          questionTimes={questionTimes}
+          accuracyPct={metrics.accuracy}
+        />
+      </div>
 
       {/* ── Secondary actions ────────────────────────────────────────────── */}
       <div className="flex flex-wrap gap-2 justify-center">

@@ -16,7 +16,7 @@
  */
 
 import React, { lazy, Suspense, useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { Sparkles, ArrowRight, ArrowLeft, Lightbulb, CheckCircle, Check, X, Lock, Unlock, BookOpen, Brain, RefreshCw } from 'lucide-react';
+import { Sparkles, ArrowRight, ArrowLeft, Lightbulb, CheckCircle, Check, X, Lock, Unlock, BookOpen, Brain, RefreshCw, Clock, Pause, Play } from 'lucide-react';
 import { LESSONS_DATA, LessonItem, freeLessonIds } from '../../data/lessons';
 import type { ModuleCompletionReport } from './shared/useModuleCompletion';
 import { getLessonContent, DetailedLessonContent, QuizQuestion } from '../../data/lessonContent';
@@ -28,6 +28,8 @@ import { FormulaBox } from './FormulaBox';
 import { ImportantPoints } from './ImportantPoints';
 import { CommonMistakes } from './CommonMistakes';
 import { QuizResultsScreen } from './QuizResultsScreen';
+import { ChapterQuizActiveTimer } from './chapterQuizTimer';
+import type { TimingReliabilityReport } from '../../types/metrics';
 import { QuizMathText } from './shared/QuizMathText';
 import { cn, getApiBase } from '../../lib/utils';
 
@@ -146,6 +148,7 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
   const [frozenAttempt, setFrozenAttempt] = useState<{
     selectedAnswers: (number | null)[];
     questionTimes: number[];
+    timingReport?: TimingReliabilityReport | null;
   } | null>(null);
 
   // SLS Step 4 Timing & Offline Persistence States
@@ -170,13 +173,26 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
   const completionSavingRef = useRef(false);
 
   const [masteryInfo, setMasteryInfo] = useState<any>(null);
-  const [loadingMastery, setLoadingMastery] = useState(false);
+  const [chapterAttempts, setChapterAttempts] = useState<any[]>([]);
+  const [showPreviousAttempts, setShowPreviousAttempts] = useState(false);
+  const [loadingMastery, setLoadingMastery] = useState<boolean>(() => {
+    try {
+      return Boolean(localStorage.getItem('IAT_TOKEN'));
+    } catch {
+      return false;
+    }
+  });
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   const quizStartedAtRef = useRef<string>('');
   const questionStartTimeRef = useRef<number | null>(null);
   const questionTimesRef = useRef<number[]>([]);
   const selectedAnswersRef = useRef<(number | null)[]>([]);
+  const activeTimerRef = useRef<ChapterQuizActiveTimer | null>(null);
+  const timingReportRef = useRef<TimingReliabilityReport | null>(null);
+  const [quizPaused, setQuizPaused] = useState(false);
+  const [activeQuizElapsedSec, setActiveQuizElapsedSec] = useState(0);
+  const [excludedBackgroundSec, setExcludedBackgroundSec] = useState(0);
 
   // Find current lesson index & adjacent lessons
   const currentLessonIndex = LESSONS_DATA.findIndex((l) => l.id === lessonId);
@@ -306,42 +322,56 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
   const content: DetailedLessonContent = getLessonContent(lesson.id, lesson.title, lesson.subject);
 
   useEffect(() => {
-    if (isCurrentLessonLocked) return;
+    if (isCurrentLessonLocked) {
+      setLoadingMastery(false);
+      return;
+    }
     const token = localStorage.getItem('IAT_TOKEN');
-    if (!token) return;
+    if (!token) {
+      setLoadingMastery(false);
+      return;
+    }
 
     let active = true;
     setLoadingMastery(true);
 
     const apiBase = getApiBase();
 
-    fetch(`${apiBase}/api/sls/mastery`, {
-      headers: {
-        'Authorization': `Bearer ${token}`
-      }
-    })
-      .then(r => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json();
+    Promise.all([
+      fetch(`${apiBase}/api/sls/mastery`, {
+        headers: { 'Authorization': `Bearer ${token}` }
       })
-      .then(data => {
-        if (active && data?.success && Array.isArray(data.mastery)) {
-          const found = data.mastery.find((m: any) => m.chapterId === lesson.id);
-          if (found) {
-            setMasteryInfo(found);
-          } else {
-            setMasteryInfo(null);
+        .then(r => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return r.json();
+        })
+        .then(data => {
+          if (active && data?.success && Array.isArray(data.mastery)) {
+            const found = data.mastery.find((m: any) => m.chapterId === lesson.id);
+            setMasteryInfo(found || null);
           }
-        }
+        })
+        .catch(err => {
+          console.error('Error fetching mastery data for LessonReader:', err);
+        }),
+      fetch(`${apiBase}/api/sls/analytics`, {
+        headers: { 'Authorization': `Bearer ${token}` }
       })
-      .catch(err => {
-        console.error('Error fetching mastery data for LessonReader:', err);
-      })
-      .finally(() => {
-        if (active) {
-          setLoadingMastery(false);
-        }
-      });
+        .then(r => (r.ok ? r.json() : null))
+        .then(data => {
+          if (active && data?.success && Array.isArray(data.analytics?.recentAttempts)) {
+            const list = data.analytics.recentAttempts.filter((a: any) => a?.chapterId === lesson.id);
+            setChapterAttempts(list);
+          }
+        })
+        .catch(() => {
+          // Optional historical attempts drawer — degrade gracefully
+        })
+    ]).finally(() => {
+      if (active) {
+        setLoadingMastery(false);
+      }
+    });
 
     return () => {
       active = false;
@@ -365,6 +395,41 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
   // Calculate estimated minutes dynamically from question metadata
   const totalEstimatedSeconds = questions.reduce((sum, q) => sum + (q.estimatedTimeSeconds || 0), 0);
   const quizEstimatedMinutes = Math.max(1, Math.round(totalEstimatedSeconds / 60));
+
+  // Page Visibility + OS suspend heartbeat tracker for active chapter quiz focus timing
+  useEffect(() => {
+    if (!quizStarted || quizFinished || pendingPayload) return;
+
+    const handleVisibility = () => {
+      const timer = activeTimerRef.current;
+      if (!timer) return;
+      timer.setVisibility(typeof document !== 'undefined' ? document.hidden : false, Date.now());
+      const snap = timer.snapshot(Date.now());
+      setActiveQuizElapsedSec(snap.activeTimeSeconds);
+      setExcludedBackgroundSec(snap.excludedBackgroundSeconds);
+    };
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibility);
+    }
+
+    const intervalId = window.setInterval(() => {
+      const timer = activeTimerRef.current;
+      if (!timer) return;
+      const now = Date.now();
+      timer.heartbeat(now);
+      const snap = timer.snapshot(now);
+      setActiveQuizElapsedSec(snap.activeTimeSeconds);
+      setExcludedBackgroundSec(snap.excludedBackgroundSeconds);
+    }, 1000);
+
+    return () => {
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibility);
+      }
+      window.clearInterval(intervalId);
+    };
+  }, [quizStarted, quizFinished, pendingPayload]);
 
   // Set to in_progress initially and hook scroll tracking
   useEffect(() => {
@@ -435,6 +500,11 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
     questionStartTimeRef.current = null;
     questionTimesRef.current = [];
     selectedAnswersRef.current = [];
+    activeTimerRef.current = null;
+    timingReportRef.current = null;
+    setQuizPaused(false);
+    setActiveQuizElapsedSec(0);
+    setExcludedBackgroundSec(0);
 
     // Check action plan to see if a revision session is currently recommended for this lesson (stateless lookup)
     if (token) {
@@ -664,16 +734,43 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
     setIsSubmitting(false);
     setFrozenAttempt(null);
     
-    quizStartedAtRef.current = new Date().toISOString();
-    questionStartTimeRef.current = Date.now();
+    const nowMs = Date.now();
+    quizStartedAtRef.current = new Date(nowMs).toISOString();
+    questionStartTimeRef.current = nowMs;
     questionTimesRef.current = new Array(questions.length).fill(0);
     selectedAnswersRef.current = new Array(questions.length).fill(null);
+
+    const isInitiallyHidden = typeof document !== 'undefined' ? document.hidden : false;
+    const activeTimer = new ChapterQuizActiveTimer(questions.length, nowMs, isInitiallyHidden);
+    activeTimer.startQuestion(0, nowMs);
+    activeTimerRef.current = activeTimer;
+    timingReportRef.current = null;
+    setQuizPaused(false);
+    setActiveQuizElapsedSec(0);
+    setExcludedBackgroundSec(0);
     
     setQuizStarted(true);
     setCurrentQuestionIndex(0);
     setSelectedOption(null);
     setQuizScores([]);
     setQuizFinished(false);
+  };
+
+  const handleToggleQuizPause = () => {
+    const nextPaused = !quizPaused;
+    setQuizPaused(nextPaused);
+    const nowMs = Date.now();
+    if (activeTimerRef.current) {
+      activeTimerRef.current.setManualPause(nextPaused, nowMs);
+      const snap = activeTimerRef.current.snapshot(nowMs);
+      setActiveQuizElapsedSec(snap.activeTimeSeconds);
+      setExcludedBackgroundSec(snap.excludedBackgroundSeconds);
+    } else if (nextPaused && questionStartTimeRef.current !== null) {
+      recordQuestionTime(currentQuestionIndex);
+      questionStartTimeRef.current = null;
+    } else if (!nextPaused) {
+      questionStartTimeRef.current = nowMs;
+    }
   };
 
   const handleSubmitRevision = async () => {
@@ -720,11 +817,19 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
   };
 
   const recordQuestionTime = (index: number) => {
+    const nowMs = Date.now();
+    if (activeTimerRef.current) {
+      activeTimerRef.current.startQuestion(index, nowMs);
+      const snap = activeTimerRef.current.snapshot(nowMs);
+      questionTimesRef.current = snap.questionTimesSeconds;
+      setActiveQuizElapsedSec(snap.activeTimeSeconds);
+      setExcludedBackgroundSec(snap.excludedBackgroundSeconds);
+      return;
+    }
     if (questionStartTimeRef.current !== null) {
-      // Milliseconds conversion to nearest integer seconds
-      const elapsed = Math.max(0, Math.round((Date.now() - questionStartTimeRef.current) / 1000));
+      const elapsed = Math.max(0, Math.round((nowMs - questionStartTimeRef.current) / 1000));
       questionTimesRef.current[index] = (questionTimesRef.current[index] || 0) + elapsed;
-      questionStartTimeRef.current = Date.now();
+      questionStartTimeRef.current = nowMs;
     }
   };
 
@@ -763,6 +868,7 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
         setFrozenAttempt({
           selectedAnswers: [...selectedAnswersRef.current],
           questionTimes:   [...questionTimesRef.current],
+          timingReport:    timingReportRef.current ?? (pendingPayload?.timingReport || null),
         });
 
         // Execute existing chapter completion localStorage logic
@@ -803,19 +909,31 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
 
       let payload = pendingPayload;
       if (!payload) {
-        // Finalize final-question timing exactly once
-        recordQuestionTime(currentQuestionIndex);
+        const completedMs = Date.now();
+        let frozenReport: TimingReliabilityReport | null = null;
+        if (activeTimerRef.current) {
+          const finalized = activeTimerRef.current.finalize(completedMs, totalEstimatedSeconds);
+          questionTimesRef.current = finalized.snapshot.questionTimesSeconds;
+          frozenReport = finalized.reliabilityReport;
+          setActiveQuizElapsedSec(finalized.snapshot.activeTimeSeconds);
+          setExcludedBackgroundSec(finalized.snapshot.excludedBackgroundSeconds);
+        } else {
+          recordQuestionTime(currentQuestionIndex);
+        }
+        timingReportRef.current = frozenReport;
         questionStartTimeRef.current = null; // Freeze active timing
 
-        const completedAt = new Date().toISOString();
+        const completedAt = new Date(completedMs).toISOString();
         const questionAttempts = questions.map((q, idx) => {
           const selected = selectedAnswersRef.current[idx];
+          const selectedOption = selected !== undefined ? selected : null;
           return {
             question_id: q.id,
             topic_id: q.topicId,
             difficulty: q.difficulty,
             estimated_time_seconds: q.estimatedTimeSeconds,
-            selectedOption: selected !== undefined ? selected : null,
+            selectedOption,
+            selectedOptionText: selectedOption !== null && Array.isArray(q.options) ? q.options[selectedOption] ?? null : null,
             correctAnswerIndex: q.correctAnswerIndex,
             time_taken_seconds: questionTimesRef.current[idx] || 0,
             question_order: idx
@@ -828,6 +946,14 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
           subject: lesson.subject,
           started_at: quizStartedAtRef.current,
           completed_at: completedAt,
+          ...(frozenReport ? {
+            timing_mode: 'active_focus',
+            active_time_seconds: frozenReport.activeTimeSeconds,
+            elapsed_wall_clock_seconds: frozenReport.elapsedWallClockSeconds,
+            excluded_background_seconds: frozenReport.excludedBackgroundSeconds,
+            timing_reliability: frozenReport.reliability,
+            timingReport: frozenReport,
+          } : {}),
           questions: questionAttempts
         };
 
@@ -841,10 +967,18 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
 
       await submitPayload(payload);
     } else {
-      recordQuestionTime(currentQuestionIndex);
+      const nextIdx = currentQuestionIndex + 1;
+      if (activeTimerRef.current) {
+        activeTimerRef.current.startQuestion(nextIdx, Date.now());
+        const snap = activeTimerRef.current.snapshot(Date.now());
+        questionTimesRef.current = snap.questionTimesSeconds;
+        setActiveQuizElapsedSec(snap.activeTimeSeconds);
+      } else {
+        recordQuestionTime(currentQuestionIndex);
+        questionStartTimeRef.current = Date.now();
+      }
       setSelectedOption(null);
-      setCurrentQuestionIndex(prev => prev + 1);
-      questionStartTimeRef.current = Date.now();
+      setCurrentQuestionIndex(nextIdx);
       requestAnimationFrame(() => {
         questionHeadingRef.current?.focus({ preventScroll: true });
       });
@@ -1033,6 +1167,7 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
           lessonId:        lesson.id,
           lessonTitle:     lesson.title,
           subject:         lesson.subject,
+          timingReport:    frozenAttempt.timingReport ?? null,
         }}
         onNavigate={onNavigate}
         onRetakeQuiz={() => {
@@ -1050,6 +1185,11 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
           setSubmissionId('');
           questionTimesRef.current = new Array(questions.length).fill(0);
           selectedAnswersRef.current = new Array(questions.length).fill(null);
+          activeTimerRef.current = null;
+          timingReportRef.current = null;
+          setQuizPaused(false);
+          setActiveQuizElapsedSec(0);
+          setExcludedBackgroundSec(0);
           const pendingKey = `pending_quiz_submit_${lesson.id}`;
           localStorage.removeItem(pendingKey);
           // Scroll to quiz section after state settles
@@ -1357,7 +1497,7 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
                 <div className="h-6 w-48 bg-white/10 rounded" />
               </div>
             ) : masteryInfo && masteryInfo.attemptCount > 0 ? (
-              <div className="max-w-xs mx-auto p-4 rounded-2xl bg-white/[0.02] border border-white/5 space-y-2 text-xs">
+              <div className="max-w-md mx-auto p-4 rounded-2xl bg-white/[0.02] border border-white/5 space-y-2.5 text-xs">
                 <p className="font-semibold text-white/70 uppercase tracking-wider text-[10px]">Previous Performance</p>
                 <div className="grid grid-cols-3 gap-2 text-center pt-1">
                   <div>
@@ -1373,6 +1513,59 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
                     <span className="text-white/40 text-[10px]">Best Score</span>
                   </div>
                 </div>
+                {chapterAttempts.length > 0 && (
+                  <div className="pt-2 border-t border-white/10">
+                    <button
+                      type="button"
+                      onClick={() => setShowPreviousAttempts(v => !v)}
+                      aria-expanded={showPreviousAttempts}
+                      className="text-[11px] font-semibold text-cyan-300 hover:text-cyan-200 transition-colors cursor-pointer"
+                    >
+                      {showPreviousAttempts
+                        ? 'Hide previous attempts'
+                        : `View previous attempts (${chapterAttempts.length})`}
+                    </button>
+                    {showPreviousAttempts && (
+                      <div className="mt-2.5 space-y-1.5 text-left">
+                        {chapterAttempts.map((att, idx) => {
+                          const totalN = chapterAttempts.length - idx;
+                          const prevAtt = chapterAttempts[idx + 1];
+                          const acc = Math.round(Number(att.accuracy ?? 0));
+                          const prevAcc = prevAtt ? Math.round(Number(prevAtt.accuracy ?? 0)) : null;
+                          const delta = prevAcc !== null ? acc - prevAcc : null;
+                          const dtLabel = att.completedAt
+                            ? new Date(att.completedAt).toLocaleDateString('en-IN', {
+                                timeZone: 'Asia/Kolkata',
+                                day: 'numeric',
+                                month: 'short',
+                              })
+                            : 'Saved';
+                          return (
+                            <div
+                              key={att.attemptId || idx}
+                              className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white/[0.03] border border-white/5 text-[11px]"
+                            >
+                              <span className="text-white/80 font-semibold">
+                                Attempt #{totalN} · <span className="text-white/50 font-normal">{dtLabel}</span>
+                              </span>
+                              <span className="text-white/75 tabular-nums">
+                                <strong className="text-white">{att.correct}/{att.totalQuestions}</strong> ({acc}%)
+                                <span className="text-white/45 ml-1.5">
+                                  · {att.wrong} wrong{att.unanswered > 0 ? ` · ${att.unanswered} skipped` : ''}
+                                </span>
+                                {delta !== null && delta !== 0 && (
+                                  <span className={delta > 0 ? 'text-emerald-400 ml-1.5 font-semibold' : 'text-amber-300 ml-1.5 font-semibold'}>
+                                    {delta > 0 ? `+${delta}%` : `${delta}%`}
+                                  </span>
+                                )}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             ) : null}
 
@@ -1469,8 +1662,8 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
         {/* Live Quiz Player */}
         {quizStarted && !quizFinished && (
           <div className="space-y-5 relative z-10">
-            {/* Header / Progress Tracker */}
-            <div className="flex items-center justify-between pb-4 border-b border-white/5">
+            {/* Header / Progress Tracker + Active Timer Controls */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-white/5">
               <div>
                 <span className="text-xs font-bold text-white/40 uppercase tracking-wider block">
                   Question {currentQuestionIndex + 1} of {questions.length}
@@ -1478,6 +1671,32 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
                 <span className="text-[10px] text-white/25">
                   {quizScores.filter(Boolean).length} correct so far
                 </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border whitespace-nowrap',
+                    quizPaused
+                      ? 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+                      : 'bg-white/[0.04] border-white/10 text-white/70'
+                  )}
+                  title={excludedBackgroundSec > 0 ? `${excludedBackgroundSec}s paused or hidden excluded` : 'Active quiz focus timer'}
+                >
+                  <Clock className="w-3 h-3 text-cyan-400" />
+                  <span>
+                    {Math.floor(activeQuizElapsedSec / 60)}:{String(activeQuizElapsedSec % 60).padStart(2, '0')}
+                    {quizPaused ? ' · Paused' : ''}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={handleToggleQuizPause}
+                  aria-label={quizPaused ? 'Resume quiz timer' : 'Pause quiz timer'}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border border-white/15 bg-white/[0.05] hover:bg-white/[0.1] text-white/80 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  {quizPaused ? <Play className="w-3 h-3 text-emerald-400" /> : <Pause className="w-3 h-3 text-amber-300" />}
+                  <span>{quizPaused ? 'Resume' : 'Pause'}</span>
+                </button>
               </div>
               {/* Dot progress indicators */}
               <div className="flex gap-1.5 items-center">
@@ -1498,6 +1717,22 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
                 ))}
               </div>
             </div>
+
+            {quizPaused && (
+              <div
+                role="status"
+                className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 flex items-center justify-between gap-2"
+              >
+                <span>Quiz timer paused — inactive time is excluded from speed analysis.</span>
+                <button
+                  type="button"
+                  onClick={handleToggleQuizPause}
+                  className="px-2.5 py-1 rounded-lg bg-amber-400 text-black font-bold text-[11px] shrink-0 cursor-pointer"
+                >
+                  Resume
+                </button>
+              </div>
+            )}
 
             {/* Progress Bar */}
             <div className="w-full h-1 bg-white/5 rounded-full overflow-hidden -mt-2">

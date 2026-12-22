@@ -207,12 +207,21 @@ function Coach({
         <button className="ir-primary" onClick={() => navigate(primary.route)}>
           {primary.ctaLabel}<ArrowRight size={16}/>
         </button>
-        <button className="is-link" onClick={viewPlan}>View study plan <ArrowUpRight size={16}/></button>
+        <button className="is-link" onClick={() => navigate('path')}>View My Path <ArrowUpRight size={16}/></button>
       </div>
       {coach.conceptToRevisit && (
         <div className="ir-optional-row" style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line, rgba(148,163,184,0.22))' }}>
-          <span className="ir-label">Worth revisiting ({coach.conceptToRevisit.missedCount} {coach.conceptToRevisit.missedCount === 1 ? 'miss' : 'misses'})</span>
+          <span className="ir-label">
+            {coach.conceptToRevisit.historicalOnly
+              ? 'Earlier miss · answered right recently'
+              : `Worth revisiting (${coach.conceptToRevisit.missedCount} ${coach.conceptToRevisit.missedCount === 1 ? 'miss' : 'misses'})`}
+          </span>
           <p style={{ marginTop: 4 }}>{coach.conceptToRevisit.topicLabel} — {coach.conceptToRevisit.chapterTitle}</p>
+          {coach.conceptToRevisit.historicalOnly && (
+            <p style={{ fontSize: '0.78rem', opacity: 0.78, marginTop: 2 }}>
+              You answered this correctly in your latest attempt. Revisit it later to strengthen retention.
+            </p>
+          )}
           {(pro !== false || freeLessonIds.has(coach.conceptToRevisit.chapterId)) && (
             <button className="is-link" style={{ marginTop: 6 }} onClick={() => navigate(`/smart-lessons/${coach.conceptToRevisit!.chapterId}`)}>
               Review in {coach.conceptToRevisit.chapterTitle} <ArrowRight size={15}/>

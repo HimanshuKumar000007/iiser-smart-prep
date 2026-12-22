@@ -2449,8 +2449,27 @@ function getRecentTrend(results) {
 }
 
 
+// In-flight double-submission guard per (user_id, submission_id)
+const inFlightQuizSubmissions = new Map();
+
+function buildCompletedRevisionsMap(rows) {
+  const map = {};
+  (Array.isArray(rows) ? rows : []).forEach(r => {
+    if (!r || !r.chapter_id || r.status !== "completed") return;
+    const ts = r.completed_at || r.started_at || r.created_at;
+    if (!ts) return;
+    const prev = map[r.chapter_id];
+    if (!prev || Date.parse(ts) > Date.parse(prev)) {
+      map[r.chapter_id] = ts;
+    }
+  });
+  return map;
+}
+
 // 3️⃣ SAVE CHAPTER QUIZ ATTEMPT (PROTECTED)
 app.post("/api/chapter-quiz/submit", authMiddleware, quizSubmitRateLimiter, quizAccess, async (req, res) => {
+  let inflightKey = null;
+  let resolveInflight = null;
   try {
     const {
       submission_id,
@@ -2574,7 +2593,18 @@ app.post("/api/chapter-quiz/submit", authMiddleware, quizSubmitRateLimiter, quiz
     const accuracy = total_questions > 0 ? parseFloat(((correct_answers / total_questions) * 100).toFixed(2)) : 0.0;
     const average_time_seconds = total_questions > 0 ? parseFloat((total_time_seconds / total_questions).toFixed(2)) : 0.0;
 
-    // --- 3. Idempotency Check (unique user_id + submission_id) ---
+    // --- 3. Idempotency Check (in-flight race guard + unique user_id + submission_id) ---
+    inflightKey = `${user_id}::${submission_id}`;
+    if (inFlightQuizSubmissions.has(inflightKey)) {
+      const winner = await inFlightQuizSubmissions.get(inflightKey);
+      if (winner?.attempt_id) {
+        return res.json({ success: true, attempt_id: winner.attempt_id, duplicate: true });
+      }
+      inflightKey = null;
+      return res.status(409).json({ error: "Duplicate quiz submission already in progress" });
+    }
+    inFlightQuizSubmissions.set(inflightKey, new Promise(resolve => { resolveInflight = resolve; }));
+
     const { data: existingAttempt, error: existingError } = await supabase
       .from("chapter_quiz_attempts")
       .select("*")
@@ -2583,10 +2613,30 @@ app.post("/api/chapter-quiz/submit", authMiddleware, quizSubmitRateLimiter, quiz
 
     if (existingAttempt && existingAttempt.length > 0) {
       console.log("Idempotent hit: Attempt already exists for submission_id:", submission_id);
+      if (resolveInflight) resolveInflight({ attempt_id: existingAttempt[0].id });
+      inFlightQuizSubmissions.delete(inflightKey);
+      inflightKey = null;
       return res.json({ success: true, attempt_id: existingAttempt[0].id, duplicate: true });
     }
 
-    // --- 4. Database Ingestion ---
+    // --- 4. Database Ingestion (backward-compatible additive provenance) ---
+    const isUndefinedColumnError = (err) => {
+      if (!err) return false;
+      const code = String(err.code || "");
+      const msg = String(err.message || err.details || "");
+      return code === "PGRST204" || code === "42703" || /column .* does not exist|could not find .* column/i.test(msg);
+    };
+
+    const rawElapsedSec = Number.isFinite(Number(req.body?.elapsed_wall_clock_seconds))
+      ? Math.max(0, Math.round(Number(req.body.elapsed_wall_clock_seconds)))
+      : Math.max(total_time_seconds, Math.round((new Date(completed_at).getTime() - new Date(started_at).getTime()) / 1000) || 0);
+    const rawActiveSec = Number.isFinite(Number(req.body?.active_time_seconds))
+      ? Math.max(0, Math.round(Number(req.body.active_time_seconds)))
+      : total_time_seconds;
+    const rawExcludedSec = Number.isFinite(Number(req.body?.excluded_background_seconds))
+      ? Math.max(0, Math.round(Number(req.body.excluded_background_seconds)))
+      : Math.max(0, rawElapsedSec - rawActiveSec);
+
     const parentRecord = {
       user_id,
       chapter_id,
@@ -2604,10 +2654,30 @@ app.post("/api/chapter-quiz/submit", authMiddleware, quizSubmitRateLimiter, quiz
       submission_id
     };
 
-    const { data: parentData, error: parentError } = await supabase
+    const parentRecordExtended = {
+      ...parentRecord,
+      scoring_policy_version: graded.provenance?.scoringPolicyVersion || "4.3.0",
+      catalog_version: graded.provenance?.catalogVersion || "2026-12-21-v4.3",
+      timing_mode: typeof req.body?.timing_mode === "string" ? req.body.timing_mode : "wall_clock",
+      active_time_seconds: rawActiveSec,
+      elapsed_wall_clock_seconds: rawElapsedSec,
+      excluded_background_seconds: rawExcludedSec,
+      timing_reliability: typeof req.body?.timing_reliability === "string" ? req.body.timing_reliability : "LEGACY_WALL_CLOCK"
+    };
+
+    let { data: parentData, error: parentError } = await supabase
       .from("chapter_quiz_attempts")
-      .insert([parentRecord])
+      .insert([parentRecordExtended])
       .select();
+
+    if (parentError && isUndefinedColumnError(parentError)) {
+      const retryBase = await supabase
+        .from("chapter_quiz_attempts")
+        .insert([parentRecord])
+        .select();
+      parentData = retryBase.data;
+      parentError = retryBase.error;
+    }
 
     if (parentError) {
       // Handle db-level unique constraint collision in case of concurrent race condition
@@ -2626,8 +2696,8 @@ app.post("/api/chapter-quiz/submit", authMiddleware, quizSubmitRateLimiter, quiz
 
     const quizAttemptId = parentData[0].id;
 
-    // Prepare child records (using authoritative graded metadata)
-    const childRecords = graded.gradedQuestions.map(q => ({
+    // Prepare child records (using authoritative graded metadata + additive provenance)
+    const childRecordsBase = graded.gradedQuestions.map(q => ({
       quiz_attempt_id: quizAttemptId,
       user_id,
       chapter_id,
@@ -2643,15 +2713,29 @@ app.post("/api/chapter-quiz/submit", authMiddleware, quizSubmitRateLimiter, quiz
       answered_at: completed_at
     }));
 
+    const childRecordsExtended = graded.gradedQuestions.map((q, idx) => ({
+      ...childRecordsBase[idx],
+      answer_key_version: q.answer_key_version,
+      question_content_hash: q.question_content_hash,
+      selected_option_text: q.selected_option_text,
+      grading_status: "GRADED_LIVE"
+    }));
+
     // Allow mock/stub hook for testing rollback
     let childError = null;
     if (req.headers["x-test-simulate-child-fail"] === "true") {
       childError = { message: "Simulated child insertion failure" };
     } else {
-      const { error } = await supabase
+      const extRes = await supabase
         .from("question_attempts")
-        .insert(childRecords);
-      childError = error;
+        .insert(childRecordsExtended);
+      childError = extRes.error;
+      if (childError && isUndefinedColumnError(childError)) {
+        const baseRes = await supabase
+          .from("question_attempts")
+          .insert(childRecordsBase);
+        childError = baseRes.error;
+      }
     }
 
     if (childError) {
@@ -2681,13 +2765,16 @@ app.post("/api/chapter-quiz/submit", authMiddleware, quizSubmitRateLimiter, quiz
 
     // Close loop: mark lesson session completed if temporally valid
     try {
-      const { data: session, error: sessionFetchErr } = await supabase
+      const baseSessionQuery = supabase
         .from("student_lesson_sessions")
         .select("*")
         .eq("user_id", user_id)
-        .eq("chapter_id", chapter_id)
-        .neq("status", "completed")
-        .maybeSingle();
+        .eq("chapter_id", chapter_id);
+      const sessionRes = typeof baseSessionQuery.neq === "function"
+        ? await baseSessionQuery.neq("status", "completed").maybeSingle()
+        : await baseSessionQuery.maybeSingle();
+      const sessionFetchErr = sessionRes?.error;
+      const session = sessionRes?.data && sessionRes.data.status !== "completed" ? sessionRes.data : null;
 
       if (!sessionFetchErr && session) {
         const sessionStarted = new Date(session.started_at || session.created_at).getTime();
@@ -2708,9 +2795,13 @@ app.post("/api/chapter-quiz/submit", authMiddleware, quizSubmitRateLimiter, quiz
 
     invalidateAttemptDataCache(user_id);
 
+    if (resolveInflight) resolveInflight({ attempt_id: quizAttemptId });
+    if (inflightKey) inFlightQuizSubmissions.delete(inflightKey);
     res.json({ success: true, attempt_id: quizAttemptId });
 
   } catch (error) {
+    if (resolveInflight) resolveInflight(null);
+    if (inflightKey) inFlightQuizSubmissions.delete(inflightKey);
     console.error("Quiz submission error:", error);
     res.status(500).json({ error: "Failed to submit quiz attempt" });
   }
@@ -2995,7 +3086,16 @@ app.get("/api/sls/recommendations", authMiddleware, async (req, res) => {
 
     // 3. Generate recommendations
     const recommendationsRes = slsRecommendationEngine.generateRecommendations(analyticsRes, weaknessRes, learningCatalog);
-    return res.json(recommendationsRes);
+    const requestedChapterId = typeof req.query?.chapterId === "string"
+      ? String(req.query.chapterId).replace(/^lesson_/, "").trim()
+      : null;
+    const chapterContext = requestedChapterId && recommendationsRes.chapterSummaries
+      ? (recommendationsRes.chapterSummaries[requestedChapterId] || null)
+      : null;
+    return res.json({
+      ...recommendationsRes,
+      ...(chapterContext ? { chapterContext } : {})
+    });
   } catch (err) {
     console.error("Unexpected error computing sls recommendations:", err);
     return res.status(500).json({ error: "Internal server error occurred" });
@@ -3064,10 +3164,11 @@ app.get("/api/sls/revision-queue", authMiddleware, async (req, res) => {
       return res.status(500).json({ error: "Failed to retrieve student revision queue" });
     }
 
-    // Fetch parent/question attempts and user entitlement in parallel
-    const [[attemptsResult, questionsResult], userEntRes] = await Promise.all([
+    // Fetch parent/question attempts, completed revisions, and user entitlement in parallel
+    const [[attemptsResult, questionsResult], userEntRes, revisionsRes] = await Promise.all([
       fetchUserAttemptData(user_id),
-      supabase.from("users").select("plan, is_pro, plan_expiry").eq("id", user_id).maybeSingle()
+      supabase.from("users").select("plan, is_pro, plan_expiry").eq("id", user_id).maybeSingle(),
+      supabase.from("student_revisions").select("chapter_id, status, completed_at, started_at").eq("user_id", user_id).eq("status", "completed")
     ]);
 
     if (attemptsResult.error) {
@@ -3103,11 +3204,15 @@ app.get("/api/sls/revision-queue", authMiddleware, async (req, res) => {
 
     // 5. Generate Revision Queue (filter Pro-locked chapters out for non-Pro accounts)
     const evaluationTimestamp = Date.now();
+    const completedRevisionsByChapter = buildCompletedRevisionsMap(revisionsRes?.data);
     const queue = slsRevisionEngine.buildRevisionQueue(
       masteryRes.mastery,
       recommendationsRes.recommendations,
       evaluationTimestamp,
-      { isChapterAllowed: hasProAccess ? null : (chapterId, subject) => isFreeLesson(chapterId, subject) }
+      {
+        completedRevisionsByChapter,
+        isChapterAllowed: hasProAccess ? null : (chapterId, subject) => isFreeLesson(chapterId, subject)
+      }
     );
 
     // Calculate queue summary
@@ -3616,7 +3721,8 @@ app.get("/api/student/action-plan", authMiddleware, async (req, res) => {
         // SLS revision queue
         if (sources.revision === "available") {
           try {
-            revisionQueue = slsRevisionEngine.buildRevisionQueue(slsMastery, slsRecommendations, Date.now()) || [];
+            const completedRevisionsByChapter = buildCompletedRevisionsMap(revisions);
+            revisionQueue = slsRevisionEngine.buildRevisionQueue(slsMastery, slsRecommendations, Date.now(), { completedRevisionsByChapter }) || [];
           } catch (err) {
             sources.revision = "unavailable";
             console.error("Error generating revision queue for orchestrator:", err);

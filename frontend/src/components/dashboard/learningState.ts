@@ -38,6 +38,7 @@ export type PlannedSessionSummary = {
   title: string;
   route: string;
   kind?: string;
+  activityType?: string;
   subject?: string;
   chapter?: string;
   chapterId?: string;
@@ -260,10 +261,27 @@ function isEligiblePlannedSession(
   return true;
 }
 
+function isPracticeQuickSet(session: PlannedSessionSummary): boolean {
+  return session.activityType === 'PRACTISE' || session.route.startsWith('mock_tests:quick:');
+}
+
+function isChapterQuizSession(session: PlannedSessionSummary): boolean {
+  if (isPracticeQuickSet(session)) return false;
+  return (
+    session.activityType === 'CHAPTER_QUIZ' ||
+    session.kind === 'Chapter quiz' ||
+    session.kind === 'Quiz' ||
+    session.route.endsWith('::quiz')
+  );
+}
+
 function ctaForPlannedSession(session: PlannedSessionSummary, isResuming: boolean): string {
-  if (session.kind === 'Mock test' || session.route.startsWith('mock_tests')) return 'Start test';
+  if (session.kind === 'Mock test' || (session.route.startsWith('mock_tests') && !isPracticeQuickSet(session))) return 'Start test';
   if (session.kind === 'Past papers' || session.route === 'pyqs') return 'Practise PYQs';
-  if (session.kind === 'Quiz' || session.route.endsWith('::quiz')) return 'Take chapter quiz';
+  if (isPracticeQuickSet(session)) return 'Start practice set';
+  if (isChapterQuizSession(session)) {
+    return session.subject ? `Start ${session.subject} Quiz` : 'Take chapter quiz';
+  }
   if (session.kind === 'Revision') return 'Start revision';
   return isResuming ? 'Resume lesson' : 'Start lesson';
 }
@@ -397,28 +415,50 @@ export function resolveNextStudyAction(input: ResolveNextStudyActionInput): Stud
         activeMatch || (modSnap && modSnap.completed > 0 && modSnap.completed < modSnap.total),
       );
       const title = chapId ? canonicalChapterTitle(chapId, nextToday.title) : nextToday.title;
+      const isQuickPractice = isPracticeQuickSet(nextToday);
+      const isChapQuiz = isChapterQuizSession(nextToday);
       const actType =
-        nextToday.kind === 'Mock test'
+        nextToday.kind === 'Mock test' && !isQuickPractice
           ? 'FULL_MOCK'
           : nextToday.kind === 'Past papers'
             ? 'PYQ'
-            : nextToday.kind === 'Quiz'
+            : isQuickPractice || isChapQuiz
               ? 'QUIZ'
               : nextToday.kind === 'Revision'
                 ? 'REVISION'
                 : 'LESSON';
+
+      const quizReason = nextToday.minutes
+        ? isQuickPractice
+          ? `Scheduled in today's study plan: ${nextToday.minutes}-minute ${nextToday.subject ? `${nextToday.subject} ` : ''}practice set.`
+          : `Your next scheduled activity is a ${nextToday.minutes}-minute ${nextToday.subject ? `${nextToday.subject} ` : ''}chapter quiz.`
+        : isQuickPractice
+          ? `Scheduled practice set in your ${nextToday.subject ? `${nextToday.subject} ` : ''}study plan.`
+          : `Your next scheduled activity is a ${nextToday.subject ? `${nextToday.subject} ` : ''}chapter quiz.`;
 
       return {
         activityType: actType,
         subject: nextToday.subject || (chapId ? LESSON_MAP.get(chapId)?.subject : undefined),
         chapterId: chapId || undefined,
         chapterTitle: title,
-        heading: hasPartialProgress ? `Continue ${title}` : 'Your next scheduled lesson',
+        heading: hasPartialProgress
+          ? `Continue ${title}`
+          : actType === 'FULL_MOCK'
+            ? `Take ${title}`
+            : actType === 'PYQ'
+              ? `Practise ${title}`
+              : actType === 'QUIZ'
+                ? `Up next: ${title}`
+                : actType === 'REVISION'
+                  ? `Revise ${title}`
+                  : `Start ${title}`,
         prefix: hasPartialProgress ? 'Continue learning' : 'Up next',
         title,
         reason: hasPartialProgress && modSnap
           ? `You've completed ${modSnap.completed} of ${modSnap.total} modules in ${title}.${modSnap.nextModuleTitle ? ` Continue with ${modSnap.nextModuleTitle}.` : ''}`
-          : `Scheduled in today's study plan${nextToday.minutes ? ` (${formatPlannedMinutes(nextToday.minutes)})` : ''}.`,
+          : actType === 'QUIZ'
+            ? quizReason
+            : `Scheduled in today's ${nextToday.subject ? `${nextToday.subject} ` : ''}study plan${nextToday.minutes ? ` (${formatPlannedMinutes(nextToday.minutes)})` : ''}.`,
         completionState: hasPartialProgress ? 'IN_PROGRESS' : 'NOT_STARTED',
         source: 'STUDY_PLAN',
         classification: 'scheduled',
@@ -624,6 +664,7 @@ export type CoachRevisitConcept = {
   topicId: string;
   topicLabel: string;
   missedCount: number;
+  historicalOnly?: boolean;
 };
 
 export type SmartCoachView = {
@@ -681,39 +722,67 @@ export function resolveSmartCoachRecommendation(input: ResolveNextStudyActionInp
     const chTitle = canonicalChapterTitle(latestQuiz.chapterId, latestQuiz.chapterId);
     const answered = (latestQuiz.correct ?? 0) + (latestQuiz.wrong ?? 0);
     const acc = answered > 0 ? Math.round((latestQuiz.correct / answered) * 100) : Math.round(latestQuiz.accuracy ?? 0);
-    recentSummary = `Recent quiz: ${chTitle} (${latestQuiz.correct}/${latestQuiz.totalQuestions} · ${acc}%)`;
+    recentSummary =
+      acc === 100 && latestQuiz.totalQuestions > 0 && latestQuiz.correct === latestQuiz.totalQuestions
+        ? `Excellent work on ${chTitle} — you scored ${latestQuiz.correct}/${latestQuiz.totalQuestions} (100%) in your latest chapter quiz.`
+        : `Recent quiz: ${chTitle} (${latestQuiz.correct}/${latestQuiz.totalQuestions} · ${acc}%)`;
   } else if (completedSet.size > 0) {
     const firstCompleted = Array.from(completedSet)[0];
     recentSummary = `Completed reading: ${canonicalChapterTitle(firstCompleted, firstCompleted)}`;
   }
 
-  // First honest single-attempt or multi-attempt missed concept across SLS data
+  // First honest single-attempt or multi-attempt missed concept across SLS data,
+  // distinguishing current mistakes from historical mistakes resolved on a clean latest attempt.
   let conceptToRevisit: CoachRevisitConcept | null = null;
+  const latestIsCleanSameChapter = (chapId: string) => Boolean(
+    latestQuiz &&
+    normalizeChapterId(latestQuiz.chapterId) === normalizeChapterId(chapId) &&
+    (latestQuiz.wrong ?? 0) === 0
+  );
   const weaknessCandidates = [
     ...(input.slsData?.weaknesses?.weaknessAnalysis?.weakTopics ?? []),
     ...(input.slsData?.weaknesses?.weaknessAnalysis?.conceptsToRevisit ?? []),
     ...(input.slsData?.weaknesses?.weaknessAnalysis?.insufficientEvidence?.topics ?? []),
   ];
-  const candidateFromWeakness = weaknessCandidates.find((t) => t && t.accuracy < 100);
+  const candidateFromWeakness = weaknessCandidates
+    .filter((t) => t && t.accuracy < 100)
+    .sort((a, b) => {
+      const histA = a.historicalOnly || a.resolvedInLatestAttempt || latestIsCleanSameChapter(a.chapterId) ? 1 : 0;
+      const histB = b.historicalOnly || b.resolvedInLatestAttempt || latestIsCleanSameChapter(b.chapterId) ? 1 : 0;
+      if (histA !== histB) return histA - histB;
+      return (a.accuracy ?? 100) - (b.accuracy ?? 100);
+    })[0];
   if (candidateFromWeakness) {
+    const isHist = Boolean(
+      candidateFromWeakness.historicalOnly ||
+      candidateFromWeakness.resolvedInLatestAttempt ||
+      latestIsCleanSameChapter(candidateFromWeakness.chapterId)
+    );
     conceptToRevisit = {
       chapterId: candidateFromWeakness.chapterId,
       chapterTitle: canonicalChapterTitle(candidateFromWeakness.chapterId, candidateFromWeakness.chapterTitle || candidateFromWeakness.chapterId),
       topicId: candidateFromWeakness.topicId,
       topicLabel: candidateFromWeakness.topicTitle || formatTopicLabel(candidateFromWeakness.topicId),
       missedCount: candidateFromWeakness.incorrectCount ?? candidateFromWeakness.wrong ?? 1,
+      historicalOnly: isHist,
     };
   } else {
     const missedTopic = (input.slsData?.analytics?.analytics?.topics ?? [])
       .filter((t) => (t.wrong ?? 0) > 0 || ((t.attempts ?? 0) > 0 && t.accuracy < 100))
-      .sort((a, b) => a.accuracy - b.accuracy || (b.wrong ?? 0) - (a.wrong ?? 0))[0];
+      .sort((a, b) => {
+        const histA = a.resolvedInLatestAttempt || latestIsCleanSameChapter(a.chapterId) ? 1 : 0;
+        const histB = b.resolvedInLatestAttempt || latestIsCleanSameChapter(b.chapterId) ? 1 : 0;
+        if (histA !== histB) return histA - histB;
+        return a.accuracy - b.accuracy || (b.wrong ?? 0) - (a.wrong ?? 0);
+      })[0];
     if (missedTopic) {
       conceptToRevisit = {
         chapterId: missedTopic.chapterId,
         chapterTitle: canonicalChapterTitle(missedTopic.chapterId, missedTopic.chapterId),
         topicId: missedTopic.topicId,
-        topicLabel: formatTopicLabel(missedTopic.topicId),
+        topicLabel: missedTopic.topicTitle || formatTopicLabel(missedTopic.topicId),
         missedCount: missedTopic.wrong || 1,
+        historicalOnly: Boolean(missedTopic.resolvedInLatestAttempt || latestIsCleanSameChapter(missedTopic.chapterId)),
       };
     }
   }

@@ -186,7 +186,8 @@ function presentStudyCoach({
   let coachTitle = "You are on track!";
   let coachMessage = "Maintain your daily targets and syllabus progression.";
   let coachReason = "No urgent weaknesses or pending revisions.";
-  const nextPlannedSummary = processedActions[0]?.chapterTitle || processedActions[0]?.title || null;
+  const nextPlannedAction = processedActions[0] || null;
+  const nextPlannedSummary = nextPlannedAction?.chapterTitle || nextPlannedAction?.title || null;
 
   if (evidenceLevel === "NONE") {
     status = "GETTING_STARTED";
@@ -222,7 +223,9 @@ function presentStudyCoach({
             : "Based on your latest chapter quiz and active study path.");
     } else {
       coachTitle = "We're learning from your activity";
-      coachMessage = "Continue practicing lessons and taking quizzes to refine your study roadmap.";
+      coachMessage = nextPlannedSummary
+        ? `Continue with ${nextPlannedSummary} in your study plan to build deeper assessment coverage.`
+        : "Continue practicing lessons and taking quizzes to refine your study roadmap.";
       coachReason = "Based on initial attempts and study patterns.";
     }
   } else {
@@ -233,26 +236,38 @@ function presentStudyCoach({
       coachTitle = "Action needed: Stabilize scores";
       coachMessage = "Performance shows a downward trend. Pause on mocks and focus on revising weak concepts.";
       coachReason = "Based on recent mock test score progression.";
-    } else if (primary && primary.reasonCode === 'COMPLETE_DUE_REVISION') {
+    } else if (primary && (primary.type === 'REVISION' || primary.reasonCode === 'COMPLETE_DUE_REVISION')) {
       status = "REVISION_DUE";
       coachTitle = "Revisions due to prevent forgetting";
-      coachMessage = `${primary.chapterId ? primary.title : 'Revisions'} scheduled for review to maintain retention.`;
+      coachMessage = `${primary.chapterTitle || primary.title || 'Revisions'} scheduled for review to maintain retention.`;
       coachReason = "Based on spaced repetition scheduling.";
     } else if (primary && (primary.type === 'QUIZ' || primary.type === 'PYQ' || primary.reasonCode === 'REVISE_CRITICAL_CHAPTER' || primary.reasonCode === 'POST_MOCK_REVISION' || primary.chapterId)) {
       status = "NEEDS_FOCUS";
-      coachTitle = primary.subject ? `Strengthen ${primary.subject} foundations` : "Strengthen weak chapters";
-      coachMessage = `${primary.description || 'Targeted review needed'} in ${primary.chapterTitle || primary.subject || 'priority chapters'}.`;
-      coachReason = "Based on low accuracy or repeated mistakes.";
+      coachTitle = topMissedConcept
+        ? `Strengthen ${topMissedConcept.topicTitle}`
+        : primary.subject
+          ? `Strengthen ${primary.subject} foundations`
+          : "Strengthen weak chapters";
+      coachMessage = topMissedConcept && latestChapterTitle
+        ? `Latest ${latestChapterTitle} quiz completed — review ${topMissedConcept.topicTitle} or continue with ${primary.chapterTitle || primary.subject || 'your study plan'}.`
+        : `${primary.description || 'Targeted review needed'} in ${primary.chapterTitle || primary.subject || 'priority chapters'}.`;
+      coachReason = topMissedConcept
+        ? "Based on missed concepts from your latest quiz."
+        : "Based on cumulative accuracy or scheduled revision.";
     } else if (primary && primary.type === 'FULL_MOCK') {
       status = "MOCK_READY";
       coachTitle = "Validate your exam readiness";
-      coachMessage = "You have consistent scores across subjects. Take a full mock to benchmark your AIR.";
+      coachMessage = "You have consistent scores across subjects. Take a full mock to benchmark your readiness.";
       coachReason = "Based on solid practice evidence.";
     } else if (mockTrend === 'improving') {
       status = "PERFORMANCE_IMPROVING";
       coachTitle = "Excellent momentum!";
       coachMessage = "Your performance is improving. Keep up consistent practice to lock in score gains.";
       coachReason = "Based on recent attempts and streak.";
+    } else if (latestQuiz && latestChapterTitle) {
+      coachTitle = `Completed ${latestChapterTitle}`;
+      coachMessage = `Scored ${latestQuiz.correct_answers}/${latestQuiz.total_questions} (${latestQuizAccuracy ?? 0}%)${nextPlannedSummary ? ` — continue with ${nextPlannedSummary} in your study plan.` : '.'}`;
+      coachReason = "Based on your recent quiz performance and confirmed study path.";
     }
   }
 

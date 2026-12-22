@@ -38,9 +38,14 @@ export function WeakAreasPage(props: Props) {
   const { entries, measured, invalid } = useMemo(() => getPriorities(lessons), [lessons]);
   const revisitConcepts = useMemo(() => getConceptsToRevisit(lessons), [lessons]);
   const [subject, setSubject] = useState('');
-  const filtered = subject ? entries.filter(row => row.subject === subject) : entries;
+  const filtered = useMemo(() => {
+    const base = subject ? entries.filter(row => row.subject === subject) : entries;
+    return [...base].sort((a, b) => (a.historicalOnly ? 1 : 0) - (b.historicalOnly ? 1 : 0) || b.weight - a.weight);
+  }, [entries, subject]);
   const filteredRevisit = subject ? revisitConcepts.filter(row => row.subject === subject) : revisitConcepts;
-  const [first, ...others] = filtered;
+  const activeFiltered = filtered.filter(r => !r.historicalOnly);
+  const [first, ...others] = activeFiltered.length > 0 ? filtered : [];
+  const allResolvedHistorical = activeFiltered.length === 0 && filtered.length > 0;
   const unavailable = !!error || invalid || stale;
   const pending = loading && !entries.length && !revisitConcepts.length;
   const counts = subjects.map(s => ({
@@ -96,7 +101,7 @@ export function WeakAreasPage(props: Props) {
           return <li key={row.id} className={tone}>
             <span className="is-tile"><Icon/></span>
             <div><h3>{row.title}</h3><Evidence row={row}/></div>
-            <div className="wa-value"><strong>{row.accuracy}%</strong> accuracy
+            <div className="wa-value"><strong>{row.accuracy}%</strong> {row.historicalOnly ? 'historical avg' : 'accuracy'}
               <span><i style={{ width: row.accuracy + '%' }}/></span>
             </div>
             <Actions {...props} row={row}/>
@@ -104,21 +109,35 @@ export function WeakAreasPage(props: Props) {
         })}</ol>
       </section>}
       <p className="wa-help">Ranked by practice priority. Chapter quizzes update your progress. Quick mocks give instant feedback for the whole chapter.</p>
-    </> : filteredRevisit.length > 0 ? <section className="is-card wa-list">
+    </> : filteredRevisit.length > 0 || allResolvedHistorical ? <section className="is-card wa-list">
       <div className="wa-summary">
-        <h2>Concepts worth revisiting</h2>
-        <span>Missed on recent single-attempt quiz samples</span>
+        <h2>{allResolvedHistorical ? 'Earlier misses · answered right recently' : 'Concepts worth revisiting'}</h2>
+        <span>{allResolvedHistorical ? 'Your latest attempt answered these cleanly; revisit later to keep retention high.' : 'Missed on recent single-attempt quiz samples'}</span>
       </div>
-      <ol>{filteredRevisit.map(item => {
+      <ol>{(filteredRevisit.length > 0 ? filteredRevisit : filtered.map(r => ({
+        id: r.id,
+        chapter: r.chapter,
+        chapterTitle: r.title,
+        subject: r.subject,
+        title: r.title,
+        accuracy: r.accuracy,
+        missedCount: r.count,
+        sampleSize: r.count,
+        historicalOnly: true,
+      }))).map(item => {
         const { tone, icon: Icon } = subjects.find(s => s.name === item.subject)!;
         const unlocked = props.pro || freeLessonIds.has(item.chapter);
         return <li key={item.id} className={tone}>
           <span className="is-tile"><Icon/></span>
           <div>
             <h3>{item.title}</h3>
-            <span className="wa-meta">{item.subject} · {item.chapterTitle} · {item.missedCount} {item.missedCount === 1 ? 'miss' : 'misses'} in {item.sampleSize} Q sample</span>
+            <span className="wa-meta">
+              {item.historicalOnly
+                ? `${item.subject} · ${item.chapterTitle} · Answered right in latest quiz (${item.missedCount} earlier miss${item.missedCount === 1 ? '' : 'es'})`
+                : `${item.subject} · ${item.chapterTitle} · ${item.missedCount} ${item.missedCount === 1 ? 'miss' : 'misses'} in ${item.sampleSize} Q sample`}
+            </span>
           </div>
-          <div className="wa-value"><strong>{item.accuracy}%</strong> early signal
+          <div className="wa-value"><strong>{item.accuracy}%</strong> {item.historicalOnly ? 'historical avg' : 'early signal'}
             <span><i style={{ width: item.accuracy + '%' }}/></span>
           </div>
           <div className="wa-actions">

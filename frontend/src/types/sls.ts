@@ -29,6 +29,10 @@ export interface SlsOverall {
   totalAttempts: number;
   uniqueChaptersAttempted: number;
   totalQuestionsAttempted: number;
+  distinctQuestionsAttempted?: number;
+  distinctQuestionsSeen?: number;
+  totalAttemptedResponses?: number;
+  eligibleScoredResponses?: number;
   totalCorrect: number;
   totalWrong: number;
   totalUnanswered: number;
@@ -48,11 +52,16 @@ export interface SlsChapterAnalytics {
   chapterId: string;
   subject: string;
   attempts: number;
+  comparableAttempts?: number;
   totalQuestions: number;
   correct: number;
   wrong: number;
   unanswered: number;
   accuracy: number;
+  cumulativeAccuracy?: number;
+  answeredQuestions?: number;
+  answeredAccuracy?: number;
+  distinctQuestionsAttempted?: number;
   averageTimeSeconds: number;
   firstAttemptAccuracy: number;
   latestAttemptAccuracy: number;
@@ -64,11 +73,17 @@ export interface SlsChapterAnalytics {
 export interface SlsTopicAnalytics {
   chapterId: string;
   topicId: string;
+  topicTitle?: string;
   attempts: number;
   correct: number;
   wrong: number;
   unanswered: number;
   accuracy: number;
+  latestAttemptTotal?: number | null;
+  latestAttemptCorrect?: number | null;
+  latestAttemptWrong?: number | null;
+  latestAttemptAccuracy?: number | null;
+  resolvedInLatestAttempt?: boolean;
   totalTimeSeconds: number;
   averageTimeSeconds: number;
   averageEstimatedTimeSeconds: number;
@@ -126,6 +141,9 @@ export interface SlsWeakTopic {
   wrong?: number;
   skippedCount?: number;
   questionCount?: number;
+  latestAttemptAccuracy?: number | null;
+  resolvedInLatestAttempt?: boolean;
+  historicalOnly?: boolean;
 }
 
 export interface SlsWeakChapter {
@@ -198,7 +216,21 @@ export interface SlsRecommendation {
   chapterTitle: string | null;
   subject: string | null;
   topicId: string | null;
+  topicTitle?: string | null;
   difficulty: string | null;
+  accuracyScope?: 'CHAPTER' | 'TOPIC' | 'DIFFICULTY' | 'SYLLABUS' | string;
+  accuracyLabel?: string | null;
+  historicalOnly?: boolean;
+  resolvedInLatestAttempt?: boolean;
+  chapterSummary?: {
+    chapterId: string;
+    attempts: number;
+    comparableAttempts?: number;
+    totalCorrect: number;
+    totalQuestions: number;
+    latestAttemptAccuracy: number;
+    cumulativeChapterAccuracy: number;
+  } | null;
   priorityScore: number;
   urgency: 'immediate' | 'high' | 'moderate' | 'low';
   reasonCodes: string[];
@@ -228,6 +260,8 @@ export interface SlsMasteryChapter {
   chapterTitle: string;
   subject: string;
   state: SlsMasteryState;
+  masteryLevel?: 'NEW' | 'LEARNING' | 'DEVELOPING' | 'STRONG' | 'MASTERED' | 'WEAK';
+  masteryLabel?: string;
   masteryScore: number;
   attemptCount: number;
   /** Weighted (recency-adjusted) accuracy across all attempts — 0–100 */
@@ -239,8 +273,31 @@ export interface SlsMasteryChapter {
   /** Accuracy of the first quiz attempt — 0–100 */
   firstAttemptAccuracy: number;
   trend: 'improving' | 'declining' | 'stable' | 'insufficient_history';
+  trendDeltaPoints?: number;
+  lastAttemptedAt?: string | null;
+  uniqueQuestionsAttempted?: number;
+  totalResponses?: number;
+  repeatedResponses?: number;
+  newQuestionEvidenceCount?: number;
+  repeatedQuestionEvidenceCount?: number;
   evidenceLevel: 'low' | 'medium' | 'high' | 'insufficient';
-  blockingWeaknesses: Array<{ topicId: string; severity: string }>;
+  blockingWeaknesses: Array<{ topicId: string; severity: string; resolvedInLatestAttempt?: boolean; historicalOnly?: boolean }>;
+  eligibility?: {
+    attemptsCompleted: number;
+    minAttemptsForStrong: number;
+    minAttemptsForMastered: number;
+    minLatestAccuracyForMastered: number;
+    minBestAccuracyForMastered: number;
+    meetsLatestForMastered: boolean;
+    meetsBestForMastered: boolean;
+    blockingTopicsCount: number;
+    blockingTopics: string[];
+    uniqueQuestionsAttempted?: number;
+    totalResponses?: number;
+    repeatedResponses?: number;
+    unmetRequirements: string[];
+    summary: string;
+  };
 }
 
 export interface SlsMasterySummary {
@@ -275,8 +332,13 @@ export interface SlsRevisionItem {
   urgency: string;
   lastAttemptedAt: string | null;
   nextReviewAt: string | null;
+  nextReviewDateIst?: string;
+  scheduledIntervalDays?: number;
+  scheduleReason?: string;
   daysUntilReview: number;
   isDue: boolean;
+  isOverdue?: boolean;
+  dueStatus?: 'OVERDUE' | 'DUE_TODAY' | 'UPCOMING';
 }
 
 export interface SlsRevisionSummary {
