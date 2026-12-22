@@ -37,6 +37,7 @@ import {
   buildPrefillFromOnboarding,
   campuses,
   computeSubjectWeights,
+  buildReconciliationEvidence,
   buildWeeklySlotBlueprint,
   dateKey,
   datesFor,
@@ -85,6 +86,11 @@ function useToday() {
   return day;
 }
 const shortDate = (date: Date) => date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const shortIstKeyDate = (key: string) => {
+  const [y, m, d] = key.split('-').map(Number);
+  if (!y || !m || !d) return key;
+  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+};
 const countDone = (tasks: Session[]) => tasks.filter(task => task.done).length;
 const minutes = (tasks: Session[]) => tasks.reduce((sum, task) => sum + task.minutes, 0);
 
@@ -183,7 +189,11 @@ function Task({
   const isFutureLocked = task.isFuture;
   const checkboxDisabled = disabled || isFutureLocked;
   const statusTag = task.verifiedDone
-    ? 'Verified'
+    ? task.timingRelation === 'late' && task.verifiedDateKey
+      ? `Completed late · ${shortIstKeyDate(task.verifiedDateKey)}`
+      : task.timingRelation === 'today'
+        ? 'Verified today'
+        : 'Verified'
     : task.markedDone
       ? 'Marked done'
       : task.earlyLearned
@@ -237,6 +247,11 @@ function Task({
           {task.earlyLearned && (
             <small className="mp-early-note">
               Lesson already learned early — use this slot for quick recall or pick another topic.
+            </small>
+          )}
+          {!task.done && !task.isFuture && task.earlyAssessedDateKey && (
+            <small className="mp-task-note">
+              Quiz attempted on {shortIstKeyDate(task.earlyAssessedDateKey)} — retake today to verify this slot or mark done.
             </small>
           )}
           {isFutureLocked && (
@@ -1113,26 +1128,26 @@ export function PathToIISER({ planner, onNavigate, dashboardData, slsData, actio
 
   const week = useMemo(() => {
     if (phase !== 'ready') return rawWeek;
-    return reconcileWeekProgress(rawWeek, dates, {
-      completedLessons: dashboardData?.completed_lessons ?? [],
-      quizzedChapters: (slsData.mastery?.mastery ?? []).filter(m => m.attemptCount > 0).map(m => m.chapterId),
-      lastMockDateKey: dashboardData?.last_mock_date ? istDateKey(dashboardData.last_mock_date) : null,
-      hasFullMockAttempt: (dashboardData?.total_attempts ?? 0) > 0,
-      hasPyqAttemptToday: (dashboardData?.pyq_attempts ?? 0) > 0,
-      todayIstKey: todayKey,
-    });
-  }, [phase, rawWeek, dates, todayKey, dashboardData, slsData.mastery]);
+    return reconcileWeekProgress(rawWeek, dates, buildReconciliationEvidence(dashboardData, slsData, todayKey));
+  }, [phase, rawWeek, dates, todayKey, dashboardData, slsData]);
 
   const tasks = week[index] ?? [];
   const current = tasks.find(task => !task.done && !task.isFuture);
   const selectedIsFuture = Boolean(selected && selected > todayKey);
   const goals = goalsFor(plan);
   const goalKey = (id: string) => monday + ':' + id;
-  // Weekly goals require genuine matching evidence — completing a lesson never satisfies the quiz goal.
+  const sundayKey = dates[6] ? dateKey(dates[6]) : todayKey;
+  // Weekly goals require genuine matching evidence within this week — completing a lesson never satisfies the quiz goal.
   const autoGoalDone: Record<string, boolean> = {
-    quiz: (slsData.analytics?.analytics?.overall?.totalAttempts ?? 0) > 0,
-    paper: (dashboardData?.pyq_attempts ?? 0) > 0,
-    mock: (dashboardData?.total_attempts ?? 0) > 0,
+    quiz: dashboardData?.quiz_attempt_events !== undefined
+      ? dashboardData.quiz_attempt_events.some(e => e.dateKey >= monday && e.dateKey <= sundayKey)
+      : (slsData.analytics?.analytics?.overall?.totalAttempts ?? 0) > 0,
+    paper: dashboardData?.pyq_attempt_dates !== undefined
+      ? dashboardData.pyq_attempt_dates.some(d => d >= monday && d <= sundayKey)
+      : (dashboardData?.pyq_attempts ?? 0) > 0,
+    mock: dashboardData?.mock_attempt_dates !== undefined
+      ? dashboardData.mock_attempt_dates.some(d => d >= monday && d <= sundayKey)
+      : (dashboardData?.total_attempts ?? 0) > 0,
     review: false,
   };
   const isGoalDone = (id: string) => Boolean(data.checklist[goalKey(id)] || autoGoalDone[id]);

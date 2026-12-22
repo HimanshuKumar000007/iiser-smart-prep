@@ -14,7 +14,7 @@ import {
 import { parsePerformance, readinessExplanation, readinessTarget, usePreparation } from './performanceData';
 import { freeLessonIds } from '../../data/lessons';
 import { resolveSmartCoachRecommendation, type PlannedSessionSummary } from './learningState';
-import { dateKey, datesFor, istDateKey, planStartKey, reconcileWeekProgress, scheduleWeek } from './aiPathGenerator';
+import { buildReconciliationEvidence, dateKey, datesFor, istDateKey, planStartKey, reconcileWeekProgress, scheduleWeek } from './aiPathGenerator';
 import { libraryData } from './lessonLibrary';
 import type { PlannerController } from '../../hooks/useSlsMyPath';
 import './insights.css';
@@ -174,7 +174,11 @@ function Coach({
     isPro: !!pro,
   });
   const primary = coach.primary;
-  const completedToday = todaySessions.filter(item => item.done || item.verifiedDone).length;
+  const coachTodayKey = istDateKey(new Date());
+  const completedToday = todaySessions.filter(
+    item => item.verifiedDone && (!item.verifiedDateKey || item.verifiedDateKey === coachTodayKey)
+  ).length;
+  const markedToday = todaySessions.filter(item => !item.verifiedDone && item.markedDone).length;
   const viewPlan = () => {
     const planCard = document.getElementById('daily-plan');
     planCard?.focus({ preventScroll: true });
@@ -182,7 +186,11 @@ function Coach({
   };
   return <section className="is-card ir-coach">
     <h2><Compass/> Your Smart Coach</h2>
-    {completedToday > 0 && <p>{completedToday} {completedToday === 1 ? 'session' : 'sessions'} completed today</p>}
+    {completedToday > 0 ? (
+      <p>{completedToday} {completedToday === 1 ? 'session' : 'sessions'} completed today</p>
+    ) : markedToday > 0 ? (
+      <p>{markedToday} {markedToday === 1 ? 'session' : 'sessions'} marked done today</p>
+    ) : null}
     {error && !planReady ? <div className="ir-empty">
       <h3>Your next step couldn’t sync</h3>
       <p>You can keep studying while your plan is unavailable.</p>
@@ -396,14 +404,7 @@ export function DetailedInsights(props: Props) {
     const library = libraryData(data, lessons, !!pro, plan);
     const startKey = planStartKey(planner.data.plan, startedAt ?? null, nowRef);
     const { week: rawWeek } = scheduleWeek(planner.data, dates, library, startKey, nowRef);
-    const week = reconcileWeekProgress(rawWeek, dates, {
-      completedLessons: data?.completed_lessons ?? [],
-      quizzedChapters: (lessons.mastery?.mastery ?? []).filter(item => item.attemptCount > 0).map(item => item.chapterId),
-      lastMockDateKey: data?.last_mock_date ? istDateKey(data.last_mock_date) : null,
-      hasFullMockAttempt: (data?.total_attempts ?? 0) > 0,
-      hasPyqAttemptToday: (data?.pyq_attempts ?? 0) > 0,
-      todayIstKey: todayKey,
-    });
+    const week = reconcileWeekProgress(rawWeek, dates, buildReconciliationEvidence(data, lessons, todayKey));
     const idx = dates.findIndex(date => dateKey(date) === todayKey);
     return idx >= 0 ? week[idx] : [];
   }, [planReady, planner, todayKey, data, lessons, pro, plan, startedAt]);

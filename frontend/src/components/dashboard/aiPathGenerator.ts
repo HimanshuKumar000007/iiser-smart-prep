@@ -641,14 +641,29 @@ export function sessionsFor(blocks: Block[], date: Date, pref: Period, library: 
       completionStatus: (markedDone ? 'marked_done' : 'pending') as 'pending' | 'marked_done' | 'verified',
       isFuture: false,
       earlyLearned: false,
+      earlyAssessedDateKey: undefined as string | undefined,
+      verifiedDateKey: undefined as string | undefined,
+      timingRelation: undefined as 'today' | 'same_day' | 'late' | undefined,
       evidenceRef: undefined as string | undefined,
     };
   });
 }
 
+export interface DatedChapterEvent {
+  id?: string;
+  chapterId: string;
+  dateKey: string;
+  completedAt?: string;
+}
+
 export interface ReconciliationEvidence {
   completedLessons: Iterable<string>;
   quizzedChapters: Iterable<string>;
+  lessonEvents?: ReadonlyArray<DatedChapterEvent>;
+  quizEvents?: ReadonlyArray<DatedChapterEvent>;
+  mockDates?: ReadonlyArray<string>;
+  pyqDates?: ReadonlyArray<string>;
+  revisionEvents?: ReadonlyArray<DatedChapterEvent>;
   lastMockDateKey?: string | null;
   hasFullMockAttempt?: boolean;
   hasPyqAttemptToday?: boolean;
@@ -656,10 +671,69 @@ export interface ReconciliationEvidence {
 }
 
 /**
- * Shared 1-to-1 idempotent reconciliation for BOTH PathToIISER and DashboardHome.
- * - One lesson completion satisfies at most one eligible LEARN/CONTINUE session.
- * - One chapter quiz attempt satisfies at most one eligible CHAPTER_QUIZ session.
- * - Future sessions are NEVER auto-completed or manually unlocked; early learning is preserved & surfaced honestly.
+ * Builds canonical IST date-aware reconciliation evidence shared identically by
+ * DashboardHome, DetailedInsights (Smart Coach), and PathToIISER.
+ */
+export function buildReconciliationEvidence(
+  dashboardData: {
+    completed_lessons?: string[];
+    completed_lesson_events?: DatedChapterEvent[];
+    quiz_attempt_events?: DatedChapterEvent[];
+    mock_attempt_dates?: string[];
+    pyq_attempt_dates?: string[];
+    revision_completion_events?: DatedChapterEvent[];
+    last_mock_date?: string | null;
+    total_attempts?: number;
+    pyq_attempts?: number;
+  } | null | undefined,
+  slsData: {
+    mastery?: { mastery?: Array<{ chapterId: string; attemptCount: number; lastAttemptedAt?: string }> } | null;
+    analytics?: { analytics?: { recentAttempts?: Array<{ attemptId?: string; chapterId: string; completedAt?: string | null }> } } | null;
+  } | null | undefined,
+  todayIstKey = istDateKey(),
+): ReconciliationEvidence {
+  const recentQuizzes: DatedChapterEvent[] = (slsData?.analytics?.analytics?.recentAttempts ?? [])
+    .filter(a => a && a.chapterId && a.completedAt)
+    .map(a => ({
+      id: a.attemptId,
+      chapterId: String(a.chapterId).replace(/^lesson_/, ''),
+      dateKey: istDateKey(a.completedAt!),
+      completedAt: a.completedAt!,
+    }));
+
+  const quizEvents =
+    dashboardData?.quiz_attempt_events !== undefined
+      ? dashboardData.quiz_attempt_events
+      : recentQuizzes;
+
+  const mockDates =
+    dashboardData?.mock_attempt_dates !== undefined
+      ? dashboardData.mock_attempt_dates
+      : dashboardData?.last_mock_date && (dashboardData?.total_attempts ?? 0) > 0
+        ? [istDateKey(dashboardData.last_mock_date)]
+        : [];
+
+  return {
+    completedLessons: dashboardData?.completed_lessons ?? [],
+    quizzedChapters: (slsData?.mastery?.mastery ?? []).filter(m => m.attemptCount > 0).map(m => m.chapterId),
+    lessonEvents: dashboardData?.completed_lesson_events,
+    quizEvents,
+    mockDates,
+    pyqDates: dashboardData?.pyq_attempt_dates ?? [],
+    revisionEvents: dashboardData?.revision_completion_events ?? [],
+    lastMockDateKey: dashboardData?.last_mock_date ? istDateKey(dashboardData.last_mock_date) : null,
+    hasFullMockAttempt: (dashboardData?.total_attempts ?? 0) > 0,
+    hasPyqAttemptToday: (dashboardData?.pyq_attempts ?? 0) > 0,
+    todayIstKey,
+  };
+}
+
+/**
+ * Shared date-aware 1-to-1 idempotent reconciliation for DashboardHome, DetailedInsights & PathToIISER.
+ * - Pass 1 matches qualifying events strictly on their scheduled Asia/Kolkata day (`event.dateKey === dayKey`).
+ * - Pass 2 matches remaining unconsumed events as late catch-up ONLY for earlier missed days (`dayKey < event.dateKey <= todayIst`).
+ * - Previous-day completions (`event.dateKey < dayKey`) NEVER silently mark today's or future sessions Verified.
+ * - Future sessions remain strictly locked for automatic or manual completion.
  */
 export function reconcileWeekProgress(
   rawWeek: Session[][],
@@ -667,76 +741,200 @@ export function reconcileWeekProgress(
   evidence: ReconciliationEvidence,
 ): Session[][] {
   const todayIst = evidence.todayIstKey ?? istDateKey();
-  const completedLessons = new Set(
-    Array.from(evidence.completedLessons || []).map(id => String(id).replace(/^lesson_/, '')),
-  );
-  const quizzedChapters = new Set(Array.from(evidence.quizzedChapters || []));
-  const consumedLesson = new Set<string>();
-  const consumedQuiz = new Set<string>();
-  let consumedFullMock = false;
-  let consumedPyq = false;
+  const normalizeId = (id: string) => String(id).replace(/^lesson_/, '').trim();
+
+  const completedLessons = new Set(Array.from(evidence.completedLessons || []).map(normalizeId));
+  const lessonEventList: DatedChapterEvent[] =
+    evidence.lessonEvents !== undefined
+      ? [...evidence.lessonEvents]
+      : Array.from(completedLessons).map(chapterId => ({ chapterId, dateKey: todayIst }));
+
+  const quizEventList: DatedChapterEvent[] =
+    evidence.quizEvents !== undefined
+      ? [...evidence.quizEvents]
+      : Array.from(new Set(Array.from(evidence.quizzedChapters || []).map(normalizeId))).map(chapterId => ({
+          chapterId,
+          dateKey: todayIst,
+        }));
+
+  const mockDateList: string[] =
+    evidence.mockDates !== undefined
+      ? [...evidence.mockDates]
+      : evidence.hasFullMockAttempt && evidence.lastMockDateKey
+        ? [evidence.lastMockDateKey]
+        : [];
+
+  const pyqDateList: string[] =
+    evidence.pyqDates !== undefined
+      ? [...evidence.pyqDates]
+      : evidence.hasPyqAttemptToday
+        ? [todayIst]
+        : [];
+
+  const revisionEventList: DatedChapterEvent[] = evidence.revisionEvents ? [...evidence.revisionEvents] : [];
+
+  const earlierQuizDateByChapter = new Map<string, string>();
+  quizEventList.forEach(ev => {
+    const clean = normalizeId(ev.chapterId);
+    const existing = earlierQuizDateByChapter.get(clean);
+    if (!existing || ev.dateKey < existing) earlierQuizDateByChapter.set(clean, ev.dateKey);
+  });
+
+  const earlierLessonDates = new Map<string, string>();
+  lessonEventList.forEach(ev => {
+    const clean = normalizeId(ev.chapterId);
+    const existing = earlierLessonDates.get(clean);
+    if (!existing || ev.dateKey < existing) earlierLessonDates.set(clean, ev.dateKey);
+  });
+
+  const usedLessonIdx = new Set<number>();
+  const usedQuizIdx = new Set<number>();
+  const usedMockIdx = new Set<number>();
+  const usedPyqIdx = new Set<number>();
+  const usedRevIdx = new Set<number>();
+
+  type MatchInfo = {
+    verifiedDateKey: string;
+    timingRelation: 'today' | 'same_day' | 'late';
+    evidenceRef: string;
+  };
+  const matches: Array<Array<MatchInfo | null>> = rawWeek.map((daySessions, di) => {
+    const dayKey = dates[di] ? dateKey(dates[di]) : '';
+    const isFuture = Boolean(dayKey && dayKey > todayIst);
+    return daySessions.map(() => (isFuture ? null : null));
+  });
+
+  const tryMatchDay = (allowLateCatchup: boolean) => {
+    rawWeek.forEach((daySessions, di) => {
+      const dayKey = dates[di] ? dateKey(dates[di]) : '';
+      if (!dayKey || dayKey > todayIst) return;
+
+      daySessions.forEach((session, si) => {
+        if (matches[di][si]) return;
+        const cleanChap = session.chapter ? normalizeId(session.chapter) : '';
+
+        if ((session.activityType === 'LEARN' || session.activityType === 'CONTINUE') && cleanChap) {
+          const idx = lessonEventList.findIndex((ev, i) => {
+            if (usedLessonIdx.has(i)) return false;
+            if (normalizeId(ev.chapterId) !== cleanChap) return false;
+            return allowLateCatchup ? ev.dateKey > dayKey && ev.dateKey <= todayIst : ev.dateKey === dayKey;
+          });
+          if (idx !== -1) {
+            usedLessonIdx.add(idx);
+            const evDate = lessonEventList[idx].dateKey;
+            matches[di][si] = {
+              verifiedDateKey: evDate,
+              timingRelation: evDate > dayKey ? 'late' : dayKey === todayIst ? 'today' : 'same_day',
+              evidenceRef: `lesson_${cleanChap}_${evDate}`,
+            };
+          }
+        } else if (session.activityType === 'CHAPTER_QUIZ' && cleanChap) {
+          const idx = quizEventList.findIndex((ev, i) => {
+            if (usedQuizIdx.has(i)) return false;
+            if (normalizeId(ev.chapterId) !== cleanChap) return false;
+            return allowLateCatchup ? ev.dateKey > dayKey && ev.dateKey <= todayIst : ev.dateKey === dayKey;
+          });
+          if (idx !== -1) {
+            usedQuizIdx.add(idx);
+            const ev = quizEventList[idx];
+            matches[di][si] = {
+              verifiedDateKey: ev.dateKey,
+              timingRelation: ev.dateKey > dayKey ? 'late' : dayKey === todayIst ? 'today' : 'same_day',
+              evidenceRef: ev.id ? `quiz_${cleanChap}_${ev.id}` : `quiz_${cleanChap}_${ev.dateKey}`,
+            };
+          }
+        } else if (session.activityType === 'FULL_MOCK') {
+          const idx = mockDateList.findIndex((d, i) => {
+            if (usedMockIdx.has(i)) return false;
+            return allowLateCatchup ? d > dayKey && d <= todayIst : d === dayKey;
+          });
+          if (idx !== -1) {
+            usedMockIdx.add(idx);
+            const evDate = mockDateList[idx];
+            matches[di][si] = {
+              verifiedDateKey: evDate,
+              timingRelation: evDate > dayKey ? 'late' : dayKey === todayIst ? 'today' : 'same_day',
+              evidenceRef: `mock_${evDate}`,
+            };
+          }
+        } else if (session.activityType === 'PYQ_PRACTICE') {
+          const idx = pyqDateList.findIndex((d, i) => {
+            if (usedPyqIdx.has(i)) return false;
+            return allowLateCatchup ? d > dayKey && d <= todayIst : d === dayKey;
+          });
+          if (idx !== -1) {
+            usedPyqIdx.add(idx);
+            const evDate = pyqDateList[idx];
+            matches[di][si] = {
+              verifiedDateKey: evDate,
+              timingRelation: evDate > dayKey ? 'late' : dayKey === todayIst ? 'today' : 'same_day',
+              evidenceRef: `pyq_${evDate}`,
+            };
+          }
+        } else if ((session.activityType === 'REVISE' || session.activityType === 'RECOVER') && cleanChap) {
+          const idx = revisionEventList.findIndex((ev, i) => {
+            if (usedRevIdx.has(i)) return false;
+            if (normalizeId(ev.chapterId) !== cleanChap) return false;
+            return allowLateCatchup ? ev.dateKey > dayKey && ev.dateKey <= todayIst : ev.dateKey === dayKey;
+          });
+          if (idx !== -1) {
+            usedRevIdx.add(idx);
+            const evDate = revisionEventList[idx].dateKey;
+            matches[di][si] = {
+              verifiedDateKey: evDate,
+              timingRelation: evDate > dayKey ? 'late' : dayKey === todayIst ? 'today' : 'same_day',
+              evidenceRef: `revision_${cleanChap}_${evDate}`,
+            };
+          }
+        }
+      });
+    });
+  };
+
+  // Pass 1: Strict same-day matching across Mon..Today first
+  tryMatchDay(false);
+  // Pass 2: Late completion catch-up for leftover events on earlier unverified days
+  tryMatchDay(true);
 
   return rawWeek.map((daySessions, di) => {
     const dayKey = dates[di] ? dateKey(dates[di]) : '';
     const isFuture = Boolean(dayKey && dayKey > todayIst);
-    return daySessions.map(session => {
+    return daySessions.map((session, si) => {
+      const cleanChap = session.chapter ? normalizeId(session.chapter) : '';
+      const earlierLessonDate = cleanChap ? earlierLessonDates.get(cleanChap) : undefined;
       if (isFuture) {
         const earlyLearned = Boolean(
-          session.chapter &&
+          cleanChap &&
             (session.activityType === 'LEARN' || session.activityType === 'CONTINUE') &&
-            completedLessons.has(session.chapter),
+            (completedLessons.has(cleanChap) || Boolean(earlierLessonDate)),
         );
         return {
           ...session,
           isFuture: true,
           earlyLearned,
+          earlyAssessedDateKey: undefined,
+          verifiedDateKey: undefined,
+          timingRelation: undefined,
           completionStatus: session.markedDone ? ('marked_done' as const) : ('pending' as const),
           done: session.markedDone,
           verifiedDone: false,
         };
       }
 
-      let verified = false;
-      let evidenceRef: string | undefined;
-
-      if (
-        (session.activityType === 'LEARN' || session.activityType === 'CONTINUE') &&
-        session.chapter &&
-        completedLessons.has(session.chapter) &&
-        !consumedLesson.has(session.chapter)
-      ) {
-        verified = true;
-        evidenceRef = `lesson_${session.chapter}`;
-        consumedLesson.add(session.chapter);
-      } else if (
-        session.activityType === 'CHAPTER_QUIZ' &&
-        session.chapter &&
-        quizzedChapters.has(session.chapter) &&
-        !consumedQuiz.has(session.chapter)
-      ) {
-        verified = true;
-        evidenceRef = `quiz_${session.chapter}`;
-        consumedQuiz.add(session.chapter);
-      } else if (
-        session.activityType === 'FULL_MOCK' &&
-        dayKey === todayIst &&
-        evidence.hasFullMockAttempt &&
-        evidence.lastMockDateKey === todayIst &&
-        !consumedFullMock
-      ) {
-        verified = true;
-        evidenceRef = `mock_${todayIst}`;
-        consumedFullMock = true;
-      } else if (
-        session.activityType === 'PYQ_PRACTICE' &&
-        dayKey === todayIst &&
-        evidence.hasPyqAttemptToday &&
-        !consumedPyq
-      ) {
-        verified = true;
-        evidenceRef = `pyq_${todayIst}`;
-        consumedPyq = true;
-      }
+      const match = matches[di][si];
+      const verified = Boolean(match);
+      const earlyLearned = Boolean(
+        !verified &&
+          cleanChap &&
+          (session.activityType === 'LEARN' || session.activityType === 'CONTINUE') &&
+          earlierLessonDate &&
+          earlierLessonDate < dayKey,
+      );
+      const priorQuizDate = cleanChap ? earlierQuizDateByChapter.get(cleanChap) : undefined;
+      const earlyAssessedDateKey =
+        !verified && session.activityType === 'CHAPTER_QUIZ' && priorQuizDate && priorQuizDate < dayKey
+          ? priorQuizDate
+          : undefined;
 
       const completionStatus = verified
         ? ('verified' as const)
@@ -756,10 +954,13 @@ export function reconcileWeekProgress(
         ...session,
         action: nextAction,
         isFuture: false,
-        earlyLearned: false,
+        earlyLearned,
+        earlyAssessedDateKey,
         verifiedDone: verified,
+        verifiedDateKey: match?.verifiedDateKey,
+        timingRelation: match?.timingRelation,
         completionStatus,
-        evidenceRef,
+        evidenceRef: match?.evidenceRef,
         done: nextDone,
       };
     });
