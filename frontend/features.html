@@ -1,867 +1,826 @@
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Platform Features & AI Tools | IISER SmartPrep</title>
-    <meta name="description"
-        content="Explore IISER SmartPrep: 24/7 AI Tutor, 45 full-length IAT mock tests, 2017–2024 chapter-wise PYQs with step-by-step solutions, and rank analytics.">
-    <link rel="canonical" href="https://iisersmartprep.space/features">
-
-    <!-- Favicons -->
-    <link rel="icon" href="/favicon.ico">
-    <link rel="icon" href="/favicon-96x96.png" type="image/png">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <link rel="manifest" href="/site.webmanifest">
-
-    <!-- Fonts & Icons -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-    <style>
-        :root {
-            --primary: #3b82f6;
-            --primary-dark: #1d4ed8;
-            --primary-soft: #eff6ff;
-            --primary-glow: rgba(59, 130, 246, 0.2);
-            --secondary: #0f172a;
-            --secondary-light: #1e293b;
-            --accent-teal: #14b8a6;
-            --accent-teal-soft: #ccfbf1;
-            --accent-purple: #8b5cf6;
-            --accent-amber: #f59e0b;
-            --accent-rose: #f43f5e;
-            --text-main: #0f172a;
-            --text-muted: #475569;
-            --text-light: #64748b;
-            --bg-wash: #f8fafc;
-            --bg-white: #ffffff;
-            --border: #e2e8f0;
-            --border-hover: #cbd5e1;
-
-            --radius-sm: 10px;
-            --radius-md: 16px;
-            --radius-lg: 24px;
-            --radius-pill: 9999px;
-
-            --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
-            --shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-            --shadow-md: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
-            --shadow-lg: 0 20px 35px -10px rgba(0, 0, 0, 0.12);
+<!doctype html>
+<html class="sp-home light" lang="en" data-type="software">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="page-type" content="software" />
+    <meta name="site-kind" content="software" />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="icon" href="/favicon-96x96.png" type="image/png" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <script>
+      (() => {
+        const root = document.documentElement;
+        let savedTheme;
+        try {
+          savedTheme = localStorage.getItem('theme');
+        } catch {
+          // Public pages work when storage is unavailable.
         }
+        const theme = savedTheme === 'dark' ? 'dark' : 'light';
+        root.classList.toggle('light', theme === 'light');
+        root.classList.toggle('dark', theme === 'dark');
+        root.dataset.theme = theme === 'light' ? 'light_homepage' : 'dark_premium';
+      })();
+    </script>
+    <title>IISER IAT 2027 Prep Features | Mocks, Notes &amp; AI Tutor</title>
+    <meta name="description" content="Explore every tool inside IISER SmartPrep: 45 full-length IAT mock tests, 78 chapter Smart Lessons, 2017–2024 PYQs, study planning and AI doubt solving." />
+    <meta name="author" content="IISER SmartPrep" />
+    <link rel="canonical" href="https://iisersmartprep.space/features" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            -webkit-tap-highlight-color: transparent;
-        }
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="IISER SmartPrep" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:url" content="https://iisersmartprep.space/features" />
+    <meta property="og:title" content="IISER IAT 2027 Prep Features | Mocks, Notes &amp; AI Tutor" />
+    <meta property="og:description" content="Explore every tool inside IISER SmartPrep: 45 full-length IAT mock tests, 78 chapter Smart Lessons, 2017–2024 PYQs, study planning and AI doubt solving." />
+    <meta property="og:image" content="https://iisersmartprep.space/assets/images/iat-mock-tests-2027.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="IISER SmartPrep platform tools for IISER IAT 2027 preparation" />
 
-        html {
-            scroll-behavior: smooth;
-            font-size: 16px;
-            overflow-x: clip;
-        }
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="IISER IAT 2027 Prep Features | Mocks, Notes &amp; AI Tutor" />
+    <meta name="twitter:description" content="Explore every tool inside IISER SmartPrep: 45 full-length IAT mock tests, 78 chapter Smart Lessons, 2017–2024 PYQs, study planning and AI doubt solving." />
+    <meta name="twitter:image" content="https://iisersmartprep.space/assets/images/iat-mock-tests-2027.jpg" />
 
-        body {
-            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-            color: var(--text-main);
-            background: var(--bg-wash);
-            line-height: 1.6;
-            -webkit-font-smoothing: antialiased;
-            overflow-x: clip;
-            width: 100%;
-            max-width: 100%;
-        }
-
-        a {
-            text-decoration: none;
-            color: inherit;
-            transition: all 0.2s ease;
-        }
-
-        /* Reading Progress Bar */
-        .reading-progress-container {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 4px;
-            background: transparent;
-            z-index: 10001;
-        }
-
-        .reading-progress-bar {
-            height: 100%;
-            width: 0%;
-            background: linear-gradient(90deg, var(--primary), var(--accent-teal), var(--accent-purple));
-            border-radius: 0 2px 2px 0;
-            transition: width 0.1s ease-out;
-        }
-
-        /* Top Announcement Bar */
-        .top-announcement {
-            background: linear-gradient(90deg, #1e1b4b, #312e81, #1e1b4b);
-            color: #e0e7ff;
-            text-align: center;
-            padding: 0.45rem 0.75rem;
-            font-size: 0.82rem;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.5rem;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-            position: relative;
-            z-index: 1002;
-            line-height: 1.35;
-        }
-
-        .top-announcement a {
-            color: #38bdf8;
-            text-decoration: underline;
-            white-space: nowrap;
-        }
-
-        .container {
-            width: 92%;
-            max-width: 1240px;
-            margin: 0 auto;
-        }
-
-        /* Header Navigation */
-        header {
-            position: sticky;
-            top: 8px;
-            z-index: 1000;
-            display: flex;
-            justify-content: center;
-            margin-top: 6px;
-            pointer-events: none;
-        }
-
-        .nav-container {
-            pointer-events: auto;
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(226, 232, 240, 0.9);
-            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
-            padding: 0.6rem 1.5rem;
-            border-radius: var(--radius-pill);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            width: 92%;
-            max-width: 1240px;
-        }
-
-        .logo {
-            font-family: 'Outfit', sans-serif;
-            font-size: 1.2rem;
-            font-weight: 800;
-            color: var(--secondary);
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            white-space: nowrap;
-        }
-
-        .logo-icon {
-            width: 32px;
-            height: 32px;
-            background: linear-gradient(135deg, var(--primary), var(--accent-teal));
-            border-radius: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-weight: 800;
-            font-size: 0.9rem;
-            box-shadow: 0 4px 10px var(--primary-glow);
-            flex-shrink: 0;
-        }
-
-        .nav-links {
-            display: flex;
-            gap: 1.75rem;
-            align-items: center;
-        }
-
-        .nav-links a {
-            font-size: 0.9rem;
-            font-weight: 600;
-            color: var(--text-muted);
-        }
-
-        .nav-links a:hover, .nav-links a.active {
-            color: var(--primary);
-        }
-
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.5rem;
-            padding: 0.75rem 1.5rem;
-            border-radius: var(--radius-pill);
-            font-weight: 700;
-            font-size: 0.9rem;
-            cursor: pointer;
-            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-            border: none;
-            white-space: nowrap;
-        }
-
-        .btn-primary {
-            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-            color: #fff;
-            box-shadow: 0 4px 14px var(--primary-glow);
-        }
-
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(59, 130, 246, 0.35);
-        }
-
-        .btn-outline {
-            background: #fff;
-            color: var(--secondary);
-            border: 1px solid var(--border);
-        }
-
-        .btn-outline:hover {
-            border-color: var(--primary);
-            color: var(--primary);
-            background: var(--primary-soft);
-        }
-
-        /* Hero Section */
-        .hero-section {
-            padding: 2.5rem 0 3.5rem;
-            background: linear-gradient(180deg, #eff6ff 0%, #f8fafc 100%);
-            border-bottom: 1px solid var(--border);
-            text-align: center;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .pulse-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            padding: 0.4rem 1.1rem;
-            background: #dbeafe;
-            color: var(--primary-dark);
-            border-radius: var(--radius-pill);
-            font-size: 0.8rem;
-            font-weight: 800;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-            margin-bottom: 1.25rem;
-        }
-
-        .pulse-dot {
-            width: 8px;
-            height: 8px;
-            background: var(--primary);
-            border-radius: 50%;
-            box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7);
-            animation: pulse 1.8s infinite;
-        }
-
-        @keyframes pulse {
-            0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); }
-            70% { box-shadow: 0 0 0 8px rgba(59, 130, 246, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
-        }
-
-        .hero-title {
-            font-family: 'Outfit', sans-serif;
-            font-size: clamp(2.1rem, 4.8vw, 3.6rem);
-            font-weight: 800;
-            line-height: 1.15;
-            color: var(--secondary);
-            margin: 0 auto 1.25rem;
-            max-width: 980px;
-        }
-
-        .text-gradient {
-            background: linear-gradient(135deg, var(--primary) 0%, var(--accent-teal) 100%);
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .hero-lead {
-            font-size: 1.15rem;
-            color: var(--text-muted);
-            line-height: 1.7;
-            max-width: 820px;
-            margin: 0 auto 2.25rem;
-            font-weight: 500;
-        }
-
-        /* Filter Tabs */
-        .filter-section {
-            padding: 1.5rem 0;
-            background: #fff;
-            border-bottom: 1px solid var(--border);
-            position: sticky;
-            top: 65px;
-            z-index: 100;
-            box-shadow: var(--shadow-xs);
-        }
-
-        .chip-tabs {
-            display: flex;
-            gap: 0.6rem;
-            justify-content: center;
-            flex-wrap: wrap;
-        }
-
-        .chip-btn {
-            padding: 0.55rem 1.2rem;
-            border-radius: var(--radius-pill);
-            border: 1px solid var(--border);
-            background: var(--bg-wash);
-            color: var(--text-muted);
-            font-size: 0.88rem;
-            font-weight: 700;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            white-space: nowrap;
-            flex-shrink: 0;
-        }
-
-        .chip-btn:hover, .chip-btn.active {
-            background: var(--primary);
-            color: white;
-            border-color: var(--primary);
-            box-shadow: 0 4px 12px var(--primary-glow);
-        }
-
-        /* Features Grid */
-        .features-section {
-            padding: 4rem 0 5rem;
-        }
-
-        .features-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-            gap: 1.75rem;
-        }
-
-        .feature-card {
-            background: #fff;
-            border: 1px solid var(--border);
-            border-radius: var(--radius-lg);
-            padding: 2.25rem;
-            box-shadow: var(--shadow-xs);
-            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-            display: flex;
-            flex-direction: column;
-            position: relative;
-        }
-
-        .feature-card:hover {
-            transform: translateY(-5px);
-            border-color: var(--primary);
-            box-shadow: var(--shadow-md);
-        }
-
-        .card-icon-box {
-            width: 52px;
-            height: 52px;
-            border-radius: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.5rem;
-            margin-bottom: 1.25rem;
-            box-shadow: var(--shadow-xs);
-        }
-
-        .card-title {
-            font-family: 'Outfit', sans-serif;
-            font-size: 1.35rem;
-            font-weight: 800;
-            color: var(--secondary);
-            margin-bottom: 0.6rem;
-        }
-
-        .card-desc {
-            font-size: 0.95rem;
-            color: var(--text-muted);
-            line-height: 1.65;
-            margin-bottom: 1.25rem;
-        }
-
-        .feature-tag-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.35rem;
-            padding: 0.25rem 0.75rem;
-            border-radius: var(--radius-pill);
-            font-size: 0.75rem;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            margin-top: auto;
-            width: fit-content;
-        }
-
-        /* Comparison Section */
-        .comparison-section {
-            padding: 4.5rem 0;
-            background: #fff;
-            border-top: 1px solid var(--border);
-            border-bottom: 1px solid var(--border);
-        }
-
-        .comp-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-            gap: 2rem;
-            margin-top: 2.5rem;
-        }
-
-        .comp-card {
-            border-radius: var(--radius-lg);
-            padding: 2.25rem;
-            border: 1px solid var(--border);
-        }
-
-        .comp-bad {
-            background: #fff1f2;
-            border-color: #fecdd3;
-        }
-
-        .comp-good {
-            background: #f0fdf4;
-            border-color: #bbf7d0;
-            box-shadow: var(--shadow-md);
-        }
-
-        /* Bottom CTA Banner */
-        .bottom-cta-banner {
-            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-            border-radius: var(--radius-lg);
-            padding: 3.5rem 2.25rem;
-            text-align: center;
-            color: white;
-            margin: 4rem 0 2rem;
-            box-shadow: 0 15px 35px var(--primary-glow);
-        }
-
-        .bottom-cta-banner h2 {
-            font-family: 'Outfit', sans-serif;
-            font-size: 2.25rem;
-            font-weight: 800;
-            color: white !important;
-            margin-bottom: 0.75rem;
-        }
-
-        .bottom-cta-banner p {
-            color: #dbeafe;
-            font-size: 1.1rem;
-            max-width: 680px;
-            margin: 0 auto 2rem;
-        }
-
-        /* Footer */
-        footer {
-            background: #fff;
-            border-top: 1px solid var(--border);
-            padding: 4.5rem 0 2rem;
-        }
-
-        /* Mobile Breakpoints */
-        @media (max-width: 768px) {
-            .top-announcement {
-                font-size: 0.74rem;
-                padding: 0.35rem 0.5rem;
-                flex-direction: column;
-                gap: 0.15rem;
+    <!-- Structured Data -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebPage",
+          "@id": "https://iisersmartprep.space/features#page",
+          "url": "https://iisersmartprep.space/features",
+          "name": "IISER IAT 2027 Prep Features | Mocks, Notes & AI Tutor",
+          "description": "Explore every tool inside IISER SmartPrep: 45 full-length IAT mock tests, 78 chapter Smart Lessons, 2017–2024 PYQs, study planning and AI doubt solving.",
+          "inLanguage": "en-IN",
+          "dateModified": "2026-12-22",
+          "image": "https://iisersmartprep.space/assets/images/iat-mock-tests-2027.jpg",
+          "publisher": {
+            "@type": "Organization",
+            "name": "IISER SmartPrep",
+            "url": "https://iisersmartprep.space/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://iisersmartprep.space/apple-touch-icon.png",
+              "width": 180,
+              "height": 180
             }
-            header {
-                top: 6px;
-                position: sticky;
+          },
+          "breadcrumb": {
+            "@id": "https://iisersmartprep.space/features#breadcrumbs"
+          },
+          "mainEntity": {
+            "@id": "https://iisersmartprep.space/features#feature-list"
+          },
+          "about": {
+            "@type": "Thing",
+            "name": "IISER Aptitude Test (IAT) 2027 preparation platform"
+          }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "@id": "https://iisersmartprep.space/features#breadcrumbs",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "IISER SmartPrep",
+              "item": "https://iisersmartprep.space/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "Platform Features",
+              "item": "https://iisersmartprep.space/features"
             }
-            .nav-container {
-                width: 95%;
-                padding: 0.45rem 0.85rem;
+          ]
+        },
+        {
+          "@type": "SoftwareApplication",
+          "@id": "https://iisersmartprep.space/features#app",
+          "name": "IISER SmartPrep",
+          "url": "https://iisersmartprep.space/",
+          "applicationCategory": "EducationalApplication",
+          "operatingSystem": "Web",
+          "description": "Independent web preparation platform for the IISER Aptitude Test (IAT 2027) covering full-length mocks, quick mocks, Smart Notes, PYQs, study planning, mastery analytics, and AI doubt solving.",
+          "offers": [
+            {
+              "@type": "Offer",
+              "name": "Free Starter Plan",
+              "price": "0",
+              "priceCurrency": "INR"
+            },
+            {
+              "@type": "Offer",
+              "name": "IAT 2027 Pro Pass",
+              "price": "599",
+              "priceCurrency": "INR"
             }
-            .nav-links {
-                display: none;
+          ]
+        },
+        {
+          "@type": "ItemList",
+          "@id": "https://iisersmartprep.space/features#feature-list",
+          "name": "IISER SmartPrep core tools",
+          "numberOfItems": 9,
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "Full-Length IAT Mock Test Series", "url": "https://iisersmartprep.space/mock_test/full_mock_test_homepage" },
+            { "@type": "ListItem", "position": 2, "name": "Quick Mocks and Chapter Drills", "url": "https://iisersmartprep.space/mock_test/quick_mock_homepage" },
+            { "@type": "ListItem", "position": 3, "name": "Smart Lessons and Chapter Revision Notes", "url": "https://iisersmartprep.space/smart_notes/smart_notes_home" },
+            { "@type": "ListItem", "position": 4, "name": "Previous Year Questions (2017–2024)", "url": "https://iisersmartprep.space/pyqs/pyq" },
+            { "@type": "ListItem", "position": 5, "name": "My Path to IISER Weekly Study Planner", "url": "https://iisersmartprep.space/dashboard-react/?returnTo=path" },
+            { "@type": "ListItem", "position": 6, "name": "AI Doubt Solver", "url": "https://iisersmartprep.space/ai_tutor" },
+            { "@type": "ListItem", "position": 7, "name": "Performance Analytics and Readiness Tracking", "url": "https://iisersmartprep.space/dashboard-react/?returnTo=analytics" },
+            { "@type": "ListItem", "position": 8, "name": "Weak Areas and Spaced Revision Queue", "url": "https://iisersmartprep.space/dashboard-react/" },
+            { "@type": "ListItem", "position": 9, "name": "Master Formula Sheet and College Predictor", "url": "https://iisersmartprep.space/iiser-iat-college-predictor" }
+          ]
+        },
+        {
+          "@type": "FAQPage",
+          "@id": "https://iisersmartprep.space/features#faqs",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "What can I use for free on IISER SmartPrep?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "With a free account you get Full Mock 01 (60 questions, 180 minutes), free chapter revision notes, starter Smart Lessons, selected quick mocks and Physics chapter drills, My Path to IISER study planning, weak-area tracking, and the shared AI Doubt Solver daily pool."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "How many mock tests and chapter quizzes are included?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "The platform includes 45 full-length IAT mock tests (Easy, Medium and Hard), 319 quick and chapter tests, 1,404 chapter quiz questions across 78 interactive Smart Lessons, and 420 interactive previous year questions from 2017 to 2024."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "How does My Path to IISER build my study schedule?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Nothing is auto-generated until you confirm your preferences. You pick your daily study hours, preferred study window, academic stream (PCM, PCB or PCMB), focus subject, strongest subject and target campus, and SmartPrep generates a saved weekly plan that tracks verified progress."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Do Quick Mocks affect my full-mock performance score or readiness?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No. Quick Mocks are practice-only so you can drill speed and topics freely without distorting your full-length mock history, chapter mastery or overall readiness estimate. Exam readiness stays withheld until you have enough full-mock evidence."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "How does the AI Doubt Solver work and is there a daily limit?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "The AI Doubt Solver answers Physics, Chemistry, Mathematics and Biology questions with step-by-step LaTeX equations across four modes: Step by step, Hint only, Quick answer and Check my work. It is available to both Free and Pro users within a shared pool of 30 requests per IP per day (UTC)."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "What does the IAT 2027 Pro Pass cost and unlock?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "The IAT 2027 Pro Pass is a one-time payment of ₹599 valid for 365 days (at least through 15 July 2027). It unlocks Full Mocks 02 to 45, all 319 quick and chapter tests, all 420 interactive PYQs, and full access to all Smart Lessons modules and concept maps."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Does IISER SmartPrep work on mobile phones?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. Smart Notes, the dashboard, AI Doubt Solver, PYQs and the mock test interface all work in mobile browsers. For a three-hour full-length mock sitting, a laptop or tablet screen is more comfortable if available."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Is IISER SmartPrep officially affiliated with IISER?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No. IISER SmartPrep is an independent preparation platform created to help students prepare for the IISER Aptitude Test. Always check official exam dates, eligibility, syllabus changes and seat rules on iiseradmission.in."
+              }
             }
-            .btn-nav-login {
-                display: none !important;
-            }
-            .btn-nav-primary {
-                padding: 0.4rem 0.85rem !important;
-                font-size: 0.8rem !important;
-            }
-            .hero-section {
-                padding: 1.75rem 0 2.25rem;
-            }
-            .hero-title {
-                font-size: 1.75rem;
-            }
-            .chip-tabs {
-                justify-content: flex-start;
-                flex-wrap: nowrap;
-                overflow-x: auto;
-                -webkit-overflow-scrolling: touch;
-                padding-bottom: 0.35rem;
-                scrollbar-width: none;
-            }
-            .chip-tabs::-webkit-scrollbar {
-                display: none;
-            }
-            .features-grid, .comp-grid {
-                grid-template-columns: 1fr;
-            }
+          ]
         }
+      ]
+    }
+    </script>
 
-        @media (max-width: 420px) {
-            .nav-container {
-                width: 96%;
-                padding: 0.45rem 0.75rem;
-                gap: 0.4rem;
-            }
-            .bottom-cta-banner .btn {
-                max-width: 100%;
-                white-space: normal;
-                line-height: 1.3;
-                padding: 0.85rem 1.25rem !important;
-            }
-            header .logo-text-full {
-                display: none;
-            }
-            header .logo::after {
-                content: "SmartPrep";
-            }
-        }
-    </style>
-</head>
+    <link rel="preload" href="/assets/fonts/poppins-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/poppins-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/assets/css/homepage.css?v=20261219d" />
+    <link rel="stylesheet" href="/assets/css/features.css?v=20261222a" />
+    <script defer src="/config.js"></script>
+    <script defer src="/assets/js/features.js?v=20261222a"></script>
+  </head>
+  <body id="top">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <svg class="sp-symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <symbol id="sp-mark" viewBox="0 0 32 32">
+          <path d="M14 1.6a4 4 0 0 1 4 0l10 5.7a4 4 0 0 1 2 3.5v10.4a4 4 0 0 1-2 3.5l-10 5.7a4 4 0 0 1-4 0l-10-5.7a4 4 0 0 1-2-3.5V10.8a4 4 0 0 1 2-3.5z" fill="currentColor" stroke="none"/>
+          <path d="M6 12q6-.4 10 3.3Q20 11.6 26 12v9q-6-.5-10 3-4-3.5-10-3Z" fill="#fff" stroke="none"/>
+          <path d="M16 16v7" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M16 4q.7 4 4.5 4.5Q16.7 9 16 13q-.7-4-4.5-4.5Q15.3 8 16 4Z" stroke="none" fill="#fff"/>
+        </symbol>
+        <symbol id="sp-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+        <symbol id="sp-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+      </defs>
+    </svg>
 
-<body>
-    <!-- Reading Progress Bar -->
-    <div class="reading-progress-container">
-        <div class="reading-progress-bar" id="readingProgress"></div>
-    </div>
-
-    <!-- Top Announcement Bar -->
-    <div class="top-announcement">
-        <span>⚡ <strong>IISER IAT 2027 Engine Active:</strong> AI Tutor, 45+ TCS iON Mocks &amp; Verified Solutions.</span>
-        <a href="/login?mode=signup">Start Free Account &rarr;</a>
-    </div>
-
-    <!-- Header Navigation -->
-    <header>
-        <div class="nav-container">
-            <a href="/" class="logo">
-                <div class="logo-icon">I</div>
-                <span class="logo-text-full">IISER SmartPrep</span>
-            </a>
-            <nav class="nav-links">
-                <a href="/ai_tutor">AI Tutor</a>
-                <a href="/pyqs/pyq">PYQ Hub</a>
-                <a href="/mock_test/full_mock_test_homepage">Mock Tests</a>
-                <a href="/features" class="active">Features</a>
-                <a href="/news/iiser-iat-2027-preparation-strategy">Guides</a>
-            </nav>
-            <div id="auth-buttons-container" style="display:flex;gap:0.5rem;align-items:center;">
-                <a href="/login" class="btn btn-outline btn-nav-login" style="padding:0.45rem 1rem;font-size:0.85rem;">Log In</a>
-                <a href="/login?mode=signup" class="btn btn-primary btn-nav-primary" style="padding:0.45rem 1.1rem;font-size:0.85rem;">Get Started</a>
+    <header class="masthead">
+      <div class="sp-head sp-wrap">
+        <a class="sp-brand" href="/"><svg aria-hidden="true"><use href="#sp-mark"/></svg><span>IISER <b>SmartPrep</b></span></a>
+        <a class="sp-login sp-mobile" href="/login">Log in</a>
+        <button class="sp-icon sp-mobile" id="open-menu" type="button" hidden aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu" aria-haspopup="dialog">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+        <nav class="sp-nav" aria-label="Main navigation">
+          <a class="sp-button sp-mobile" href="/login?mode=signup">Start preparing <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+          <details>
+            <summary>Learn <svg aria-hidden="true"><use href="#sp-chevron"/></svg></summary>
+            <div class="sp-list">
+              <a href="/smart_notes/smart_notes_home">Smart Notes</a>
+              <a href="/ai_tutor">AI Doubt Solver</a>
+              <a href="/features" aria-current="page">Platform features</a>
+              <span>Subject formula sheets</span>
+              <a href="/news/iiser-iat-formula-sheet?subject=physics#physics-formulas">Physics</a>
+              <a href="/news/iiser-iat-formula-sheet?subject=chemistry#chemistry-formulas">Chemistry</a>
+              <a href="/news/iiser-iat-formula-sheet?subject=math#mathematics-formulas">Mathematics</a>
+              <a href="/news/iiser-iat-formula-sheet?subject=biology#biology-formulas">Biology</a>
             </div>
-        </div>
+          </details>
+          <details>
+            <summary>Mock Tests <svg aria-hidden="true"><use href="#sp-chevron"/></svg></summary>
+            <div class="sp-list">
+              <a href="/mock_test/full_mock_test_homepage">Full-length mock tests</a>
+              <a href="/mock_test/quick_mock_homepage?filter=misc#library-workspace">Quick mocks</a>
+              <a href="/mock_test/quick_mock_homepage#topicsList">Chapter-wise practice</a>
+              <a href="/login?mode=signup&amp;redirect=%2Fmock_test%2Ffull_mock_test_homepage%3FpendingMock%3D1">Free Mock Test 01 <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+            </div>
+          </details>
+          <a href="/pyqs/pyq">PYQs</a>
+          <details>
+            <summary>Resources <svg aria-hidden="true"><use href="#sp-chevron"/></svg></summary>
+            <div class="sp-list">
+              <a href="/iiser-iat-college-predictor">College Predictor</a>
+              <a href="/news/iiser-iat-marks-vs-rank-2026">Marks vs Rank</a>
+              <a href="/news/iiser-iat-formula-sheet">Formula Sheet</a>
+              <a href="/news/iat-syllabus-2026-checklist">Syllabus Checklist</a>
+              <a href="/news/iiser-iat-2027-preparation-strategy">Preparation Strategy</a>
+              <a href="/news-and-announcements">All preparation guides</a>
+            </div>
+          </details>
+          <a href="/#pricing">Pricing</a>
+          <div class="sp-actions">
+            <button class="sp-icon" id="themeToggleBtn" type="button" aria-label="Switch to dark theme" hidden>
+              <svg class="sp-moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 14.2A8.8 8.8 0 0 1 9.8 3.2a9.1 9.1 0 1 0 11 11Z"/></svg>
+              <svg class="sp-sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+              <span class="sp-mobile">Dark theme</span>
+            </button>
+            <a class="sp-login" href="/login">Log in</a>
+            <a class="sp-button sp-desktop" id="roadmap-btn" href="/login?mode=signup">Get started <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+          </div>
+        </nav>
+      </div>
     </header>
 
-    <!-- Hero Section -->
-    <section class="hero-section">
-        <div class="container">
-            <div class="pulse-badge">
-                <div class="pulse-dot"></div>
-                Engineered Exclusively for IISER Aspirants
+    <dialog id="mobile-menu" aria-labelledby="menu-title">
+      <div class="sp-menu-top">
+        <strong id="menu-title">Menu</strong>
+        <button type="button" class="sp-icon" aria-label="Close menu" autofocus><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+      </div>
+    </dialog>
+
+    <main id="main-content" tabindex="-1">
+      <!-- Hero -->
+      <section class="ft-hero" aria-labelledby="features-title">
+        <div class="sp-wrap ft-opening">
+          <div class="ft-copy">
+            <nav class="ft-crumb" aria-label="Breadcrumb">
+              <a href="/">Home</a>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page">Platform features</span>
+            </nav>
+            <p class="edition">IISER Aptitude Test <span>2027</span></p>
+            <h1 id="features-title">Everything you need for <em>IISER IAT 2027.<svg class="swash" aria-hidden="true" viewBox="0 0 360 28" preserveAspectRatio="none"><path d="M3 17Q84 2 192 4C246 4 333 9 357 21Q360 24 355 23C255 5 129 10 9 25C5 26 -1 20 3 17Z"/><path d="M45 24Q105 13 198 14Q144 15 48 26Z"/></svg></em></h1>
+            <p class="lead">One focused workspace combining study planning, 78 interactive chapter lessons, 45 full-length CBT mocks, 2017–2024 PYQs, spaced revision and AI doubt solving across Physics, Chemistry, Mathematics and Biology.</p>
+            <div class="sp-ctas">
+              <a class="sp-button" href="/login?mode=signup"><span>Start preparing free</span> <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+              <a class="text-link" href="#feature-library">Explore all 9 tools <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
             </div>
+            <p class="start-note"><svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12l6 6L21 6"/></svg>Free Mock 01 and chapter revision notes included. No card required.</p>
+          </div>
 
-            <h1 class="hero-title">
-                The Complete IISER IAT Preparation Suite <br>
-                <span class="text-gradient">Powered by Real-Time AI &amp; TCS iON Simulation</span>
-            </h1>
+          <div class="ft-desk-wrap">
+            <div class="ft-desk">
+              <div class="ft-desk-bar">
+                <h2><svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 14h4"/></svg> Inside SmartPrep</h2>
+                <span>4 connected pillars</span>
+              </div>
+              <div class="ft-tabs" role="tablist" aria-label="Platform pillars">
+                <button type="button" role="tab" id="tab-plan" aria-controls="panel-plan" aria-selected="true" tabindex="0">Plan</button>
+                <button type="button" role="tab" id="tab-learn" aria-controls="panel-learn" aria-selected="false" tabindex="-1">Learn</button>
+                <button type="button" role="tab" id="tab-practise" aria-controls="panel-practise" aria-selected="false" tabindex="-1">Practise</button>
+                <button type="button" role="tab" id="tab-analyse" aria-controls="panel-analyse" aria-selected="false" tabindex="-1">Analyse</button>
+              </div>
 
-            <p class="hero-lead">
-                Built from the ground up for serious science candidates. Combining 45 full-length TCS iON simulated mocks, 2017–2024 verified PYQs, chapter-wise drills, and AI step-by-step doubt resolution.
-            </p>
+              <div class="ft-panel" role="tabpanel" id="panel-plan" aria-labelledby="tab-plan">
+                <div class="ft-panel-head">
+                  <div>
+                    <h3>Your confirmed weekly roadmap</h3>
+                    <p>Set your own daily hours, academic stream and target campus before a schedule is generated.</p>
+                  </div>
+                  <img src="/assets/dashboard/path.svg" alt="" width="112" height="78" />
+                </div>
+                <ul class="ft-panel-list">
+                  <li><svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><span>Tailored for PCM, PCB or PCMB students balancing school, boards or drop year.</span></li>
+                  <li><svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><span>Verified completions stay locked to actual sessions — no fake future checkoffs.</span></li>
+                  <li><svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><span>Saved to your account so your plan restores across devices.</span></li>
+                </ul>
+                <div class="ft-panel-foot">
+                  <span>Zero dummy plans for new accounts</span>
+                  <a href="/dashboard-react/?returnTo=path">Open My Path <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+                </div>
+              </div>
 
-            <div style="display:flex;justify-content:center;gap:1rem;flex-wrap:wrap;margin-bottom:2.5rem;">
-                <a href="/login?mode=signup" class="btn btn-primary" style="padding:0.9rem 2.25rem;font-size:1rem;">
-                    🚀 Start Free Account (Takes 10 Seconds)
-                </a>
-                <a href="#features" class="btn btn-outline" style="padding:0.9rem 2rem;font-size:0.95rem;">
-                    ⚡ Explore Feature Suite
-                </a>
+              <div class="ft-panel" role="tabpanel" id="panel-learn" aria-labelledby="tab-learn" hidden>
+                <div class="ft-panel-head">
+                  <div>
+                    <h3>Smart Notes, lessons &amp; formula sheets</h3>
+                    <p>Move from NCERT-aligned short revision notes into deep multi-module chapter lessons.</p>
+                  </div>
+                  <img src="/assets/dashboard/lessons.svg" alt="" width="112" height="78" />
+                </div>
+                <ul class="ft-panel-list">
+                  <li><svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><span>79 chapter &amp; guide entries: 28 Physics, 23 Chemistry, 17 Maths and 10 Biology.</span></li>
+                  <li><svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><span>1,404 chapter quiz questions graded strictly with worked explanations.</span></li>
+                  <li><svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><span>344 searchable formula entries for fast pre-mock recall.</span></li>
+                </ul>
+                <div class="ft-panel-foot">
+                  <span>Free revision notes on every chapter</span>
+                  <a href="/smart_notes/smart_notes_home">Browse Smart Notes <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+                </div>
+              </div>
+
+              <div class="ft-panel" role="tabpanel" id="panel-practise" aria-labelledby="tab-practise" hidden>
+                <div class="ft-panel-head">
+                  <div>
+                    <h3>Timed CBT mocks &amp; real past papers</h3>
+                    <p>Build exam stamina in a 60-question, 180-minute computer-based test layout.</p>
+                  </div>
+                  <img src="/assets/dashboard/mocks.svg" alt="" width="112" height="78" />
+                </div>
+                <ul class="ft-panel-list">
+                  <li><svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><span>45 full-length papers tagged Easy, Medium and Hard (+4 / −1 / 0 scoring).</span></li>
+                  <li><svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><span>319 quick mocks and chapter drills for focused 15–30 minute sessions.</span></li>
+                  <li><svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><span>420 interactive PYQs (2017–2024) with worked solutions.</span></li>
+                </ul>
+                <div class="ft-panel-foot">
+                  <span>Full Mock 01 is free to attempt</span>
+                  <a href="/mock_test/full_mock_test_homepage">Explore mocks <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+                </div>
+              </div>
+
+              <div class="ft-panel" role="tabpanel" id="panel-analyse" aria-labelledby="tab-analyse" hidden>
+                <div class="ft-panel-head">
+                  <div>
+                    <h3>Evidence-backed analytics &amp; revision</h3>
+                    <p>Separate active mistakes from resolved topics and see exactly what needs attention next.</p>
+                  </div>
+                  <img src="/assets/dashboard/observatory.svg" alt="" width="112" height="78" />
+                </div>
+                <ul class="ft-panel-list">
+                  <li><svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><span>Subject-scoped chapter feedback so one subject never contaminates another.</span></li>
+                  <li><svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><span>Chapter mastery (0–100) weighted across accuracy, consistency and evidence.</span></li>
+                  <li><svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><span>Shorter 2-day spaced review whenever a retake score dips.</span></li>
+                </ul>
+                <div class="ft-panel-foot">
+                  <span>Honest empty states until you test</span>
+                  <a href="/dashboard-react/?returnTo=analytics">View analytics <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+                </div>
+              </div>
             </div>
+          </div>
         </div>
-    </section>
+      </section>
 
-    <!-- Filter Bar -->
-    <section class="filter-section">
-        <div class="container">
-            <div class="chip-tabs">
-                <button class="chip-btn active" onclick="filterFeatures('all', this)">All Features</button>
-                <button class="chip-btn" onclick="filterFeatures('ai', this)">AI Guidance &amp; Tutor 🤖</button>
-                <button class="chip-btn" onclick="filterFeatures('cbt', this)">CBT Mock Engine 💻</button>
-                <button class="chip-btn" onclick="filterFeatures('pyq', this)">PYQ Vault &amp; Solutions 📚</button>
-                <button class="chip-btn" onclick="filterFeatures('analytics', this)">Analytics &amp; Rank 📊</button>
-            </div>
+      <!-- Verified Inventory Bar -->
+      <section class="ft-inventory" aria-label="Platform library totals">
+        <div class="sp-wrap">
+          <a class="ft-inv-note" href="#comparison">Free &amp; Pro Pass (₹599) <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+          <dl class="ft-inv-stats">
+            <div><dd>45</dd><dt>Full-length mocks</dt></div>
+            <div><dd>319</dd><dt>Quick &amp; chapter tests</dt></div>
+            <div><dd>79</dd><dt>Notes &amp; guides</dt></div>
+            <div><dd>420</dd><dt>Interactive PYQs</dt></div>
+            <div><dd>344</dd><dt>Formula entries</dt></div>
+          </dl>
         </div>
-    </section>
+      </section>
 
-    <!-- Features Section -->
-    <section class="features-section" id="features">
-        <div class="container">
-            <div class="features-grid">
-
-                <!-- 1. AI Tutor V2 -->
-                <div class="feature-card" data-cat="ai">
-                    <div class="card-icon-box" style="background:#eff6ff;color:#3b82f6;">
-                        <i class="fas fa-robot"></i>
-                    </div>
-                    <h2 class="card-title">24/7 AI Smart Coach V2</h2>
-                    <p class="card-desc">
-                        Instant doubt-clearing engine trained specifically on IISER IAT Physics, Chemistry, Math, and Biology syllabus with step-by-step derivations.
-                    </p>
-                    <span class="feature-tag-pill" style="background:#eff6ff;color:#1d4ed8;">AI Powered</span>
-                </div>
-
-                <!-- 2. TCS iON Exam Engine -->
-                <div class="feature-card" data-cat="cbt">
-                    <div class="card-icon-box" style="background:#ccfbf1;color:#14b8a6;">
-                        <i class="fas fa-desktop"></i>
-                    </div>
-                    <h2 class="card-title">Exact TCS iON CBT Interface</h2>
-                    <p class="card-desc">
-                        Attempt tests on an exact replica of the computer screen used on exam day. Features official palette, section timer, and formula sheet controls.
-                    </p>
-                    <span class="feature-tag-pill" style="background:#ccfbf1;color:#0f766e;">Exam Replica</span>
-                </div>
-
-                <!-- 3. Chapter-Wise PYQ Engine -->
-                <div class="feature-card" data-cat="pyq">
-                    <div class="card-icon-box" style="background:#f3e8ff;color:#8b5cf6;">
-                        <i class="fas fa-layer-group"></i>
-                    </div>
-                    <h2 class="card-title">Chapter-Wise PYQs &amp; Step-by-Step Solutions</h2>
-                    <p class="card-desc">
-                        Archived official IAT papers (2017–2024) categorized by chapter (Rotational Motion, Organic Reaction Mechanisms, Calculus, Genetics) with step-by-step derivations.
-                    </p>
-                    <span class="feature-tag-pill" style="background:#f3e8ff;color:#6b21a8;">Targeted Practice</span>
-                </div>
-
-                <!-- 4. 45+ Full Length Mocks -->
-                <div class="feature-card" data-cat="cbt">
-                    <div class="card-icon-box" style="background:#fef3c7;color:#f59e0b;">
-                        <i class="fas fa-file-alt"></i>
-                    </div>
-                    <h2 class="card-title">45+ Full Pattern Mock Series</h2>
-                    <p class="card-desc">
-                        60-question 180-minute full-length mocks structured strictly according to the latest IAT weightage &amp; difficulty curves.
-                    </p>
-                    <span class="feature-tag-pill" style="background:#fef3c7;color:#b45309;">Full Length</span>
-                </div>
-
-                <!-- 5. Weak Area Diagnostic -->
-                <div class="feature-card" data-cat="analytics">
-                    <div class="card-icon-box" style="background:#ffe4e6;color:#f43f5e;">
-                        <i class="fas fa-chart-line"></i>
-                    </div>
-                    <h2 class="card-title">Automated Weak-Area Diagnostic</h2>
-                    <p class="card-desc">
-                        Advanced algorithmic breakdown after every test identifying exact chapters, time leaks, and silly mistakes losing you negative marks.
-                    </p>
-                    <span class="feature-tag-pill" style="background:#ffe4e6;color:#be123c;">Smart Analytics</span>
-                </div>
-
-                <!-- 6. All-India Rank Predictor -->
-                <div class="feature-card" data-cat="analytics">
-                    <div class="card-icon-box" style="background:#dcfce7;color:#15803d;">
-                        <i class="fas fa-trophy"></i>
-                    </div>
-                    <h2 class="card-title">All-India Rank &amp; College Predictor</h2>
-                    <p class="card-desc">
-                        Real-time rank estimation and seat admission probability across IISER Pune, Kolkata, Mohali, Bhopal, Thiruvananthapuram, Tirupati &amp; Berhampur.
-                    </p>
-                    <span class="feature-tag-pill" style="background:#dcfce7;color:#15803d;">Rank Predictor</span>
-                </div>
-
-                <!-- 7. High-Yield Smart Notes -->
-                <div class="feature-card" data-cat="pyq">
-                    <div class="card-icon-box" style="background:#eff6ff;color:#3b82f6;">
-                        <i class="fas fa-book-open"></i>
-                    </div>
-                    <h2 class="card-title">High-Yield Smart Concept Notes</h2>
-                    <p class="card-desc">
-                        Concise, exam-first revision notes highlighting high-weightage formulas, key reactions, and frequent IAT trick questions.
-                    </p>
-                    <span class="feature-tag-pill" style="background:#eff6ff;color:#1d4ed8;">High Yield</span>
-                </div>
-
-                <!-- 8. Spaced Revision Planner -->
-                <div class="feature-card" data-cat="ai">
-                    <div class="card-icon-box" style="background:#f3e8ff;color:#8b5cf6;">
-                        <i class="fas fa-calendar-check"></i>
-                    </div>
-                    <h2 class="card-title">Adaptive Spaced Revision Planner</h2>
-                    <p class="card-desc">
-                        Intelligent scheduler that automatically prompts you to review weak topics at optimal memory retention intervals before exam day.
-                    </p>
-                    <span class="feature-tag-pill" style="background:#f3e8ff;color:#6b21a8;">Retention Engine</span>
-                </div>
-
-                <!-- 9. Quick 30-Min Diagnostics -->
-                <div class="feature-card" data-cat="cbt">
-                    <div class="card-icon-box" style="background:#ccfbf1;color:#14b8a6;">
-                        <i class="fas fa-bolt"></i>
-                    </div>
-                    <h2 class="card-title">30-Min Rapid Quick Mocks</h2>
-                    <p class="card-desc">
-                        Short diagnostic micro-tests generated every 2 days to test your speed and accuracy without requiring 3 full hours.
-                    </p>
-                    <span class="feature-tag-pill" style="background:#ccfbf1;color:#0f766e;">Rapid Test</span>
-                </div>
-
+      <!-- Filterable Feature Library -->
+      <section class="ft-library" id="feature-library" aria-labelledby="library-title">
+        <div class="sp-wrap">
+          <div class="ft-lib-top">
+            <div class="ft-section-head">
+              <p class="edition">Complete tool suite</p>
+              <h2 id="library-title">Every tool built for <em>IAT preparation.</em></h2>
+              <p>Filter by stage of study or jump straight into any workspace. Every feature connects to the same progress history inside your student dashboard.</p>
             </div>
+            <p class="ft-count" id="ft-result-count" aria-live="polite">Showing all 9 tools</p>
+          </div>
 
-            <!-- Comparison Table Section -->
-            <div class="comparison-section">
-                <div style="text-align:center;max-width:700px;margin:0 auto 2.5rem;">
-                    <h2 style="font-family:'Outfit',sans-serif;font-size:2rem;font-weight:800;color:var(--secondary);">
-                        Why IISER SmartPrep Beats Offline Coaching &amp; PDFs
-                    </h2>
-                    <p style="color:var(--text-muted);font-size:1.02rem;">
-                        Standard coaching institutes treat IAT as an afterthought next to JEE/NEET. We are built 100% exclusively for IISER admissions.
-                    </p>
-                </div>
+          <div class="ft-filters" role="group" aria-label="Filter features by category">
+            <button type="button" class="ft-chip" data-filter="all" aria-pressed="true">All tools</button>
+            <button type="button" class="ft-chip" data-filter="practice" aria-pressed="false">Mocks &amp; PYQs</button>
+            <button type="button" class="ft-chip" data-filter="learn" aria-pressed="false">Learn &amp; Revise</button>
+            <button type="button" class="ft-chip" data-filter="plan" aria-pressed="false">Plan &amp; AI Tutor</button>
+            <button type="button" class="ft-chip" data-filter="analytics" aria-pressed="false">Analytics</button>
+          </div>
 
-                <div class="comp-grid">
-                    <div class="comp-card comp-bad">
-                        <h3 style="font-family:'Outfit',sans-serif;font-size:1.3rem;font-weight:800;color:#be123c;margin-bottom:1.25rem;">
-                            ❌ General Coaching / Paper PDFs
-                        </h3>
-                        <ul style="list-style:none;display:flex;flex-direction:column;gap:0.75rem;font-size:0.92rem;color:var(--text-muted);">
-                            <li>❌ Paper PDFs with unverified answer keys and missing steps</li>
-                            <li>❌ No screen timer simulation (unprepared for TCS computer exam)</li>
-                            <li>❌ No feedback on chapter weak areas or negative marks</li>
-                            <li>❌ High fee (₹20,000 – ₹45,000) for general JEE/NEET content</li>
-                        </ul>
-                    </div>
+          <div class="ft-grid">
+            <article class="ft-card" data-cat="practice">
+              <div class="ft-card-top">
+                <div class="ft-card-ico"><svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6M9 13h6M9 17h3"/></svg></div>
+                <span class="ft-tier is-free">Mock 01 free</span>
+              </div>
+              <h3>Full-Length Mock Test Series</h3>
+              <p>Attempt 45 original 60-question, 180-minute papers across Physics, Chemistry, Mathematics and Biology with an exam-style question palette, timer and mark-for-review controls.</p>
+              <ul class="ft-card-meta">
+                <li>12 Easy, 17 Medium and 16 Hard papers</li>
+                <li>Standard +4 / −1 / 0 scoring out of 240 marks</li>
+                <li>Post-test filter for Incorrect &amp; Unattempted items</li>
+              </ul>
+              <a class="ft-card-link" href="/mock_test/full_mock_test_homepage">Open full mocks <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+            </article>
 
-                    <div class="comp-card comp-good">
-                        <h3 style="font-family:'Outfit',sans-serif;font-size:1.3rem;font-weight:800;color:#15803d;margin-bottom:1.25rem;">
-                            🚀 The IISER SmartPrep Platform
-                        </h3>
-                        <ul style="list-style:none;display:flex;flex-direction:column;gap:0.75rem;font-size:0.92rem;color:var(--text-main);">
-                            <li>✓ Step-by-step AI derivations for PYQ and practice questions</li>
-                            <li>✓ Exact TCS iON computer screen layout, palette &amp; timer</li>
-                            <li>✓ Cutoff &amp; rank analytics based on historical JAC trends</li>
-                            <li>✓ Free starter mocks &amp; notes &bull; Full Target IAT 2027 Pro Pass (&#8377;599)</li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
+            <article class="ft-card" data-cat="practice">
+              <div class="ft-card-top">
+                <div class="ft-card-ico" data-tone="chem"><svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-13h-7z"/></svg></div>
+                <span class="ft-tier is-free">Starter sets free</span>
+              </div>
+              <h3>Quick Mocks &amp; Chapter Drills</h3>
+              <p>Short targeted sets for days when you do not have three full hours. Practice-only quick mocks build speed and confidence without skewing your full-length exam readiness.</p>
+              <ul class="ft-card-meta">
+                <li>319 combined quick mocks and chapter tests</li>
+                <li>10 quick mocks and 8 Physics drills free</li>
+                <li>Kept cleanly separate from full-mock history</li>
+              </ul>
+              <a class="ft-card-link" href="/mock_test/quick_mock_homepage">Browse quick mocks <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+            </article>
 
-            <!-- Bottom CTA Banner -->
-            <div class="bottom-cta-banner">
-                <h2>Ready to Start Your IISER Journey?</h2>
-                <p>Prepare for IISER IAT 2027 using official 2017–2024 PYQs, CBT full mocks, and AI doubt clearing.</p>
-                <a href="/login?mode=signup" class="btn" style="background:#fff;color:var(--primary-dark);padding:0.95rem 2.5rem;font-size:1.05rem;">
-                    Create Free Account &rarr;
-                </a>
-            </div>
+            <article class="ft-card" data-cat="learn">
+              <div class="ft-card-top">
+                <div class="ft-card-ico" data-tone="bio"><svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 4v14q5-1 10 2 5-3 10-2V4q-6-1-10 2zm0 0v14"/></svg></div>
+                <span class="ft-tier is-free">Free notes</span>
+              </div>
+              <h3>Smart Notes &amp; Interactive Lessons</h3>
+              <p>Revise concise, crawlable chapter notes freely, then step inside structured multi-module Smart Lessons with concept maps and an 18-question graded chapter quiz.</p>
+              <ul class="ft-card-meta">
+                <li>79 chapter &amp; guide entries across PCMB</li>
+                <li>78 interactive lessons (28P · 23C · 17M · 10B)</li>
+                <li>1,404 chapter quiz questions with explanations</li>
+              </ul>
+              <a class="ft-card-link" href="/smart_notes/smart_notes_home">Open Smart Notes <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+            </article>
 
+            <article class="ft-card" data-cat="practice">
+              <div class="ft-card-top">
+                <div class="ft-card-ico" data-tone="math"><svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h9l5 5v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M14 4v5h5M8 13h8M8 17h5"/></svg></div>
+                <span class="ft-tier">2017–2024 bank</span>
+              </div>
+              <h3>Previous Year Questions (PYQs)</h3>
+              <p>Study real past IISER Aptitude Test papers by year or practise them interactively with worked solutions to understand actual question depth, difficulty and topic frequency.</p>
+              <ul class="ft-card-meta">
+                <li>420 interactive PYQ questions (2017–2024)</li>
+                <li>Full paper view and timed test mode</li>
+                <li>Dedicated solutions for Physics, Chemistry, Maths &amp; Bio</li>
+              </ul>
+              <a class="ft-card-link" href="/pyqs/pyq">Explore PYQ library <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+            </article>
+
+            <article class="ft-card" data-cat="plan">
+              <div class="ft-card-top">
+                <div class="ft-card-ico"><svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 9h18M8 14h3m3 0h2m-8 4h8"/></svg></div>
+                <span class="ft-tier is-free">Free &amp; Pro</span>
+              </div>
+              <h3>My Path to IISER Study Planner</h3>
+              <p>Build a realistic weekly timetable once you confirm your daily study time, preferred window, stream, strongest subject, focus subject and target campus.</p>
+              <ul class="ft-card-meta">
+                <li>No auto-generated default schedule before setup</li>
+                <li>Future session checkoffs stay locked until due</li>
+                <li>Persists to your account across devices</li>
+              </ul>
+              <a class="ft-card-link" href="/dashboard-react/?returnTo=path">Create your plan <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+            </article>
+
+            <article class="ft-card" data-cat="plan">
+              <div class="ft-card-top">
+                <div class="ft-card-ico" data-tone="chem"><svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg></div>
+                <span class="ft-tier is-free">30/day shared pool</span>
+              </div>
+              <h3>AI Doubt Solver</h3>
+              <p>Ask Physics, Chemistry, Mathematics or Biology questions anytime and read clean LaTeX derivations across Step by step, Hint only, Quick answer and Check my work modes.</p>
+              <ul class="ft-card-meta">
+                <li>Real-time streamed LaTeX math formatting</li>
+                <li>Uses your recent dashboard metrics when signed in</li>
+                <li>Shared pool of 30 requests/IP/day (UTC)</li>
+              </ul>
+              <a class="ft-card-link" href="/ai_tutor">Ask the AI Tutor <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+            </article>
+
+            <article class="ft-card" data-cat="analytics">
+              <div class="ft-card-top">
+                <div class="ft-card-ico" data-tone="slate"><svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M7 16v-5M12 16V7M17 16v-3"/></svg></div>
+                <span class="ft-tier is-free">Free &amp; Pro</span>
+              </div>
+              <h3>Performance Analytics &amp; Mastery</h3>
+              <p>Track accuracy, negative marks lost, question speed and chapter mastery (0–100) weighted across accuracy (50%), consistency (20%), improvement (15%) and quiz evidence (15%).</p>
+              <ul class="ft-card-meta">
+                <li>Overall readiness stays withheld until enough mocks</li>
+                <li>Same-day repeats flagged honestly, no inflated scores</li>
+                <li>Subject-isolated post-quiz delta comparisons</li>
+              </ul>
+              <a class="ft-card-link" href="/dashboard-react/?returnTo=analytics">See performance <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+            </article>
+
+            <article class="ft-card" data-cat="analytics">
+              <div class="ft-card-top">
+                <div class="ft-card-ico" data-tone="math"><svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg></div>
+                <span class="ft-tier is-free">Free &amp; Pro</span>
+              </div>
+              <h3>Weak Areas &amp; Spaced Revision</h3>
+              <p>Every concept you miss is tracked separately from concepts you recently fixed, so your dashboard always surfaces active mistakes first alongside a clear next review date.</p>
+              <ul class="ft-card-meta">
+                <li>Active misses split cleanly from recently resolved</li>
+                <li>Exact reconciled topic counts across all 4 subjects</li>
+                <li>Declining retakes capped at a 2-day review interval</li>
+              </ul>
+              <a class="ft-card-link" href="/dashboard-react/?returnTo=dashboard">Open dashboard <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+            </article>
+
+            <article class="ft-card" data-cat="learn">
+              <div class="ft-card-top">
+                <div class="ft-card-ico" data-tone="bio"><svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/></svg></div>
+                <span class="ft-tier is-free">Open tools</span>
+              </div>
+              <h3>Formula Sheet &amp; College Predictor</h3>
+              <p>Look up high-yield formulas across PCMB and estimate campus options across IISER Pune, Kolkata, Mohali, Bhopal, Thiruvananthapuram, Tirupati and Berhampur using historical cutoff data.</p>
+              <ul class="ft-card-meta">
+                <li>344 formula entries indexed by subject</li>
+                <li>Reference syllabus checklist &amp; marks-vs-rank guides</li>
+                <li>Historical cutoff estimates (not official predictions)</li>
+              </ul>
+              <a class="ft-card-link" href="/iiser-iat-college-predictor">Try College Predictor <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+            </article>
+          </div>
         </div>
-    </section>
+      </section>
 
-    <!-- Footer -->
-    <footer>
-        <div class="container">
-            <div style="display:flex;flex-wrap:wrap;gap:3rem;justify-content:space-between;margin-bottom:3rem;">
-                <div style="max-width:340px;width:100%;">
-                    <a href="/" class="logo" style="margin-bottom:1rem;">
-                        <div class="logo-icon">I</div>
-                        IISER SmartPrep
-                    </a>
-                    <p style="color:var(--text-muted);font-size:0.9rem;">Empowering scientific minds to reach India's premier research institutes through data-driven strategy and targeted practice.</p>
-                </div>
-                <div style="display:flex;gap:4rem;flex-wrap:wrap;">
-                    <div>
-                        <p style="margin-bottom:1rem;font-size:0.9rem;font-weight:700;color:var(--secondary);text-transform:uppercase;letter-spacing:0.05em;">Platform</p>
-                        <ul style="display:flex;flex-direction:column;gap:0.65rem;list-style:none;">
-                            <li><a href="/ai_tutor" style="color:var(--text-muted);font-size:0.9rem;">AI Tutor</a></li>
-                            <li><a href="/mock_test/full_mock_test_homepage" style="color:var(--text-muted);font-size:0.9rem;">Mock Tests</a></li>
-                            <li><a href="/pyqs/pyq" style="color:var(--text-muted);font-size:0.9rem;">PYQ Hub</a></li>
-                        </ul>
-                    </div>
-                    <div>
-                        <p style="margin-bottom:1rem;font-size:0.9rem;font-weight:700;color:var(--secondary);text-transform:uppercase;letter-spacing:0.05em;">Guides</p>
-                        <ul style="display:flex;flex-direction:column;gap:0.65rem;list-style:none;">
-                            <li><a href="https://sciprep.in" target="_blank" rel="noopener noreferrer" style="color:#059669;font-weight:700;font-size:0.9rem;">SciPrep.in (NEST) ↗</a></li>
-                            <li><a href="/news/sciprep-nest-study-material-launch" style="color:var(--text-muted);font-size:0.9rem;">SciPrep Launch News</a></li>
-                            <li><a href="/news/iiser-iat-2027-preparation-strategy" style="color:var(--text-muted);font-size:0.9rem;">IAT 2027 Strategy</a></li>
-                            <li><a href="/news/iat-syllabus-2026-checklist" style="color:var(--text-muted);font-size:0.9rem;">Syllabus Checklist</a></li>
-                            <li><a href="/news/iiser-iat-vs-jee-the-complete-guide" style="color:var(--text-muted);font-size:0.9rem;">IAT vs JEE Guide</a></li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-            <div style="text-align:center;border-top:1px solid var(--border);padding-top:2rem;color:var(--text-light);font-size:0.85rem;">
-                &copy; 2026 IISER SmartPrep. All rights reserved. Not officially affiliated with IISERs Joint Admissions Committee.
-            </div>
+      <!-- Study Loop Deep Dive -->
+      <section class="ft-loop" aria-labelledby="loop-title">
+        <div class="sp-wrap">
+          <div class="ft-section-head">
+            <p class="edition">Connected workflow</p>
+            <h2 id="loop-title">How every tool works <em>together.</em></h2>
+            <p>Instead of juggling scattered PDFs, random videos and spreadsheets, each completed step feeds cleanly into what SmartPrep recommends next.</p>
+          </div>
+
+          <div class="ft-steps">
+            <article class="ft-step">
+              <div>
+                <span class="ft-step-num">STEP 01 · PLAN</span>
+                <h3>Set a realistic weekly target</h3>
+                <p>Choose your daily study hours, stream (PCM, PCB or PCMB), focus subject and campus goal inside My Path to IISER. Your weekly schedule reflects your actual preferences and locks future days until due.</p>
+              </div>
+              <img src="/assets/dashboard/path.svg" alt="Illustrated study path climbing toward a campus goal" width="132" height="100" loading="lazy" />
+            </article>
+
+            <article class="ft-step">
+              <div>
+                <span class="ft-step-num">STEP 02 · LEARN &amp; TEST</span>
+                <h3>Read a chapter, verify with a quiz</h3>
+                <p>Start with free Smart Notes for a fast overview, complete the chapter's interactive modules, then take the 18-question chapter quiz. Reading completion stays separate from quiz accuracy so progress stays honest.</p>
+              </div>
+              <img src="/assets/dashboard/lessons.svg" alt="Illustrated Smart Lessons workspace with telescope and books" width="132" height="100" loading="lazy" />
+            </article>
+
+            <article class="ft-step">
+              <div>
+                <span class="ft-step-num">STEP 03 · SIMULATE</span>
+                <h3>Practise under 180-minute exam conditions</h3>
+                <p>Move from short quick mocks and real 2017–2024 PYQs to full 60-question, 180-minute mock papers scored on the +4 / −1 / 0 format. Review Incorrect and Unattempted questions separately after submission.</p>
+              </div>
+              <img src="/assets/dashboard/mocks.svg" alt="Illustrated mock test sheet and timer" width="132" height="100" loading="lazy" />
+            </article>
+
+            <article class="ft-step">
+              <div>
+                <span class="ft-step-num">STEP 04 · REVIEW</span>
+                <h3>Fix active gaps before spacing further</h3>
+                <p>Smart Coach separates your latest chapter check-in from your next scheduled session, surfaces active misses ahead of resolved ones, and keeps declining chapters on a tighter 2-day revision cycle.</p>
+              </div>
+              <img src="/assets/dashboard/observatory.svg" alt="Illustrated observatory representing preparation tracking" width="132" height="100" loading="lazy" />
+            </article>
+          </div>
         </div>
+      </section>
+
+      <!-- Honest Comparison Table -->
+      <section class="ft-compare" id="comparison" aria-labelledby="compare-title">
+        <div class="sp-wrap">
+          <div class="ft-section-head">
+            <p class="edition">Free vs Pro Pass</p>
+            <h2 id="compare-title">Compare what you get — <em>clearly priced.</em></h2>
+            <p>Start free with no card required. Upgrade once if you want the complete test bank, full PYQ library and every Smart Lessons module through IAT 2027.</p>
+          </div>
+
+          <div class="ft-table-wrap">
+            <table class="ft-table">
+              <thead>
+                <tr>
+                  <th scope="col">Capability</th>
+                  <th scope="col">Scattered PDFs</th>
+                  <th scope="col">SmartPrep Free (₹0)</th>
+                  <th scope="col" class="is-pro">IAT 2027 Pro Pass (₹599)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Full-length mock tests</th>
+                  <td>Static files, no live timer</td>
+                  <td>Full Mock 01 (60 Qs · 180 min)</td>
+                  <td class="is-pro">All 45 full-length mocks (Easy / Medium / Hard)</td>
+                </tr>
+                <tr>
+                  <th scope="row">Quick &amp; chapter drills</th>
+                  <td>Unstructured question lists</td>
+                  <td>10 quick mocks + 8 Physics drills</td>
+                  <td class="is-pro">All 319 quick mocks and chapter tests</td>
+                </tr>
+                <tr>
+                  <th scope="row">Smart Notes &amp; lessons</th>
+                  <td>Inconsistent PDF notes</td>
+                  <td>Free revision notes + starter lessons</td>
+                  <td class="is-pro">All 78 interactive lessons &amp; concept maps</td>
+                </tr>
+                <tr>
+                  <th scope="row">PYQs (2017–2024)</th>
+                  <td>Manual answer-key checking</td>
+                  <td>Browse paper hub &amp; free guides</td>
+                  <td class="is-pro">All 420 interactive PYQs with solutions</td>
+                </tr>
+                <tr>
+                  <th scope="row">Study plan &amp; analytics</th>
+                  <td>Manual spreadsheets</td>
+                  <td>Included (My Path, Weak Areas, Streak)</td>
+                  <td class="is-pro">Included with full attempt history</td>
+                </tr>
+                <tr>
+                  <th scope="row">AI Doubt Solver</th>
+                  <td>None</td>
+                  <td>Shared 30 req/IP/day UTC pool</td>
+                  <td class="is-pro">Shared 30 req/IP/day UTC pool</td>
+                </tr>
+                <tr>
+                  <th scope="row">Validity &amp; billing</th>
+                  <td>—</td>
+                  <td>Free account</td>
+                  <td class="is-pro">One-time ₹599 · 365 days (at least through 15 Jul 2027)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="ft-table-note">Prefer to check full pricing details first? Visit the <a href="/#pricing">homepage pricing section</a> or compare your target score with our <a href="/iiser-iat-college-predictor">IISER College Predictor</a>. Always verify official IAT 2027 dates and rules on iiseradmission.in.</p>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section class="ft-faq" id="faqs" aria-labelledby="faq-title">
+        <div class="sp-wrap ft-faq-grid">
+          <div class="ft-section-head">
+            <p class="edition">Common questions</p>
+            <h2 id="faq-title">Answers before you <em>start.</em></h2>
+            <p>Straightforward details on free access, mock counts, AI limits and how progress tracking works.</p>
+          </div>
+          <div class="ft-faq-list">
+            <details>
+              <summary>What can I use for free on IISER SmartPrep?<svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#sp-chevron"/></svg></summary>
+              <p>With a free account you get Full Mock 01 (60 questions, 180 minutes), free chapter revision notes, starter Smart Lessons, selected quick mocks and Physics chapter drills, My Path to IISER study planning, weak-area tracking, and the shared AI Doubt Solver daily pool.</p>
+            </details>
+            <details>
+              <summary>How many mock tests and chapter quizzes are included?<svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#sp-chevron"/></svg></summary>
+              <p>The platform includes 45 full-length IAT mock tests (Easy, Medium and Hard), 319 quick and chapter tests, 1,404 chapter quiz questions across 78 interactive Smart Lessons, and 420 interactive previous year questions from 2017 to 2024.</p>
+            </details>
+            <details>
+              <summary>How does My Path to IISER build my study schedule?<svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#sp-chevron"/></svg></summary>
+              <p>Nothing is auto-generated until you confirm your preferences. You pick your daily study hours, preferred study window, academic stream (PCM, PCB or PCMB), focus subject, strongest subject and target campus, and SmartPrep generates a saved weekly plan that tracks verified progress.</p>
+            </details>
+            <details>
+              <summary>Do Quick Mocks affect my full-mock performance score or readiness?<svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#sp-chevron"/></svg></summary>
+              <p>No. Quick Mocks are practice-only so you can drill speed and topics freely without distorting your full-length mock history, chapter mastery or overall readiness estimate. Exam readiness stays withheld until you have enough full-mock evidence.</p>
+            </details>
+            <details>
+              <summary>How does the AI Doubt Solver work and is there a daily limit?<svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#sp-chevron"/></svg></summary>
+              <p>The <a href="/ai_tutor">AI Doubt Solver</a> answers Physics, Chemistry, Mathematics and Biology questions with step-by-step LaTeX equations across four modes: Step by step, Hint only, Quick answer and Check my work. It is available to both Free and Pro users within a shared pool of 30 requests per IP per day (UTC).</p>
+            </details>
+            <details>
+              <summary>What does the IAT 2027 Pro Pass cost and unlock?<svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#sp-chevron"/></svg></summary>
+              <p>The IAT 2027 Pro Pass is a one-time payment of ₹599 valid for 365 days (at least through 15 July 2027). It unlocks Full Mocks 02 to 45, all 319 quick and chapter tests, all 420 interactive PYQs, and full access to all Smart Lessons modules and concept maps.</p>
+            </details>
+            <details>
+              <summary>Does IISER SmartPrep work on mobile phones?<svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#sp-chevron"/></svg></summary>
+              <p>Yes. Smart Notes, the dashboard, AI Doubt Solver, PYQs and the mock test interface all work in mobile browsers. For a three-hour full-length mock sitting, a laptop or tablet screen is more comfortable if available.</p>
+            </details>
+            <details>
+              <summary>Is IISER SmartPrep officially affiliated with IISER?<svg class="ft-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#sp-chevron"/></svg></summary>
+              <p>No. IISER SmartPrep is an independent preparation platform created to help students prepare for the IISER Aptitude Test. Always check official exam dates, eligibility, syllabus changes and seat rules on iiseradmission.in.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- Closing CTA -->
+      <section class="ft-close" aria-labelledby="close-title">
+        <div class="sp-wrap">
+          <div class="ft-close-card">
+            <div>
+              <h2 id="close-title">Start with one free mock — <em>build from there.</em></h2>
+              <p>Create a free account to take Full Mock 01, open chapter revision notes and build a weekly study plan around your schedule.</p>
+            </div>
+            <div class="ft-close-actions">
+              <a class="sp-button" href="/login?mode=signup"><span>Create free account</span> <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+              <a class="text-link" href="/smart_notes/smart_notes_home">Browse Smart Notes <svg aria-hidden="true"><use href="#sp-arrow"/></svg></a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="sp-footer">
+      <div class="sp-wrap">
+        <div class="foot-links">
+          <div class="foot-brand">
+            <a class="sp-brand" href="/"><svg aria-hidden="true"><use href="#sp-mark"/></svg><span>IISER <b>SmartPrep</b></span></a>
+            <p>IISER SmartPrep is an independent learning platform built to help curious minds prepare for the IISER Aptitude Test through structured learning, revision and examination practice.</p>
+            <p><a href="/news/sciprep-nest-study-material-launch">Explore NEST resources</a> or visit <a href="https://sciprep.in">SciPrep.in ↗</a>.</p>
+          </div>
+          <nav aria-labelledby="foot-group-0">
+            <h2 id="foot-group-0">Learn</h2>
+            <a href="/smart_notes/smart_notes_home">Smart Notes</a>
+            <a href="/ai_tutor">AI Tutor</a>
+            <a href="/news/iiser-iat-formula-sheet?subject=physics#physics-formulas">Physics</a>
+            <a href="/news/iiser-iat-formula-sheet?subject=chemistry#chemistry-formulas">Chemistry</a>
+            <a href="/news/iiser-iat-formula-sheet?subject=math#mathematics-formulas">Mathematics</a>
+            <a href="/news/iiser-iat-formula-sheet?subject=biology#biology-formulas">Biology</a>
+          </nav>
+          <nav aria-labelledby="foot-group-1">
+            <h2 id="foot-group-1">Practise</h2>
+            <a href="/mock_test/full_mock_test_homepage">Full Mock Tests</a>
+            <a href="/mock_test/quick_mock_homepage">Quick Mock Tests</a>
+            <a href="/pyqs/pyq">Previous Year Questions</a>
+            <a href="/#mock-tests">Exam Preview</a>
+            <a href="/news/iiser-iat-mock-test">Free IAT Mock Guide</a>
+          </nav>
+          <nav aria-labelledby="foot-group-2">
+            <h2 id="foot-group-2">Preparation Resources</h2>
+            <a href="/news/iiser-iat-formula-sheet">Master Formula Sheet</a>
+            <a href="/iiser-iat-college-predictor">IISER College Predictor</a>
+            <a href="/news/iiser-iat-marks-vs-rank-2026">Marks vs Rank</a>
+            <a href="/news/iat-syllabus-2026-checklist">Syllabus Checklist</a>
+            <a href="/news/iiser-iat-2027-preparation-strategy">Preparation Strategy</a>
+            <a href="/news-and-announcements">All Preparation Guides</a>
+          </nav>
+          <nav aria-labelledby="foot-group-3">
+            <h2 id="foot-group-3">Company &amp; Support</h2>
+            <a href="/#pricing">Pricing</a>
+            <a href="/about">About Us</a>
+            <a href="/features" aria-current="page">Platform features</a>
+            <a href="/contact-us">Contact</a>
+            <a href="/#faqs">Preparation FAQs</a>
+            <a href="/privacy">Privacy Policy</a>
+            <a href="/terms">Terms &amp; Refund Policy</a>
+          </nav>
+        </div>
+        <div class="foot-legal">
+          <p>© <span id="copyright-year">2026</span> IISER SmartPrep. All rights reserved.</p>
+          <p>SmartPrep is an independent preparation platform and is not officially affiliated with IISER institutions or their admissions authorities.</p>
+          <a href="#top">Back to top ↑</a>
+        </div>
+      </div>
     </footer>
-
-    <!-- Interactive Scripts -->
-    <script>
-        // Reading Progress Bar
-        window.addEventListener('scroll', () => {
-            const progressBar = document.getElementById('readingProgress');
-            if (!progressBar) return;
-            const totalHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
-            const progress = (window.scrollY / totalHeight) * 100;
-            progressBar.style.width = progress + '%';
-        });
-
-        // Filter Features Logic
-        function filterFeatures(cat, btnEl) {
-            document.querySelectorAll('.chip-btn').forEach(b => b.classList.remove('active'));
-            btnEl.classList.add('active');
-
-            const cards = document.querySelectorAll('.feature-card');
-            cards.forEach(card => {
-                if (cat === 'all' || card.getAttribute('data-cat') === cat) {
-                    card.style.display = 'flex';
-                } else {
-                    card.style.display = 'none';
-                }
-            });
-        }
-
-        // Auto Check Login State
-        try {
-            const token = localStorage.getItem("IAT_TOKEN");
-            const authContainer = document.getElementById("auth-buttons-container");
-            if (authContainer && token) {
-                authContainer.innerHTML = '<a href="/dashboard-react/index.html" class="btn btn-primary" style="padding:0.45rem 1.1rem;font-size:0.85rem;">Dashboard &rarr;</a>';
-            }
-        } catch (e) {}
-    </script>
-</body>
-
+  </body>
 </html>
