@@ -575,13 +575,28 @@ function aggregateMetrics(rawParentAttempts, rawQuestionAttempts) {
     const answered = ch.correct + ch.wrong;
     const answeredAccuracy = answered > 0 ? safeFloat((ch.correct / answered) * 100) : 0.0;
     const distinctQuestions = distinctByChapter.get(ch.chapterId)?.size || 0;
+    const latestAtt = chAttempts.length > 0 ? chAttempts[chAttempts.length - 1] : null;
+    const prevAtt = chAttempts.length > 1 ? chAttempts[chAttempts.length - 2] : null;
+    const latestTot = latestAtt ? nonNegativeInt(latestAtt.total_questions) : 0;
+    const latestCorr = latestAtt ? nonNegativeInt(latestAtt.correct_answers) : 0;
+    const prevTot = prevAtt ? nonNegativeInt(prevAtt.total_questions) : 0;
+    const prevCorr = prevAtt ? nonNegativeInt(prevAtt.correct_answers) : 0;
+    const comparableWithPrevious = Boolean(latestAtt && prevAtt && latestTot > 0 && latestTot === prevTot);
     return {
       ...ch,
       cumulativeAccuracy: chAttempts.length > 0 ? cumSummary.exact : ch.accuracy,
       comparableAttempts: ch.attempts,
       answeredQuestions: answered,
       answeredAccuracy,
-      distinctQuestionsAttempted: distinctQuestions
+      distinctQuestionsAttempted: distinctQuestions,
+      latestAttemptCorrect: latestAtt ? latestCorr : null,
+      latestAttemptTotal: latestAtt ? latestTot : null,
+      latestAttemptWrong: latestAtt ? nonNegativeInt(latestAtt.wrong_answers) : null,
+      latestAttemptUnanswered: latestAtt ? nonNegativeInt(latestAtt.unanswered_answers) : null,
+      previousAttemptCorrect: prevAtt ? prevCorr : null,
+      previousAttemptTotal: prevAtt ? prevTot : null,
+      previousAttemptAccuracy: prevAtt && prevTot > 0 ? safeFloat((prevCorr / prevTot) * 100) : null,
+      comparableDeltaCorrect: comparableWithPrevious ? latestCorr - prevCorr : null
     };
   });
 

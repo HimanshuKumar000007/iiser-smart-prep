@@ -102,19 +102,133 @@ function buildEligibilityInfo({
   };
 }
 
+function buildCanonicalMasteryView({
+  chapterId,
+  subject,
+  state,
+  masteryScore,
+  attempts,
+  weightedAccuracy,
+  latestAttemptAccuracy,
+  bestAttemptAccuracy,
+  trend,
+  uniqueQuestionsAttempted,
+  blockingTopics,
+  weakTopicCount = blockingTopics?.length ?? 0,
+  chWeakSeverity = "none"
+}) {
+  const roundedLatest = Math.round(Number(latestAttemptAccuracy) || 0);
+  const roundedHist = Math.round(Number(weightedAccuracy) || 0);
+  const roundedScore = Math.round(Number(masteryScore) || 0);
+  const effectiveTrend = attempts >= 2 ? trend : "insufficient_history";
+  const evidenceTier =
+    attempts <= 0
+      ? "none"
+      : attempts >= 3 && uniqueQuestionsAttempted >= 15
+        ? "established"
+        : attempts >= 2
+          ? "developing"
+          : "initial";
+
+  let displayLabel = "Developing";
+  let masteryTier = "developing";
+  let recommendationType = "build_consistency";
+  let explanation = "";
+
+  if (state === "NEW" || attempts <= 0) {
+    displayLabel = "Not started";
+    masteryTier = "not_started";
+    recommendationType = "complete_first_quiz";
+    explanation = "Complete a chapter quiz to establish your first baseline for this chapter.";
+  } else if (state === "WEAK" || chWeakSeverity === "critical" || chWeakSeverity === "high") {
+    displayLabel = "Needs review";
+    masteryTier = "needs_attention";
+    recommendationType = "targeted_remediation";
+    explanation = `Latest quiz accuracy is ${roundedLatest}% across ${attempts} ${attempts === 1 ? "assessment" : "assessments"}. Review missed explanations and strengthen core concepts before retaking.`;
+  } else if (state === "MASTERED") {
+    displayLabel = "Mastered";
+    masteryTier = "mastered";
+    recommendationType = "maintain_mastery";
+    explanation = `Consistent mastery demonstrated across ${attempts} assessments (${roundedHist}% cumulative accuracy, ${roundedLatest}% latest). Keep fresh via periodic spaced revision.`;
+  } else if (state === "STRONG") {
+    displayLabel = "Strong";
+    masteryTier = "strong";
+    recommendationType = blockingTopics.length > 0 ? "targeted_remediation" : "reinforce_retention";
+    explanation = blockingTopics.length > 0
+      ? `Strong recent performance (${roundedLatest}% latest across ${attempts} assessments); revisit earlier missed concepts to unlock Mastered status.`
+      : `Strong performance across ${attempts} assessments (${roundedLatest}% latest, ${Math.round(bestAttemptAccuracy)}% best). Complete a third strong assessment to confirm Mastered status.`;
+  } else if (attempts === 1 && roundedLatest >= 85 && weakTopicCount === 0 && effectiveTrend !== "declining") {
+    displayLabel = "Strong first attempt";
+    masteryTier = "developing";
+    recommendationType = "reinforce_retention";
+    explanation = roundedLatest === 100
+      ? `You answered every question correctly on your first attempt (${uniqueQuestionsAttempted || 0} unique Qs). Another assessment after revision will help confirm how well you retain these concepts.`
+      : `Strong first attempt at ${roundedLatest}% accuracy. A follow-up assessment after revision will help confirm retention and raise mastery beyond ${roundedScore}/100.`;
+  } else if (state === "IMPROVING") {
+    displayLabel = "Improving";
+    masteryTier = "developing";
+    recommendationType = "build_consistency";
+    explanation = `Accuracy improved across ${attempts} assessments (latest ${roundedLatest}%). Continue varied practice to establish sustained mastery.`;
+  } else {
+    displayLabel = roundedLatest >= 85 && weakTopicCount === 0 && effectiveTrend !== "declining" ? "Developing" : "Developing";
+    masteryTier = "developing";
+    recommendationType = weakTopicCount > 0 ? "targeted_remediation" : "build_consistency";
+    explanation = weakTopicCount > 0
+      ? `Mastery is ${roundedScore}/100 across ${attempts} ${attempts === 1 ? "assessment" : "assessments"}. Review missed concept solutions to turn initial practice into consistent mastery.`
+      : `Mastery is ${roundedScore}/100 (${roundedLatest}% latest across ${attempts} ${attempts === 1 ? "assessment" : "assessments"}). Additional assessments confirm long-term retention.`;
+  }
+
+  return {
+    displayLabel,
+    evidenceTier,
+    canonicalInterpretation: {
+      chapterId,
+      subject,
+      latestAccuracy: roundedLatest,
+      historicalAccuracy: roundedHist,
+      masteryScore: roundedScore,
+      masteryLevel: masteryTier,
+      masteryLabel: displayLabel,
+      evidenceLevel: evidenceTier,
+      performanceTrend: effectiveTrend,
+      attemptCount: attempts,
+      uniqueQuestions: uniqueQuestionsAttempted || 0,
+      confirmedWeakTopics: weakTopicCount,
+      recommendationType,
+      explanation
+    }
+  };
+}
+
 /**
  * Pure function to evaluate mastery state and score for a single chapter
  */
 function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weaknessAnalysis) {
   // 1. Check if unattempted (NEW)
   if (!chAna || chAna.attempts === 0) {
+    const canonNew = buildCanonicalMasteryView({
+      chapterId,
+      subject: catEntry.subject,
+      state: "NEW",
+      masteryScore: 0,
+      attempts: 0,
+      weightedAccuracy: 0,
+      latestAttemptAccuracy: 0,
+      bestAttemptAccuracy: 0,
+      trend: "insufficient_history",
+      uniqueQuestionsAttempted: 0,
+      blockingTopics: []
+    });
     return {
       chapterId,
       chapterTitle: catEntry.chapterTitle,
       subject: catEntry.subject,
       state: "NEW",
       masteryLevel: "NEW",
-      masteryLabel: "Not Started",
+      masteryLabel: canonNew.displayLabel,
+      displayLabel: canonNew.displayLabel,
+      evidenceTier: canonNew.evidenceTier,
+      canonicalInterpretation: canonNew.canonicalInterpretation,
       masteryScore: 0,
       attemptCount: 0,
       weightedAccuracy: 0.0,
@@ -241,17 +355,46 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
     repeatedQuestionEvidenceCount: repeatedResponses
   };
 
+  // Derive evidence metrics carefully before evaluating canonical mastery view
+  const totalWeakConceptsForChapter = chTopicsWeak.filter(t => (t.incorrectCount ?? t.wrong ?? 0) > 0 || t.accuracy < 100).length;
+  const finalizeMastery = (payload) => {
+    const canon = buildCanonicalMasteryView({
+      chapterId,
+      subject: catEntry.subject,
+      state: payload.state,
+      masteryScore,
+      attempts,
+      weightedAccuracy,
+      latestAttemptAccuracy,
+      bestAttemptAccuracy,
+      trend,
+      uniqueQuestionsAttempted,
+      blockingTopics,
+      weakTopicCount: Math.max(blockingTopics.length, totalWeakConceptsForChapter),
+      chWeakSeverity: chWeak.severity
+    });
+    return {
+      ...payload,
+      trend: attempts >= 2 ? payload.trend : "insufficient_history",
+      trendDeltaPoints: attempts >= 2 ? payload.trendDeltaPoints : 0,
+      masteryLabel: canon.displayLabel,
+      displayLabel: canon.displayLabel,
+      evidenceTier: canon.evidenceTier,
+      canonicalInterpretation: canon.canonicalInterpretation
+    };
+  };
+
   // Mastery State Precedence Logic
   // 1. WEAK
   const isWeak = MASTERY_CONFIG.THRESHOLDS.WEAK.includes(chWeak.severity) && evidenceLevel !== "insufficient";
   if (isWeak) {
-    return {
+    return finalizeMastery({
       chapterId,
       chapterTitle: catEntry.chapterTitle,
       subject: catEntry.subject,
       state: "WEAK",
       masteryLevel: "WEAK",
-      masteryLabel: "Needs Attention",
+      masteryLabel: "Needs Review",
       masteryScore,
       attemptCount: attempts,
       weightedAccuracy,
@@ -266,7 +409,7 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
       eligibility,
       ...evidenceMetrics,
       reasonCodes: ["CONFIRMED_CHAPTER_WEAKNESS"]
-    };
+    });
   }
 
   // 2. MASTERED
@@ -280,7 +423,7 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
     trend !== "declining";
 
   if (meetsMastered) {
-    return {
+    return finalizeMastery({
       chapterId,
       chapterTitle: catEntry.chapterTitle,
       subject: catEntry.subject,
@@ -301,7 +444,7 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
       eligibility,
       ...evidenceMetrics,
       reasonCodes: ["REPEATED_MASTERY_EVIDENCE"]
-    };
+    });
   }
 
   // 3. STRONG — must always take precedence over IMPROVING trend so a high-performing
@@ -314,7 +457,7 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
     !MASTERY_CONFIG.THRESHOLDS.STRONG.blockingChapterSeverities.includes(chWeak.severity);
 
   if (meetsStrong) {
-    return {
+    return finalizeMastery({
       chapterId,
       chapterTitle: catEntry.chapterTitle,
       subject: catEntry.subject,
@@ -335,7 +478,7 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
       eligibility,
       ...evidenceMetrics,
       reasonCodes: ["CONSISTENT_STRONG_PERFORMANCE"]
-    };
+    });
   }
 
   // 4. IMPROVING (mid-range mastery with substantial positive growth)
@@ -346,13 +489,13 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
     latestAttemptAccuracy > firstAttemptAccuracy;
 
   if (meetsImproving) {
-    return {
+    return finalizeMastery({
       chapterId,
       chapterTitle: catEntry.chapterTitle,
       subject: catEntry.subject,
       state: "IMPROVING",
       masteryLevel: "DEVELOPING",
-      masteryLabel: "Developing",
+      masteryLabel: "Improving",
       masteryScore,
       attemptCount: attempts,
       weightedAccuracy,
@@ -367,7 +510,7 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
       eligibility,
       ...evidenceMetrics,
       reasonCodes: ["SIGNIFICANT_IMPROVEMENT"]
-    };
+    });
   }
 
   // 5. LEARNING (fallback)
@@ -380,13 +523,13 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
     reasonCodes.push("INSUFFICIENT_MASTERY_EVIDENCE");
   }
 
-  return {
+  return finalizeMastery({
     chapterId,
     chapterTitle: catEntry.chapterTitle,
     subject: catEntry.subject,
     state: "LEARNING",
     masteryLevel: "LEARNING",
-    masteryLabel: "Learning",
+    masteryLabel: "Developing",
     masteryScore,
     attemptCount: attempts,
     weightedAccuracy,
@@ -401,7 +544,7 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
     eligibility,
     ...evidenceMetrics,
     reasonCodes
-  };
+  });
 }
 
 /**
@@ -471,6 +614,7 @@ function generateMasteryStates(analyticsResponse, weaknessResponse, parentAttemp
 
 module.exports = {
   MASTERY_CONFIG,
+  buildCanonicalMasteryView,
   evaluateChapterMastery,
   generateMasteryStates
 };

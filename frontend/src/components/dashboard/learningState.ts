@@ -35,6 +35,7 @@ export type ChapterLearningState = {
 
 export type PlannedSessionSummary = {
   key?: string;
+  dayKey?: string;
   title: string;
   route: string;
   kind?: string;
@@ -668,6 +669,189 @@ export type CoachRevisitConcept = {
   missedCount: number;
   historicalOnly?: boolean;
 };
+
+export type DailyLearningActivitySummary = {
+  dateKey: string;
+  lessonsCompletedToday: number;
+  quizzesCompletedToday: number;
+  revisionsCompletedToday: number;
+  mocksCompletedToday: number;
+  pyqsCompletedToday: number;
+  actualActivitiesToday: number;
+  scheduledCompletedToday: number;
+  overdueCaughtUpToday: number;
+  earlyCompletedToday: number;
+  unscheduledCompletedToday: number;
+  manuallyMarkedToday: number;
+  headline: string | null;
+  breakdown: string | null;
+};
+
+/**
+ * Computes canonical actual daily learning activity in Asia/Kolkata separately from
+ * today's scheduled My Path progress, deduplicating events so one completed chapter
+ * counts once (never per-module) and caught-up overdue work receives full credit.
+ */
+const _istDateFmt = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Kolkata',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+function istDateKey(value: Date | string | number): string {
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  const parts = _istDateFmt.formatToParts(d);
+  const y = parts.find(p => p.type === 'year')?.value;
+  const m = parts.find(p => p.type === 'month')?.value;
+  const day = parts.find(p => p.type === 'day')?.value;
+  return y && m && day ? `${y}-${m}-${day}` : '';
+}
+
+export function summarizeDailyLearningActivity(params: {
+  dashboardData?: DashboardData | null;
+  slsData?: SlsDashboardData | null;
+  weekSessions?: PlannedSessionSummary[];
+  todaySessions?: PlannedSessionSummary[];
+  planReady?: boolean;
+  todayIstKey?: string;
+}): DailyLearningActivitySummary {
+  const todayKey = params.todayIstKey || istDateKey(new Date());
+  const dash = params.dashboardData;
+  const week = Array.isArray(params.weekSessions) ? params.weekSessions : [];
+  const today = Array.isArray(params.todaySessions) ? params.todaySessions : [];
+
+  const uniqueLessonsToday = new Set<string>();
+  for (const ev of dash?.completed_lesson_events ?? []) {
+    if (ev?.dateKey === todayKey && ev.chapterId) {
+      uniqueLessonsToday.add(normalizeChapterId(ev.chapterId));
+    }
+  }
+
+  const seenQuizIds = new Set<string>();
+  let quizzesToday = 0;
+  for (const ev of dash?.quiz_attempt_events ?? []) {
+    if (ev?.dateKey === todayKey) {
+      const key = ev.id || `${ev.chapterId}::${ev.completedAt || ev.dateKey}`;
+      if (!seenQuizIds.has(key)) {
+        seenQuizIds.add(key);
+        quizzesToday += 1;
+      }
+    }
+  }
+  if (quizzesToday === 0 && (params.slsData?.analytics?.analytics?.recentAttempts?.length ?? 0) > 0) {
+    for (const att of params.slsData!.analytics!.analytics.recentAttempts) {
+      if (!att?.completedAt) continue;
+      if (istDateKey(att.completedAt) === todayKey) {
+        const key = att.attemptId || `${att.chapterId}::${att.completedAt}`;
+        if (!seenQuizIds.has(key)) {
+          seenQuizIds.add(key);
+          quizzesToday += 1;
+        }
+      }
+    }
+  }
+
+  const uniqueRevisionsToday = new Set<string>();
+  for (const ev of dash?.revision_completion_events ?? []) {
+    if (ev?.dateKey === todayKey && ev.chapterId) {
+      uniqueRevisionsToday.add(normalizeChapterId(ev.chapterId));
+    }
+  }
+
+  const mocksToday = (dash?.mock_attempt_dates ?? []).filter((d) => d === todayKey).length;
+  const pyqsToday = (dash?.pyq_attempt_dates ?? []).filter((d) => d === todayKey).length;
+
+  const lessonsCompletedToday = uniqueLessonsToday.size;
+  const revisionsCompletedToday = uniqueRevisionsToday.size;
+  const actualActivitiesToday =
+    lessonsCompletedToday + quizzesToday + revisionsCompletedToday + mocksToday + pyqsToday;
+
+  const scheduledCompletedToday = today.filter(
+    (s) => s.verifiedDone && (!s.verifiedDateKey || s.verifiedDateKey === todayKey)
+  ).length;
+    const overdueCaughtUpToday = week.filter(
+    (s) =>
+      s.verifiedDone &&
+      Boolean(s.dayKey) &&
+      s.dayKey! < todayKey &&
+      s.timingRelation === 'late' &&
+      s.verifiedDateKey === todayKey
+  ).length;
+  const earlyCompletedToday = week.filter(
+    (s) => s.verifiedDone && Boolean(s.dayKey) && s.dayKey! > todayKey && s.verifiedDateKey === todayKey
+  ).length;
+  const manuallyMarkedToday = today.filter((s) => !s.verifiedDone && s.markedDone).length;
+
+  const matchedScheduledCount = Math.min(
+    actualActivitiesToday,
+    scheduledCompletedToday + overdueCaughtUpToday + earlyCompletedToday
+  );
+  const unscheduledCompletedToday = Math.max(0, actualActivitiesToday - matchedScheduledCount);
+
+  let headline: string | null = null;
+  let breakdown: string | null = null;
+
+  if (actualActivitiesToday > 0) {
+    headline = `${actualActivitiesToday} learning ${actualActivitiesToday === 1 ? 'activity' : 'activities'} completed today`;
+    const parts: string[] = [];
+    if (scheduledCompletedToday > 0) {
+      const scheduledDoneToday = today.filter(
+        (s) => s.verifiedDone && (!s.verifiedDateKey || s.verifiedDateKey === todayKey)
+      );
+      const firstKind = scheduledDoneToday[0]?.kind;
+      const scheduledLabel =
+        scheduledCompletedToday === 1 && firstKind === 'quiz'
+          ? '1 scheduled quiz completed'
+          : scheduledCompletedToday === 1 && firstKind === 'lesson'
+            ? '1 scheduled lesson completed'
+            : `${scheduledCompletedToday} scheduled ${scheduledCompletedToday === 1 ? 'session' : 'sessions'} completed`;
+      parts.push(scheduledLabel);
+    }
+    if (overdueCaughtUpToday > 0) {
+      const overdueLabel =
+        overdueCaughtUpToday === 1 && lessonsCompletedToday >= 1 && scheduledCompletedToday === 0
+          ? '1 overdue lesson caught up'
+          : overdueCaughtUpToday === 1 && lessonsCompletedToday === 1
+            ? '1 overdue lesson caught up'
+            : `${overdueCaughtUpToday} overdue ${overdueCaughtUpToday === 1 ? 'task' : 'tasks'} caught up`;
+      parts.push(overdueLabel);
+    }
+    if (earlyCompletedToday > 0) {
+      parts.push(`${earlyCompletedToday} upcoming ${earlyCompletedToday === 1 ? 'task' : 'tasks'} completed early`);
+    }
+    if (unscheduledCompletedToday > 0) {
+      parts.push(
+        params.planReady
+          ? `${unscheduledCompletedToday} extra practice ${unscheduledCompletedToday === 1 ? 'activity' : 'activities'}`
+          : `${unscheduledCompletedToday} independent ${unscheduledCompletedToday === 1 ? 'activity' : 'activities'}`
+      );
+    }
+    if (parts.length > 0) {
+      breakdown = parts.join(' · ');
+    }
+  } else if (manuallyMarkedToday > 0) {
+    headline = `${manuallyMarkedToday} ${manuallyMarkedToday === 1 ? 'session' : 'sessions'} marked done today`;
+  }
+
+  return {
+    dateKey: todayKey,
+    lessonsCompletedToday,
+    quizzesCompletedToday: quizzesToday,
+    revisionsCompletedToday,
+    mocksCompletedToday: mocksToday,
+    pyqsCompletedToday: pyqsToday,
+    actualActivitiesToday,
+    scheduledCompletedToday,
+    overdueCaughtUpToday,
+    earlyCompletedToday,
+    unscheduledCompletedToday,
+    manuallyMarkedToday,
+    headline,
+    breakdown,
+  };
+}
 
 export type SmartCoachView = {
   primary: StudyActionRecommendation;

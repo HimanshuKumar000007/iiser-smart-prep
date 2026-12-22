@@ -24,11 +24,12 @@ import { motion, AnimatePresence } from 'motion/react';
 import { CheckCircle2, XCircle, MinusCircle, Clock, Zap,
   TrendingUp, TrendingDown, Minus, Brain, ArrowRight,
   LayoutDashboard, RotateCcw, Target, BookOpen,
-  ChevronDown, ChevronUp, Sparkles, Trophy,
+  ChevronDown, ChevronUp, Sparkles, Trophy, Lock, RefreshCw,
 } from 'lucide-react';
 import { formatTopicLabel } from '../../data/topicLabels';
 import { QuizAnswerReview } from './QuizAnswerReview';
 import type { QuizQuestion } from '../../data/lessonContent';
+import { freeLessonIds } from '../../data/lessons';
 import { formatScopedAccuracyLabel, type ChapterSummaryContext, type TimingReliabilityReport } from '../../types/metrics';
 import { cn, getApiBase } from '../../lib/utils';
 
@@ -92,15 +93,58 @@ function getScoreGrade(accuracy: number): { label: string; color: string; bg: st
   return               { label: 'Critical Gap',  color: 'text-rose-400',    bg: 'bg-rose-500/10',    border: 'border-rose-500/25'    };
 }
 
-function getSpeedLabel(ratio: number, accuracy?: number): { label: string; color: string; icon: React.ReactNode } {
-  if (ratio < 0.8) {
-    // Fast but was it precise or careless?
-    const acc = accuracy ?? 100;
-    if (acc >= 70) return { label: 'Fast & Accurate', color: 'text-cyan-400',  icon: <Zap className="w-3.5 h-3.5" /> };
-    return               { label: 'Rushing',          color: 'text-amber-400', icon: <Zap className="w-3.5 h-3.5" /> };
+export function getSpeedLabel(ratio: number, accuracy?: number): { label: string; color: string; icon: React.ReactNode; note: string | null } {
+  const acc = accuracy ?? 100;
+  if (ratio < 0.15) {
+    return {
+      label: 'Quick pass',
+      color: 'text-slate-300',
+      icon: <Clock className="w-3.5 h-3.5" />,
+      note: 'You completed this quiz faster than its estimated duration.',
+    };
   }
-  if (ratio <= 1.2) return { label: 'On Time', color: 'text-emerald-400', icon: <Minus className="w-3.5 h-3.5" /> };
-  return               { label: 'Slow',   color: 'text-amber-400',   icon: <Clock className="w-3.5 h-3.5" /> };
+  if (ratio < 0.8) {
+    if (acc >= 85) return { label: 'Fast & Accurate', color: 'text-cyan-400',  icon: <Zap className="w-3.5 h-3.5" />, note: null };
+    if (acc >= 70) return { label: 'Brisk pace',      color: 'text-cyan-300',  icon: <Zap className="w-3.5 h-3.5" />, note: null };
+    return                { label: 'Fast pace',       color: 'text-amber-400', icon: <Zap className="w-3.5 h-3.5" />, note: null };
+  }
+  if (ratio <= 1.2) return { label: 'On Time', color: 'text-emerald-400', icon: <Minus className="w-3.5 h-3.5" />, note: null };
+  if (acc >= 85) return    { label: 'Careful pace', color: 'text-cyan-300', icon: <Clock className="w-3.5 h-3.5" />, note: null };
+  return                   { label: 'Slow',         color: 'text-amber-400', icon: <Clock className="w-3.5 h-3.5" />, note: null };
+}
+
+function formatRevisionDateShort(dateIst?: string | null, isoAt?: string | null): string | null {
+  if (dateIst && /^\d{4}-\d{2}-\d{2}$/.test(dateIst)) {
+    const parsed = new Date(`${dateIst}T00:00:00+05:30`);
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toLocaleDateString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        day: 'numeric',
+        month: 'short',
+      });
+    }
+  }
+  if (isoAt) {
+    const parsed = new Date(isoAt);
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toLocaleDateString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        day: 'numeric',
+        month: 'short',
+      });
+    }
+  }
+  return null;
+}
+
+function formatMissBreakdown(wrongCount: number, skippedCount: number, totalMissed: number): string {
+  if (wrongCount > 0 && skippedCount > 0) {
+    return `${wrongCount} wrong and ${skippedCount} skipped`;
+  }
+  if (skippedCount > 0) {
+    return `${skippedCount} skipped question${skippedCount === 1 ? '' : 's'}`;
+  }
+  return `${totalMissed} wrong question${totalMissed === 1 ? '' : 's'}`;
 }
 
 // Compute the circumference path for the accuracy ring
@@ -163,6 +207,7 @@ function actionCTA(actionType: string): { label: string; destination: string } {
 
 interface Props {
   attempt: QuizAttemptData;
+  isPro?: boolean;
   onNavigate?: (view: string) => void;
   onRetakeQuiz?: () => void;
 }
@@ -173,11 +218,17 @@ export function resolveQuizGuidanceState(params: {
   correctCount: number;
   totalQuestions: number;
   wrongOrSkippedCount: number;
+  wrongCount?: number;
+  skippedCount?: number;
+  hardQuestionCount?: number;
+  speedRatio?: number;
+  timingUnverified?: boolean;
   latestAccuracy: number;
   slsRec: TopSLSRecommendation | null;
   chapterContext: ChapterSummaryContext | null;
   topicStats?: Array<{ topicId: string; wrong: number; skipped: number }>;
   slsUnavailable?: boolean;
+  isPro?: boolean;
 }) {
   const {
     lessonId,
@@ -185,17 +236,53 @@ export function resolveQuizGuidanceState(params: {
     correctCount,
     totalQuestions,
     wrongOrSkippedCount,
+    wrongCount = wrongOrSkippedCount,
+    skippedCount = 0,
+    hardQuestionCount = 0,
+    speedRatio,
+    timingUnverified = false,
     latestAccuracy,
     slsRec,
     chapterContext,
     topicStats = [],
     slsUnavailable = false,
+    isPro = false,
   } = params;
 
   const isCleanAttempt = wrongOrSkippedCount === 0;
   const effectiveChapterSummary = slsRec?.chapterSummary ?? chapterContext;
   const cumulativeAcc = effectiveChapterSummary?.cumulativeChapterAccuracy ?? null;
   const attemptTotal = effectiveChapterSummary?.attempts ?? null;
+  const masteryScore = typeof effectiveChapterSummary?.masteryScore === 'number'
+    ? Math.round(effectiveChapterSummary.masteryScore)
+    : null;
+  const masteryLabel = effectiveChapterSummary?.masteryLabel ?? null;
+  const nextRevisionLabel = formatRevisionDateShort(
+    effectiveChapterSummary?.nextRevisionDateIst,
+    effectiveChapterSummary?.nextRevisionAt
+  );
+  const nextRevisionNote = nextRevisionLabel ? `Next revision: ${nextRevisionLabel}` : null;
+  const comparableDelta = typeof effectiveChapterSummary?.comparableDeltaCorrect === 'number'
+    ? effectiveChapterSummary.comparableDeltaCorrect
+    : null;
+  const prevCorrect = effectiveChapterSummary?.previousAttemptCorrect ?? null;
+  const prevTotal = effectiveChapterSummary?.previousAttemptTotal ?? null;
+  const comparisonNote =
+    comparableDelta != null && prevCorrect != null && prevTotal != null && comparableDelta !== 0
+      ? comparableDelta > 0
+        ? `Up ${comparableDelta} question${comparableDelta === 1 ? '' : 's'} from ${prevCorrect}/${prevTotal} on your previous attempt.`
+        : `Down ${Math.abs(comparableDelta)} question${Math.abs(comparableDelta) === 1 ? '' : 's'} from ${prevCorrect}/${prevTotal} on your previous attempt.`
+      : null;
+
+  const isTargetOtherChapter = Boolean(slsRec?.chapterId && slsRec.chapterId !== lessonId);
+  const isProLockedTarget = Boolean(
+    isTargetOtherChapter && slsRec?.chapterId && !isPro && !freeLessonIds.has(slsRec.chapterId)
+  );
+  const targetChapterTitle = slsRec?.chapterTitle || null;
+  const proGateNote = isProLockedTarget
+    ? `${targetChapterTitle || 'The next chapter'} requires SmartPrep Pro. You can revisit ${lessonTitle} or follow your free study plan.`
+    : null;
+
   const matchedTopicLocal = slsRec?.topicId
     ? topicStats.find(t => t.topicId === slsRec.topicId) ?? null
     : null;
@@ -208,13 +295,41 @@ export function resolveQuizGuidanceState(params: {
   const topicDisplayName =
     slsRec?.topicTitle ||
     (slsRec?.topicId ? formatTopicLabel(slsRec.topicId) : null);
+  const missSummary = formatMissBreakdown(wrongCount, skippedCount, wrongOrSkippedCount);
+  const quickPassNote =
+    !timingUnverified && typeof speedRatio === 'number' && speedRatio < 0.15
+      ? ' You completed this quiz faster than its estimated duration.'
+      : '';
 
   if (isCleanAttempt && (!slsRec || slsRec.actionType === 'CONTINUE_LEARNING' || isTopicGotRightToday)) {
-    const headline = `Excellent work — ${correctCount}/${totalQuestions}`;
-    const body =
-      cumulativeAcc != null && attemptTotal != null && attemptTotal > 1 && Math.round(cumulativeAcc) < 100
-        ? `You answered every question correctly in this attempt. Your cumulative chapter accuracy is ${Math.round(cumulativeAcc)}% across ${attemptTotal} attempts.`
-        : `You answered every question correctly in ${lessonTitle}. You can review any explanation below or continue your study plan.`;
+    const isFirstCleanAttempt = attemptTotal === 1 || (attemptTotal == null && !isTopicGotRightToday);
+    const headline = isFirstCleanAttempt
+      ? `Excellent first attempt! — ${correctCount}/${totalQuestions}`
+      : `Excellent work — ${correctCount}/${totalQuestions}`;
+
+    let body: string;
+    if (isFirstCleanAttempt) {
+      const hardDetail =
+        hardQuestionCount > 0
+          ? `, including ${hardQuestionCount} hard question${hardQuestionCount === 1 ? '' : 's'}`
+          : '';
+      const masteryDetail =
+        masteryScore != null
+          ? ` Your chapter mastery is ${masteryScore}/100${masteryLabel ? ` (${masteryLabel})` : ''} after 1 attempt — a follow-up check after revision confirms retention.`
+          : ' Complete a scheduled revision check later to confirm retention.';
+      body = `You answered all ${totalQuestions} questions correctly in ${lessonTitle}${hardDetail}.${masteryDetail}${quickPassNote}`;
+    } else if (comparableDelta != null && comparableDelta > 0 && prevCorrect != null && prevTotal != null) {
+      const cumTail =
+        cumulativeAcc != null && Math.round(cumulativeAcc) < 100
+          ? ` Your cumulative chapter accuracy is ${Math.round(cumulativeAcc)}% across ${attemptTotal} attempts.`
+          : '';
+      body = `You answered every question correctly in this attempt — up ${comparableDelta} question${comparableDelta === 1 ? '' : 's'} from ${prevCorrect}/${prevTotal} on your previous attempt.${cumTail}${quickPassNote}`;
+    } else if (cumulativeAcc != null && attemptTotal != null && attemptTotal > 1 && Math.round(cumulativeAcc) < 100) {
+      body = `You answered every question correctly in this attempt. Your cumulative chapter accuracy is ${Math.round(cumulativeAcc)}% across ${attemptTotal} attempts.${quickPassNote}`;
+    } else {
+      body = `You answered every question correctly in ${lessonTitle}${attemptTotal != null && attemptTotal > 1 ? ` across ${attemptTotal} attempts` : ''}. You can review any explanation below or continue your study plan.${quickPassNote}`;
+    }
+
     const historicalNote =
       isTopicGotRightToday && slsRec?.evidence
         ? `${formatScopedAccuracyLabel({
@@ -224,16 +339,44 @@ export function resolveQuizGuidanceState(params: {
           })}${Math.round(slsRec.evidence.accuracy)}% — You got this concept right today. Revisit it later to strengthen retention.`
         : null;
 
+    const canContinueToNextChapter = Boolean(
+      isFirstCleanAttempt &&
+      slsRec?.actionType === 'CONTINUE_LEARNING' &&
+      isTargetOtherChapter &&
+      slsRec.chapterId &&
+      targetChapterTitle
+    );
+
+    const primaryCtaLabel = canContinueToNextChapter
+      ? isProLockedTarget
+        ? `Unlock ${targetChapterTitle} (Pro)`
+        : `Continue with ${targetChapterTitle}`
+      : isFirstCleanAttempt
+        ? 'View My Path'
+        : 'Continue My Study Plan';
+    const primaryRoute = canContinueToNextChapter
+      ? isProLockedTarget
+        ? 'pricing'
+        : `/smart-lessons/${slsRec!.chapterId}`
+      : 'path';
+
     return {
       mode: 'CLEAN_PLAN_FIRST' as const,
       headline,
       body,
       historicalNote,
-      primaryCtaLabel: 'Continue My Study Plan',
-      primaryRoute: 'path',
+      comparisonNote: isFirstCleanAttempt ? null : comparisonNote,
+      nextRevisionNote,
+      proGateNote: canContinueToNextChapter ? proGateNote : null,
+      primaryCtaLabel,
+      primaryRoute,
       secondaryCtaLabel: 'Review Answers',
       scopedLabel: null as string | null,
       slsUnavailable,
+      isProLockedTarget: canContinueToNextChapter ? isProLockedTarget : false,
+      slsErrorMessage: slsUnavailable
+        ? "Your quiz was saved. We're having trouble updating your insights."
+        : null,
     };
   }
 
@@ -258,7 +401,7 @@ export function resolveQuizGuidanceState(params: {
           })
       : null;
 
-    let headline =
+    const headline =
       slsRec.actionType === 'PRACTICE_DIFFICULTY'
         ? `Practice more ${slsRec.difficulty || 'targeted'} questions`
         : slsRec.actionType === 'PRACTICE_TOPIC' && topicDisplayName
@@ -270,58 +413,91 @@ export function resolveQuizGuidanceState(params: {
     let body = '';
     if (slsRec.actionType === 'REVISE_CHAPTER') {
       body = latestAccuracy < 55
-        ? `This attempt scored ${Math.round(latestAccuracy)}% — revise core definitions and worked examples in ${lessonTitle} before retrying.`
-        : 'Re-read the core concepts and formula summary, then check your missed answers below.';
+        ? `This attempt scored ${Math.round(latestAccuracy)}% (${missSummary}) — revise core definitions and worked examples in ${lessonTitle} before retrying.`
+        : `You scored ${correctCount}/${totalQuestions} (${Math.round(latestAccuracy)}%, ${missSummary}). Re-read the core concepts and formula summary, then check your missed answers below.`;
     } else if (slsRec.actionType === 'RETRY_CHAPTER_QUIZ') {
-      body = 'Review your missed solutions below, then re-attempt this quiz — aim for ≥ 85% across attempts.';
+      body = `You had ${missSummary} in this attempt. Review the explanations below, then re-attempt this quiz — aim for ≥ 85% across attempts.`;
     } else if (slsRec.actionType === 'PRACTICE_TOPIC') {
       body = matchedTopicLocal && (matchedTopicLocal.wrong > 0 || matchedTopicLocal.skipped > 0)
-        ? `You missed ${matchedTopicLocal.wrong + matchedTopicLocal.skipped} question${matchedTopicLocal.wrong + matchedTopicLocal.skipped === 1 ? '' : 's'} in ${topicDisplayName || 'this concept'} on this attempt. Review those explanations below.`
+        ? matchedTopicLocal.skipped === 0
+          ? `You missed ${matchedTopicLocal.wrong} question${matchedTopicLocal.wrong === 1 ? '' : 's'} in ${topicDisplayName || 'this concept'} on this attempt. Review those explanations below.`
+          : `You had ${formatMissBreakdown(matchedTopicLocal.wrong, matchedTopicLocal.skipped, matchedTopicLocal.wrong + matchedTopicLocal.skipped)} in ${topicDisplayName || 'this concept'} on this attempt. Review those explanations below.`
         : `You answered ${topicDisplayName || 'this concept'} correctly today, though earlier attempts place its cumulative topic accuracy at ${Math.round(slsRec.evidence?.accuracy ?? 0)}%.`;
     } else if (slsRec.actionType === 'PRACTICE_DIFFICULTY') {
       body = wrongOrSkippedCount === 0
         ? `Across your ${slsRec.difficulty || 'targeted'} difficulty questions${slsRec.evidence?.questionCount ? ` (${slsRec.evidence.questionCount} attempted across quiz history)` : ''}, your cumulative question accuracy is ${Math.round(slsRec.evidence?.accuracy ?? 0)}% — reinforce these to lock in mastery.`
-        : `Focus on ${slsRec.difficulty || 'targeted'} difficulty questions (${wrongOrSkippedCount} missed/skipped in this quiz${slsRec.evidence?.questionCount ? `; ${Math.round(slsRec.evidence?.accuracy ?? 0)}% across ${slsRec.evidence.questionCount} ${slsRec.difficulty || 'targeted'} Qs total` : ''}).`;
+        : `Focus on ${slsRec.difficulty || 'targeted'} difficulty questions (${missSummary} in this quiz${slsRec.evidence?.questionCount ? `; ${Math.round(slsRec.evidence?.accuracy ?? 0)}% across ${slsRec.evidence.questionCount} ${slsRec.difficulty || 'targeted'} Qs total` : ''}).`;
+    } else if (wrongOrSkippedCount > 0) {
+      if (latestAccuracy >= 85) {
+        body = `Strong score (${correctCount}/${totalQuestions}, ${Math.round(latestAccuracy)}%). Check the ${missSummary} below before moving forward.`;
+      } else if (latestAccuracy >= 55) {
+        body = `You scored ${correctCount}/${totalQuestions} (${Math.round(latestAccuracy)}%) with ${missSummary}. Review those explanations below, then continue your study plan.`;
+      } else {
+        body = `This attempt scored ${correctCount}/${totalQuestions} (${Math.round(latestAccuracy)}%) with ${missSummary}. Revisit the core lesson sections in ${lessonTitle} before moving on.`;
+      }
     } else {
-      body = wrongOrSkippedCount > 0
-        ? `You scored ${correctCount}/${totalQuestions} (${Math.round(latestAccuracy)}%) in this attempt. Review the ${wrongOrSkippedCount} missed question${wrongOrSkippedCount === 1 ? '' : 's'} below, then continue your study plan.`
-        : 'Clean attempt! Move on to the next session in your study plan.';
+      body = 'Clean attempt! Move on to the next session in your study plan.';
     }
+
+    const primaryCtaLabel = isProLockedTarget
+      ? `Unlock ${targetChapterTitle || 'Next Chapter'} (Pro)`
+      : actionCTA(slsRec.actionType).label;
+    const primaryRoute = isProLockedTarget
+      ? 'pricing'
+      : slsRec.chapterId
+        ? `/smart-lessons/${slsRec.chapterId}`
+        : 'path';
 
     return {
       mode: 'SLS_RECOMMENDATION' as const,
       headline,
       body,
       historicalNote: null as string | null,
-      primaryCtaLabel: actionCTA(slsRec.actionType).label,
-      primaryRoute: slsRec.chapterId ? `/smart-lessons/${slsRec.chapterId}` : 'path',
+      comparisonNote,
+      nextRevisionNote,
+      proGateNote,
+      primaryCtaLabel,
+      primaryRoute,
       secondaryCtaLabel: 'Study Plan',
       scopedLabel,
       cumulativeAcc,
       attemptTotal,
       topicDisplayName,
       slsUnavailable,
+      isProLockedTarget,
+      slsErrorMessage: slsUnavailable
+        ? "Your quiz was saved. We're having trouble updating your insights."
+        : null,
     };
   }
 
   return {
     mode: 'FALLBACK' as const,
     headline: wrongOrSkippedCount > 0
-      ? `Review ${wrongOrSkippedCount} missed question${wrongOrSkippedCount === 1 ? '' : 's'} in ${lessonTitle}`
+      ? `Review ${missSummary} in ${lessonTitle}`
       : `Clean quiz attempt in ${lessonTitle}`,
     body: wrongOrSkippedCount > 0
-      ? `You scored ${correctCount}/${totalQuestions} (${Math.round(latestAccuracy)}%) in ${lessonTitle}. Review those solutions below before moving on.`
+      ? latestAccuracy < 55
+        ? `You scored ${correctCount}/${totalQuestions} (${Math.round(latestAccuracy)}%) — ${missSummary} in ${lessonTitle}. Revise the core definitions and worked examples before retrying.`
+        : `You scored ${correctCount}/${totalQuestions} (${Math.round(latestAccuracy)}%) in ${lessonTitle}${skippedCount > 0 ? ` (${missSummary})` : ''}. Review those solutions below before moving on.`
       : `You answered every question correctly in ${lessonTitle}. Head back to your study plan or review solutions below.`,
     historicalNote: null as string | null,
+    comparisonNote,
+    nextRevisionNote,
+    proGateNote: null as string | null,
     primaryCtaLabel: 'Continue My Study Plan',
     primaryRoute: 'path',
     secondaryCtaLabel: 'Retry Quiz',
     scopedLabel: null as string | null,
     slsUnavailable,
+    isProLockedTarget: false,
+    slsErrorMessage: slsUnavailable
+      ? "Your quiz was saved. We're having trouble updating your insights."
+      : null,
   };
 }
 
-export function QuizResultsScreen({ attempt, onNavigate, onRetakeQuiz }: Props) {
+export function QuizResultsScreen({ attempt, isPro = false, onNavigate, onRetakeQuiz }: Props) {
   const { questions, selectedAnswers, questionTimes, lessonId, lessonTitle, subject, timingReport } = attempt;
 
   // ── Phase 1: Instant local metrics ───────────────────────────────────
@@ -395,12 +571,15 @@ export function QuizResultsScreen({ attempt, onNavigate, onRetakeQuiz }: Props) 
   const [chapterContext, setChapterContext] = useState<ChapterSummaryContext | null>(null);
   const [slsLoading, setSlsLoading] = useState(true);
   const [slsUnavailable, setSlsUnavailable] = useState(false);
+  const [slsRetryNonce, setSlsRetryNonce] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     const token = localStorage.getItem('IAT_TOKEN');
     if (!token) { setSlsLoading(false); return; }
 
+    setSlsLoading(true);
+    setSlsUnavailable(false);
     const API_BASE = getApiBase();
 
     fetch(`${API_BASE}/api/sls/recommendations?chapterId=${encodeURIComponent(lessonId)}`, {
@@ -452,19 +631,42 @@ export function QuizResultsScreen({ attempt, onNavigate, onRetakeQuiz }: Props) 
       });
 
     return () => { cancelled = true; };
-  }, [lessonId, lessonTitle]);
+  }, [lessonId, lessonTitle, slsRetryNonce]);
+
+  const effectiveChapterSummary = slsRec?.chapterSummary ?? chapterContext;
+  const resolvedNextRevisionLabel = formatRevisionDateShort(
+    effectiveChapterSummary?.nextRevisionDateIst,
+    effectiveChapterSummary?.nextRevisionAt
+  );
+  const hardQuestionCount = metrics.diffMap.hard?.total ?? 0;
 
   // ── Navigation helpers ────────────────────────────────────────────────
 
   const [showTopics, setShowTopics] = useState(false);
 
-  function handleRecommendation() {
+  function handleRecommendation(overrideRoute?: string) {
+    if (overrideRoute === 'pricing') {
+      onNavigate?.('pricing');
+      return;
+    }
+    if (overrideRoute === 'path') {
+      onNavigate?.('path');
+      return;
+    }
+    if (overrideRoute && overrideRoute.startsWith('/smart-lessons/')) {
+      onNavigate?.(overrideRoute);
+      return;
+    }
     if (!slsRec?.chapterId) {
       if (slsRec?.actionType === 'PRACTICE_DIFFICULTY') {
         onNavigate?.(lessonId ? `mock_tests:quick:${lessonId}` : 'weak_areas');
         return;
       }
       onNavigate?.('dashboard');
+      return;
+    }
+    if (!isPro && slsRec.chapterId !== lessonId && !freeLessonIds.has(slsRec.chapterId)) {
+      onNavigate?.('pricing');
       return;
     }
     const dest = actionCTA(slsRec.actionType).destination;
@@ -682,6 +884,9 @@ export function QuizResultsScreen({ attempt, onNavigate, onRetakeQuiz }: Props) 
                 {timingReport && !timingReport.shouldEvaluateSpeedLabel ? '—' : `${metrics.speedRatio.toFixed(2)}×`}
               </span>
             </div>
+            {(!timingReport || timingReport.shouldEvaluateSpeedLabel) && speed.note && (
+              <p className="text-[11px] text-white/45 pt-1.5 leading-relaxed">{speed.note}</p>
+            )}
           </div>
         </div>
 
@@ -749,12 +954,32 @@ export function QuizResultsScreen({ attempt, onNavigate, onRetakeQuiz }: Props) 
                 correctCount: metrics.correct,
                 totalQuestions: questions.length,
                 wrongOrSkippedCount: metrics.wrong + metrics.skipped,
+                wrongCount: metrics.wrong,
+                skippedCount: metrics.skipped,
+                hardQuestionCount,
+                speedRatio: metrics.speedRatio,
+                timingUnverified: Boolean(timingReport && !timingReport.shouldEvaluateSpeedLabel),
                 latestAccuracy: metrics.accuracy,
                 slsRec,
                 chapterContext,
                 topicStats: metrics.topics,
                 slsUnavailable,
+                isPro,
               });
+
+              const retryInsightsBanner = slsUnavailable && guidance.slsErrorMessage ? (
+                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-200/90">
+                  <span>{guidance.slsErrorMessage}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSlsRetryNonce(n => n + 1)}
+                    className="inline-flex items-center gap-1 font-bold text-amber-200 hover:text-white underline underline-offset-2 cursor-pointer"
+                  >
+                    <RefreshCw className="w-3 h-3" />
+                    Retry insights
+                  </button>
+                </div>
+              ) : null;
 
               if (guidance.mode === 'CLEAN_PLAN_FIRST') {
                 return (
@@ -766,25 +991,30 @@ export function QuizResultsScreen({ attempt, onNavigate, onRetakeQuiz }: Props) 
                       <p className="text-xs text-white/60 mt-1 leading-relaxed">
                         {guidance.body}
                       </p>
+                      {guidance.comparisonNote && (
+                        <p className="text-[11px] text-cyan-300/85 mt-1.5">{guidance.comparisonNote}</p>
+                      )}
+                      {guidance.nextRevisionNote && (
+                        <p className="text-[11px] text-emerald-300/85 mt-1.5 font-medium">{guidance.nextRevisionNote}</p>
+                      )}
+                      {guidance.proGateNote && (
+                        <p className="text-[11px] text-amber-200/85 mt-1.5">{guidance.proGateNote}</p>
+                      )}
                       {guidance.historicalNote && (
                         <div className="mt-2.5 p-3 rounded-xl bg-white/[0.03] border border-white/10 text-xs text-white/65 leading-relaxed">
                           {guidance.historicalNote}
                         </div>
                       )}
-                      {slsUnavailable && (
-                        <p className="text-[11px] text-white/40 mt-2">
-                          Additional chapter history is temporarily unavailable.
-                        </p>
-                      )}
+                      {retryInsightsBanner}
                     </div>
 
                     <div className="flex flex-col sm:flex-row gap-2.5">
                       <button
                         type="button"
-                        onClick={() => onNavigate?.('path')}
+                        onClick={() => handleRecommendation(guidance.primaryRoute)}
                         className="flex-1 flex items-center justify-center gap-2 py-3 px-4 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-sm rounded-xl transition-all active:scale-[0.98] shadow-lg shadow-purple-500/20"
                       >
-                        <BookOpen className="w-4 h-4" />
+                        {guidance.isProLockedTarget ? <Lock className="w-4 h-4" /> : <BookOpen className="w-4 h-4" />}
                         {guidance.primaryCtaLabel}
                         <ArrowRight className="w-3.5 h-3.5 ml-auto" />
                       </button>
@@ -830,22 +1060,34 @@ export function QuizResultsScreen({ attempt, onNavigate, onRetakeQuiz }: Props) 
                       <p className="text-xs text-white/50 mt-1 leading-relaxed">
                         {guidance.body}
                       </p>
+                      {guidance.comparisonNote && (
+                        <p className="text-[11px] text-cyan-300/85 mt-1.5">{guidance.comparisonNote}</p>
+                      )}
+                      {guidance.nextRevisionNote && (
+                        <p className="text-[11px] text-emerald-300/85 mt-1.5 font-medium">{guidance.nextRevisionNote}</p>
+                      )}
+                      {guidance.proGateNote && (
+                        <p className="text-[11px] text-amber-200/85 mt-1.5">{guidance.proGateNote}</p>
+                      )}
                       {guidance.cumulativeAcc != null && guidance.attemptTotal != null && guidance.attemptTotal > 1 && (
                         <p className="text-[11px] text-white/40 mt-1.5">
                           This attempt: <strong className="text-white/65">{Math.round(metrics.accuracy)}%</strong> · Cumulative chapter accuracy: <strong className="text-white/65">{Math.round(guidance.cumulativeAcc)}%</strong> ({guidance.attemptTotal} attempts)
                         </p>
                       )}
+                      {retryInsightsBanner}
                     </div>
 
                     <div className="flex flex-col sm:flex-row gap-2.5">
                       <button
                         type="button"
-                        onClick={handleRecommendation}
+                        onClick={() => handleRecommendation(guidance.primaryRoute)}
                         className="flex-1 flex items-center justify-center gap-2 py-3 px-4 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-sm rounded-xl transition-all active:scale-[0.98] shadow-lg shadow-purple-500/20"
                       >
-                        {actionCTA(slsRec.actionType).destination === 'quiz'
-                          ? <RotateCcw className="w-4 h-4" />
-                          : <BookOpen className="w-4 h-4" />
+                        {guidance.isProLockedTarget
+                          ? <Lock className="w-4 h-4" />
+                          : actionCTA(slsRec.actionType).destination === 'quiz'
+                            ? <RotateCcw className="w-4 h-4" />
+                            : <BookOpen className="w-4 h-4" />
                         }
                         {guidance.primaryCtaLabel}
                         <ArrowRight className="w-3.5 h-3.5 ml-auto" />
@@ -867,11 +1109,13 @@ export function QuizResultsScreen({ attempt, onNavigate, onRetakeQuiz }: Props) 
                 <div className="space-y-2.5">
                   <p className="text-sm font-bold text-white leading-snug">{guidance.headline}</p>
                   <p className="text-xs text-white/60 leading-relaxed">{guidance.body}</p>
-                  {slsUnavailable && (
-                    <p className="text-[11px] text-white/40">
-                      Additional chapter history is unavailable right now — showing verified metrics for this attempt.
-                    </p>
+                  {guidance.comparisonNote && (
+                    <p className="text-[11px] text-cyan-300/85">{guidance.comparisonNote}</p>
                   )}
+                  {guidance.nextRevisionNote && (
+                    <p className="text-[11px] text-emerald-300/85 font-medium">{guidance.nextRevisionNote}</p>
+                  )}
+                  {retryInsightsBanner}
                   <div className="flex flex-col sm:flex-row gap-2.5">
                     <button
                       type="button"
@@ -906,6 +1150,11 @@ export function QuizResultsScreen({ attempt, onNavigate, onRetakeQuiz }: Props) 
           selectedAnswers={selectedAnswers}
           questionTimes={questionTimes}
           accuracyPct={metrics.accuracy}
+          correctCount={metrics.correct}
+          masteryScore={effectiveChapterSummary?.masteryScore}
+          masteryLabel={effectiveChapterSummary?.masteryLabel}
+          attemptCount={effectiveChapterSummary?.attempts}
+          nextRevisionLabel={resolvedNextRevisionLabel}
         />
       </div>
 

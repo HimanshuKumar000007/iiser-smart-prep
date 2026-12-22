@@ -33,8 +33,8 @@ describe('Phase 4.3 — Learning Intelligence, Recommendations, Timing & Math Fo
       },
     });
     expect(scenA.mode).toBe('CLEAN_PLAN_FIRST');
-    expect(scenA.headline).toContain('Excellent work — 18/18');
-    expect(scenA.primaryCtaLabel).toBe('Continue My Study Plan');
+    expect(scenA.headline).toContain('Excellent first attempt! — 18/18');
+    expect(scenA.primaryCtaLabel).toBe('View My Path');
     expect(scenA.secondaryCtaLabel).toBe('Review Answers');
 
     // Scenario B + F: 18/18 repeat attempt when backend still emits historical PRACTICE_TOPIC (33%)

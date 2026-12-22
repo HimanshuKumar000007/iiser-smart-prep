@@ -210,7 +210,7 @@ describe('Phase 4.1 — Topic taxonomy, math formatting & evidence intelligence'
     expect(revisit[0].missedCount).toBe(1);
 
     const { mastery } = getReviews(sls);
-    expect(mastery[0].detail).toBe('71/100 · In progress');
+    expect(mastery[0].detail).toBe('71/100 · Strong first attempt');
   });
 
   test('14. resolveSmartCoachRecommendation connects completed Math Sets quiz + missed concept + next scheduled My Path lesson', () => {

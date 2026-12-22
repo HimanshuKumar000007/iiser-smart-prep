@@ -2774,7 +2774,20 @@ app.post("/api/chapter-quiz/submit", authMiddleware, quizSubmitRateLimiter, quiz
 
     if (resolveInflight) resolveInflight({ attempt_id: quizAttemptId });
     if (inflightKey) inFlightQuizSubmissions.delete(inflightKey);
-    res.json({ success: true, attempt_id: quizAttemptId });
+    res.json({
+      success: true,
+      attempt_id: quizAttemptId,
+      syncVersion: Date.now(),
+      attemptSummary: {
+        chapter_id,
+        subject,
+        total_questions,
+        correct_answers,
+        wrong_answers,
+        unanswered_answers,
+        accuracy
+      }
+    });
 
   } catch (error) {
     if (resolveInflight) resolveInflight(null);
@@ -3040,8 +3053,11 @@ app.get("/api/sls/recommendations", authMiddleware, async (req, res) => {
       return res.status(500).json({ error: "Failed to retrieve student recommendations" });
     }
 
-    // Fetch attempts and questions in parallel via helper
-    const [attemptsResult, questionsResult] = await fetchUserAttemptData(user_id);
+    // Fetch attempts, questions, and completed revisions cleanly for complete recommendation context
+    const [[attemptsResult, questionsResult], revisionsRes] = await Promise.all([
+      fetchUserAttemptData(user_id),
+      supabase.from("student_revisions").select("chapter_id, status, completed_at, started_at").eq("user_id", user_id).eq("status", "completed").then(r => r, () => ({ data: [] }))
+    ]);
 
     if (attemptsResult.error) {
       console.error("Supabase error fetching chapter quiz attempts for recommendations:", attemptsResult.error);
@@ -3061,16 +3077,73 @@ app.get("/api/sls/recommendations", authMiddleware, async (req, res) => {
     // 2. Perform weakness detection
     const weaknessRes = slsWeaknessEngine.analyzeWeaknesses(analyticsRes);
 
-    // 3. Generate recommendations
+    // 3. Generate recommendations + canonical mastery & revision schedule context
     const recommendationsRes = slsRecommendationEngine.generateRecommendations(analyticsRes, weaknessRes, learningCatalog);
+    const masteryRes = slsMasteryEngine.generateMasteryStates(analyticsRes, weaknessRes, parentAttempts, learningCatalog);
+    const completedRevisionsByChapter = buildCompletedRevisionsMap(revisionsRes?.data);
+    const revisionQueue = slsRevisionEngine.buildRevisionQueue(
+      masteryRes.mastery,
+      recommendationsRes.recommendations,
+      Date.now(),
+      { completedRevisionsByChapter }
+    );
+    const masteryByChapter = new Map((masteryRes.mastery || []).map(m => [m.chapterId, m]));
+    const revByChapter = new Map((revisionQueue || []).map(r => [r.chapterId, r]));
+
+    const enrichedSummaries = Object.fromEntries(
+      Object.entries(recommendationsRes.chapterSummaries || {}).map(([chId, summary]) => {
+        const m = masteryByChapter.get(chId);
+        const rev = revByChapter.get(chId);
+        return [chId, {
+          ...summary,
+          ...(m ? {
+            masteryScore: m.masteryScore,
+            masteryState: m.state,
+            masteryLabel: m.displayLabel || m.masteryLabel,
+            evidenceTier: m.evidenceTier,
+            trend: m.trend,
+            canonicalInterpretation: m.canonicalInterpretation
+          } : {}),
+          ...(rev ? {
+            nextRevisionAt: rev.nextReviewAt,
+            nextRevisionDateIst: rev.nextReviewDateIst,
+            dueStatus: rev.dueStatus
+          } : {})
+        }];
+      })
+    );
+
     const requestedChapterId = typeof req.query?.chapterId === "string"
       ? String(req.query.chapterId).replace(/^lesson_/, "").trim()
       : null;
-    const chapterContext = requestedChapterId && recommendationsRes.chapterSummaries
-      ? (recommendationsRes.chapterSummaries[requestedChapterId] || null)
+    let chapterContext = requestedChapterId && enrichedSummaries[requestedChapterId]
+      ? enrichedSummaries[requestedChapterId]
       : null;
+    if (!chapterContext && requestedChapterId && masteryByChapter.has(requestedChapterId)) {
+      const m = masteryByChapter.get(requestedChapterId);
+      const rev = revByChapter.get(requestedChapterId);
+      chapterContext = {
+        chapterId: requestedChapterId,
+        subject: m.subject,
+        attempts: m.attemptCount,
+        totalCorrect: 0,
+        totalQuestions: 0,
+        latestAttemptAccuracy: m.latestAttemptAccuracy,
+        cumulativeChapterAccuracy: m.weightedAccuracy,
+        bestAttemptAccuracy: m.bestAttemptAccuracy,
+        masteryScore: m.masteryScore,
+        masteryState: m.state,
+        masteryLabel: m.displayLabel || m.masteryLabel,
+        evidenceTier: m.evidenceTier,
+        trend: m.trend,
+        canonicalInterpretation: m.canonicalInterpretation,
+        ...(rev ? { nextRevisionAt: rev.nextReviewAt, nextRevisionDateIst: rev.nextReviewDateIst, dueStatus: rev.dueStatus } : {})
+      };
+    }
+
     return res.json({
       ...recommendationsRes,
+      chapterSummaries: enrichedSummaries,
       ...(chapterContext ? { chapterContext } : {})
     });
   } catch (err) {

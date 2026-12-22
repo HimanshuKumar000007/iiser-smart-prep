@@ -5,6 +5,7 @@ import catalog from '../../data/mockTests/mockCatalog.json';
 import { count, percentage, requireData } from '../../hooks/useStudentResource';
 import type { MockResultAnalysisData } from '../../hooks/useMockResultAnalysis';
 import type { SlsDashboardData } from '../../types/sls';
+import { resolveCanonicalMastery } from './masteryDisplay';
 
 export const subjects = [
   { name: 'Physics', tone: 'sky', icon: Atom },
@@ -221,6 +222,11 @@ export function getConceptsToRevisit(lessons: SlsDashboardData): RevisitConcept[
 }
 
 export function getReviews(lessons: SlsDashboardData) {
+  const revisionByChapter = new Map(
+    (lessons.revision?.revisionQueue ?? [])
+      .filter(item => item?.chapterId)
+      .map(item => [item.chapterId, item])
+  );
   const reviews = (lessons.revision?.revisionQueue ?? []).flatMap(item => {
     const chapter = chapters.get(item?.chapterId);
     if (!chapter || typeof item.isDue !== 'boolean' || (!item.isDue && (!item.nextReviewAt || !Number.isFinite(Date.parse(item.nextReviewAt))))) return [];
@@ -229,15 +235,13 @@ export function getReviews(lessons: SlsDashboardData) {
   const mastery = (lessons.mastery?.mastery ?? []).flatMap(item => {
     const chapter = chapters.get(item?.chapterId);
     if (!chapter || !count(item.attemptCount) || !item.attemptCount || !percentage(item.masteryScore)) return [];
-    const stateLabel =
-      item.state === 'MASTERED'
-        ? 'Mastered'
-        : item.state === 'STRONG'
-          ? 'Strong'
-          : item.state === 'WEAK'
-            ? 'Needs review'
-            : 'In progress';
-    return [{ ...chapter, detail: `${Math.round(item.masteryScore)}/100 · ${stateLabel}` }];
+    const rev = revisionByChapter.get(item.chapterId) ?? null;
+    const canon = resolveCanonicalMastery(item, rev);
+    return [{
+      ...chapter,
+      detail: `${canon.masteryScore}/100 · ${canon.masteryLabel}`,
+      canonical: canon,
+    }];
   });
   return { reviews, mastery };
 }

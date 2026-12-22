@@ -10,6 +10,7 @@ import type { Entitlement } from '../../hooks/useEntitlement';
 import type { SlsDashboardData } from '../../types/sls';
 import { filters, libraryData, matches, nextLesson, subjectFor, type Chapter, type StudyLink } from './lessonLibrary';
 import { formatTrackedDuration } from './learningState';
+import { getCanonicalMasteryStatusLabel } from './masteryDisplay';
 import './lessons.css';
 
 interface Props {
@@ -28,7 +29,6 @@ interface Props {
 type Open = (entry: Chapter, quiz?: boolean) => void;
 const pageSize = 7;
 const allFilters = { status: '', weightage: '', difficulty: '' };
-const states = { MASTERED: 'Mastered', WEAK: 'Needs review', IMPROVING: 'Improving', LEARNING: 'Learning', STRONG: 'Strong', NEW: 'New' };
 
 function Progress({ completed, total, trackedSeconds, streak, mastered, onOpen }: {
   completed?: number; total: number; trackedSeconds?: number; streak?: number; mastered?: number; onOpen: () => void;
@@ -94,10 +94,14 @@ function ChapterRow({ entry, showSubject, open, busy }: { entry: Chapter; showSu
           <span><Clock3 size={13}/>{entry.duration} min</span><span>{entry.difficulty}</span>
           <span>{entry.weightage === 'Very High' ? 'Very high' : entry.weightage} weight</span>
         </span>
-        {quiz && !locked && <small>Mastery {Math.round(quiz.masteryScore)}/100 · Latest quiz {Math.round(quiz.latestAttemptAccuracy)}% · {quiz.attemptCount} {quiz.attemptCount === 1 ? 'attempt' : 'attempts'}</small>}
+        {quiz && !locked && (
+          <small>
+            Mastery {Math.round(quiz.masteryScore)}/100 · Latest quiz {Math.round(quiz.latestAttemptAccuracy)}% · {quiz.attemptCount} {quiz.attemptCount === 1 ? 'attempt' : 'attempts'}
+          </small>
+        )}
       </span>
       <span className={'sl-state' + (locked ? ' sl-lock' : done ? ' sl-finished' : '')}>
-        {locked ? <><LockKeyhole size={14}/> Pro</> : quiz ? states[quiz.state] :
+        {locked ? <><LockKeyhole size={14}/> Pro</> : quiz ? getCanonicalMasteryStatusLabel(quiz) :
           done ? 'Completed' : started ? (read ? read + '% read' : 'Resume') : entry.intro ? 'Free' : 'Start'}
       </span>
       <ChevronRight size={17} aria-hidden="true"/>

@@ -109,7 +109,12 @@ export function PerformanceInsights({ dashboardData, onNavigate }: Props) {
   const papers = useStudentResource('/api/student/pyq-summary', parseSummary);
   const { data } = insights;
   const all = [insights, mocks, papers];
-  const busy = all.some(r => r.loading);
+  const quizSyncMismatch = Boolean(
+    dashboardData?.quiz_attempts_count &&
+    data &&
+    dashboardData.quiz_attempts_count > data.chapterQuizzesCompleted
+  );
+  const busy = all.some(r => r.loading || (r as { syncing?: boolean }).syncing) || (quizSyncMismatch && !insights.error);
   const partial = data?.complete === false;
   const refresh = () => all.forEach(r => void r.refresh());
   const current = data?.current;
@@ -120,8 +125,20 @@ export function PerformanceInsights({ dashboardData, onNavigate }: Props) {
   ];
   return <div className="is-home mc-page pf-page">
     <h1 className="mc-mobile">Performance</h1>
+    {quizSyncMismatch && !insights.error && (
+      <div className="is-card mc-warning" role="status" aria-live="polite">
+        <span>Updating your learning insights…</span>
+      </div>
+    )}
     {(partial || all.some(r => r.error)) && <div className="is-card mc-warning" role="status">
-      <span>{all.some(r => r.stale) ? 'Some results may be out of date.' : 'Some progress is unavailable.'} {all.find(r => r.error)?.error}</span>
+      <span>
+        {quizSyncMismatch && insights.error
+          ? "Your quiz was saved. We're having trouble updating your insights."
+          : all.some(r => r.stale)
+            ? 'Some results may be out of date.'
+            : 'Some progress is unavailable.'}{' '}
+        {!(quizSyncMismatch && insights.error) && all.find(r => r.error)?.error}
+      </span>
       <button className="mc-link" onClick={refresh} disabled={busy}><RefreshCw size={15}/>Retry</button>
     </div>}
     <section className="is-card pf-overview">
@@ -132,7 +149,7 @@ export function PerformanceInsights({ dashboardData, onNavigate }: Props) {
       </svg><strong>{current != null && data?.isEstimateAvailable ? current + '%' : '—'}</strong></div>
       <div>
         <h2>Preparation readiness</h2>
-        <p>{!insights.data?.isEstimateAvailable || current == null ? insights.loading ? 'Syncing results…' : partial || insights.error ? 'Waiting for results' : insights.data?.state === 'LIMITED_ASSESSMENT_EVIDENCE' ? `Chapter practice: ${insights.data.chapterQuizzesCompleted} ${insights.data.chapterQuizzesCompleted === 1 ? 'quiz' : 'quizzes'} · ${insights.data.distinctQuestionsAttempted} unique Qs · ${insights.data.totalResponses} responses · ${Math.round(insights.data.aggregateQuizAccuracy ?? insights.data.quizAccuracy ?? current)}% aggregate accuracy (${insights.data.assessedSubjectsCount} of 4 subjects). Take a full mock to unlock exam-level analysis.` : 'Complete a chapter quiz for an early estimate or take a full mock for a more complete assessment.' :
+        <p>{(insights.loading || busy) && (!insights.data?.isEstimateAvailable || quizSyncMismatch) ? 'Updating your learning insights…' : !insights.data?.isEstimateAvailable || current == null ? partial || insights.error ? 'Waiting for results' : insights.data?.state === 'LIMITED_ASSESSMENT_EVIDENCE' ? `Chapter practice: ${insights.data.chapterQuizzesCompleted} ${insights.data.chapterQuizzesCompleted === 1 ? 'quiz' : 'quizzes'} · ${insights.data.distinctQuestionsAttempted} unique Qs · ${insights.data.totalResponses} responses · ${Math.round(insights.data.aggregateQuizAccuracy ?? insights.data.quizAccuracy ?? current)}% aggregate accuracy (${insights.data.assessedSubjectsCount} of 4 subjects). Take a full mock to unlock exam-level analysis.` : 'Complete a chapter quiz for an early estimate or take a full mock for a more complete assessment.' :
           readinessTarget(data!)}</p>
         <button className="mc-link" onClick={() => setHelp(true)}><CircleHelp size={15}/>How it works</button>
       </div>
@@ -163,12 +180,14 @@ export function PerformanceInsights({ dashboardData, onNavigate }: Props) {
             : 'Your quiz performance is improving. Complete additional varied practice to establish reliable chapter mastery.'
           : 'Complete your first chapter quiz to discover your strengths.';
 
+        const buildingList = data?.buildingConsistency ?? [];
         return [
           {
             title: 'Chapters to revisit',
             icon: Target,
             tone: 'peach',
             list: data?.weak?.length ? data.weak : weakConceptList,
+            secondaryList: [] as typeof buildingList,
             isConceptFallback: hasConceptOnly,
             empty: revisitEmptyMsg,
             link: hasConceptOnly ? 'Review concepts' : 'Review weak areas',
@@ -179,12 +198,13 @@ export function PerformanceInsights({ dashboardData, onNavigate }: Props) {
             icon: CheckCheck,
             tone: 'mint',
             list: data?.strong,
+            secondaryList: buildingList,
             isConceptFallback: false,
             empty: strongEmptyMsg,
             link: 'Open My Path',
             view: 'path',
           },
-        ].map(({ title, icon: Icon, tone, list, isConceptFallback, empty, link, view }) => <section className={'is-card ' + tone} key={title}>
+        ].map(({ title, icon: Icon, tone, list, secondaryList, isConceptFallback, empty, link, view }) => <section className={'is-card ' + tone} key={title}>
           <h2><Icon size={19}/>{title}</h2>
           {list?.length ? <>
             <p>{isConceptFallback ? 'Concepts worth revisiting (0 chapters flagged)' : 'Latest accuracy & chapter mastery'}</p>
@@ -204,6 +224,36 @@ export function PerformanceInsights({ dashboardData, onNavigate }: Props) {
             })}
           </> :
             <p>{insights.loading ? 'Loading chapters…' : !data?.complete ? 'Waiting for chapter results.' : empty}</p>}
+          {secondaryList && secondaryList.length > 0 && (
+            <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--line, rgba(148,163,184,0.22))' }}>
+              <p style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>
+                Building consistency
+              </p>
+              {secondaryList.map((bc, bi) => {
+                const revLabel = bc.nextRevisionAt && Number.isFinite(Date.parse(bc.nextRevisionAt))
+                  ? reportDate(bc.nextRevisionAt)
+                  : bc.nextRevisionDateIst && Number.isFinite(Date.parse(`${bc.nextRevisionDateIst}T00:00:00Z`))
+                    ? reportDate(`${bc.nextRevisionDateIst}T00:00:00Z`)
+                    : null;
+                return (
+                  <div key={bc.chapterId || bi} style={{ marginBottom: 8 }}>
+                    <button
+                      className="pp-line pp-topic"
+                      onClick={() => onNavigate(bc.chapterId ? '/smart-lessons/' + bc.chapterId : 'smart_lessons')}
+                    >
+                      <span>{bc.topic}</span>
+                      <strong>{bc.accuracy} latest · {bc.masteryScore}/100 mastery</strong>
+                      <ChevronRight size={14}/>
+                    </button>
+                    <p style={{ fontSize: '0.76rem', opacity: 0.78, marginTop: 2 }}>
+                      {bc.masteryLabel || 'Strong first attempt'}. A follow-up assessment will help confirm retention.
+                      {revLabel ? ` · Next revision: ${revLabel}` : ''}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
           <button className="mc-link" onClick={() => onNavigate(view)}>{link}<ArrowRight size={15}/></button>
         </section>);
       })()}

@@ -7230,10 +7230,10 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         topicId: 'stoichiometry-combustion',
         difficulty: 'medium' as const,
         estimatedTimeSeconds: 90,
-        question: 'What volume of oxygen gas at STP is required to completely burn 3 g of ethane (C₂H₆)?',
+        question: 'What volume of oxygen gas at STP (1 atm, 0 °C; V_m = 22.4 L/mol) is required to completely burn 3 g of ethane (C₂H₆)?',
         options: ['2.24 L', '5.60 L', '7.84 L', '11.20 L'],
         correctAnswerIndex: 2,
-        explanation: 'Reaction: 2C2H6 + 7O2 -> 4CO2 + 6H2O. Moles of ethane = 3/30 = 0.1 mol. Moles of O2 required = 0.1 * (7/2) = 0.35 mol. Volume at STP = 0.35 * 22.4 = 7.84 L.'
+        explanation: 'Reaction: 2C₂H₆ + 7O₂ → 4CO₂ + 6H₂O. Moles of ethane = 3/30 = 0.1 mol. Moles of O₂ required = 0.1 × (7/2) = 0.35 mol. Taking STP molar volume as 22.4 L/mol (1 atm, 0 °C), volume = 0.35 × 22.4 = 7.84 L.'
       },
       {
         id: 'chem_basic_concepts-q5',
@@ -7243,7 +7243,7 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         question: 'When 50 g of N₂ gas and 10 g of H₂ gas are mixed to produce NH₃, which reactant is the limiting reagent?',
         options: ['N₂', 'H₂', 'NH₃', 'Neither'],
         correctAnswerIndex: 1,
-        explanation: 'Reaction: N2 + 3H2 -> 2NH3. Moles of N2 = 50/28 = 1.78 mol. Moles of H2 = 10/2 = 5.0 mol. Required H2 for 1.78 mol N2 is 1.78 * 3 = 5.34 mol. Since we only have 5.0 mol, H2 is the limiting reagent.'
+        explanation: 'Reaction: N₂ + 3H₂ → 2NH₃. Moles of N₂ = 50/28 = 1.79 mol. Moles of H₂ = 10/2 = 5.0 mol. Required H₂ for 1.79 mol N₂ is 1.79 × 3 = 5.36 mol. Since only 5.0 mol H₂ is available, H₂ is the limiting reagent.'
       },
       {
         id: 'chem_basic_concepts-q6',
@@ -7280,10 +7280,10 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         topicId: 'normality-molarity-relation',
         difficulty: 'medium' as const,
         estimatedTimeSeconds: 75,
-        question: 'What is the normality of a 0.3 M solution of orthophosphoric acid (H₃PO₄)?',
+        question: 'What is the normality of a 0.3 M solution of orthophosphoric acid (H₃PO₄) for complete neutralisation with NaOH?',
         options: ['0.3 N', '0.6 N', '0.9 N', '0.1 N'],
         correctAnswerIndex: 2,
-        explanation: 'Orthophosphoric acid is tribasic, so its n-factor is 3. Normality = Molarity * n-factor = 0.3 * 3 = 0.9 N.'
+        explanation: 'For complete neutralisation:\nH₃PO₄ + 3NaOH → Na₃PO₄ + 3H₂O\nOne mole of H₃PO₄ reacts with three moles of NaOH.\nTherefore, the n-factor is 3 for this reaction.\nNormality = Molarity × n-factor\nN = 0.3 × 3 = 0.9 N\nRemember that the n-factor of a polyprotic acid depends on the extent of neutralisation specified in the reaction.'
       },
       {
         id: 'chem_basic_concepts-q10',
@@ -7360,20 +7360,20 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         topicId: 'normality-acid-base-neutralization',
         difficulty: 'hard' as const,
         estimatedTimeSeconds: 120,
-        question: 'What volume of 0.1 N H₂SO₄ is required to neutralize a mixture of 1 g of NaOH and Na₂CO₃ containing equimolar amounts of both?',
+        question: 'What volume of 0.1 N H₂SO₄ is required for complete neutralisation of a mixture of 1 g of NaOH and Na₂CO₃ containing equimolar amounts of both?',
         options: ['112 mL', '206 mL', '312 mL', '412 mL'],
         correctAnswerIndex: 1,
-        explanation: 'Let moles of NaOH = x, moles of Na2CO3 = x. Total mass = 40x + 106x = 146x = 1.0 g => x = 1/146 = 0.00685 mol. Total equivalents to neutralize = x + 2x = 3x = 0.02055 eq. Equivalents of H2SO4 required = 0.02055 = N * V (L) = 0.1 * V => V = 0.2055 L = 205.5 mL ~ 206 mL.'
+        explanation: 'Let moles of NaOH = x and moles of Na₂CO₃ = x. Total mass = 40x + 106x = 146x = 1.0 g ⇒ x = 1/146 = 0.00685 mol. For complete neutralisation, NaOH has n-factor 1 and Na₂CO₃ (forming H₂CO₃) has n-factor 2, so total equivalents = x + 2x = 3x = 0.02055 eq. Volume of 0.1 N H₂SO₄ = 0.02055 / 0.1 = 0.2055 L ≈ 206 mL.'
       },
       {
         id: 'chem_basic_concepts-q18',
         topicId: 'mole-conversion-law-equivalence',
         difficulty: 'hard' as const,
         estimatedTimeSeconds: 120,
-        question: '1.5 g of a divalent metal dissolved in acid displaced 1.4 L of H₂ at STP. Calculate the atomic mass of the metal.',
+        question: '1.5 g of a divalent metal dissolved in acid displaced 1.4 L of H₂ at STP (1 atm, 0 °C; V_m = 22.4 L/mol). Calculate the atomic mass of the metal.',
         options: ['24', '40', '56', '65'],
         correctAnswerIndex: 0,
-        explanation: 'Metal is divalent: M + 2H+ -> M2+ + H2. 1 mole of M produces 1 mole of H2 (22.4 L at STP). Moles of H2 displaced = 1.4 / 22.4 = 0.0625 mol. Thus, moles of metal M = 0.0625. Atomic mass of M = mass/moles = 1.5 / 0.0625 = 24.'
+        explanation: 'For a divalent metal: M + 2H⁺ → M²⁺ + H₂. 1 mole of M displaces 1 mole of H₂ (22.4 L at STP, 1 atm, 0 °C). Moles of H₂ displaced = 1.4 / 22.4 = 0.0625 mol, so moles of M = 0.0625 mol and atomic mass = 1.5 / 0.0625 = 24.'
       }
     ]
   },

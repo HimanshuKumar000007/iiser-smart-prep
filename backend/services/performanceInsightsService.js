@@ -336,9 +336,15 @@ function calculatePerformanceInsights({
     };
   });
 
-  // 9. Improvement Opportunities (Replacing Marks Recovery)
+  // 9. Improvement Opportunities (exclude clean high-scoring chapters lacking repeated attempts — those belong in buildingConsistency)
+  const isCleanInitialChapter = (m) =>
+    (m.state === 'LEARNING' || m.state === 'IMPROVING') &&
+    (m.latestAttemptAccuracy ?? 0) >= 85 &&
+    (!Array.isArray(m.blockingWeaknesses) || m.blockingWeaknesses.length === 0) &&
+    m.trend !== 'declining';
+
   const improvementOpportunities = (masteryRes?.mastery || [])
-    .filter(m => m.attemptCount > 0 && (m.state === 'WEAK' || m.state === 'LEARNING' || m.masteryScore < 60))
+    .filter(m => m.attemptCount > 0 && !isCleanInitialChapter(m) && (m.state === 'WEAK' || m.state === 'LEARNING' || m.masteryScore < 60))
     .sort((a, b) => a.masteryScore - b.masteryScore)
     .slice(0, 3)
     .map(m => {
@@ -409,18 +415,51 @@ function calculatePerformanceInsights({
     else trendDirection = 'STABLE';
   }
 
-  // 11. Weak / Strong Topics + single-attempt missed concepts cleanly formatted
+  // 11. Weak / Building Consistency / Strong Chapters + single-attempt missed concepts cleanly separated
+  const revisionByChapter = new Map(
+    (Array.isArray(revisionQueue) ? revisionQueue : [])
+      .filter(r => r && r.chapterId)
+      .map(r => [r.chapterId, r])
+  );
+
   const weakTopics = (masteryRes?.mastery || [])
-    .filter(m => m.attemptCount > 0 && (m.state === 'WEAK' || m.state === 'LEARNING'))
+    .filter(m => m.attemptCount > 0 && (m.state === 'WEAK' || ((m.state === 'LEARNING' || m.state === 'IMPROVING') && !isCleanInitialChapter(m))))
     .sort((a, b) => (a.latestAttemptAccuracy ?? 0) - (b.latestAttemptAccuracy ?? 0) || (a.masteryScore ?? 0) - (b.masteryScore ?? 0) || (b.attemptCount ?? 0) - (a.attemptCount ?? 0))
     .slice(0, 3)
     .map(m => ({
+      chapterId: m.chapterId,
       topic: m.chapterTitle,
       accuracy: `${Math.round(Number(m.latestAttemptAccuracy) || 0)}%`,
       masteryScore: Math.round(Number(m.masteryScore) || 0),
       masteryState: m.state,
+      masteryLabel: m.displayLabel || m.masteryLabel || 'Needs review',
       attempts: m.attemptCount
     }));
+
+  const buildingConsistency = (masteryRes?.mastery || [])
+    .filter(m => m.attemptCount > 0 && isCleanInitialChapter(m))
+    .sort((a, b) => (b.latestAttemptAccuracy ?? 0) - (a.latestAttemptAccuracy ?? 0) || (b.masteryScore ?? 0) - (a.masteryScore ?? 0))
+    .slice(0, 4)
+    .map(m => {
+      const rev = revisionByChapter.get(m.chapterId) || null;
+      return {
+        chapterId: m.chapterId,
+        topic: m.chapterTitle,
+        subject: m.subject,
+        accuracy: `${Math.round(Number(m.latestAttemptAccuracy) || 0)}%`,
+        latestAccuracy: Math.round(Number(m.latestAttemptAccuracy) || 0),
+        masteryScore: Math.round(Number(m.masteryScore) || 0),
+        masteryState: m.state,
+        masteryLabel: m.displayLabel || m.masteryLabel || 'Strong first attempt',
+        evidenceTier: m.evidenceTier || 'initial',
+        attempts: m.attemptCount,
+        uniqueQuestions: m.uniqueQuestionsAttempted ?? 0,
+        explanation: m.canonicalInterpretation?.explanation || 'Strong initial attempt. A follow-up assessment after revision will help confirm retention.',
+        nextRevisionAt: rev?.nextReviewAt || null,
+        nextRevisionDateIst: rev?.nextReviewDateIst || null,
+        dueStatus: rev?.dueStatus || null
+      };
+    });
 
   const weakConcepts = (weaknessRes?.weaknessAnalysis?.conceptsToRevisit || [])
     .slice(0, 4)
@@ -439,14 +478,22 @@ function calculatePerformanceInsights({
     .filter(m => m.attemptCount > 0 && (m.state === 'MASTERED' || m.state === 'STRONG'))
     .sort((a, b) => (b.masteryScore ?? 0) - (a.masteryScore ?? 0) || (b.latestAttemptAccuracy ?? 0) - (a.latestAttemptAccuracy ?? 0))
     .slice(0, 3)
-    .map(m => ({
-      topic: m.chapterTitle,
-      accuracy: `${Math.round(Number(m.latestAttemptAccuracy) || 0)}%`,
-      masteryScore: Math.round(Number(m.masteryScore) || 0),
-      masteryState: m.state,
-      cumulativeAccuracy: Math.round(Number(m.weightedAccuracy) || 0),
-      attempts: m.attemptCount
-    }));
+    .map(m => {
+      const rev = revisionByChapter.get(m.chapterId) || null;
+      return {
+        chapterId: m.chapterId,
+        topic: m.chapterTitle,
+        subject: m.subject,
+        accuracy: `${Math.round(Number(m.latestAttemptAccuracy) || 0)}%`,
+        masteryScore: Math.round(Number(m.masteryScore) || 0),
+        masteryState: m.state,
+        masteryLabel: m.displayLabel || m.masteryLabel || 'Strong',
+        cumulativeAccuracy: Math.round(Number(m.weightedAccuracy) || 0),
+        attempts: m.attemptCount,
+        nextRevisionAt: rev?.nextReviewAt || null,
+        nextRevisionDateIst: rev?.nextReviewDateIst || null
+      };
+    });
 
   // 12. Latest Mock
   const latestMockObj = realMockResults.length > 0 ? realMockResults[realMockResults.length - 1] : null;
@@ -556,6 +603,7 @@ function calculatePerformanceInsights({
     } : null,
     improvementOpportunities,
     weakTopics,
+    buildingConsistency,
     weakConcepts,
     strongTopics,
     targetTracker: {

@@ -32,6 +32,7 @@ import { ChapterQuizActiveTimer } from './chapterQuizTimer';
 import type { TimingReliabilityReport } from '../../types/metrics';
 import { QuizMathText } from './shared/QuizMathText';
 import { cn, getApiBase } from '../../lib/utils';
+import { invalidateStudentResources } from '../../hooks/useStudentResource';
 
 // ── Lazy-loaded lesson detail components (one chunk per chapter) ──────────────
 const UnitsLessonDetail            = lazy(() => import('./UnitsLessonDetail').then(m => ({ default: m.UnitsLessonDetail })));
@@ -294,6 +295,7 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
         // Ignore storage write failures
       }
       setManualCompleted(nextCompleted);
+      invalidateStudentResources(undefined, { markPendingSync: true });
       setRefreshTrigger(prev => prev + 1);
       onLessonCompleted?.(lesson.id, nextCompleted);
     } catch (err: any) {
@@ -871,13 +873,11 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
           timingReport:    timingReportRef.current ?? (pendingPayload?.timingReport || null),
         });
 
-        // Execute existing chapter completion localStorage logic
+        // Ensure chapter lesson completion also persists cleanly before triggering dashboard refresh,
+        // while keeping the already-saved quiz submission safe even if the lesson-marker call fails.
         localStorage.setItem(`lesson_${lesson.id}`, 'completed');
         setManualCompleted(true);
-        setQuizFinished(true);
-        setRefreshTrigger(prev => prev + 1);
-        onLessonCompleted?.(lesson.id, true);
-        void fetch(`${apiBase}/api/lesson/session/complete`, {
+        await fetch(`${apiBase}/api/lesson/session/complete`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -890,6 +890,11 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
             scrollProgress: 100
           })
         }).catch(() => {});
+
+        invalidateStudentResources(undefined, { markPendingSync: true });
+        setQuizFinished(true);
+        setRefreshTrigger(prev => prev + 1);
+        onLessonCompleted?.(lesson.id, true);
       } else {
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.error || `Server returned status ${res.status}`);
@@ -1169,6 +1174,7 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
           subject:         lesson.subject,
           timingReport:    frozenAttempt.timingReport ?? null,
         }}
+        isPro={isPro}
         onNavigate={onNavigate}
         onRetakeQuiz={() => {
           // Reset only quiz-attempt state. Keep scrollProgress=100 and

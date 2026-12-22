@@ -142,7 +142,13 @@ function generateRecommendations(analyticsResponse, weaknessResponse, catalog) {
       latestAttemptAccuracy: ch.latestAttemptAccuracy ?? ch.accuracy ?? 0,
       cumulativeChapterAccuracy: ch.cumulativeAccuracy ?? ch.accuracy ?? 0,
       bestAttemptAccuracy: ch.bestAttemptAccuracy ?? ch.accuracy ?? 0,
-      distinctQuestionsAttempted: ch.distinctQuestionsAttempted ?? null
+      distinctQuestionsAttempted: ch.distinctQuestionsAttempted ?? null,
+      latestAttemptCorrect: ch.latestAttemptCorrect ?? null,
+      latestAttemptTotal: ch.latestAttemptTotal ?? null,
+      previousAttemptCorrect: ch.previousAttemptCorrect ?? null,
+      previousAttemptTotal: ch.previousAttemptTotal ?? null,
+      previousAttemptAccuracy: ch.previousAttemptAccuracy ?? null,
+      comparableDeltaCorrect: ch.comparableDeltaCorrect ?? null
     });
   });
 

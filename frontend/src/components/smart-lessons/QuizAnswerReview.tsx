@@ -10,7 +10,11 @@ interface QuizAnswerReviewProps {
   selectedAnswers: (number | null)[];
   questionTimes: number[];
   accuracyPct: number;
+  correctCount?: number;
   masteryScore?: number;
+  masteryLabel?: string;
+  attemptCount?: number;
+  nextRevisionLabel?: string | null;
 }
 
 export const QuizAnswerReview: React.FC<QuizAnswerReviewProps> = ({
@@ -18,7 +22,11 @@ export const QuizAnswerReview: React.FC<QuizAnswerReviewProps> = ({
   selectedAnswers,
   questionTimes,
   accuracyPct,
+  correctCount,
   masteryScore,
+  masteryLabel,
+  attemptCount,
+  nextRevisionLabel,
 }) => {
   const wrongOrSkippedCount = useMemo(
     () =>
@@ -75,13 +83,24 @@ export const QuizAnswerReview: React.FC<QuizAnswerReviewProps> = ({
         </div>
 
         <p className="text-xs text-white/55 mt-2 leading-relaxed">
-          Your quiz accuracy on this attempt is{' '}
-          <span className="text-white font-semibold">{Math.round(accuracyPct)}%</span>.
-          {typeof masteryScore === 'number' && (
+          {typeof masteryScore === 'number' ? (
             <>
-              {' '}Chapter mastery (<span className="text-cyan-300 font-semibold">{Math.round(masteryScore)}/100</span>)
-              combines quiz accuracy (50%), score consistency (20%), improvement (15%), and evidence across repeated attempts (15%).
-              One attempt contributes initial accuracy while full mastery unlocks after 3+ strong attempts (90%+).
+              <span className="text-white font-semibold">
+                {typeof correctCount === 'number' ? `${correctCount}/${questions.length} (${Math.round(accuracyPct)}%)` : `${Math.round(accuracyPct)}%`} on this attempt
+              </span>{' '}
+              contributes to your{' '}
+              <span className="text-cyan-300 font-semibold">
+                {Math.round(masteryScore)}/100{masteryLabel ? ` (${masteryLabel})` : ''}
+              </span>{' '}
+              chapter mastery, which weights accuracy (50%), consistency across attempts (20%), improvement over prior checks (15%), and repeated quiz evidence (15%).
+              {attemptCount === 1
+                ? ' A follow-up assessment after revision confirms retention and unlocks Strong/Mastered status.'
+                : ' Full mastery unlocks at 3+ strong attempts (90%+) with no unresolved concept gaps.'}
+              {nextRevisionLabel ? ` Scheduled next revision: ${nextRevisionLabel}.` : ''}
+            </>
+          ) : (
+            <>
+              Quiz score (<span className="text-white font-semibold">{Math.round(accuracyPct)}%</span>) measures this single check; chapter mastery combines accuracy (50%), consistency (20%), improvement (15%), and repeated quiz evidence (15%).
             </>
           )}
         </p>

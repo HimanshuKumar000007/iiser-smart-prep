@@ -13,7 +13,7 @@ import {
 } from './insightData';
 import { parsePerformance, readinessExplanation, readinessTarget, usePreparation } from './performanceData';
 import { freeLessonIds } from '../../data/lessons';
-import { resolveSmartCoachRecommendation, type PlannedSessionSummary } from './learningState';
+import { resolveSmartCoachRecommendation, summarizeDailyLearningActivity, type PlannedSessionSummary } from './learningState';
 import { buildReconciliationEvidence, dateKey, datesFor, istDateKey, planStartKey, reconcileWeekProgress, scheduleWeek } from './aiPathGenerator';
 import { libraryData } from './lessonLibrary';
 import type { PlannerController } from '../../hooks/useSlsMyPath';
@@ -57,9 +57,9 @@ function Start({ navigate }: { navigate: Navigate }) {
   </div>;
 }
 
-function Readiness({ analysis, paper, preparation, pending, failed, navigate }: {
+function Readiness({ analysis, paper, preparation, pending, failed, syncing, quizSaveError, onRetrySync, navigate }: {
   analysis: Analysis | null; paper?: Attempt; preparation: ReturnType<typeof parsePerformance> | null;
-  pending: boolean; failed: boolean; navigate: Navigate;
+  pending: boolean; failed?: boolean; syncing?: boolean; quizSaveError?: boolean; onRetrySync?: () => void; navigate: Navigate;
 }) {
   const score = preparation?.current;
   const hasFullMockBaseline = Boolean(preparation?.isEstimateAvailable && score != null);
@@ -70,7 +70,14 @@ function Readiness({ analysis, paper, preparation, pending, failed, navigate }: 
   });
   return <section className="is-card ir-ready">
     <h2>Preparation readiness</h2>
-    {hasFullMockBaseline && preparation ? <>
+    {syncing ? <div className="ir-empty" role="status" aria-live="polite">
+      <h3>Updating your learning insights…</h3>
+      <p>Syncing your latest quiz results and subject progress across Dashboard and Performance.</p>
+    </div> : quizSaveError ? <div className="ir-empty" role="status">
+      <h3>Insights update delayed</h3>
+      <p>Your quiz was saved. We're having trouble updating your insights.</p>
+      {onRetrySync && <button className="is-link" onClick={onRetrySync}><RefreshCw size={15}/> Retry sync</button>}
+    </div> : hasFullMockBaseline && preparation ? <>
       <p>{preparation.isProvisional ? `Target ${preparation.target}% · Provisional (1 full mock)` : readinessTarget(preparation)}</p>
       <div className="ir-measures">
         <div className="ir-dial">
@@ -130,8 +137,8 @@ function Readiness({ analysis, paper, preparation, pending, failed, navigate }: 
         <p>{readinessExplanation}</p>
       </details>
     </div> : <div className="ir-empty">
-      <h3>{pending ? 'Checking your baseline…' : failed ? 'Readiness unavailable' : preparation?.state === 'LEARNING_STARTED' ? 'Assessment needed for readiness' : 'Discover your IAT readiness'}</h3>
-      <p>{pending ? 'Loading your progress.' : failed ? 'Your assessment could not be verified. Try syncing again.' :
+      <h3>{pending ? 'Checking your baseline…' : (syncing || preparation?.complete === false) ? 'Updating your learning insights…' : preparation?.state === 'LEARNING_STARTED' ? 'Assessment needed for readiness' : 'Discover your IAT readiness'}</h3>
+      <p>{pending ? 'Loading your progress.' :
         preparation?.state === 'LEARNING_STARTED'
           ? 'You have started completing lessons. Take a chapter quiz or diagnostic full mock to start measuring your readiness.'
           : 'Take your first full mock across all four subjects, or start with a chapter quiz to assess individual chapters.'}</p>
@@ -148,6 +155,7 @@ function Coach({
   lessons,
   plan,
   planReady,
+  weekSessions,
   todaySessions,
   loading,
   error,
@@ -158,6 +166,7 @@ function Coach({
   lessons: SlsDashboardData;
   plan: StudentActionPlan | null;
   planReady: boolean;
+  weekSessions: PlannedSessionSummary[];
   todaySessions: PlannedSessionSummary[];
   loading: boolean;
   error: boolean;
@@ -175,10 +184,14 @@ function Coach({
   });
   const primary = coach.primary;
   const coachTodayKey = istDateKey(new Date());
-  const completedToday = todaySessions.filter(
-    item => item.verifiedDone && (!item.verifiedDateKey || item.verifiedDateKey === coachTodayKey)
-  ).length;
-  const markedToday = todaySessions.filter(item => !item.verifiedDone && item.markedDone).length;
+  const dailyActivity = summarizeDailyLearningActivity({
+    dashboardData: data,
+    slsData: lessons,
+    weekSessions,
+    todaySessions,
+    planReady,
+    todayIstKey: coachTodayKey,
+  });
   const viewPlan = () => {
     const planCard = document.getElementById('daily-plan');
     planCard?.focus({ preventScroll: true });
@@ -186,11 +199,14 @@ function Coach({
   };
   return <section className="is-card ir-coach">
     <h2><Compass/> Your Smart Coach</h2>
-    {completedToday > 0 ? (
-      <p>{completedToday} {completedToday === 1 ? 'session' : 'sessions'} completed today</p>
-    ) : markedToday > 0 ? (
-      <p>{markedToday} {markedToday === 1 ? 'session' : 'sessions'} marked done today</p>
-    ) : null}
+    {dailyActivity.headline && (
+      <div style={{ marginBottom: 8 }}>
+        <p style={{ fontWeight: 600 }}>{dailyActivity.headline}</p>
+        {dailyActivity.breakdown && (
+          <p style={{ fontSize: '0.8rem', opacity: 0.78, marginTop: 2 }}>{dailyActivity.breakdown}</p>
+        )}
+      </div>
+    )}
     {error && !planReady ? <div className="ir-empty">
       <h3>Your next step couldn’t sync</h3>
       <p>You can keep studying while your plan is unavailable.</p>
@@ -324,8 +340,23 @@ function Topics({ lessons, failed, navigate, pro }: {
             Mastery (0–100) reflects accuracy (50%), consistency (20%), improvement (15%), and repeated quiz evidence (15%). Full mastery requires 3+ strong attempts (90%+).
           </p>
         )}
-        {items.map(item => <button key={item.id} className="ir-review" onClick={() => navigate('/smart-lessons/' + item.id)}>
-          {item.title} <span>{item.detail}</span></button>)}
+        {items.map(item => {
+          const canon = (item as { canonical?: { latestAccuracy: number; attemptCount: number; nextRevisionLabel: string | null; explanation: string; masteryLabel: string } }).canonical;
+          return <div key={item.id} style={{ marginBottom: canon ? 8 : 0 }}>
+            <button className="ir-review" onClick={() => navigate('/smart-lessons/' + item.id)}>
+              {item.title} <span>{item.detail}</span>
+            </button>
+            {canon && (
+              <div style={{ padding: '4px 10px 6px', fontSize: '0.76rem', opacity: 0.8 }}>
+                <span>
+                  {canon.latestAccuracy}% latest accuracy · {canon.attemptCount} {canon.attemptCount === 1 ? 'assessment' : 'assessments'}
+                  {canon.nextRevisionLabel ? ` · Next revision: ${canon.nextRevisionLabel}` : ''}
+                </span>
+                <p style={{ marginTop: 2, opacity: 0.85 }}>{canon.explanation}</p>
+              </div>
+            )}
+          </div>;
+        })}
       </details>)}
   </section>;
 }
@@ -396,8 +427,8 @@ export function DetailedInsights(props: Props) {
   } = props;
   const planReady = planner?.phase === 'ready';
   const todayKey = istDateKey(new Date());
-  const todaySessions = useMemo<PlannedSessionSummary[]>(() => {
-    if (!planReady || !planner) return [];
+  const { weekSessions, todaySessions } = useMemo(() => {
+    if (!planReady || !planner) return { weekSessions: [] as PlannedSessionSummary[], todaySessions: [] as PlannedSessionSummary[] };
     const [y, m, d] = todayKey.split('-').map(Number);
     const nowRef = new Date(y, m - 1, d, 12);
     const dates = datesFor(nowRef);
@@ -406,7 +437,10 @@ export function DetailedInsights(props: Props) {
     const { week: rawWeek } = scheduleWeek(planner.data, dates, library, startKey, nowRef);
     const week = reconcileWeekProgress(rawWeek, dates, buildReconciliationEvidence(data, lessons, todayKey));
     const idx = dates.findIndex(date => dateKey(date) === todayKey);
-    return idx >= 0 ? week[idx] : [];
+    return {
+      weekSessions: week.flat(),
+      todaySessions: idx >= 0 ? week[idx] : [],
+    };
   }, [planReady, planner, todayKey, data, lessons, pro, plan, startedAt]);
   const preparation = usePreparation();
   // recentMocks omits type and result IDs. Read typed history only for students with tests.
@@ -419,7 +453,19 @@ export function DetailedInsights(props: Props) {
   const expired = failures.includes(SESSION);
   const partial = preparation.data?.complete === false || plan?.sources && [plan.sources.sls, plan.sources.weaknesses].includes('unavailable');
   const fault = expired ? SESSION : failures[0] || (partial ? 'Some coaching inputs are unavailable.' : null);
-  const busy = loading || preparation.loading || history.loading || analysis.loading;
+  const busy = loading || preparation.loading || Boolean((preparation as { syncing?: boolean }).syncing) || history.loading || analysis.loading;
+  const quizCountAhead = Boolean(
+    data?.quiz_attempts_count &&
+    preparation.data &&
+    data.quiz_attempts_count > preparation.data.chapterQuizzesCompleted
+  );
+  const readinessSyncing = Boolean(
+    !preparation.error &&
+    (preparation.loading || (preparation as { syncing?: boolean }).syncing || quizCountAhead)
+  );
+  const quizSaveInsightsError = Boolean(
+    quizCountAhead && (preparation.error || preparation.data?.complete === false || summaryError)
+  );
   const activity = !!(preparation.data?.current != null || data?.total_attempts || data?.completed_lessons_count || plan?.hasData ||
     lessons.analytics?.analytics.overall.totalAttempts || lessons.weaknesses?.hasData ||
     lessons.mastery?.hasData || lessons.revision?.hasData);
@@ -436,24 +482,33 @@ export function DetailedInsights(props: Props) {
 
   return <section className="ir" id="detailed-insights" tabIndex={-1} aria-label="Study insights">
     {waiting ? <div className="is-card ir-status" role="status"><Gauge size={21}/> Checking your preparation…</div> : <>
-      {(fault || activity) && <div className="ir-status" role="status">
-        {!fault && <strong>Study insights</strong>}
-        {fault && <span>{stale && !expired && 'Showing last synced results. '}{fault}</span>}
+      {(fault || activity || quizCountAhead) && <div className="ir-status" role="status">
+        {readinessSyncing ? <span>Updating your learning insights…</span> : !fault && <strong>Study insights</strong>}
+        {quizSaveInsightsError ? (
+          <span>Your quiz was saved. We're having trouble updating your insights.</span>
+        ) : (
+          fault && !readinessSyncing && <span>{stale && !expired && 'Showing last synced results. '}{fault}</span>
+        )}
         {expired ? <a className="is-link" href="/login.html?redirect=%2Fdashboard-react%2F">Sign in <ArrowRight size={16}/></a> :
           <button className="is-link" disabled={busy} onClick={refresh}>
-            <RefreshCw size={15}/> {busy ? 'Syncing…' : fault ? 'Retry sync' : 'Refresh insights'}
+            <RefreshCw size={15}/> {busy ? 'Syncing…' : fault || quizSaveInsightsError ? 'Retry sync' : 'Refresh insights'}
           </button>}
       </div>}
       {!expired && !activity && !unavailable && <Start navigate={onNavigate}/>}
       {!expired && activity && <div className="ir-grid">
         <Readiness analysis={analysis.data} paper={paper} preparation={preparation.data}
           pending={preparation.loading || history.loading || analysis.loading}
-          failed={!!(preparation.error || preparation.data?.complete === false || summaryError || history.error || analysis.error)} navigate={onNavigate}/>
+          failed={Boolean(fault || preparation.error || history.error || analysis.error)}
+          syncing={readinessSyncing}
+          quizSaveError={quizSaveInsightsError}
+          onRetrySync={refresh}
+          navigate={onNavigate}/>
         <Coach
           data={data}
           lessons={lessons}
           plan={plan}
           planReady={planReady}
+          weekSessions={weekSessions}
           todaySessions={todaySessions}
           loading={loading || planner?.phase === 'loading' || planner?.phase === 'generating'}
           error={!!planError || !!partial}

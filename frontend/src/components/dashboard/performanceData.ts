@@ -21,6 +21,19 @@ type Topic = {
   historicalOnly?: boolean;
 };
 type Subject = { name: string; score: number; status: string };
+type BuildingConsistencyTopic = Topic & {
+  chapterId?: string;
+  subject?: string;
+  latestAccuracy?: number;
+  masteryLabel?: string;
+  evidenceTier?: string;
+  uniqueQuestions?: number;
+  explanation?: string;
+  nextRevisionAt?: string | null;
+  nextRevisionDateIst?: string | null;
+  dueStatus?: string | null;
+};
+
 type Insights = {
   success: boolean;
   overview: {
@@ -58,6 +71,7 @@ type Insights = {
   sourceAvailability: Record<string, string>;
   subjectPerformance: Subject[];
   weakTopics: Topic[];
+  buildingConsistency?: BuildingConsistencyTopic[];
   weakConcepts?: Topic[];
   strongTopics: Topic[];
 };
@@ -112,6 +126,9 @@ export function parsePerformance(input: unknown) {
     streakInfo: complete ? (o.streak ?? null) : null,
     scores: complete ? scores : [],
     weak: topics(result.weakTopics),
+    buildingConsistency: complete && Array.isArray(result.buildingConsistency)
+      ? result.buildingConsistency.filter(t => typeof t?.topic === 'string' && /^(100(?:\.0+)?|\d{1,2}(?:\.\d+)?)%$/.test(t.accuracy)).slice(0, 4)
+      : [],
     weakConcepts: topics(result.weakConcepts),
     strong: topics(result.strongTopics),
   };

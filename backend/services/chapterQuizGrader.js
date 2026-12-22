@@ -1,7 +1,7 @@
 const crypto = require("crypto");
 const defaultCatalog = require("../data/chapterQuizCatalog.json");
 const SCORING_POLICY_VERSION = "4.3.0";
-const CATALOG_VERSION = "2026-12-21-v4.3";
+const CATALOG_VERSION = "2026-12-22-v5.1";
 
 function computeQuestionProvenanceHash(chapterId, questionId, catalogEntry, questionInput) {
   const payload = JSON.stringify({

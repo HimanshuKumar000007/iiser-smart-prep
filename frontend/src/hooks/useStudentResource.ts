@@ -8,14 +8,41 @@ type Snapshot<T> = { owner: string | null; path: string | null; data: T | null; 
 
 // Session-scoped response cache so switching tabs never flashes "Syncing..." or "-" for already-fetched data.
 const resourceCache = new Map<string, unknown>();
+const cacheGenerationMap = new Map<string, number>();
+let globalMutationSeq = 0;
+let pendingAssessmentSyncUntil = 0;
+const syncListeners = new Set<(pathPrefix?: string, markPendingSync?: boolean) => void>();
 
-export function invalidateStudentResources(pathPrefix?: string) {
+export function isAssessmentSyncPending() {
+  return Date.now() < pendingAssessmentSyncUntil;
+}
+
+export function clearPendingAssessmentSync() {
+  pendingAssessmentSyncUntil = 0;
+}
+
+export function invalidateStudentResources(pathPrefix?: string, options?: { markPendingSync?: boolean }) {
+  globalMutationSeq += 1;
+  if (options?.markPendingSync) {
+    pendingAssessmentSyncUntil = Date.now() + 15000;
+  }
   if (!pathPrefix) {
     resourceCache.clear();
-    return;
+    cacheGenerationMap.clear();
+  } else {
+    for (const key of resourceCache.keys()) {
+      if (key.includes(pathPrefix)) {
+        resourceCache.delete(key);
+        cacheGenerationMap.delete(key);
+      }
+    }
   }
-  for (const key of resourceCache.keys()) {
-    if (key.includes(pathPrefix)) resourceCache.delete(key);
+  for (const listener of syncListeners) {
+    try {
+      listener(pathPrefix, Boolean(options?.markPendingSync));
+    } catch {
+      // Ignore individual subscriber errors
+    }
   }
 }
 
@@ -23,19 +50,25 @@ function readCached<T>(owner: string | null, path: string | null, parse: (payloa
   if (!owner || !path) return null;
   const key = `${owner}::${path}`;
   if (!resourceCache.has(key)) return null;
+  if ((cacheGenerationMap.get(key) ?? 0) < globalMutationSeq) {
+    resourceCache.delete(key);
+    cacheGenerationMap.delete(key);
+    return null;
+  }
   try {
     return parse(resourceCache.get(key));
   } catch {
     resourceCache.delete(key);
+    cacheGenerationMap.delete(key);
     return null;
   }
 }
 
 export function useStudentResource<T>(path: string | null, parse: (payload: unknown) => T) {
   const owner = token();
-  const [state, setState] = useState<Snapshot<T>>(() => {
+  const [state, setState] = useState<Snapshot<T> & { syncing?: boolean }>(() => {
     const cached = readCached(owner, path, parse);
-    return { owner, path, data: cached, error: null, loading: !!path && cached == null };
+    return { owner, path, data: cached, error: null, loading: !!path && cached == null, syncing: !!path && cached == null && isAssessmentSyncPending() };
   });
   const active = useRef<AbortController | null>(null);
   const seqRef = useRef<number>(0);
@@ -44,16 +77,20 @@ export function useStudentResource<T>(path: string | null, parse: (payload: unkn
   useEffect(() => {
     if (!owner) {
       resourceCache.clear();
+      cacheGenerationMap.clear();
     } else {
       const prefix = `${owner}::`;
       for (const key of resourceCache.keys()) {
-        if (!key.startsWith(prefix)) resourceCache.delete(key);
+        if (!key.startsWith(prefix)) {
+          resourceCache.delete(key);
+          cacheGenerationMap.delete(key);
+        }
       }
     }
     setState(prev => {
       if (prev.owner === owner && prev.path === path) return prev;
       const cached = readCached(owner, path, parse);
-      return { owner, path, data: cached, error: null, loading: !!path && cached == null };
+      return { owner, path, data: cached, error: null, loading: !!path && cached == null, syncing: false };
     });
   }, [owner, path, parse]);
 
@@ -66,9 +103,14 @@ export function useStudentResource<T>(path: string | null, parse: (payload: unkn
       active.current = null;
     }
     const reqId = ++seqRef.current;
+    const mutationSeqAtStart = globalMutationSeq;
     const controller = new AbortController();
     active.current = controller;
-    const current = () => reqId === seqRef.current && controller === active.current && token() === owner;
+    const current = () =>
+      reqId === seqRef.current &&
+      mutationSeqAtStart === globalMutationSeq &&
+      controller === active.current &&
+      token() === owner;
     const timeout = window.setTimeout(() => controller.abort(), 12000);
     const cachedNow = readCached(owner, path, parse);
     const same = (s: Snapshot<T>) => (s.owner === owner && s.path === path && s.data != null ? s.data : cachedNow);
@@ -78,6 +120,7 @@ export function useStudentResource<T>(path: string | null, parse: (payload: unkn
         owner,
         path,
         loading: prevData == null,
+        syncing: true,
         data: prevData,
         error: s.owner === owner && s.path === path ? s.error : null,
       };
@@ -103,17 +146,40 @@ export function useStudentResource<T>(path: string | null, parse: (payload: unkn
       const json = await response.json();
       if (!current()) return;
       const data = parse(json);
-      if (owner && path) resourceCache.set(`${owner}::${path}`, json);
-      if (current()) setState({ owner, path, loading: false, data, error: null });
+      if (owner && path && mutationSeqAtStart === globalMutationSeq) {
+        const cacheKey = `${owner}::${path}`;
+        resourceCache.set(cacheKey, json);
+        cacheGenerationMap.set(cacheKey, mutationSeqAtStart);
+      }
+      if (current()) {
+        clearPendingAssessmentSync();
+        setState({ owner, path, loading: false, syncing: false, data, error: null });
+      }
     } catch {
       if (!current()) return;
       const error = controller.signal.aborted ? 'The request timed out.' : message;
-      setState(s => ({ owner, path, loading: false, error, data: allowPrevious ? same(s) : null }));
+      setState(s => ({ owner, path, loading: false, syncing: false, error, data: allowPrevious ? same(s) : null }));
     } finally {
       window.clearTimeout(timeout);
       if (controller === active.current) active.current = null;
     }
   }, [owner, path, parse]);
+
+  useEffect(() => {
+    const onInvalidate = (pathPrefix?: string, markPending?: boolean) => {
+      if (!path) return;
+      if (!pathPrefix || path.includes(pathPrefix)) {
+        // Abort any older in-flight GET predating the mutation so it never overwrites fresh results.
+        if (active.current) {
+          active.current.abort();
+          active.current = null;
+        }
+        setState(s => ({ ...s, syncing: Boolean(markPending) || s.syncing }));
+      }
+    };
+    syncListeners.add(onInvalidate);
+    return () => { syncListeners.delete(onInvalidate); };
+  }, [path]);
 
   useEffect(() => {
     let mounted = true;
@@ -131,7 +197,14 @@ export function useStudentResource<T>(path: string | null, parse: (payload: unkn
   const cachedFallback = !valid ? readCached(owner, path, parse) : null;
   const data = valid ? state.data : cachedFallback;
   const error = valid ? state.error : null;
-  return { data, error, stale: !!error && !!data, loading: valid ? state.loading : (!!path && cachedFallback == null), refresh: forceRefresh };
+  return {
+    data,
+    error,
+    stale: !!error && !!data,
+    loading: valid ? state.loading : (!!path && cachedFallback == null),
+    syncing: valid ? Boolean(state.syncing) : false,
+    refresh: forceRefresh,
+  };
 }
 
 export function requireData(condition: unknown): asserts condition {

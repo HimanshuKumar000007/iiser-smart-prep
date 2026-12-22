@@ -255,6 +255,28 @@ export interface SlsRecommendationsResponse {
 
 export type SlsMasteryState = 'NEW' | 'LEARNING' | 'WEAK' | 'IMPROVING' | 'STRONG' | 'MASTERED';
 
+export interface SlsCanonicalMasteryInterpretation {
+  chapterId: string;
+  subject: string;
+  latestAccuracy: number;
+  historicalAccuracy: number;
+  masteryScore: number;
+  masteryLevel: 'not_started' | 'needs_attention' | 'developing' | 'strong' | 'mastered';
+  masteryLabel: string;
+  evidenceLevel: 'none' | 'initial' | 'developing' | 'established';
+  performanceTrend: 'improving' | 'stable' | 'declining' | 'insufficient_history';
+  attemptCount: number;
+  uniqueQuestions: number;
+  confirmedWeakTopics: number;
+  recommendationType:
+    | 'reinforce_retention'
+    | 'targeted_remediation'
+    | 'build_consistency'
+    | 'maintain_mastery'
+    | 'complete_first_quiz';
+  explanation: string;
+}
+
 export interface SlsMasteryChapter {
   chapterId: string;
   chapterTitle: string;
@@ -262,6 +284,9 @@ export interface SlsMasteryChapter {
   state: SlsMasteryState;
   masteryLevel?: 'NEW' | 'LEARNING' | 'DEVELOPING' | 'STRONG' | 'MASTERED' | 'WEAK';
   masteryLabel?: string;
+  displayLabel?: string;
+  evidenceTier?: 'none' | 'initial' | 'developing' | 'established';
+  canonicalInterpretation?: SlsCanonicalMasteryInterpretation;
   masteryScore: number;
   attemptCount: number;
   /** Weighted (recency-adjusted) accuracy across all attempts — 0–100 */
