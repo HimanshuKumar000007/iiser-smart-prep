@@ -221,6 +221,262 @@ export function getConceptsToRevisit(lessons: SlsDashboardData): RevisitConcept[
   );
 }
 
+export type WeakAreaTopicStatus = 'needs_attention' | 'worth_revisiting' | 'recently_resolved';
+
+export type WeakAreaTopicItem = {
+  id: string;
+  chapter: string;
+  chapterTitle: string;
+  subject: string;
+  topicId: string;
+  title: string;
+  accuracy: number;
+  totalResponses: number;
+  uniqueQuestions: number;
+  missedCount: number;
+  latestOutcome: 'correct' | 'incorrect' | 'unanswered';
+  latestAssessedAt: string | null;
+  evidenceStrength: 'limited' | 'developing' | 'established';
+  status: WeakAreaTopicStatus;
+  priorityLabel: string;
+  historicalOnly: boolean;
+  due: boolean;
+  weight: number;
+};
+
+export type WeakAreaCollections = {
+  active: WeakAreaTopicItem[];
+  resolved: WeakAreaTopicItem[];
+  all: WeakAreaTopicItem[];
+  countsBySubject: Record<string, { active: number; resolved: number; total: number }>;
+  measured: boolean;
+  invalid: boolean;
+};
+
+/**
+ * Single authoritative Weak Areas + Dashboard topic priority collection.
+ * Deduplicates strictly by (chapterId, topicId), keeps active unresolved misses
+ * strictly separate from recently resolved historical misses, and guarantees
+ * filter counts ALWAYS reconcile with rendered cards across all subjects.
+ */
+export function getWeakAreaCollections(lessons: SlsDashboardData): WeakAreaCollections {
+  const { measured, invalid } = getPriorities(lessons);
+  const wa = lessons.weaknesses?.weaknessAnalysis;
+  const analyticsTopics = lessons.analytics?.analytics?.topics ?? [];
+  const latestQuizByChapter = new Map<string, { wrong: number; unanswered: number; completedAt: string | null }>();
+  for (const r of lessons.analytics?.analytics?.recentAttempts ?? []) {
+    if (!r?.chapterId) continue;
+    const prev = latestQuizByChapter.get(r.chapterId);
+    const curMs = r.completedAt ? Date.parse(r.completedAt) : 0;
+    const prevMs = prev?.completedAt ? Date.parse(prev.completedAt) : -1;
+    if (!prev || curMs > prevMs) {
+      latestQuizByChapter.set(r.chapterId, {
+        wrong: r.wrong ?? 0,
+        unanswered: (r as { unanswered?: number }).unanswered ?? 0,
+        completedAt: r.completedAt ?? null,
+      });
+    }
+  }
+  const dueChapters = new Set(
+    (lessons.revision?.revisionQueue ?? []).filter(item => item?.isDue).map(item => item.chapterId)
+  );
+  const chapterMeta = new Map<string, { subject: string; title: string }>(
+    LESSONS_DATA.map(l => [l.id, { subject: l.subject, title: l.title }])
+  );
+  for (const c of lessons.analytics?.analytics?.chapters ?? []) {
+    if (c?.chapterId && !chapterMeta.has(c.chapterId)) {
+      chapterMeta.set(c.chapterId, { subject: c.subject, title: c.chapterId });
+    }
+  }
+  const analyticsTopicByKey = new Map<string, (typeof analyticsTopics)[number]>();
+  for (const t of analyticsTopics) {
+    if (t?.chapterId && t?.topicId) {
+      analyticsTopicByKey.set(`${t.chapterId}::${t.topicId}`, t);
+    }
+  }
+
+  const byKey = new Map<string, WeakAreaTopicItem>();
+  const register = (params: {
+    chapterId: string;
+    topicId: string;
+    topicTitle?: string;
+    accuracy: number;
+    missedCount: number;
+    totalResponses: number;
+    uniqueQuestions?: number;
+    latestOutcome?: 'correct' | 'incorrect' | 'unanswered' | null;
+    latestAssessedAt?: string | null;
+    resolvedInLatest?: boolean;
+    historicalFlag?: boolean;
+    severity?: string;
+    weight?: number;
+  }) => {
+    const { chapterId, topicId } = params;
+    if (!chapterId || !topicId) return;
+    const key = `${chapterId}::${topicId}`;
+    const meta = chapterMeta.get(chapterId);
+    if (!meta || !subjects.some(s => s.name === meta.subject)) return;
+    if ((params.accuracy ?? 100) >= 100 && params.missedCount <= 0) return;
+
+    const aTopic = analyticsTopicByKey.get(key) as
+      | (typeof analyticsTopics[number] & {
+          distinctQuestions?: number;
+          latestOutcome?: 'correct' | 'incorrect' | 'unanswered' | null;
+          latestAssessedAt?: string | null;
+          resolvedInLatestAttempt?: boolean;
+        })
+      | undefined;
+    const latestCh = latestQuizByChapter.get(chapterId);
+    const derivedOutcome: 'correct' | 'incorrect' | 'unanswered' =
+      params.latestOutcome ??
+      aTopic?.latestOutcome ??
+      (params.resolvedInLatest || aTopic?.resolvedInLatestAttempt
+        ? 'correct'
+        : params.historicalFlag || (latestCh && latestCh.wrong === 0 && latestCh.unanswered === 0)
+          ? 'correct'
+          : 'incorrect');
+
+    const historicalOnly = derivedOutcome === 'correct';
+    const totalResponses = Math.max(1, params.totalResponses, aTopic?.attempts ?? 0);
+    const uniqueQuestions = Math.max(1, params.uniqueQuestions ?? aTopic?.distinctQuestions ?? totalResponses);
+    const missedCount = Math.max(1, params.missedCount, aTopic?.wrong ?? 0);
+    const evidenceStrength: WeakAreaTopicItem['evidenceStrength'] =
+      uniqueQuestions >= 4 || totalResponses >= 5
+        ? 'established'
+        : totalResponses >= 3
+          ? 'developing'
+          : 'limited';
+    const status: WeakAreaTopicStatus = historicalOnly
+      ? 'recently_resolved'
+      : (params.severity === 'critical' || params.severity === 'high' || (evidenceStrength !== 'limited' && params.accuracy < 60))
+        ? 'needs_attention'
+        : 'worth_revisiting';
+    const priorityLabel = historicalOnly
+      ? 'Resolved recently'
+      : status === 'needs_attention'
+        ? 'Needs attention'
+        : 'Missed recently';
+
+    const item: WeakAreaTopicItem = {
+      id: key,
+      chapter: chapterId,
+      chapterTitle: meta.title,
+      subject: meta.subject,
+      topicId,
+      title: params.topicTitle || aTopic?.topicTitle || formatTopicLabel(topicId),
+      accuracy: Math.round(params.accuracy),
+      totalResponses,
+      uniqueQuestions,
+      missedCount,
+      latestOutcome: derivedOutcome,
+      latestAssessedAt: params.latestAssessedAt ?? aTopic?.latestAssessedAt ?? latestCh?.completedAt ?? null,
+      evidenceStrength,
+      status,
+      priorityLabel,
+      historicalOnly,
+      due: dueChapters.has(chapterId),
+      weight: params.weight ?? (100 - Math.round(params.accuracy)) + (historicalOnly ? 0 : 100),
+    };
+
+    const existing = byKey.get(key);
+    if (!existing) {
+      byKey.set(key, item);
+      return;
+    }
+    // Authoritative active outcome always wins over stale historical classification
+    if (existing.historicalOnly && !item.historicalOnly) {
+      byKey.set(key, item);
+    } else if (existing.historicalOnly === item.historicalOnly && item.totalResponses > existing.totalResponses) {
+      byKey.set(key, item);
+    }
+  };
+
+  for (const t of [
+    ...(wa?.weakTopics ?? []),
+    ...(wa?.conceptsToRevisit ?? []),
+    ...(wa?.insufficientEvidence?.topics ?? []),
+  ]) {
+    if (!t || (t.accuracy ?? 100) >= 100) continue;
+    register({
+      chapterId: t.chapterId,
+      topicId: t.topicId,
+      topicTitle: t.topicTitle,
+      accuracy: t.accuracy,
+      missedCount: t.incorrectCount ?? t.wrong ?? 1,
+      totalResponses: t.questionsAttempted ?? t.questionCount ?? 1,
+      uniqueQuestions: t.distinctQuestions,
+      latestOutcome: t.latestOutcome ?? null,
+      latestAssessedAt: t.latestAssessedAt ?? null,
+      resolvedInLatest: Boolean(t.resolvedInLatestAttempt),
+      historicalFlag: Boolean(t.historicalOnly),
+      severity: t.severity,
+      weight: t.weaknessScore,
+    });
+  }
+
+  for (const t of analyticsTopics) {
+    if (!t || ((t.wrong ?? 0) <= 0 && (t.accuracy ?? 100) >= 100)) continue;
+    const ext = t as typeof t & {
+      distinctQuestions?: number;
+      latestOutcome?: 'correct' | 'incorrect' | 'unanswered' | null;
+      latestAssessedAt?: string | null;
+      resolvedInLatestAttempt?: boolean;
+    };
+    register({
+      chapterId: t.chapterId,
+      topicId: t.topicId,
+      topicTitle: t.topicTitle,
+      accuracy: t.accuracy,
+      missedCount: t.wrong || 1,
+      totalResponses: t.attempts || 1,
+      uniqueQuestions: ext.distinctQuestions,
+      latestOutcome: ext.latestOutcome ?? null,
+      latestAssessedAt: ext.latestAssessedAt ?? null,
+      resolvedInLatest: Boolean(ext.resolvedInLatestAttempt),
+    });
+  }
+
+  const active: WeakAreaTopicItem[] = [];
+  const resolved: WeakAreaTopicItem[] = [];
+  for (const item of byKey.values()) {
+    if (item.historicalOnly) resolved.push(item);
+    else active.push(item);
+  }
+
+  const sortActive = (a: WeakAreaTopicItem, b: WeakAreaTopicItem) => {
+    const rank = (s: WeakAreaTopicStatus) => (s === 'needs_attention' ? 0 : s === 'worth_revisiting' ? 1 : 2);
+    if (rank(a.status) !== rank(b.status)) return rank(a.status) - rank(b.status);
+    const tA = a.latestAssessedAt ? Date.parse(a.latestAssessedAt) : 0;
+    const tB = b.latestAssessedAt ? Date.parse(b.latestAssessedAt) : 0;
+    if (tB !== tA) return tB - tA;
+    if (b.missedCount !== a.missedCount) return b.missedCount - a.missedCount;
+    return a.accuracy - b.accuracy || a.title.localeCompare(b.title);
+  };
+  const sortResolved = (a: WeakAreaTopicItem, b: WeakAreaTopicItem) =>
+    a.accuracy - b.accuracy || b.missedCount - a.missedCount || a.title.localeCompare(b.title);
+
+  active.sort(sortActive);
+  resolved.sort(sortResolved);
+
+  const countsBySubject: Record<string, { active: number; resolved: number; total: number }> = {
+    All: { active: active.length, resolved: resolved.length, total: active.length + resolved.length },
+  };
+  for (const s of subjects) {
+    const actCount = active.filter(x => x.subject === s.name).length;
+    const resCount = resolved.filter(x => x.subject === s.name).length;
+    countsBySubject[s.name] = { active: actCount, resolved: resCount, total: actCount + resCount };
+  }
+
+  return {
+    active,
+    resolved,
+    all: [...active, ...resolved],
+    countsBySubject,
+    measured,
+    invalid,
+  };
+}
+
 export function getReviews(lessons: SlsDashboardData) {
   const revisionByChapter = new Map(
     (lessons.revision?.revisionQueue ?? [])

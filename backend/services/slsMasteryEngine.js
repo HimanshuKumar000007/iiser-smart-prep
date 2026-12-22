@@ -59,7 +59,10 @@ function buildEligibilityInfo({
   blockingTopics,
   trend,
   uniqueQuestionsAttempted = 0,
-  totalResponses = 0
+  totalResponses = 0,
+  qualifyingStrongAttemptCount = 0,
+  qualifyingMasteredAttemptCount = 0,
+  distinctAssessmentDays = 0
 }) {
   const thStrong = MASTERY_CONFIG.THRESHOLDS.STRONG;
   const thMastered = MASTERY_CONFIG.THRESHOLDS.MASTERED;
@@ -82,8 +85,13 @@ function buildEligibilityInfo({
   if (trend === "declining") {
     unmetRequirements.push("Stabilize declining score trend");
   }
+  const remainingMasteredAttempts = Math.max(0, thMastered.minAttempts - qualifyingMasteredAttemptCount);
   return {
     attemptsCompleted: attempts,
+    qualifyingStrongAttemptCount,
+    qualifyingMasteredAttemptCount,
+    remainingMasteredAttempts,
+    distinctAssessmentDays,
     minAttemptsForStrong: thStrong.minAttempts,
     minAttemptsForMastered: thMastered.minAttempts,
     minLatestAccuracyForMastered: thMastered.minLatestAccuracy,
@@ -115,7 +123,11 @@ function buildCanonicalMasteryView({
   uniqueQuestionsAttempted,
   blockingTopics,
   weakTopicCount = blockingTopics?.length ?? 0,
-  chWeakSeverity = "none"
+  chWeakSeverity = "none",
+  qualifyingStrongAttemptCount = 0,
+  qualifyingMasteredAttemptCount = 0,
+  distinctAssessmentDays = 0,
+  latestAttemptWrong = 0
 }) {
   const roundedLatest = Math.round(Number(latestAttemptAccuracy) || 0);
   const roundedHist = Math.round(Number(weightedAccuracy) || 0);
@@ -153,10 +165,16 @@ function buildCanonicalMasteryView({
   } else if (state === "STRONG") {
     displayLabel = "Strong";
     masteryTier = "strong";
-    recommendationType = blockingTopics.length > 0 ? "targeted_remediation" : "reinforce_retention";
-    explanation = blockingTopics.length > 0
-      ? `Strong recent performance (${roundedLatest}% latest across ${attempts} assessments); revisit earlier missed concepts to unlock Mastered status.`
-      : `Strong performance across ${attempts} assessments (${roundedLatest}% latest, ${Math.round(bestAttemptAccuracy)}% best). Complete a third strong assessment to confirm Mastered status.`;
+    recommendationType = blockingTopics.length > 0 || latestAttemptWrong > 0 ? "targeted_remediation" : "reinforce_retention";
+    if (blockingTopics.length > 0) {
+      explanation = `Strong recent performance (${roundedLatest}% latest across ${attempts} assessments); revisit earlier missed concepts to unlock Mastered status.`;
+    } else if (effectiveTrend === "declining" || latestAttemptAccuracy < MASTERY_CONFIG.THRESHOLDS.MASTERED.minLatestAccuracy) {
+      explanation = `${roundedHist}% cumulative accuracy across ${attempts} assessments (${qualifyingMasteredAttemptCount} of ${attempts} met the 90%+ mastery threshold). Your latest attempt scored ${roundedLatest}% — review the missed concepts and reach 90%+ to confirm Mastered status.`;
+    } else if (distinctAssessmentDays <= 1 && attempts >= 2) {
+      explanation = `Strong performance across ${attempts} assessments on the same day (${roundedLatest}% latest). Revisit on a separate day after revision to confirm long-term mastery.`;
+    } else {
+      explanation = `Strong performance across ${attempts} assessments (${roundedLatest}% latest, ${Math.round(bestAttemptAccuracy)}% best). ${qualifyingMasteredAttemptCount} of ${MASTERY_CONFIG.THRESHOLDS.MASTERED.minAttempts} qualifying 90%+ assessments completed.`;
+    }
   } else if (attempts === 1 && roundedLatest >= 85 && weakTopicCount === 0 && effectiveTrend !== "declining") {
     displayLabel = "Strong first attempt";
     masteryTier = "developing";
@@ -194,6 +212,9 @@ function buildCanonicalMasteryView({
       attemptCount: attempts,
       uniqueQuestions: uniqueQuestionsAttempted || 0,
       confirmedWeakTopics: weakTopicCount,
+      qualifyingStrongAttemptCount,
+      qualifyingMasteredAttemptCount,
+      distinctAssessmentDays,
       recommendationType,
       explanation
     }
@@ -334,6 +355,33 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
   const rawMasteryScore = accuracyContrib + consistencyContrib + improvementContrib + evidenceContrib;
   const masteryScore = Math.round(Math.max(0, Math.min(100, rawMasteryScore)));
 
+  // Calculate unrounded qualifying attempt counts & distinct assessment days (Asia/Kolkata)
+  const qualifyingStrongAttemptCount = chAttempts.filter(a => {
+    const tot = Number(a.total_questions || 0);
+    return tot > 0 && ((Number(a.correct_answers || 0) / tot) * 100) >= MASTERY_CONFIG.THRESHOLDS.STRONG.minLatestAccuracy;
+  }).length;
+  const qualifyingMasteredAttemptCount = chAttempts.filter(a => {
+    const tot = Number(a.total_questions || 0);
+    return tot > 0 && ((Number(a.correct_answers || 0) / tot) * 100) >= MASTERY_CONFIG.THRESHOLDS.MASTERED.minLatestAccuracy;
+  }).length;
+  const istFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" });
+  const dayKeys = new Set();
+  chAttempts.forEach(a => {
+    const ts = a.completed_at || a.created_at;
+    if (!ts) return;
+    const d = new Date(ts);
+    if (Number.isNaN(d.getTime())) return;
+    const p = istFmt.formatToParts(d);
+    const y = p.find(x => x.type === "year")?.value;
+    const mo = p.find(x => x.type === "month")?.value;
+    const da = p.find(x => x.type === "day")?.value;
+    if (y && mo && da) dayKeys.add(`${y}-${mo}-${da}`);
+  });
+  const distinctAssessmentDays = Number.isFinite(Number(chAna.distinctAssessmentDays))
+    ? Number(chAna.distinctAssessmentDays)
+    : dayKeys.size;
+  const latestAttemptWrong = Number(chAna.latestAttemptWrong ?? 0);
+
   const eligibility = buildEligibilityInfo({
     attempts,
     latestAttemptAccuracy,
@@ -343,7 +391,10 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
     blockingTopics,
     trend,
     uniqueQuestionsAttempted,
-    totalResponses
+    totalResponses,
+    qualifyingStrongAttemptCount,
+    qualifyingMasteredAttemptCount,
+    distinctAssessmentDays
   });
 
   const evidenceMetrics = {
@@ -352,7 +403,11 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
     totalResponses,
     repeatedResponses,
     newQuestionEvidenceCount: uniqueQuestionsAttempted,
-    repeatedQuestionEvidenceCount: repeatedResponses
+    repeatedQuestionEvidenceCount: repeatedResponses,
+    qualifyingStrongAttemptCount,
+    qualifyingMasteredAttemptCount,
+    distinctAssessmentDays,
+    latestAttemptWrong
   };
 
   // Derive evidence metrics carefully before evaluating canonical mastery view
@@ -371,7 +426,11 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
       uniqueQuestionsAttempted,
       blockingTopics,
       weakTopicCount: Math.max(blockingTopics.length, totalWeakConceptsForChapter),
-      chWeakSeverity: chWeak.severity
+      chWeakSeverity: chWeak.severity,
+      qualifyingStrongAttemptCount,
+      qualifyingMasteredAttemptCount,
+      distinctAssessmentDays,
+      latestAttemptWrong
     });
     return {
       ...payload,

@@ -120,10 +120,18 @@ export function resolveCanonicalMastery(
   } else if (chapter.state === 'STRONG') {
     masteryLevel = 'strong';
     masteryLabel = 'Strong';
-    recommendationType = blockingCount > 0 ? 'targeted_remediation' : 'reinforce_retention';
-    explanation = blockingCount > 0
-      ? `Strong recent performance (${latestAccuracy}% latest across ${attempts} assessments); revisit flagged concepts to unlock Mastered status.`
-      : `Strong performance across ${attempts} assessments (${latestAccuracy}% latest). Complete a third strong assessment to confirm Mastered status.`;
+    const qualMastered = chapter.eligibility?.qualifyingMasteredAttemptCount ?? chapter.canonicalInterpretation?.qualifyingMasteredAttemptCount ?? 0;
+    const distinctDays = chapter.eligibility?.distinctAssessmentDays ?? chapter.canonicalInterpretation?.distinctAssessmentDays ?? 0;
+    recommendationType = blockingCount > 0 || latestAccuracy < 90 ? 'targeted_remediation' : 'reinforce_retention';
+    if (blockingCount > 0) {
+      explanation = `Strong recent performance (${latestAccuracy}% latest across ${attempts} assessments); revisit flagged concepts to unlock Mastered status.`;
+    } else if (trend === 'declining' || latestAccuracy < 90) {
+      explanation = `${historicalAccuracy}% cumulative accuracy across ${attempts} assessments (${qualMastered} of ${attempts} met the 90%+ mastery threshold). Your latest attempt scored ${latestAccuracy}% — review the missed concepts and reach 90%+ to confirm Mastered status.`;
+    } else if (distinctDays > 0 && distinctDays <= 1 && attempts >= 2) {
+      explanation = `Strong performance across ${attempts} assessments on the same day (${latestAccuracy}% latest). Revisit on a separate day after revision to confirm long-term mastery.`;
+    } else {
+      explanation = `Strong performance across ${attempts} assessments (${latestAccuracy}% latest). ${qualMastered} of 3 qualifying 90%+ assessments completed.`;
+    }
   } else if (attempts === 1 && latestAccuracy >= 85 && blockingCount === 0 && trend !== 'declining') {
     masteryLevel = 'developing';
     masteryLabel = 'Strong first attempt';

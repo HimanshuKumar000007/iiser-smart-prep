@@ -119,12 +119,22 @@ function buildRevisionQueue(masteryList, recommendationsList, evaluationTimestam
     // Historical topic misses resolved in a strong/clean latest attempt (>=85%) do NOT
     // slash an existing STRONG/MASTERED maintenance horizon back down to 2 days.
     const latestAcc = Number(m.latestAttemptAccuracy ?? 100);
+    const latestWrong = Number(m.latestAttemptWrong ?? 0);
+    const distinctDays = Number(m.distinctAssessmentDays ?? m.eligibility?.distinctAssessmentDays ?? 0);
+    const attemptCount = Number(m.attemptCount ?? m.eligibility?.attemptsCompleted ?? 0);
     const activeBlocking = Array.isArray(m.blockingWeaknesses)
       ? m.blockingWeaknesses.filter(b => !(b && b.resolvedInLatestAttempt === true && latestAcc >= 85))
       : [];
     if (activeBlocking.length > 0) {
       interval = Math.min(interval, 2);
     }
+
+    // Modifier 6: Declining scores (e.g. 18/18 -> 16/18 introducing new mistakes) cannot inflate revision spacing.
+    if (m.trend === "declining") {
+      interval = Math.min(interval, 2);
+    }
+
+    const targetedConceptReviewNeeded = Boolean(activeBlocking.length > 0 || latestWrong > 0);
 
     // Preserve monotonic interval when mastery improved/maintained cleanly without active blockers
     const prevDays = Number(priorIntervals[m.chapterId] ?? m.priorIntervalDays ?? 0);
@@ -227,7 +237,9 @@ function buildRevisionQueue(masteryList, recommendationsList, evaluationTimestam
       ? `Scheduled ${interval} day${interval === 1 ? "" : "s"} after latest attempt to reinforce foundational accuracy.`
       : activeBlocking.length > 0
         ? `Scheduled ${interval} day${interval === 1 ? "" : "s"} after latest attempt due to an active concept gap.`
-        : `Scheduled ${interval} day${interval === 1 ? "" : "s"} out based on ${m.masteryLabel || m.state} mastery (${m.trend === "improving" ? "improving" : m.trend || "steady"} trend).`;
+        : m.trend === "declining"
+          ? `Kept at ${interval} day${interval === 1 ? "" : "s"} because your latest attempt dipped; review missed concepts before spacing further.`
+          : `Scheduled ${interval} day${interval === 1 ? "" : "s"} out based on ${m.masteryLabel || m.state} mastery (${m.trend === "improving" ? "improving" : m.trend || "steady"} trend).`;
 
     candidates.push({
       id: stableId,
@@ -239,6 +251,8 @@ function buildRevisionQueue(masteryList, recommendationsList, evaluationTimestam
       trend: m.trend || "insufficient_history",
       masteryScore: m.masteryScore,
       revisionType,
+      targetedConceptReviewNeeded,
+      distinctAssessmentDays: distinctDays,
       priorityScore,
       urgency,
       reasonCodes,

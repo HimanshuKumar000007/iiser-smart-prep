@@ -3116,35 +3116,192 @@ app.get("/api/sls/recommendations", authMiddleware, async (req, res) => {
     const requestedChapterId = typeof req.query?.chapterId === "string"
       ? String(req.query.chapterId).replace(/^lesson_/, "").trim()
       : null;
-    let chapterContext = requestedChapterId && enrichedSummaries[requestedChapterId]
-      ? enrichedSummaries[requestedChapterId]
+    const requestedAttemptId = typeof req.query?.attemptId === "string" && req.query.attemptId.trim()
+      ? req.query.attemptId.trim()
       : null;
-    if (!chapterContext && requestedChapterId && masteryByChapter.has(requestedChapterId)) {
-      const m = masteryByChapter.get(requestedChapterId);
-      const rev = revByChapter.get(requestedChapterId);
-      chapterContext = {
-        chapterId: requestedChapterId,
-        subject: m.subject,
-        attempts: m.attemptCount,
-        totalCorrect: 0,
-        totalQuestions: 0,
-        latestAttemptAccuracy: m.latestAttemptAccuracy,
-        cumulativeChapterAccuracy: m.weightedAccuracy,
-        bestAttemptAccuracy: m.bestAttemptAccuracy,
-        masteryScore: m.masteryScore,
-        masteryState: m.state,
-        masteryLabel: m.displayLabel || m.masteryLabel,
-        evidenceTier: m.evidenceTier,
-        trend: m.trend,
-        canonicalInterpretation: m.canonicalInterpretation,
-        ...(rev ? { nextRevisionAt: rev.nextReviewAt, nextRevisionDateIst: rev.nextReviewDateIst, dueStatus: rev.dueStatus } : {})
-      };
+
+    // Context A — strictly scoped chapter assessment analytics (supports reopening an older attemptId
+    // without comparing against future attempts or contaminating with another subject/chapter).
+    let scopedAnalyticsRes = analyticsRes;
+    let scopedWeaknessRes = weaknessRes;
+    let scopedRecommendationsRes = recommendationsRes;
+    let scopedMasteryByChapter = masteryByChapter;
+    let scopedRevByChapter = revByChapter;
+    let scopedParentForChapter = requestedChapterId
+      ? slsAnalytics.sortAttemptsChronologically(
+          parentAttempts.filter(a => a && String(a.chapter_id || "").replace(/^lesson_/, "") === requestedChapterId)
+        )
+      : [];
+    let targetAttempt = scopedParentForChapter.length > 0
+      ? (requestedAttemptId
+          ? scopedParentForChapter.find(a => String(a.id) === requestedAttemptId) || scopedParentForChapter[scopedParentForChapter.length - 1]
+          : scopedParentForChapter[scopedParentForChapter.length - 1])
+      : null;
+
+    if (requestedChapterId && requestedAttemptId && targetAttempt && scopedParentForChapter.length > 0) {
+      const targetIdx = scopedParentForChapter.findIndex(a => String(a.id) === String(targetAttempt.id));
+      if (targetIdx >= 0 && targetIdx < scopedParentForChapter.length - 1) {
+        const historicalSlice = scopedParentForChapter.slice(0, targetIdx + 1);
+        const allowedAttemptIds = new Set(historicalSlice.map(a => String(a.id)));
+        const historicalQuestions = questionAttempts.filter(q => allowedAttemptIds.has(String(q.quiz_attempt_id || "")));
+        scopedAnalyticsRes = slsAnalytics.aggregateMetrics(historicalSlice, historicalQuestions);
+        scopedWeaknessRes = slsWeaknessEngine.analyzeWeaknesses(scopedAnalyticsRes);
+        scopedRecommendationsRes = slsRecommendationEngine.generateRecommendations(scopedAnalyticsRes, scopedWeaknessRes, learningCatalog);
+        const scopedMasteryRes = slsMasteryEngine.generateMasteryStates(scopedAnalyticsRes, scopedWeaknessRes, historicalSlice, learningCatalog);
+        const scopedRevQueue = slsRevisionEngine.buildRevisionQueue(
+          scopedMasteryRes.mastery,
+          scopedRecommendationsRes.recommendations,
+          Date.now(),
+          { completedRevisionsByChapter }
+        );
+        scopedMasteryByChapter = new Map((scopedMasteryRes.mastery || []).map(m => [m.chapterId, m]));
+        scopedRevByChapter = new Map((scopedRevQueue || []).map(r => [r.chapterId, r]));
+      }
     }
+
+    const buildChapterSummaryFrom = (chId, summaryMap, mMap, rMap) => {
+      const summary = summaryMap?.[chId];
+      const m = mMap.get(chId);
+      const rev = rMap.get(chId);
+      if (summary) {
+        return {
+          ...summary,
+          ...(m ? {
+            masteryScore: m.masteryScore,
+            masteryState: m.state,
+            masteryLabel: m.displayLabel || m.masteryLabel,
+            evidenceTier: m.evidenceTier,
+            trend: m.trend,
+            qualifyingStrongAttemptCount: m.qualifyingStrongAttemptCount,
+            qualifyingMasteredAttemptCount: m.qualifyingMasteredAttemptCount,
+            distinctAssessmentDays: m.distinctAssessmentDays,
+            canonicalInterpretation: m.canonicalInterpretation
+          } : {}),
+          ...(rev ? {
+            nextRevisionAt: rev.nextReviewAt,
+            nextRevisionDateIst: rev.nextReviewDateIst,
+            dueStatus: rev.dueStatus,
+            targetedConceptReviewNeeded: rev.targetedConceptReviewNeeded
+          } : {})
+        };
+      }
+      if (m) {
+        return {
+          chapterId: chId,
+          subject: m.subject,
+          attempts: m.attemptCount,
+          totalCorrect: 0,
+          totalQuestions: 0,
+          latestAttemptAccuracy: m.latestAttemptAccuracy,
+          cumulativeChapterAccuracy: m.weightedAccuracy,
+          bestAttemptAccuracy: m.bestAttemptAccuracy,
+          masteryScore: m.masteryScore,
+          masteryState: m.state,
+          masteryLabel: m.displayLabel || m.masteryLabel,
+          evidenceTier: m.evidenceTier,
+          trend: m.trend,
+          qualifyingStrongAttemptCount: m.qualifyingStrongAttemptCount,
+          qualifyingMasteredAttemptCount: m.qualifyingMasteredAttemptCount,
+          distinctAssessmentDays: m.distinctAssessmentDays,
+          canonicalInterpretation: m.canonicalInterpretation,
+          ...(rev ? {
+            nextRevisionAt: rev.nextReviewAt,
+            nextRevisionDateIst: rev.nextReviewDateIst,
+            dueStatus: rev.dueStatus,
+            targetedConceptReviewNeeded: rev.targetedConceptReviewNeeded
+          } : {})
+        };
+      }
+      return null;
+    };
+
+    const chapterContext = requestedChapterId
+      ? buildChapterSummaryFrom(
+          requestedChapterId,
+          scopedRecommendationsRes.chapterSummaries,
+          scopedMasteryByChapter,
+          scopedRevByChapter
+        )
+      : null;
+
+    const canonicalChapterSubject = requestedChapterId
+      ? (chapterContext?.subject || learningCatalog[requestedChapterId]?.subject || targetAttempt?.subject || null)
+      : null;
+
+    // Strictly chapter-scoped recommendations — never leak another chapter/subject into quiz results!
+    const chapterRecommendations = requestedChapterId
+      ? (scopedRecommendationsRes.recommendations || []).filter(r =>
+          r &&
+          r.chapterId === requestedChapterId &&
+          (!canonicalChapterSubject || !r.subject || r.subject === canonicalChapterSubject)
+        )
+      : [];
+
+    // Latest missed topics strictly belonging to targetAttempt in requestedChapterId
+    const latestMissedTopics = (() => {
+      if (!requestedChapterId || !targetAttempt?.id) return [];
+      const missedMap = new Map();
+      questionAttempts.forEach(q => {
+        if (!q || String(q.quiz_attempt_id || "") !== String(targetAttempt.id)) return;
+        if (String(q.chapter_id || "").replace(/^lesson_/, "") !== requestedChapterId) return;
+        const isSkip = q.selected_answer === null || q.selected_answer === undefined || q.selected_answer === -1;
+        if (q.is_correct === true && !isSkip) return;
+        const topicId = q.topic_id || "general";
+        if (!missedMap.has(topicId)) {
+          const histTopic = (scopedAnalyticsRes?.analytics?.topics || []).find(
+            t => t.chapterId === requestedChapterId && t.topicId === topicId
+          );
+          missedMap.set(topicId, {
+            chapterId: requestedChapterId,
+            subject: canonicalChapterSubject,
+            topicId,
+            topicTitle: require("./services/topicLabels").formatTopicLabel(topicId),
+            wrong: 0,
+            unanswered: 0,
+            historicalCorrect: histTopic?.correct ?? 0,
+            historicalAttempts: histTopic?.attempts ?? 0,
+            historicalAccuracy: histTopic?.accuracy ?? 0,
+            distinctQuestions: histTopic?.distinctQuestions ?? 1,
+            latestOutcome: isSkip ? "unanswered" : "incorrect"
+          });
+        }
+        const entry = missedMap.get(topicId);
+        if (isSkip) entry.unanswered += 1;
+        else {
+          entry.wrong += 1;
+          entry.latestOutcome = "incorrect";
+        }
+      });
+      return Array.from(missedMap.values());
+    })();
+
+    // Separate optional global recommendation (e.g. for My Path / Study Coach cross-subject context)
+    const nextGlobalRecommendation = requestedChapterId
+      ? (recommendationsRes.recommendations || []).find(r => r && r.chapterId && r.chapterId !== requestedChapterId) || null
+      : null;
+
+    const assessmentContext = requestedChapterId
+      ? {
+          scope: "chapter_assessment",
+          subjectId: canonicalChapterSubject,
+          chapterId: requestedChapterId,
+          quizId: requestedChapterId,
+          attemptId: targetAttempt?.id ? String(targetAttempt.id) : null,
+          assessmentVersion: require("./services/chapterQuizGrader").CATALOG_VERSION,
+          submittedAt: targetAttempt?.completed_at || targetAttempt?.created_at || null
+        }
+      : null;
 
     return res.json({
       ...recommendationsRes,
       chapterSummaries: enrichedSummaries,
-      ...(chapterContext ? { chapterContext } : {})
+      ...(chapterContext ? { chapterContext } : {}),
+      ...(requestedChapterId ? {
+        assessmentContext,
+        chapterRecommendations,
+        latestMissedTopics,
+        nextGlobalRecommendation
+      } : {})
     });
   } catch (err) {
     console.error("Unexpected error computing sls recommendations:", err);

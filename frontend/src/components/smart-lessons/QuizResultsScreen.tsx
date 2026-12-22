@@ -47,6 +47,8 @@ interface QuizAttemptData {
   subject: string;
   /** Optional active-focus timing reliability report (excludes background/paused intervals) */
   timingReport?: TimingReliabilityReport | null;
+  /** Optional authoritative submitted attempt ID */
+  attemptId?: string | null;
 }
 
 interface TopicRow {
@@ -242,15 +244,24 @@ export function resolveQuizGuidanceState(params: {
     speedRatio,
     timingUnverified = false,
     latestAccuracy,
-    slsRec,
-    chapterContext,
+    slsRec: rawSlsRec,
+    chapterContext: rawChapterContext,
     topicStats = [],
     slsUnavailable = false,
     isPro = false,
   } = params;
 
+  // Invariants 1 & 2: NEVER allow another chapter's recommendation or summary to contaminate this quiz result.
+  const slsRec = rawSlsRec && (!rawSlsRec.chapterId || rawSlsRec.chapterId === lessonId) ? rawSlsRec : null;
+  const chapterContext = rawChapterContext && (!rawChapterContext.chapterId || rawChapterContext.chapterId === lessonId)
+    ? rawChapterContext
+    : null;
+  const validRecSummary = slsRec?.chapterSummary && (!slsRec.chapterSummary.chapterId || slsRec.chapterSummary.chapterId === lessonId)
+    ? slsRec.chapterSummary
+    : null;
+
   const isCleanAttempt = wrongOrSkippedCount === 0;
-  const effectiveChapterSummary = slsRec?.chapterSummary ?? chapterContext;
+  const effectiveChapterSummary = chapterContext ?? validRecSummary;
   const cumulativeAcc = effectiveChapterSummary?.cumulativeChapterAccuracy ?? null;
   const attemptTotal = effectiveChapterSummary?.attempts ?? null;
   const masteryScore = typeof effectiveChapterSummary?.masteryScore === 'number'
@@ -262,17 +273,34 @@ export function resolveQuizGuidanceState(params: {
     effectiveChapterSummary?.nextRevisionAt
   );
   const nextRevisionNote = nextRevisionLabel ? `Next revision: ${nextRevisionLabel}` : null;
-  const comparableDelta = typeof effectiveChapterSummary?.comparableDeltaCorrect === 'number'
-    ? effectiveChapterSummary.comparableDeltaCorrect
-    : null;
   const prevCorrect = effectiveChapterSummary?.previousAttemptCorrect ?? null;
   const prevTotal = effectiveChapterSummary?.previousAttemptTotal ?? null;
+  const isComparablePrev = Boolean(
+    prevCorrect != null &&
+    prevTotal != null &&
+    prevTotal > 0 &&
+    prevTotal === totalQuestions &&
+    effectiveChapterSummary?.isComparablePrevious !== false &&
+    (attemptTotal == null || attemptTotal > 1)
+  );
+  const comparableDelta = isComparablePrev
+    ? (typeof effectiveChapterSummary?.comparableDeltaCorrect === 'number'
+        ? effectiveChapterSummary.comparableDeltaCorrect
+        : correctCount - prevCorrect!)
+    : null;
+  const prevAccRaw = isComparablePrev ? (prevCorrect! / prevTotal!) * 100 : null;
+  const accDeltaPts = prevAccRaw !== null ? Number((latestAccuracy - prevAccRaw).toFixed(1)) : null;
   const comparisonNote =
-    comparableDelta != null && prevCorrect != null && prevTotal != null && comparableDelta !== 0
-      ? comparableDelta > 0
-        ? `Up ${comparableDelta} question${comparableDelta === 1 ? '' : 's'} from ${prevCorrect}/${prevTotal} on your previous attempt.`
-        : `Down ${Math.abs(comparableDelta)} question${Math.abs(comparableDelta) === 1 ? '' : 's'} from ${prevCorrect}/${prevTotal} on your previous attempt.`
+    isComparablePrev && comparableDelta != null && prevCorrect != null && prevTotal != null
+      ? comparableDelta < 0
+        ? `You answered ${Math.abs(comparableDelta)} fewer question${Math.abs(comparableDelta) === 1 ? '' : 's'} correctly than in your previous attempt (${prevCorrect}/${prevTotal} → ${correctCount}/${totalQuestions}${accDeltaPts !== null ? `, ${accDeltaPts.toFixed(1)} percentage points` : ''}).`
+        : comparableDelta > 0
+          ? `Up ${comparableDelta} question${comparableDelta === 1 ? '' : 's'} from ${prevCorrect}/${prevTotal} on your previous attempt${accDeltaPts !== null ? ` (+${accDeltaPts.toFixed(1)} percentage points)` : ''}.`
+          : `Your accuracy remained consistent with your previous attempt (${prevCorrect}/${prevTotal}).`
       : null;
+  const missedTopicNames = topicStats
+    .filter(t => t.wrong > 0 || t.skipped > 0)
+    .map(t => formatTopicLabel(t.topicId));
 
   const isTargetOtherChapter = Boolean(slsRec?.chapterId && slsRec.chapterId !== lessonId);
   const isProLockedTarget = Boolean(
@@ -474,20 +502,27 @@ export function resolveQuizGuidanceState(params: {
   return {
     mode: 'FALLBACK' as const,
     headline: wrongOrSkippedCount > 0
-      ? `Review ${missSummary} in ${lessonTitle}`
+      ? latestAccuracy >= 80
+        ? `Good work — ${correctCount} out of ${totalQuestions}`
+        : `Review ${missSummary} in ${lessonTitle}`
       : `Clean quiz attempt in ${lessonTitle}`,
     body: wrongOrSkippedCount > 0
       ? latestAccuracy < 55
         ? `You scored ${correctCount}/${totalQuestions} (${Math.round(latestAccuracy)}%) — ${missSummary} in ${lessonTitle}. Revise the core definitions and worked examples before retrying.`
-        : `You scored ${correctCount}/${totalQuestions} (${Math.round(latestAccuracy)}%) in ${lessonTitle}${skippedCount > 0 ? ` (${missSummary})` : ''}. Review those solutions below before moving on.`
+        : latestAccuracy >= 80 && missedTopicNames.length > 0
+          ? `You scored ${correctCount}/${totalQuestions} (${Math.round(latestAccuracy)}%) in ${lessonTitle}. ${missedTopicNames.length === 1 ? 'One concept is' : `${missedTopicNames.length} concepts are`} worth revisiting before your next assessment: ${missedTopicNames.slice(0, 3).join(', ')}.${cumulativeAcc != null && attemptTotal != null && attemptTotal > 1 ? ` Across ${attemptTotal} attempts in this chapter, your accuracy is ${Math.round(cumulativeAcc)}%.` : ''}`
+          : `You scored ${correctCount}/${totalQuestions} (${Math.round(latestAccuracy)}%) in ${lessonTitle}${skippedCount > 0 ? ` (${missSummary})` : ''}. Review those solutions below before moving on.`
       : `You answered every question correctly in ${lessonTitle}. Head back to your study plan or review solutions below.`,
     historicalNote: null as string | null,
     comparisonNote,
     nextRevisionNote,
+    missedTopicNames,
     proGateNote: null as string | null,
-    primaryCtaLabel: 'Continue My Study Plan',
-    primaryRoute: 'path',
-    secondaryCtaLabel: 'Retry Quiz',
+    primaryCtaLabel: wrongOrSkippedCount > 0
+      ? `Review ${wrongOrSkippedCount} Mistake${wrongOrSkippedCount === 1 ? '' : 's'}`
+      : 'Continue My Study Plan',
+    primaryRoute: wrongOrSkippedCount > 0 ? '#quiz-answer-review-section' : 'path',
+    secondaryCtaLabel: wrongOrSkippedCount > 0 ? 'Practise These Concepts' : 'Retry Quiz',
     scopedLabel: null as string | null,
     slsUnavailable,
     isProLockedTarget: false,
@@ -569,71 +604,124 @@ export function QuizResultsScreen({ attempt, isPro = false, onNavigate, onRetake
 
   const [slsRec, setSlsRec] = useState<TopSLSRecommendation | null>(null);
   const [chapterContext, setChapterContext] = useState<ChapterSummaryContext | null>(null);
+  const [nextGlobalRec, setNextGlobalRec] = useState<TopSLSRecommendation | null>(null);
   const [slsLoading, setSlsLoading] = useState(true);
   const [slsUnavailable, setSlsUnavailable] = useState(false);
   const [slsRetryNonce, setSlsRetryNonce] = useState(0);
+  const fetchSeqRef = React.useRef(0);
 
   useEffect(() => {
+    const reqSeq = ++fetchSeqRef.current;
+    const controller = new AbortController();
     let cancelled = false;
     const token = localStorage.getItem('IAT_TOKEN');
+
+    // Clear prior chapter state immediately so rapid chapter/account switches never flash stale recommendations
+    setSlsRec(null);
+    setChapterContext(null);
+    setNextGlobalRec(null);
+
     if (!token) { setSlsLoading(false); return; }
 
     setSlsLoading(true);
     setSlsUnavailable(false);
     const API_BASE = getApiBase();
+    const qs = new URLSearchParams({ chapterId: lessonId });
+    if (attempt.attemptId) qs.set('attemptId', attempt.attemptId);
 
-    fetch(`${API_BASE}/api/sls/recommendations?chapterId=${encodeURIComponent(lessonId)}`, {
+    fetch(`${API_BASE}/api/sls/recommendations?${qs.toString()}`, {
       headers: { Authorization: `Bearer ${token}` },
+      signal: controller.signal,
+      cache: 'no-store',
     })
       .then(r => r.ok ? r.json() : null)
       .then(data => {
-        if (cancelled) return;
+        if (cancelled || reqSeq !== fetchSeqRef.current || localStorage.getItem('IAT_TOKEN') !== token) return;
         if (!data) {
           setSlsUnavailable(true);
           setSlsLoading(false);
           return;
         }
-        const ctx: ChapterSummaryContext | null =
+        // Only accept chapterContext if it strictly matches this chapter (and subject when present)
+        const rawCtx: ChapterSummaryContext | null =
           data.chapterContext ||
           (data.chapterSummaries && data.chapterSummaries[lessonId]) ||
           null;
-        if (ctx) setChapterContext(ctx);
+        const validCtx = rawCtx && rawCtx.chapterId === lessonId && (!subject || !rawCtx.subject || rawCtx.subject === subject)
+          ? rawCtx
+          : null;
+        if (validCtx) setChapterContext(validCtx);
 
-        if (!data?.recommendations?.length) { setSlsLoading(false); return; }
-        // Prefer a recommendation specifically targeting this chapter; otherwise allow global next recommendation
-        // while keeping its label accurate (never labeling topic or global accuracy as chapter accuracy).
-        const forThisChapter = data.recommendations.find(
-          (r: any) => r.chapterId === lessonId
-        );
-        const top = forThisChapter ?? data.recommendations[0];
-        setSlsRec({
-          actionType: top.actionType,
-          chapterId: top.chapterId ?? null,
-          chapterTitle: top.chapterTitle ?? (top.chapterId === lessonId ? lessonTitle : null),
-          topicId: top.topicId ?? null,
-          topicTitle: top.topicTitle ?? (top.topicId ? formatTopicLabel(top.topicId) : null),
-          difficulty: top.difficulty ?? null,
-          accuracyScope: top.accuracyScope ?? null,
-          accuracyLabel: top.accuracyLabel ?? null,
-          historicalOnly: Boolean(top.historicalOnly),
-          resolvedInLatestAttempt: Boolean(top.resolvedInLatestAttempt),
-          chapterSummary: top.chapterSummary ?? ctx ?? null,
-          urgency: top.urgency,
-          evidence: top.evidence ?? null,
-        });
+        // Strictly scope chapter recommendation — NEVER fall back to data.recommendations[0] from another subject/chapter!
+        const chapterList = Array.isArray(data.chapterRecommendations)
+          ? data.chapterRecommendations
+          : Array.isArray(data.recommendations)
+            ? data.recommendations
+            : [];
+        const forThisChapter = chapterList.find(
+          (r: any) =>
+            r &&
+            r.chapterId === lessonId &&
+            (!subject || !r.subject || r.subject === subject)
+        ) || null;
+
+        if (forThisChapter) {
+          setSlsRec({
+            actionType: forThisChapter.actionType,
+            chapterId: forThisChapter.chapterId,
+            chapterTitle: forThisChapter.chapterTitle ?? lessonTitle,
+            topicId: forThisChapter.topicId ?? null,
+            topicTitle: forThisChapter.topicTitle ?? (forThisChapter.topicId ? formatTopicLabel(forThisChapter.topicId) : null),
+            difficulty: forThisChapter.difficulty ?? null,
+            accuracyScope: forThisChapter.accuracyScope ?? null,
+            accuracyLabel: forThisChapter.accuracyLabel ?? null,
+            historicalOnly: Boolean(forThisChapter.historicalOnly),
+            resolvedInLatestAttempt: Boolean(forThisChapter.resolvedInLatestAttempt),
+            chapterSummary: validCtx ?? (forThisChapter.chapterSummary?.chapterId === lessonId ? forThisChapter.chapterSummary : null),
+            urgency: forThisChapter.urgency,
+            evidence: forThisChapter.evidence ?? null,
+          });
+        } else {
+          setSlsRec(null);
+        }
+
+        // Preserve cross-subject next activity strictly in a separate optional slot
+        const globalOther =
+          (data.nextGlobalRecommendation && data.nextGlobalRecommendation.chapterId !== lessonId ? data.nextGlobalRecommendation : null) ||
+          null;
+        if (globalOther && globalOther.chapterId) {
+          setNextGlobalRec({
+            actionType: globalOther.actionType,
+            chapterId: globalOther.chapterId,
+            chapterTitle: globalOther.chapterTitle ?? globalOther.chapterId,
+            topicId: globalOther.topicId ?? null,
+            topicTitle: globalOther.topicTitle ?? null,
+            difficulty: globalOther.difficulty ?? null,
+            accuracyScope: globalOther.accuracyScope ?? null,
+            accuracyLabel: globalOther.accuracyLabel ?? null,
+            historicalOnly: Boolean(globalOther.historicalOnly),
+            resolvedInLatestAttempt: Boolean(globalOther.resolvedInLatestAttempt),
+            chapterSummary: null,
+            urgency: globalOther.urgency,
+            evidence: null,
+          });
+        }
         setSlsLoading(false);
       })
       .catch(() => {
-        if (!cancelled) {
+        if (!cancelled && reqSeq === fetchSeqRef.current) {
           setSlsUnavailable(true);
           setSlsLoading(false);
         }
       });
 
-    return () => { cancelled = true; };
-  }, [lessonId, lessonTitle, slsRetryNonce]);
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [lessonId, lessonTitle, subject, attempt.attemptId, slsRetryNonce]);
 
-  const effectiveChapterSummary = slsRec?.chapterSummary ?? chapterContext;
+  const effectiveChapterSummary = chapterContext ?? (slsRec?.chapterSummary?.chapterId === lessonId ? slsRec.chapterSummary : null);
   const resolvedNextRevisionLabel = formatRevisionDateShort(
     effectiveChapterSummary?.nextRevisionDateIst,
     effectiveChapterSummary?.nextRevisionAt
@@ -1106,9 +1194,16 @@ export function QuizResultsScreen({ attempt, isPro = false, onNavigate, onRetake
               }
 
               return (
-                <div className="space-y-2.5">
+                <div className="space-y-3">
                   <p className="text-sm font-bold text-white leading-snug">{guidance.headline}</p>
-                  <p className="text-xs text-white/60 leading-relaxed">{guidance.body}</p>
+                  <p className="text-xs text-white/65 leading-relaxed">{guidance.body}</p>
+                  {'missedTopicNames' in guidance && Array.isArray(guidance.missedTopicNames) && guidance.missedTopicNames.length > 0 && (
+                    <ul className="space-y-1 pl-4 list-disc text-xs text-white/75">
+                      {guidance.missedTopicNames.map(name => (
+                        <li key={name}>{name}</li>
+                      ))}
+                    </ul>
+                  )}
                   {guidance.comparisonNote && (
                     <p className="text-[11px] text-cyan-300/85">{guidance.comparisonNote}</p>
                   )}
@@ -1119,13 +1214,28 @@ export function QuizResultsScreen({ attempt, isPro = false, onNavigate, onRetake
                   <div className="flex flex-col sm:flex-row gap-2.5">
                     <button
                       type="button"
-                      onClick={() => onNavigate?.('path')}
+                      onClick={() => {
+                        if (guidance.primaryRoute === '#quiz-answer-review-section') {
+                          document.getElementById('quiz-answer-review-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        } else {
+                          onNavigate?.('path');
+                        }
+                      }}
                       className="flex-1 flex items-center justify-center gap-2 py-3 px-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-sm rounded-xl transition-all active:scale-[0.98] shadow-lg"
                     >
                       <LayoutDashboard className="w-4 h-4" />
                       {guidance.primaryCtaLabel}
                     </button>
-                    {onRetakeQuiz && (
+                    {guidance.secondaryCtaLabel === 'Practise These Concepts' ? (
+                      <button
+                        type="button"
+                        onClick={() => onNavigate?.(`mock_tests:quick:${lessonId}`)}
+                        className="flex items-center justify-center gap-2 py-3 px-4 bg-white/[0.08] hover:bg-white/[0.13] border border-white/10 text-white font-bold text-sm rounded-xl transition-all active:scale-[0.98]"
+                      >
+                        <Target className="w-4 h-4" />
+                        Practise These Concepts
+                      </button>
+                    ) : onRetakeQuiz ? (
                       <button
                         type="button"
                         onClick={onRetakeQuiz}
@@ -1134,8 +1244,22 @@ export function QuizResultsScreen({ attempt, isPro = false, onNavigate, onRetake
                         <RotateCcw className="w-4 h-4" />
                         Retry Quiz
                       </button>
-                    )}
+                    ) : null}
                   </div>
+                  {nextGlobalRec?.chapterId && nextGlobalRec.chapterTitle && (
+                    <div className="pt-3 mt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-white/55">
+                      <span>
+                        Next scheduled activity: <strong className="text-white/80">{nextGlobalRec.chapterTitle}</strong>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate?.('path')}
+                        className="font-semibold text-cyan-300 hover:text-cyan-200 underline underline-offset-2 cursor-pointer"
+                      >
+                        View study plan
+                      </button>
+                    </div>
+                  )}
                 </div>
               );
             })()}

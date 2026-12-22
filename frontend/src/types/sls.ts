@@ -136,12 +136,16 @@ export interface SlsWeakTopic {
   evidenceLevel: 'low' | 'medium' | 'high';
   reasons: string[];
   questionsAttempted?: number;
+  distinctQuestions?: number;
   correctCount?: number;
   incorrectCount?: number;
   wrong?: number;
   skippedCount?: number;
   questionCount?: number;
   latestAttemptAccuracy?: number | null;
+  latestAttemptWrong?: number | null;
+  latestOutcome?: 'correct' | 'incorrect' | 'unanswered' | null;
+  latestAssessedAt?: string | null;
   resolvedInLatestAttempt?: boolean;
   historicalOnly?: boolean;
 }
@@ -268,6 +272,9 @@ export interface SlsCanonicalMasteryInterpretation {
   attemptCount: number;
   uniqueQuestions: number;
   confirmedWeakTopics: number;
+  qualifyingStrongAttemptCount?: number;
+  qualifyingMasteredAttemptCount?: number;
+  distinctAssessmentDays?: number;
   recommendationType:
     | 'reinforce_retention'
     | 'targeted_remediation'
@@ -309,6 +316,10 @@ export interface SlsMasteryChapter {
   blockingWeaknesses: Array<{ topicId: string; severity: string; resolvedInLatestAttempt?: boolean; historicalOnly?: boolean }>;
   eligibility?: {
     attemptsCompleted: number;
+    qualifyingStrongAttemptCount?: number;
+    qualifyingMasteredAttemptCount?: number;
+    remainingMasteredAttempts?: number;
+    distinctAssessmentDays?: number;
     minAttemptsForStrong: number;
     minAttemptsForMastered: number;
     minLatestAccuracyForMastered: number;

@@ -796,37 +796,63 @@ export function summarizeDailyLearningActivity(params: {
   if (actualActivitiesToday > 0) {
     headline = `${actualActivitiesToday} learning ${actualActivitiesToday === 1 ? 'activity' : 'activities'} completed today`;
     const parts: string[] = [];
+    const scheduledDoneToday = today.filter(
+      (s) => s.verifiedDone && (!s.verifiedDateKey || s.verifiedDateKey === todayKey)
+    );
+    const kindOf = (s?: PlannedSessionSummary) => String(s?.kind || s?.activityType || '').toLowerCase();
     if (scheduledCompletedToday > 0) {
-      const scheduledDoneToday = today.filter(
-        (s) => s.verifiedDone && (!s.verifiedDateKey || s.verifiedDateKey === todayKey)
-      );
-      const firstKind = scheduledDoneToday[0]?.kind;
+      const firstKind = kindOf(scheduledDoneToday[0]);
       const scheduledLabel =
-        scheduledCompletedToday === 1 && firstKind === 'quiz'
-          ? '1 scheduled quiz completed'
-          : scheduledCompletedToday === 1 && firstKind === 'lesson'
-            ? '1 scheduled lesson completed'
-            : `${scheduledCompletedToday} scheduled ${scheduledCompletedToday === 1 ? 'session' : 'sessions'} completed`;
+        scheduledCompletedToday === 1 && firstKind.includes('quiz')
+          ? '1 scheduled quiz'
+          : scheduledCompletedToday === 1 && firstKind.includes('lesson')
+            ? '1 scheduled lesson'
+            : `${scheduledCompletedToday} scheduled ${scheduledCompletedToday === 1 ? 'session' : 'sessions'}`;
       parts.push(scheduledLabel);
     }
     if (overdueCaughtUpToday > 0) {
+      const overdueDone = week.filter(
+        (s) =>
+          s.verifiedDone &&
+          Boolean(s.dayKey) &&
+          s.dayKey! < todayKey &&
+          s.timingRelation === 'late' &&
+          s.verifiedDateKey === todayKey
+      );
+      const firstOverdueKind = kindOf(overdueDone[0]);
       const overdueLabel =
-        overdueCaughtUpToday === 1 && lessonsCompletedToday >= 1 && scheduledCompletedToday === 0
-          ? '1 overdue lesson caught up'
-          : overdueCaughtUpToday === 1 && lessonsCompletedToday === 1
-            ? '1 overdue lesson caught up'
-            : `${overdueCaughtUpToday} overdue ${overdueCaughtUpToday === 1 ? 'task' : 'tasks'} caught up`;
+        overdueCaughtUpToday === 1 && firstOverdueKind.includes('lesson')
+          ? '1 overdue lesson completed'
+          : overdueCaughtUpToday === 1 && firstOverdueKind.includes('quiz')
+            ? '1 overdue quiz completed'
+            : overdueCaughtUpToday === 1 && lessonsCompletedToday >= 1
+              ? '1 overdue lesson completed'
+              : `${overdueCaughtUpToday} overdue ${overdueCaughtUpToday === 1 ? 'task' : 'tasks'} completed`;
       parts.push(overdueLabel);
     }
     if (earlyCompletedToday > 0) {
       parts.push(`${earlyCompletedToday} upcoming ${earlyCompletedToday === 1 ? 'task' : 'tasks'} completed early`);
     }
     if (unscheduledCompletedToday > 0) {
-      parts.push(
-        params.planReady
-          ? `${unscheduledCompletedToday} extra practice ${unscheduledCompletedToday === 1 ? 'activity' : 'activities'}`
-          : `${unscheduledCompletedToday} independent ${unscheduledCompletedToday === 1 ? 'activity' : 'activities'}`
-      );
+      const matchedLessons =
+        scheduledDoneToday.filter(s => kindOf(s).includes('lesson')).length +
+        week.filter(s => s.verifiedDone && Boolean(s.dayKey) && s.dayKey! !== todayKey && s.verifiedDateKey === todayKey && kindOf(s).includes('lesson')).length;
+      const matchedQuizzes =
+        scheduledDoneToday.filter(s => kindOf(s).includes('quiz')).length +
+        week.filter(s => s.verifiedDone && Boolean(s.dayKey) && s.dayKey! !== todayKey && s.verifiedDateKey === todayKey && kindOf(s).includes('quiz')).length;
+      const extraQuizzes = Math.max(0, quizzesToday - matchedQuizzes);
+      const extraLessons = Math.max(0, lessonsCompletedToday - matchedLessons);
+      if (params.planReady && unscheduledCompletedToday === 1 && extraQuizzes === 1 && extraLessons === 0) {
+        parts.push('1 extra quiz');
+      } else if (params.planReady && unscheduledCompletedToday === 1 && extraLessons === 1 && extraQuizzes === 0) {
+        parts.push('1 extra lesson');
+      } else {
+        parts.push(
+          params.planReady
+            ? `${unscheduledCompletedToday} extra practice ${unscheduledCompletedToday === 1 ? 'activity' : 'activities'}`
+            : `${unscheduledCompletedToday} independent ${unscheduledCompletedToday === 1 ? 'activity' : 'activities'}`
+        );
+      }
     }
     if (parts.length > 0) {
       breakdown = parts.join(' · ');
@@ -858,7 +884,10 @@ export type SmartCoachView = {
   optionalQuiz?: StudyActionRecommendation | null;
   classificationLabel: string;
   evidenceNote: string;
+  recentCheckInHeadline?: string | null;
   recentSummary?: string | null;
+  recentDeltaSummary?: string | null;
+  recentMissedTopics?: CoachRevisitConcept[];
   conceptToRevisit?: CoachRevisitConcept | null;
 };
 
@@ -901,13 +930,50 @@ export function resolveSmartCoachRecommendation(input: ResolveNextStudyActionInp
   const totalMockAttempts = input.dashboardData?.total_attempts ?? 0;
   const totalAssessments = totalQuizAttempts + totalMockAttempts;
 
-  // Recent accomplishment summary (never claims zero quizzes when a chapter quiz was submitted)
-  const latestQuiz = input.slsData?.analytics?.analytics?.recentAttempts?.[0] ?? null;
+  // Recent accomplishment summary — strictly scoped to the latest quiz chapter (never mixes subjects)
+  const recentAttemptsList = input.slsData?.analytics?.analytics?.recentAttempts ?? [];
+  const latestQuiz = recentAttemptsList.length > 0
+    ? [...recentAttemptsList].sort((a, b) => Date.parse(b.completedAt || '') - Date.parse(a.completedAt || ''))[0]
+    : null;
+  let recentCheckInHeadline: string | null = null;
   let recentSummary: string | null = null;
+  let recentDeltaSummary: string | null = null;
   if (latestQuiz) {
     const chTitle = canonicalChapterTitle(latestQuiz.chapterId, latestQuiz.chapterId);
+    const chLesson = LESSONS_DATA.find(l => l.id === normalizeChapterId(latestQuiz.chapterId));
+    const subjLabel = chLesson?.subject || (latestQuiz as { subject?: string }).subject || 'Quiz';
+    recentCheckInHeadline = `${subjLabel} check-in`;
     const answered = (latestQuiz.correct ?? 0) + (latestQuiz.wrong ?? 0);
     const acc = answered > 0 ? Math.round((latestQuiz.correct / answered) * 100) : Math.round(latestQuiz.accuracy ?? 0);
+    const chAna = (input.slsData?.analytics?.analytics?.chapters ?? []).find(
+      c => normalizeChapterId(c.chapterId) === normalizeChapterId(latestQuiz.chapterId)
+    ) as {
+      attempts?: number;
+      latestAttemptCorrect?: number | null;
+      latestAttemptTotal?: number | null;
+      previousAttemptCorrect?: number | null;
+      previousAttemptTotal?: number | null;
+      isComparablePrevious?: boolean | null;
+      comparableDeltaCorrect?: number | null;
+    } | undefined;
+    if (
+      chAna &&
+      chAna.previousAttemptCorrect != null &&
+      chAna.previousAttemptTotal != null &&
+      chAna.latestAttemptTotal != null &&
+      chAna.previousAttemptTotal === chAna.latestAttemptTotal &&
+      chAna.isComparablePrevious !== false &&
+      typeof chAna.comparableDeltaCorrect === 'number'
+    ) {
+      const d = chAna.comparableDeltaCorrect;
+      if (d < 0) {
+        recentDeltaSummary = `${Math.abs(d)} fewer correct ${Math.abs(d) === 1 ? 'answer' : 'answers'} than your previous attempt (${chAna.previousAttemptCorrect}/${chAna.previousAttemptTotal} → ${latestQuiz.correct}/${latestQuiz.totalQuestions}).`;
+      } else if (d > 0) {
+        recentDeltaSummary = `${d} more correct ${d === 1 ? 'answer' : 'answers'} than your previous attempt (${chAna.previousAttemptCorrect}/${chAna.previousAttemptTotal} → ${latestQuiz.correct}/${latestQuiz.totalQuestions}).`;
+      } else {
+        recentDeltaSummary = `Consistent with your previous attempt (${chAna.previousAttemptCorrect}/${chAna.previousAttemptTotal}).`;
+      }
+    }
     recentSummary =
       acc === 100 && latestQuiz.totalQuestions > 0 && latestQuiz.correct === latestQuiz.totalQuestions
         ? `Excellent work on ${chTitle} — you scored ${latestQuiz.correct}/${latestQuiz.totalQuestions} (100%) in your latest chapter quiz.`
@@ -917,61 +983,86 @@ export function resolveSmartCoachRecommendation(input: ResolveNextStudyActionInp
     recentSummary = `Completed reading: ${canonicalChapterTitle(firstCompleted, firstCompleted)}`;
   }
 
-  // First honest single-attempt or multi-attempt missed concept across SLS data,
-  // distinguishing current mistakes from historical mistakes resolved on a clean latest attempt.
-  let conceptToRevisit: CoachRevisitConcept | null = null;
+  // Collect ALL active unresolved missed concepts (latest-attempt chapter misses prioritized over historical resolved)
   const latestIsCleanSameChapter = (chapId: string) => Boolean(
     latestQuiz &&
     normalizeChapterId(latestQuiz.chapterId) === normalizeChapterId(chapId) &&
     (latestQuiz.wrong ?? 0) === 0
   );
+  const revisitMap = new Map<string, CoachRevisitConcept>();
+  const registerRevisit = (
+    chapterId: string,
+    chapterTitle: string | undefined,
+    topicId: string,
+    topicTitle: string | undefined,
+    missedCount: number,
+    historicalOnly: boolean
+  ) => {
+    const key = `${normalizeChapterId(chapterId)}::${topicId}`;
+    if (!topicId) return;
+    const item: CoachRevisitConcept = {
+      chapterId: normalizeChapterId(chapterId),
+      chapterTitle: canonicalChapterTitle(chapterId, chapterTitle || chapterId),
+      topicId,
+      topicLabel: topicTitle || formatTopicLabel(topicId),
+      missedCount: Math.max(1, missedCount),
+      historicalOnly,
+    };
+    const existing = revisitMap.get(key);
+    if (!existing || (existing.historicalOnly && !item.historicalOnly)) {
+      revisitMap.set(key, item);
+    }
+  };
   const weaknessCandidates = [
     ...(input.slsData?.weaknesses?.weaknessAnalysis?.weakTopics ?? []),
     ...(input.slsData?.weaknesses?.weaknessAnalysis?.conceptsToRevisit ?? []),
     ...(input.slsData?.weaknesses?.weaknessAnalysis?.insufficientEvidence?.topics ?? []),
   ];
-  const candidateFromWeakness = weaknessCandidates
-    .filter((t) => t && t.accuracy < 100)
-    .sort((a, b) => {
-      const histA = a.historicalOnly || a.resolvedInLatestAttempt || latestIsCleanSameChapter(a.chapterId) ? 1 : 0;
-      const histB = b.historicalOnly || b.resolvedInLatestAttempt || latestIsCleanSameChapter(b.chapterId) ? 1 : 0;
-      if (histA !== histB) return histA - histB;
-      return (a.accuracy ?? 100) - (b.accuracy ?? 100);
-    })[0];
-  if (candidateFromWeakness) {
-    const isHist = Boolean(
-      candidateFromWeakness.historicalOnly ||
-      candidateFromWeakness.resolvedInLatestAttempt ||
-      latestIsCleanSameChapter(candidateFromWeakness.chapterId)
+  for (const t of weaknessCandidates) {
+    if (!t || t.accuracy >= 100) continue;
+    const outcome = (t as { latestOutcome?: string | null }).latestOutcome;
+    const isHist =
+      outcome === 'correct' ||
+      (outcome !== 'incorrect' && outcome !== 'unanswered' && Boolean(
+        t.historicalOnly || t.resolvedInLatestAttempt || latestIsCleanSameChapter(t.chapterId)
+      ));
+    registerRevisit(
+      t.chapterId,
+      t.chapterTitle,
+      t.topicId,
+      t.topicTitle,
+      t.incorrectCount ?? t.wrong ?? 1,
+      isHist
     );
-    conceptToRevisit = {
-      chapterId: candidateFromWeakness.chapterId,
-      chapterTitle: canonicalChapterTitle(candidateFromWeakness.chapterId, candidateFromWeakness.chapterTitle || candidateFromWeakness.chapterId),
-      topicId: candidateFromWeakness.topicId,
-      topicLabel: candidateFromWeakness.topicTitle || formatTopicLabel(candidateFromWeakness.topicId),
-      missedCount: candidateFromWeakness.incorrectCount ?? candidateFromWeakness.wrong ?? 1,
-      historicalOnly: isHist,
-    };
-  } else {
-    const missedTopic = (input.slsData?.analytics?.analytics?.topics ?? [])
-      .filter((t) => (t.wrong ?? 0) > 0 || ((t.attempts ?? 0) > 0 && t.accuracy < 100))
-      .sort((a, b) => {
-        const histA = a.resolvedInLatestAttempt || latestIsCleanSameChapter(a.chapterId) ? 1 : 0;
-        const histB = b.resolvedInLatestAttempt || latestIsCleanSameChapter(b.chapterId) ? 1 : 0;
-        if (histA !== histB) return histA - histB;
-        return a.accuracy - b.accuracy || (b.wrong ?? 0) - (a.wrong ?? 0);
-      })[0];
-    if (missedTopic) {
-      conceptToRevisit = {
-        chapterId: missedTopic.chapterId,
-        chapterTitle: canonicalChapterTitle(missedTopic.chapterId, missedTopic.chapterId),
-        topicId: missedTopic.topicId,
-        topicLabel: missedTopic.topicTitle || formatTopicLabel(missedTopic.topicId),
-        missedCount: missedTopic.wrong || 1,
-        historicalOnly: Boolean(missedTopic.resolvedInLatestAttempt || latestIsCleanSameChapter(missedTopic.chapterId)),
-      };
-    }
   }
+  for (const t of input.slsData?.analytics?.analytics?.topics ?? []) {
+    if (!t || ((t.wrong ?? 0) <= 0 && (t.accuracy ?? 100) >= 100)) continue;
+    const outcome = (t as { latestOutcome?: string | null }).latestOutcome;
+    const isHist =
+      outcome === 'correct' ||
+      (outcome !== 'incorrect' && outcome !== 'unanswered' && Boolean(
+        t.resolvedInLatestAttempt || latestIsCleanSameChapter(t.chapterId)
+      ));
+    registerRevisit(
+      t.chapterId,
+      undefined,
+      t.topicId,
+      t.topicTitle,
+      t.wrong || 1,
+      isHist
+    );
+  }
+  const allRevisitSorted = Array.from(revisitMap.values()).sort((a, b) => {
+    const histDiff = (a.historicalOnly ? 1 : 0) - (b.historicalOnly ? 1 : 0);
+    if (histDiff !== 0) return histDiff;
+    const sameLatestA = latestQuiz && normalizeChapterId(latestQuiz.chapterId) === a.chapterId ? 0 : 1;
+    const sameLatestB = latestQuiz && normalizeChapterId(latestQuiz.chapterId) === b.chapterId ? 0 : 1;
+    if (sameLatestA !== sameLatestB) return sameLatestA - sameLatestB;
+    return b.missedCount - a.missedCount || a.topicLabel.localeCompare(b.topicLabel);
+  });
+  const activeRevisit = allRevisitSorted.filter(c => !c.historicalOnly);
+  const recentMissedTopics = activeRevisit.length > 0 ? activeRevisit : allRevisitSorted.slice(0, 2);
+  const conceptToRevisit: CoachRevisitConcept | null = recentMissedTopics[0] ?? null;
 
   const classificationLabel =
     primary.classification === 'scheduled'
@@ -998,7 +1089,10 @@ export function resolveSmartCoachRecommendation(input: ResolveNextStudyActionInp
     optionalQuiz,
     classificationLabel,
     evidenceNote,
+    recentCheckInHeadline,
     recentSummary,
+    recentDeltaSummary,
+    recentMissedTopics,
     conceptToRevisit,
   };
 }

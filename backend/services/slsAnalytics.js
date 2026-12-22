@@ -547,14 +547,37 @@ function aggregateMetrics(rawParentAttempts, rawQuestionAttempts) {
     }
   });
 
+  const istDayFormatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  });
+  const toIstDayKey = (ts) => {
+    if (!ts) return null;
+    const d = new Date(ts);
+    if (Number.isNaN(d.getTime())) return null;
+    const parts = istDayFormatter.formatToParts(d);
+    const y = parts.find(p => p.type === "year")?.value;
+    const m = parts.find(p => p.type === "month")?.value;
+    const day = parts.find(p => p.type === "day")?.value;
+    return y && m && day ? `${y}-${m}-${day}` : null;
+  };
+
   const distinctAnsweredKeys = new Set();
   const distinctSeenKeys = new Set();
   const distinctByChapter = new Map();
+  const distinctByTopic = new Map();
   questionAttempts.forEach(q => {
     if (!q || !q.question_id) return;
     const chKey = q.chapter_id || "unknown";
     const key = `${chKey}::${q.question_id}`;
     distinctSeenKeys.add(key);
+    if (q.topic_id) {
+      const topKey = `${chKey}::${q.topic_id}`;
+      if (!distinctByTopic.has(topKey)) distinctByTopic.set(topKey, new Set());
+      distinctByTopic.get(topKey).add(q.question_id);
+    }
     if (q.selected_answer !== null && q.selected_answer !== undefined && q.selected_answer !== -1) {
       distinctAnsweredKeys.add(key);
       if (!distinctByChapter.has(chKey)) distinctByChapter.set(chKey, new Set());
@@ -581,7 +604,23 @@ function aggregateMetrics(rawParentAttempts, rawQuestionAttempts) {
     const latestCorr = latestAtt ? nonNegativeInt(latestAtt.correct_answers) : 0;
     const prevTot = prevAtt ? nonNegativeInt(prevAtt.total_questions) : 0;
     const prevCorr = prevAtt ? nonNegativeInt(prevAtt.correct_answers) : 0;
+    const rawLatestAcc = latestTot > 0 ? (latestCorr / latestTot) * 100 : null;
+    const rawPrevAcc = prevTot > 0 ? (prevCorr / prevTot) * 100 : null;
     const comparableWithPrevious = Boolean(latestAtt && prevAtt && latestTot > 0 && latestTot === prevTot);
+    const assessmentDaySet = new Set();
+    let qualifyingStrongAttemptCount = 0;
+    let qualifyingMasteredAttemptCount = 0;
+    chAttempts.forEach(att => {
+      const dk = toIstDayKey(att.completed_at || att.created_at);
+      if (dk) assessmentDaySet.add(dk);
+      const t = nonNegativeInt(att.total_questions);
+      const c = nonNegativeInt(att.correct_answers);
+      if (t > 0) {
+        const rawAcc = (c / t) * 100;
+        if (rawAcc >= 85) qualifyingStrongAttemptCount += 1;
+        if (rawAcc >= 90) qualifyingMasteredAttemptCount += 1;
+      }
+    });
     return {
       ...ch,
       cumulativeAccuracy: chAttempts.length > 0 ? cumSummary.exact : ch.accuracy,
@@ -589,35 +628,67 @@ function aggregateMetrics(rawParentAttempts, rawQuestionAttempts) {
       answeredQuestions: answered,
       answeredAccuracy,
       distinctQuestionsAttempted: distinctQuestions,
+      distinctAssessmentDays: assessmentDaySet.size,
+      qualifyingStrongAttemptCount,
+      qualifyingMasteredAttemptCount,
+      latestAttemptId: latestAtt?.id ? String(latestAtt.id) : null,
       latestAttemptCorrect: latestAtt ? latestCorr : null,
       latestAttemptTotal: latestAtt ? latestTot : null,
       latestAttemptWrong: latestAtt ? nonNegativeInt(latestAtt.wrong_answers) : null,
       latestAttemptUnanswered: latestAtt ? nonNegativeInt(latestAtt.unanswered_answers) : null,
+      previousAttemptId: prevAtt?.id ? String(prevAtt.id) : null,
       previousAttemptCorrect: prevAtt ? prevCorr : null,
       previousAttemptTotal: prevAtt ? prevTot : null,
-      previousAttemptAccuracy: prevAtt && prevTot > 0 ? safeFloat((prevCorr / prevTot) * 100) : null,
-      comparableDeltaCorrect: comparableWithPrevious ? latestCorr - prevCorr : null
+      previousAttemptAccuracy: rawPrevAcc !== null ? safeFloat(rawPrevAcc) : null,
+      isComparablePrevious: comparableWithPrevious,
+      comparableDeltaCorrect: comparableWithPrevious ? latestCorr - prevCorr : null,
+      comparableDeltaAccuracyPts: comparableWithPrevious && rawLatestAcc !== null && rawPrevAcc !== null
+        ? safeFloat(rawLatestAcc - rawPrevAcc)
+        : null,
+      attemptsHistory: chAttempts.map(att => {
+        const t = nonNegativeInt(att.total_questions);
+        const c = nonNegativeInt(att.correct_answers);
+        return {
+          attemptId: att.id ? String(att.id) : null,
+          total: t,
+          correct: c,
+          wrong: nonNegativeInt(att.wrong_answers),
+          unanswered: nonNegativeInt(att.unanswered_answers),
+          accuracy: t > 0 ? safeFloat((c / t) * 100) : 0.0,
+          completedAt: att.completed_at || att.created_at || null
+        };
+      })
     };
   });
 
   const enrichedTopics = topics.map(t => {
-    const latestStats = latestTopicStatsMap.get(`${t.chapterId}::${t.topicId}`);
+    const compositeKey = `${t.chapterId}::${t.topicId}`;
+    const latestStats = latestTopicStatsMap.get(compositeKey);
+    const latestParent = latestAttemptByChapter.get(t.chapterId) || null;
     const latestTotal = latestStats ? latestStats.total : null;
     const latestCorrect = latestStats ? latestStats.correct : null;
     const latestWrong = latestStats ? latestStats.wrong : null;
+    const latestUnanswered = latestStats ? latestStats.unanswered : null;
     const latestAttemptAccuracy = latestTotal && latestTotal > 0
       ? safeFloat((latestCorrect / latestTotal) * 100)
       : null;
     const resolvedInLatestAttempt = Boolean(
       latestStats && latestStats.total > 0 && latestStats.wrong === 0 && latestStats.unanswered === 0
     );
+    const latestOutcome = latestStats && latestStats.total > 0
+      ? (latestStats.wrong > 0 ? "incorrect" : latestStats.unanswered > 0 ? "unanswered" : "correct")
+      : null;
     return {
       ...t,
       topicTitle: formatTopicLabel(t.topicId),
+      distinctQuestions: distinctByTopic.get(compositeKey)?.size || t.attempts,
       latestAttemptTotal: latestTotal,
       latestAttemptCorrect: latestCorrect,
       latestAttemptWrong: latestWrong,
+      latestAttemptUnanswered: latestUnanswered,
       latestAttemptAccuracy,
+      latestOutcome,
+      latestAssessedAt: latestParent ? (latestParent.completed_at || latestParent.created_at || null) : null,
       resolvedInLatestAttempt
     };
   });

@@ -59,12 +59,21 @@ export interface ChapterSummaryContext {
   cumulativeChapterAccuracy: number;
   bestAttemptAccuracy?: number;
   distinctQuestionsAttempted?: number;
+  distinctAssessmentDays?: number | null;
+  qualifyingStrongAttemptCount?: number | null;
+  qualifyingMasteredAttemptCount?: number | null;
+  latestAttemptId?: string | null;
   latestAttemptCorrect?: number | null;
   latestAttemptTotal?: number | null;
+  latestAttemptWrong?: number | null;
+  latestAttemptUnanswered?: number | null;
+  previousAttemptId?: string | null;
   previousAttemptCorrect?: number | null;
   previousAttemptTotal?: number | null;
   previousAttemptAccuracy?: number | null;
+  isComparablePrevious?: boolean | null;
   comparableDeltaCorrect?: number | null;
+  comparableDeltaAccuracyPts?: number | null;
   masteryScore?: number;
   masteryState?: string;
   masteryLabel?: string;
@@ -73,6 +82,7 @@ export interface ChapterSummaryContext {
   nextRevisionAt?: string | null;
   nextRevisionDateIst?: string | null;
   dueStatus?: string | null;
+  targetedConceptReviewNeeded?: boolean | null;
 }
 
 export interface TimingReliabilityReport {

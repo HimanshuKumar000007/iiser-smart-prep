@@ -291,8 +291,8 @@ describe('Phase 5.1 — Canonical Mastery, Sync Guard, Smart Coach Daily Activit
     expect(exact.scheduledCompletedToday).toBe(1);
     expect(exact.overdueCaughtUpToday).toBe(1);
     expect(exact.headline).toBe('2 learning activities completed today');
-    expect(exact.breakdown).toContain('1 scheduled quiz completed');
-    expect(exact.breakdown).toContain('1 overdue lesson caught up');
+    expect(exact.breakdown).toContain('1 scheduled quiz');
+    expect(exact.breakdown).toContain('1 overdue lesson completed');
 
     // Manual checkbox only (not verified) -> never counted as verified learning activity
     const manualOnly = summarizeDailyLearningActivity({
@@ -385,7 +385,8 @@ describe('Phase 5.1 — Canonical Mastery, Sync Guard, Smart Coach Daily Activit
     expect(getSpeedLabel(1.5, 90).label).toBe('Careful pace');
     expect(getSpeedLabel(1.5, 60).label).toBe('Slow');
 
-    // Scenario A: First clean 18/18 Chemistry with hard count, mastery, next revision, and Pro-locked next chapter
+    // Scenario A: First clean 18/18 Chemistry with hard count, authoritative chapterContext, and next revision
+    // Note (Phase 5.3 Invariant 1): another chapter's recommendation is never embedded as current-chapter feedback.
     const scenAFree = resolveQuizGuidanceState({
       lessonId: 'chem_basic_concepts',
       lessonTitle: 'Some Basic Concepts of Chemistry',
@@ -398,35 +399,27 @@ describe('Phase 5.1 — Canonical Mastery, Sync Guard, Smart Coach Daily Activit
       speedRatio: 0.05,
       latestAccuracy: 100,
       isPro: false,
-      slsRec: {
-        actionType: 'CONTINUE_LEARNING',
-        chapterId: 'chem_atom_structure',
-        chapterTitle: 'Structure of Atom',
-        urgency: 'low',
-        evidence: null,
-        chapterSummary: {
-          chapterId: 'chem_basic_concepts',
-          attempts: 1,
-          totalCorrect: 18,
-          totalQuestions: 18,
-          latestAttemptAccuracy: 100,
-          cumulativeChapterAccuracy: 100,
-          masteryScore: 74,
-          masteryLabel: 'Strong first attempt',
-          nextRevisionDateIst: '2026-12-24',
-        },
+      slsRec: null,
+      chapterContext: {
+        chapterId: 'chem_basic_concepts',
+        attempts: 1,
+        totalCorrect: 18,
+        totalQuestions: 18,
+        latestAttemptAccuracy: 100,
+        cumulativeChapterAccuracy: 100,
+        masteryScore: 74,
+        masteryLabel: 'Strong first attempt',
+        nextRevisionDateIst: '2026-12-24',
       },
-      chapterContext: null,
     });
     expect(scenAFree.headline).toBe('Excellent first attempt! — 18/18');
     expect(scenAFree.body).toContain('4 hard questions');
     expect(scenAFree.body).toContain('74/100 (Strong first attempt)');
     expect(scenAFree.body).toContain('You completed this quiz faster than its estimated duration.');
     expect(scenAFree.nextRevisionNote).toBe('Next revision: 24 Dec');
-    expect(scenAFree.isProLockedTarget).toBe(true);
-    expect(scenAFree.primaryRoute).toBe('pricing');
+    expect(scenAFree.primaryRoute).toBe('path');
 
-    // Same scenario for Pro unlocks direct chapter CTA
+    // Pro check: same-chapter CONTINUE_LEARNING stays strictly scoped to chem_basic_concepts
     const scenAPro = resolveQuizGuidanceState({
       lessonId: 'chem_basic_concepts',
       lessonTitle: 'Some Basic Concepts of Chemistry',
@@ -438,27 +431,27 @@ describe('Phase 5.1 — Canonical Mastery, Sync Guard, Smart Coach Daily Activit
       isPro: true,
       slsRec: {
         actionType: 'CONTINUE_LEARNING',
-        chapterId: 'chem_atom_structure',
-        chapterTitle: 'Structure of Atom',
+        chapterId: 'chem_basic_concepts',
+        chapterTitle: 'Some Basic Concepts of Chemistry',
         urgency: 'low',
         evidence: null,
-        chapterSummary: {
-          chapterId: 'chem_basic_concepts',
-          attempts: 1,
-          totalCorrect: 18,
-          totalQuestions: 18,
-          latestAttemptAccuracy: 100,
-          cumulativeChapterAccuracy: 100,
-          masteryScore: 74,
-          masteryLabel: 'Strong first attempt',
-          nextRevisionDateIst: '2026-12-24',
-        },
+        chapterSummary: null,
       },
-      chapterContext: null,
+      chapterContext: {
+        chapterId: 'chem_basic_concepts',
+        attempts: 1,
+        totalCorrect: 18,
+        totalQuestions: 18,
+        latestAttemptAccuracy: 100,
+        cumulativeChapterAccuracy: 100,
+        masteryScore: 74,
+        masteryLabel: 'Strong first attempt',
+        nextRevisionDateIst: '2026-12-24',
+      },
     });
     expect(scenAPro.isProLockedTarget).toBe(false);
-    expect(scenAPro.primaryCtaLabel).toBe('Continue with Structure of Atom');
-    expect(scenAPro.primaryRoute).toBe('/smart-lessons/chem_atom_structure');
+    expect(scenAPro.primaryCtaLabel).toBe('View My Path');
+    expect(scenAPro.primaryRoute).toBe('path');
 
     // Comparable prior-attempt improvement delta (+2 from 16/18)
     const improving = resolveQuizGuidanceState({

@@ -8,7 +8,7 @@ import type { StudentActionPlan } from '../../hooks/useStudentActionPlan';
 import { SESSION, useStudentResource } from '../../hooks/useStudentResource';
 import type { SlsDashboardData } from '../../types/sls';
 import {
-  baseline, diagnostic, getConceptsToRevisit, getPriorities, getReviews, parseAnalysis, parseHistory, reportDate,
+  baseline, diagnostic, getReviews, getWeakAreaCollections, parseAnalysis, parseHistory, reportDate,
   subjects, type Analysis, type Attempt,
 } from './insightData';
 import { parsePerformance, readinessExplanation, readinessTarget, usePreparation } from './performanceData';
@@ -216,14 +216,24 @@ function Coach({
       <p>Checking your confirmed study plan and progress.</p>
     </div> : <>
       <div className="ir-meta">
-        <span className="ir-label">{coach.classificationLabel}</span>
+        <span className="ir-label">{coach.primary.source === 'STUDY_PLAN' ? 'Next scheduled activity' : coach.classificationLabel}</span>
         {typeof primary.estimatedMinutes === 'number' && Number.isFinite(primary.estimatedMinutes) && primary.estimatedMinutes > 0 &&
           <span><Clock3 size={15}/> {primary.estimatedMinutes} min scheduled</span>}
       </div>
       {coach.recentSummary && (
-        <p className="ir-recent-summary" style={{ fontSize: '0.84rem', opacity: 0.88, marginBottom: 4 }}>
-          {coach.recentSummary}
-        </p>
+        <div style={{ marginBottom: 8 }}>
+          {coach.recentCheckInHeadline && (
+            <span className="ir-label" style={{ fontSize: '0.7rem', marginBottom: 3, display: 'inline-flex' }}>
+              {coach.recentCheckInHeadline}
+            </span>
+          )}
+          <p className="ir-recent-summary" style={{ fontSize: '0.84rem', opacity: 0.9, marginBottom: 2 }}>
+            {coach.recentSummary}
+          </p>
+          {coach.recentDeltaSummary && (
+            <p style={{ fontSize: '0.78rem', opacity: 0.78 }}>{coach.recentDeltaSummary}</p>
+          )}
+        </div>
       )}
       <h3>{primary.heading}</h3>
       <p>{primary.reason}</p>
@@ -233,26 +243,51 @@ function Coach({
         </button>
         <button className="is-link" onClick={() => navigate('path')}>View My Path <ArrowUpRight size={16}/></button>
       </div>
-      {coach.conceptToRevisit && (
-        <div className="ir-optional-row" style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line, rgba(148,163,184,0.22))' }}>
-          <span className="ir-label">
-            {coach.conceptToRevisit.historicalOnly
-              ? 'Earlier miss · answered right recently'
-              : `Worth revisiting (${coach.conceptToRevisit.missedCount} ${coach.conceptToRevisit.missedCount === 1 ? 'miss' : 'misses'})`}
-          </span>
-          <p style={{ marginTop: 4 }}>{coach.conceptToRevisit.topicLabel} — {coach.conceptToRevisit.chapterTitle}</p>
-          {coach.conceptToRevisit.historicalOnly && (
-            <p style={{ fontSize: '0.78rem', opacity: 0.78, marginTop: 2 }}>
-              You answered this correctly in your latest attempt. Revisit it later to strengthen retention.
-            </p>
-          )}
-          {(pro !== false || freeLessonIds.has(coach.conceptToRevisit.chapterId)) && (
-            <button className="is-link" style={{ marginTop: 6 }} onClick={() => navigate(`/smart-lessons/${coach.conceptToRevisit!.chapterId}`)}>
-              Review in {coach.conceptToRevisit.chapterTitle} <ArrowRight size={15}/>
-            </button>
-          )}
-        </div>
-      )}
+      {coach.conceptToRevisit && (() => {
+        const list = coach.recentMissedTopics?.length ? coach.recentMissedTopics : [coach.conceptToRevisit];
+        const activeList = list.filter(c => !c.historicalOnly);
+        const shown = (activeList.length > 0 ? activeList : list).slice(0, 2);
+        const totalMissed = activeList.length;
+        const primaryChId = shown[0].chapterId;
+        const primaryChTitle = shown[0].chapterTitle;
+        return (
+          <div className="ir-optional-row" style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line, rgba(148,163,184,0.22))' }}>
+            <span className="ir-label">
+              {activeList.length === 0
+                ? 'Earlier miss · answered right recently'
+                : totalMissed === 1
+                  ? '1 concept worth revisiting'
+                  : totalMissed > 2
+                    ? `${totalMissed} concepts need attention. Start with these two.`
+                    : `${totalMissed} concepts worth revisiting`}
+            </span>
+            <ul style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: '0.84rem' }}>
+              {shown.map(item => (
+                <li key={`${item.chapterId}::${item.topicId}`} style={{ marginBottom: 2 }}>
+                  <strong>{item.topicLabel}</strong> — {item.chapterTitle}
+                </li>
+              ))}
+            </ul>
+            {activeList.length === 0 && (
+              <p style={{ fontSize: '0.78rem', opacity: 0.78, marginTop: 2 }}>
+                You answered this correctly in your latest attempt. Revisit it later to strengthen retention.
+              </p>
+            )}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 6 }}>
+              {(pro !== false || freeLessonIds.has(primaryChId)) && (
+                <button className="is-link" onClick={() => navigate(`/smart-lessons/${primaryChId}`)}>
+                  {totalMissed > 1 ? `Review ${totalMissed} concepts` : `Review in ${primaryChTitle}`} <ArrowRight size={15}/>
+                </button>
+              )}
+              {totalMissed > 2 && (
+                <button className="is-link" onClick={() => navigate('weak_areas')}>
+                  View all {totalMissed} <ArrowRight size={15}/>
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      })()}
       {coach.optionalQuiz && (
         <div className="ir-optional-row" style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line, rgba(148,163,184,0.22))' }}>
           <span className="ir-label">{coach.optionalQuiz.prefix}</span>
@@ -270,62 +305,49 @@ function Coach({
 function Topics({ lessons, failed, navigate, pro }: {
   lessons: SlsDashboardData; failed: boolean; navigate: Navigate; pro?: boolean;
 }) {
-  const { entries, measured, invalid } = useMemo(() => getPriorities(lessons), [lessons]);
-  const revisit = useMemo(() => getConceptsToRevisit(lessons), [lessons]);
+  const { active, resolved, measured, invalid } = useMemo(() => getWeakAreaCollections(lessons), [lessons]);
   const { reviews: rawReviews, mastery } = useMemo(() => getReviews(lessons), [lessons]);
   const reviews = useMemo(
     () => (pro === false ? rawReviews.filter(item => freeLessonIds.has(item.id)) : rawReviews),
     [rawReviews, pro]
   );
+  const topList = active.length > 0 ? active : resolved;
+  const totalTopics = active.length + resolved.length;
   return <section id="weak-area-report" tabIndex={-1} className="is-card ir-topics">
     <div className="ir-head">
       <h2><Target/> Topics to strengthen</h2>
       <button className="is-link" onClick={() => navigate('weak_areas')}>Weak areas <ArrowRight size={15}/></button>
     </div>
-    {entries.length > 0 ? <>
-      <p>Accuracy across recorded practice</p>
+    {topList.length > 0 ? <>
+      <p>{active.length > 0 ? 'Unresolved concepts from your recent assessments' : 'Earlier misses answered correctly in your latest quiz'}</p>
       <ul>
-        {entries.slice(0, 3).map(row => {
+        {topList.slice(0, 2).map(row => {
           const subject = subjects.find(s => s.name === row.subject)!;
           const route = '/smart-lessons/' + row.chapter;
           return <li key={row.id}>
             <span className={'is-tile ' + subject.tone}><subject.icon/></span>
             <div>
               <h3>{row.title}</h3>
-              <small>{row.subject} · {row.count} {row.unit === 'questions' ? 'questions' : row.count === 1 ? 'attempt' : 'attempts'}{row.due && ' · Due now'}</small>
+              <small>
+                {row.subject} · {row.chapterTitle}
+                {row.historicalOnly ? ' · Answered right recently' : ' · Missed in your latest quiz'}
+              </small>
               <div className="ir-links">
                 {(pro !== false || freeLessonIds.has(row.chapter)) && (
-                  <button aria-label={'Revise ' + row.title} onClick={() => navigate(route)}>Revise</button>
+                  <button aria-label={'Review concept ' + row.title} onClick={() => navigate(route)}>Review Concept</button>
                 )}
-                <button aria-label={'Practise ' + row.title + ' in a quick mock'} onClick={() => navigate('mock_tests:quick:' + row.chapter)}>Quick mock</button>
+                <button aria-label={'Practise ' + row.chapterTitle + ' in a quick mock'} onClick={() => navigate('mock_tests:quick:' + row.chapter)}>Practise</button>
               </div>
             </div>
-            <div className="ir-priority"><strong>{row.accuracy}%</strong><small>{row.priority}</small></div>
+            <div className="ir-priority"><strong>{row.accuracy}%</strong><small>{row.priorityLabel}</small></div>
           </li>;
         })}
       </ul>
-    </> : revisit.length > 0 ? <>
-      <p>Worth revisiting from recent quiz misses (early single-attempt signal)</p>
-      <ul>
-        {revisit.slice(0, 3).map(row => {
-          const subject = subjects.find(s => s.name === row.subject)!;
-          const route = '/smart-lessons/' + row.chapter;
-          return <li key={row.id}>
-            <span className={'is-tile ' + subject.tone}><subject.icon/></span>
-            <div>
-              <h3>{row.title}</h3>
-              <small>{row.subject} · {row.missedCount} {row.missedCount === 1 ? 'miss' : 'misses'} in {row.sampleSize} Q sample</small>
-              <div className="ir-links">
-                {(pro !== false || freeLessonIds.has(row.chapter)) && (
-                  <button aria-label={'Revise ' + row.title} onClick={() => navigate(route)}>Revise</button>
-                )}
-                <button aria-label={'Practise ' + row.title + ' in a quick mock'} onClick={() => navigate('mock_tests:quick:' + row.chapter)}>Quick mock</button>
-              </div>
-            </div>
-            <div className="ir-priority"><strong>{row.accuracy}%</strong><small>Revisit</small></div>
-          </li>;
-        })}
-      </ul>
+      {totalTopics > 2 && (
+        <button className="is-link" style={{ marginTop: 6 }} onClick={() => navigate('weak_areas')}>
+          View all {totalTopics} topics <ArrowRight size={15}/>
+        </button>
+      )}
     </> : <div className="ir-empty">
       <h3>{failed || invalid ? 'Topic results unavailable' : measured ? 'You’re on track' : 'We’re still learning about your preparation.'}</h3>
       <p>{failed || invalid ? 'Try syncing again to see your quiz results.' : measured ?
@@ -337,7 +359,7 @@ function Topics({ lessons, failed, navigate, pro }: {
         <summary>{label} <span>{items.length} {items.length === 1 ? 'chapter' : 'chapters'}</span><ChevronDown size={15}/></summary>
         {label === 'Chapter mastery progress' && (
           <p className="text-xs opacity-70" style={{ padding: '6px 0 8px' }}>
-            Mastery (0–100) reflects accuracy (50%), consistency (20%), improvement (15%), and repeated quiz evidence (15%). Full mastery requires 3+ strong attempts (90%+).
+            Mastery (0–100) reflects accuracy (50%), consistency (20%), improvement (15%), and repeated quiz evidence (15%). Full mastery requires 3+ qualifying assessments (90%+) with no active concept gaps or declining trend.
           </p>
         )}
         {items.map(item => {
@@ -438,8 +460,12 @@ export function DetailedInsights(props: Props) {
     const week = reconcileWeekProgress(rawWeek, dates, buildReconciliationEvidence(data, lessons, todayKey));
     const idx = dates.findIndex(date => dateKey(date) === todayKey);
     return {
-      weekSessions: week.flat(),
-      todaySessions: idx >= 0 ? week[idx] : [],
+      weekSessions: week.flatMap((rows, dIdx) =>
+        rows.map(row => ({ ...row, dayKey: dateKey(dates[dIdx]) }))
+      ),
+      todaySessions: idx >= 0
+        ? week[idx].map(row => ({ ...row, dayKey: dateKey(dates[idx]) }))
+        : [],
     };
   }, [planReady, planner, todayKey, data, lessons, pro, plan, startedAt]);
   const preparation = usePreparation();

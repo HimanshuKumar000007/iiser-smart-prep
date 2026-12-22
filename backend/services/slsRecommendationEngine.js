@@ -143,12 +143,21 @@ function generateRecommendations(analyticsResponse, weaknessResponse, catalog) {
       cumulativeChapterAccuracy: ch.cumulativeAccuracy ?? ch.accuracy ?? 0,
       bestAttemptAccuracy: ch.bestAttemptAccuracy ?? ch.accuracy ?? 0,
       distinctQuestionsAttempted: ch.distinctQuestionsAttempted ?? null,
+      distinctAssessmentDays: ch.distinctAssessmentDays ?? null,
+      qualifyingStrongAttemptCount: ch.qualifyingStrongAttemptCount ?? null,
+      qualifyingMasteredAttemptCount: ch.qualifyingMasteredAttemptCount ?? null,
+      latestAttemptId: ch.latestAttemptId ?? null,
       latestAttemptCorrect: ch.latestAttemptCorrect ?? null,
       latestAttemptTotal: ch.latestAttemptTotal ?? null,
+      latestAttemptWrong: ch.latestAttemptWrong ?? null,
+      latestAttemptUnanswered: ch.latestAttemptUnanswered ?? null,
+      previousAttemptId: ch.previousAttemptId ?? null,
       previousAttemptCorrect: ch.previousAttemptCorrect ?? null,
       previousAttemptTotal: ch.previousAttemptTotal ?? null,
       previousAttemptAccuracy: ch.previousAttemptAccuracy ?? null,
-      comparableDeltaCorrect: ch.comparableDeltaCorrect ?? null
+      isComparablePrevious: ch.isComparablePrevious ?? null,
+      comparableDeltaCorrect: ch.comparableDeltaCorrect ?? null,
+      comparableDeltaAccuracyPts: ch.comparableDeltaAccuracyPts ?? null
     });
   });
 

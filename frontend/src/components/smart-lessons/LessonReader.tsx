@@ -150,6 +150,7 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
     selectedAnswers: (number | null)[];
     questionTimes: number[];
     timingReport?: TimingReliabilityReport | null;
+    attemptId?: string | null;
   } | null>(null);
 
   // SLS Step 4 Timing & Offline Persistence States
@@ -871,6 +872,7 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
           selectedAnswers: [...selectedAnswersRef.current],
           questionTimes:   [...questionTimesRef.current],
           timingReport:    timingReportRef.current ?? (pendingPayload?.timingReport || null),
+          attemptId:       data?.attempt_id ? String(data.attempt_id) : null,
         });
 
         // Ensure chapter lesson completion also persists cleanly before triggering dashboard refresh,
@@ -1173,6 +1175,7 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
           lessonTitle:     lesson.title,
           subject:         lesson.subject,
           timingReport:    frozenAttempt.timingReport ?? null,
+          attemptId:       frozenAttempt.attemptId ?? null,
         }}
         isPro={isPro}
         onNavigate={onNavigate}
