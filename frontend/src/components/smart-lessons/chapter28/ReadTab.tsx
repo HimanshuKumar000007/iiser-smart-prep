@@ -115,7 +115,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
           }`}
         >
           <CheckCircle2 className={`w-4 h-4 ${isCompleted ? 'text-emerald-400' : 'text-slate-400'}`} />
-          {isCompleted ? 'Module Completed' : 'Mark as Complete'}
+          {isCompleted ? 'Module Completed' : 'Mark Module Complete'}
         </button>
 
         {safeIndex < CONCEPTS.length - 1 ? (

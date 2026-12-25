@@ -38,7 +38,7 @@ export const Module11DetailedRead: React.FC<ModuleProps> = ({
       </div>
 
       {/* Section 01: Reaction Extent & Mole-Ratio Bridge */}
-      <section className="space-y-4">
+      <section id="chem-mod11-sec-01" className="space-y-4 scroll-mt-24">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400 font-heading">
           <span className="w-2 h-2 rounded-full bg-cyan-400" />
           Section 01 • Balanced Mole Ratios &amp; Extent of Reaction ξ
@@ -55,7 +55,7 @@ export const Module11DetailedRead: React.FC<ModuleProps> = ({
       </section>
 
       {/* Section 02: Gaseous Volume Ratios & Percentage Purity */}
-      <section className="space-y-4">
+      <section id="chem-mod11-sec-02" className="space-y-4 scroll-mt-24">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400 font-heading">
           <span className="w-2 h-2 rounded-full bg-cyan-400" />
           Section 02 • Constant-(T, P) Gas Volumes &amp; Impure Samples (% Purity)

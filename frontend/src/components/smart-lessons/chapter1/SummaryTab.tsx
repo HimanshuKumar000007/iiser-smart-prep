@@ -57,7 +57,7 @@ export function SummaryTab({
               Units, Measurements & Error Analysis
             </h1>
             <p className="text-[13px] sm:text-[14px] text-white/70 max-w-4xl leading-relaxed">
-              Complete high-yield revision summary distilling all 6 modules, fundamental SI dimensions, significant figure rules, error propagation laws, and precision instrument least count formulas into a concise 10-minute briefing.
+              Complete high-yield revision summary distilling all {CONCEPTS.length} modules — fundamental SI units, significant figures, dimensional analysis, error propagation laws, and precision instrument least-count formulas — into a concise briefing.
             </p>
           </div>
 
@@ -73,7 +73,7 @@ export function SummaryTab({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
           <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/5">
             <span className="text-[11px] text-white/50 block font-medium">Concepts Covered</span>
-            <span className="text-lg font-black text-white font-mono">6 Modules</span>
+            <span className="text-lg font-black text-white font-mono">{CONCEPTS.length} Modules</span>
           </div>
           <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/5">
             <span className="text-[11px] text-white/50 block font-medium">Core Formulas</span>
@@ -97,7 +97,7 @@ export function SummaryTab({
             <Layers className="w-4 h-4 text-cyan-400" />
             <span>Master Summary by Topic</span>
           </h2>
-          <span className="text-[11.5px] text-white/40">6 Pillars</span>
+          <span className="text-[11.5px] text-white/40">{CONCEPTS.length} Pillars</span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

@@ -447,12 +447,12 @@ export const Module11DetailedRead: React.FC<Module11DetailedReadProps> = ({
             {isCompleted ? (
               <>
                 <Check className="w-4 h-4 text-emerald-300" />
-                <span>Module 11 Completed</span>
+                <span>Module Completed</span>
               </>
             ) : (
               <>
                 <Check className="w-4 h-4 text-black" />
-                <span>Mark Module 11 Complete</span>
+                <span>Mark Module Complete</span>
               </>
             )}
           </button>

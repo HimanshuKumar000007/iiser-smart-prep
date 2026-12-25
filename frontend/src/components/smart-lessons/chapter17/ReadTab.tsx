@@ -117,7 +117,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
           }`}
         >
           <CheckCircle2 className="w-4 h-4" />
-          {isCompleted ? 'Module Completed ✓' : 'Mark Module Complete'}
+          {isCompleted ? 'Module Completed' : 'Mark Module Complete'}
         </button>
 
         <button

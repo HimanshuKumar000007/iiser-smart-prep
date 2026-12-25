@@ -157,12 +157,12 @@ export function ChapterFlowCanvas({
       draggable: false
     });
 
-    // 3. Module & Concept Columns
-    const colX = [60, 300, 650, 890, 1130];
+    // 3. Module & Concept Columns (supports 7+ modules cleanly)
+    const colX = [40, 270, 510, 750, 990, 1230, 1470];
 
     CONCEPT_MODULES.forEach((mod, modIdx) => {
       const colors = COLOR_MAP[mod.color] || COLOR_MAP.cyan;
-      const x = colX[modIdx];
+      const x = colX[modIdx] ?? 40 + modIdx * 240;
 
       // Module Node
       list.push({
@@ -246,6 +246,22 @@ export function ChapterFlowCanvas({
       type: 'organicCurved',
       data: { accentHex: '#F59E0B', curvature: 0.4 },
       style: { stroke: '#F59E0B', strokeWidth: 1.5, strokeDasharray: '3 3' }
+    });
+    list.push({
+      id: 'e-sa-m6',
+      source: 'stream-a',
+      target: 'mod-m6',
+      type: 'organicCurved',
+      data: { accentHex: '#FB7185', curvature: 0.4 },
+      style: { stroke: '#FB7185', strokeWidth: 1.5, strokeDasharray: '3 3' }
+    });
+    list.push({
+      id: 'e-sa-m7',
+      source: 'stream-a',
+      target: 'mod-m7',
+      type: 'organicCurved',
+      data: { accentHex: '#38BDF8', curvature: 0.4 },
+      style: { stroke: '#38BDF8', strokeWidth: 1.5, strokeDasharray: '3 3' }
     });
 
     // Stream B -> M3, M4, M5

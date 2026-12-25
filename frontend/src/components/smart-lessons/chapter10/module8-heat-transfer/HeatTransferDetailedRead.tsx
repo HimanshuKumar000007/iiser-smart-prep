@@ -387,7 +387,7 @@ export function HeatTransferDetailedRead({
             }`}
           >
             <CheckCircle2 className="w-4 h-4" />
-            <span>{isCompleted ? 'Module 08 Completed' : 'Mark Module 08 Complete'}</span>
+            <span>{isCompleted ? 'Module Completed' : 'Mark Module Complete'}</span>
           </button>
         </div>
 

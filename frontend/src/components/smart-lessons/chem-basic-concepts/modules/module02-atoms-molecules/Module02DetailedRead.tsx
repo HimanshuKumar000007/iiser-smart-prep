@@ -37,7 +37,7 @@ export const Module02DetailedRead: React.FC<ModuleProps> = ({
       </div>
 
       {/* Section 01: Atoms, Elements, Symbols & Molecules */}
-      <section className="space-y-4">
+      <section id="chem-mod02-sec-01" className="space-y-4 scroll-mt-24">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400 font-heading">
           <span className="w-2 h-2 rounded-full bg-cyan-400" />
           Section 01 • Atoms, Elements, Capitalization Rules &amp; Atomicity
@@ -53,7 +53,7 @@ export const Module02DetailedRead: React.FC<ModuleProps> = ({
       </section>
 
       {/* Section 02: Compounds, Ionic Formula Units, Subscripts vs Coefficients */}
-      <section className="space-y-4">
+      <section id="chem-mod02-sec-02" className="space-y-4 scroll-mt-24">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400 font-heading">
           <span className="w-2 h-2 rounded-full bg-cyan-400" />
           Section 02 • Molecular vs. Ionic Formula Units &amp; Subscripts vs. Coefficients

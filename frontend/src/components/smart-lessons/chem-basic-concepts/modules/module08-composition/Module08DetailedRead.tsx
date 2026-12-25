@@ -38,7 +38,7 @@ export const Module08DetailedRead: React.FC<ModuleProps> = ({
       </div>
 
       {/* Section 01: Mass Fraction & Percentage Composition */}
-      <section className="space-y-4">
+      <section id="chem-mod08-sec-01" className="space-y-4 scroll-mt-24">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400 font-heading">
           <span className="w-2 h-2 rounded-full bg-cyan-400" />
           Section 01 • Elemental Mass Percentage &amp; Intensive Invariance
@@ -55,7 +55,7 @@ export const Module08DetailedRead: React.FC<ModuleProps> = ({
       </section>
 
       {/* Section 02: Mass % vs. Atom-Count % and Hydrates */}
-      <section className="space-y-4">
+      <section id="chem-mod08-sec-02" className="space-y-4 scroll-mt-24">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400 font-heading">
           <span className="w-2 h-2 rounded-full bg-cyan-400" />
           Section 02 • Mass % vs. Atom-Count % and Water of Crystallization

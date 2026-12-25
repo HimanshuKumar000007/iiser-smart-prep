@@ -38,7 +38,7 @@ export const Module07DetailedRead: React.FC<ModuleProps> = ({
       </div>
 
       {/* Section 01: Molar Mass & Master Mole Hub */}
-      <section className="space-y-4">
+      <section id="chem-mod07-sec-01" className="space-y-4 scroll-mt-24">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400 font-heading">
           <span className="w-2 h-2 rounded-full bg-cyan-400" />
           Section 01 • Molar Mass Identity &amp; Single-Particle Mass
@@ -55,7 +55,7 @@ export const Module07DetailedRead: React.FC<ModuleProps> = ({
       </section>
 
       {/* Section 02: Gaseous Molar Volume & STP Conditions */}
-      <section className="space-y-4">
+      <section id="chem-mod07-sec-02" className="space-y-4 scroll-mt-24">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400 font-heading">
           <span className="w-2 h-2 rounded-full bg-cyan-400" />
           Section 02 • Ideal-Gas Molar Volume &amp; STP Conventions

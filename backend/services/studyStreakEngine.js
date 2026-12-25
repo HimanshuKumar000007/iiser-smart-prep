@@ -124,7 +124,8 @@ function extractQualifyingActivityEvents({
   // 2. Fallback to `student_lesson_sessions` ONLY when status === 'completed' and no immutable mock_results row exists.
   // Never count 'started', 'in_progress', or 'viewed_to_end' opens/reads as completed streak days.
   safeLessons.forEach((ls, idx) => {
-    if (!ls || ls.status !== "completed") return;
+    if (!ls || ls.status !== "completed" || ls.status === "module_meta") return;
+    if (typeof ls.chapter_id === "string" && ls.chapter_id.startsWith("__modprog__")) return;
     const chapId = normalizeChapterId(ls.chapter_id || ls.id);
     if (!chapId || lessonEventsMap.has(chapId)) return;
     const ts = ls.completed_at || ls.last_active_at || ls.created_at;

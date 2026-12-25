@@ -15,7 +15,7 @@ export function ScrewGaugeSimulator() {
 
   return (
     <div className="rounded-xl border border-cyan-500/20 bg-[#0A0E24] p-5 space-y-4">
-      <div className="flex items-center justify-between pb-2 border-b border-white/5">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/5">
         <div className="flex items-center gap-2">
           <RotateCw className="w-4 h-4 text-cyan-400" />
           <h4 className="text-[13.5px] font-bold text-white tracking-wide">
@@ -28,8 +28,53 @@ export function ScrewGaugeSimulator() {
       </div>
 
       <p className="text-[12px] text-white/60">
-        Adjust Pitch Scale Reading (PSR) and Circular Scale division (CSR) to calculate true thickness with zero correction:
+        Configure pitch and circular scale divisions, then adjust Linear Scale Reading (LSR/PSR) and Circular Scale Reading (CSR) with zero correction:
       </p>
+
+      {/* Instrument Configuration */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px]">
+        <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#060814] border border-white/5">
+          <span className="text-white/60">Screw Pitch (1 MSD):</span>
+          <div className="flex gap-1.5">
+            {[0.5, 1.0].map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => setPitch(p)}
+                className={`px-2 py-0.5 rounded cursor-pointer font-mono transition-colors ${
+                  pitch === p
+                    ? 'bg-cyan-600/30 text-cyan-300 border border-cyan-500/40 font-semibold'
+                    : 'bg-white/5 text-white/50 hover:text-white border border-white/5'
+                }`}
+              >
+                {p.toFixed(1)} mm
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#060814] border border-white/5">
+          <span className="text-white/60">Circular Divisions (N):</span>
+          <div className="flex gap-1.5">
+            {[50, 100].map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => {
+                  setTotalDivisions(n);
+                  if (csrDiv >= n) setCsrDiv(Math.min(csrDiv, n - 1));
+                }}
+                className={`px-2 py-0.5 rounded cursor-pointer font-mono transition-colors ${
+                  totalDivisions === n
+                    ? 'bg-violet-600/30 text-violet-300 border border-violet-500/40 font-semibold'
+                    : 'bg-white/5 text-white/50 hover:text-white border border-white/5'
+                }`}
+              >
+                {n} div
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
 
       {/* Sliders for PSR and CSR */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -74,8 +119,8 @@ export function ScrewGaugeSimulator() {
         <div className="flex items-center gap-1.5 flex-wrap">
           {[
             { label: '0 (None)', val: 0 },
-            { label: '+3 div (+0.03 mm)', val: 3 },
-            { label: '–4 div (–0.04 mm)', val: -4 }
+            { label: `+3 div (+${(3 * leastCount).toFixed(3)} mm)`, val: 3 },
+            { label: `–5 div (–${(5 * leastCount).toFixed(3)} mm)`, val: -5 }
           ].map((item) => (
             <button
               key={item.label}

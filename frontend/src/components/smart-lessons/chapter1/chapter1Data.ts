@@ -91,13 +91,13 @@ export const CHAPTER_META: ChapterMeta = {
   subject: 'Physics',
   chapterNumber: 1,
   title: 'Units and Measurements',
-  description: 'Master SI units, significant figures, dimensions of physical quantities, dimensional formulae, and dimensional analysis applications for IISER IAT.',
+  description: 'Master SI units, significant figures, dimensional analysis, measurement errors & propagation, and experimental instruments for IISER IAT.',
   weightage: 'High',
   weightageLabel: 'High Weightage',
-  revisionTime: '25 min',
+  revisionTime: '35 min',
   examImportance: '1–2 Questions in IAT every year (High Yield)',
   yearlyQuestions: '1–2 Qs in IAT every year',
-  totalConcepts: 5,
+  totalConcepts: 7,
 };
 
 export const LEARNING_OUTCOMES = [
@@ -105,7 +105,9 @@ export const LEARNING_OUTCOMES = [
   'Significant figures counting, NCERT rounding rules, and arithmetic calculation precision',
   'Dimensions of physical quantities and the seven base dimensions [L, M, T, I, Θ, N, J]',
   'Dimensional formulae, dimensional equations, and deriving dimensions of universal constants',
-  'Dimensional analysis applications: equation consistency, formula derivation, unit conversions & limitations'
+  'Dimensional analysis applications: equation consistency, formula derivation, unit conversions & limitations',
+  'Accuracy vs precision, systematic & random errors, and error propagation across sums, products, quotients & powers',
+  'Least count, zero errors, and corrected readings of Vernier Callipers and Screw Gauges'
 ];
 
 export const CONCEPTS: ConceptData[] = [
@@ -673,6 +675,165 @@ export const CONCEPTS: ConceptData[] = [
       }
     ],
     hasInteractiveWidget: 'dimensions'
+  },
+  // ── Concept 6 ─────────────────────────────────────────────────────────────
+  {
+    id: 6,
+    slug: 'measurement-errors-propagation',
+    title: 'Measurement Errors and Error Propagation',
+    shortTitle: 'Measurement Errors',
+    duration: '22 min',
+    summary: 'Accuracy vs. precision, systematic vs. random errors, absolute & mean absolute errors, relative/percentage uncertainty, and constructive propagation rules for sums, differences, products, quotients, and powers.',
+    introduction: 'Every physical measurement is an approximation bounded by instrument resolution and environmental noise. Knowing how individual experimental uncertainties propagate through formulas determines the real confidence interval of derived results like density and gravitational acceleration g.',
+    theoryParagraphs: [
+      {
+        heading: 'Accuracy vs. Precision & Error Types',
+        content: 'Accuracy measures closeness to the true value, while precision reflects instrument resolution (least count) and repeatability across trials. Systematic errors shift readings consistently in one direction and are corrected by calibration; random errors fluctuate unpredictably and shrink by 1/√N when N repeated measurements are averaged.'
+      },
+      {
+        heading: 'Error Propagation Laws',
+        content: 'For addition or subtraction Z = A ± B, maximum absolute error is ΔZ = ΔA + ΔB. For multiplication, division, and power laws X = Aᵖ B^q / C^r, fractional (and percentage) errors combine as ΔX/X = p(ΔA/A) + q(ΔB/B) + r(ΔC/C). Uncertainties always add constructively.'
+      }
+    ],
+    formulas: [
+      {
+        id: 'f6_1',
+        name: 'Sum & Difference Error Propagation',
+        latex: '\\Delta Z_{\\max} = \\Delta A + \\Delta B',
+        rawText: 'Z = A ± B => ΔZ = ΔA + ΔB',
+        variables: [
+          { symbol: 'ΔA, ΔB', meaning: 'Absolute uncertainties in measured inputs' },
+          { symbol: 'ΔZ', meaning: 'Maximum propagated absolute error in Z' }
+        ],
+        whenToApply: 'When physical quantities are added or subtracted (e.g. R = R₁ + R₂ or ΔT = T₂ − T₁).'
+      },
+      {
+        id: 'f6_2',
+        name: 'Composite Power-Law Relative Error',
+        latex: 'X = \\frac{A^p B^q}{C^r} \\implies \\frac{\\Delta X}{X} = p\\frac{\\Delta A}{A} + q\\frac{\\Delta B}{B} + r\\frac{\\Delta C}{C}',
+        rawText: '%ΔX = p(%ΔA) + q(%ΔB) + r(%ΔC)',
+        variables: [
+          { symbol: 'p, q, r', meaning: 'Positive magnitudes of the exponents' },
+          { symbol: 'ΔA/A', meaning: 'Relative (fractional) error of input A' }
+        ],
+        whenToApply: 'When computing percentage or absolute uncertainties in products, quotients, powers, or roots.'
+      }
+    ],
+    solvedExamples: [
+      {
+        id: 'se6_1',
+        title: 'Pendulum Acceleration Uncertainty',
+        examTag: 'IAT Pattern',
+        problem: 'Given L = (100.0 ± 0.1) cm and 100-oscillation time t = (50.0 ± 0.5) s, calculate percentage error in g.',
+        given: ['ΔL/L = 0.1 / 100.0 = 0.1%', 'Δt/t = 0.5 / 50.0 = 1.0%', 'g ∝ L / t²'],
+        formula: '%Δg = %ΔL + 2(%Δt)',
+        substitution: '%Δg = 0.1% + 2(1.0%)',
+        answer: '2.1%',
+        explanation: 'Exponents always multiply the corresponding relative uncertainty, and denominator terms add.'
+      }
+    ],
+    tips: [
+      {
+        type: 'mistake',
+        title: 'Subtraction Error Cancellation Trap',
+        content: 'Never subtract errors in Z = A − B or Z = A / B. Worst-case error combines positive and negative bounds constructively.'
+      },
+      {
+        type: 'remember',
+        title: 'Precision Matching',
+        content: 'Align the decimal places of the central estimate and its absolute uncertainty when reporting (x̄ ± Δx).'
+      }
+    ],
+    conceptChecks: [
+      {
+        id: 'cc6_err_1',
+        question: 'If X = A² B³ / √C and % errors in A, B, C are 1%, 2%, and 4% respectively, % error in X is:',
+        options: ['10%', '8%', '12%', '4%'],
+        correctIndex: 0,
+        explanation: '%ΔX = 2(1%) + 3(2%) + 0.5(4%) = 2% + 6% + 2% = 10%.'
+      }
+    ],
+    hasInteractiveWidget: 'error_prop'
+  },
+  // ── Concept 7 ─────────────────────────────────────────────────────────────
+  {
+    id: 7,
+    slug: 'measuring-instruments-measurements',
+    title: 'Measuring Instruments and Experimental Measurements',
+    shortTitle: 'Measuring Instruments',
+    duration: '24 min',
+    summary: 'Vernier Callipers and Micrometer Screw Gauge mechanics, general least count derivations, positive and negative zero error sign conventions, and interactive simulation.',
+    introduction: 'Sub-millimetre precision measurements rely on mechanical auxiliary scales. Mastering least count from first principles (N VSD = (N − k) MSD or Pitch / CSD) and handling zero-error sign conventions accurately eliminates the classic experimental physics traps tested in IAT.',
+    theoryParagraphs: [
+      {
+        heading: 'Vernier Callipers Principle & Zero Error',
+        content: 'Least count equals 1 MSD − 1 VSD. Observed reading = MSR + (VSC × LC). For positive zero error (+ZE), Vernier zero lies ahead (right) of main scale zero; for negative zero error (−ZE), count from N downward: ZE = −(N − n) × LC. True Reading = Observed − Zero Error.'
+      },
+      {
+        heading: 'Screw Gauge Pitch, MSD & Zero Error',
+        content: 'Least count = Pitch / N_circular. Always verify what 1 Main Scale Division (MSD) equals (e.g. 0.5 mm or 1.0 mm) before computing PSR × MSD. When closed, circular zero below the reference line indicates positive error (+k × LC), while circular zero above the line (e.g. 95th of 100 divisions) yields negative error −(N − n) × LC = −5 × LC.'
+      }
+    ],
+    formulas: [
+      {
+        id: 'f7_1',
+        name: 'Vernier Least Count & Total Reading',
+        latex: '\\text{LC} = 1\\,\\text{MSD} - 1\\,\\text{VSD}, \\qquad R_{\\text{true}} = \\text{MSR} + (\\text{VSC} \\times \\text{LC}) - \\text{ZE}',
+        rawText: 'LC = 1 MSD - 1 VSD; True = MSR + VSC*LC - ZE',
+        variables: [
+          { symbol: 'MSR', meaning: 'Main scale mark immediately left of Vernier zero' },
+          { symbol: 'VSC', meaning: 'Coinciding Vernier scale division' },
+          { symbol: 'ZE', meaning: 'Signed zero error (+ or −)' }
+        ],
+        whenToApply: 'Whenever reading any standard or custom-ratio Vernier calliper.'
+      },
+      {
+        id: 'f7_2',
+        name: 'Screw Gauge Least Count & Negative Zero Error',
+        latex: '\\text{LC} = \\frac{\\text{Pitch}}{N_{\\text{circular}}}, \\qquad \\text{ZE}_{\\text{neg}} = -(N - n)\\times \\text{LC}',
+        rawText: 'LC = Pitch / N_circular; Negative ZE = -(N - n) * LC',
+        variables: [
+          { symbol: 'Pitch', meaning: 'Linear distance per complete rotation of screw' },
+          { symbol: 'n', meaning: 'Aligned division when jaws close above zero line' }
+        ],
+        whenToApply: 'For micrometer screw gauge thickness and wire diameter problems.'
+      }
+    ],
+    solvedExamples: [
+      {
+        id: 'se7_1',
+        title: 'Negative Zero Error Screw Gauge Thickness',
+        examTag: 'IAT High Yield',
+        problem: 'Pitch = 0.5 mm (1 MSD = 0.5 mm), 100 circular divisions. Closed reading shows 95th division aligned. With glass plate, main scale shows 4 divisions and 30th circular aligns.',
+        given: ['LC = 0.5 / 100 = 0.005 mm', 'ZE = −(100 − 95) × 0.005 = −0.025 mm', 'MSR = 4 × 0.5 = 2.0 mm'],
+        formula: 'True = MSR + CSR × LC − ZE',
+        substitution: 'True = 2.0 + (30 × 0.005) − (−0.025) = 2.150 + 0.025',
+        answer: '2.175 mm',
+        explanation: 'Subtracting a negative zero error increases the reading back to the true thickness.'
+      }
+    ],
+    tips: [
+      {
+        type: 'mistake',
+        title: 'Forgetting (N − n) on Negative Zero Error',
+        content: 'When circular division 95 aligns above zero on a 100-division drum, the displacement is 5 divisions (−5 × LC), NOT −95 × LC.'
+      },
+      {
+        type: 'tip',
+        title: 'Check MSD Units Explicitly',
+        content: 'Always verify whether 1 main scale division is 0.5 mm or 1.0 mm before multiplying main-scale divisions.'
+      }
+    ],
+    conceptChecks: [
+      {
+        id: 'cc7_inst_1',
+        question: 'In a Vernier calliper with 1 MSD = 0.5 mm and N VSD = (N − 2) MSD, LC = 0.05 mm gives N = ?',
+        options: ['10', '20', '25', '40'],
+        correctIndex: 1,
+        explanation: 'LC = (2/N) × MSD = (2/N)(0.5) = 1/N mm. Setting 1/N = 0.05 yields N = 20.'
+      }
+    ],
+    hasInteractiveWidget: 'vernier'
   }
 ];
 

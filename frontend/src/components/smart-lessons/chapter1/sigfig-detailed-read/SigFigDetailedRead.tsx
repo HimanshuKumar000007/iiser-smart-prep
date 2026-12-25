@@ -753,7 +753,7 @@ export function SigFigDetailedRead({
               }`}
             >
               <Check className="w-4 h-4" />
-              <span>{isCompleted ? 'Lesson Completed' : 'Mark Lesson Complete'}</span>
+              <span>{isCompleted ? 'Module Completed' : 'Mark Module Complete'}</span>
             </button>
 
             {hasPrevConcept && onPrevConcept && (

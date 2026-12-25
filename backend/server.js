@@ -51,6 +51,14 @@ const performanceInsightsService = require("./services/performanceInsightsServic
 const { gradeChapterQuizQuestions } = require("./services/chapterQuizGrader");
 const { attemptDataCache, CACHE_DURATION, invalidateAttemptDataCache } = require("./services/attemptCache");
 const { calculateStudyStreak } = require("./services/studyStreakEngine");
+const {
+  MODPROG_PREFIX,
+  encodeBitmask,
+  normalizeCompletedIndices,
+  buildModuleProgressState,
+  isModuleMetaSession,
+  extractModuleProgressMap,
+} = require("./services/lessonModuleProgress");
 // (mailer import removed)
 
 
@@ -2216,11 +2224,13 @@ app.get("/api/dashboard-summary", authMiddleware, async (req, res) => {
       completedLessonsSet.add(l.mock_id.startsWith('lesson_') ? l.mock_id : `lesson_${l.mock_id}`);
     });
     lessonSessions.forEach(s => {
+      if (isModuleMetaSession(s)) return;
       if (s.status === 'completed' && s.chapter_id) {
         const cleanId = String(s.chapter_id).replace(/^lesson_/, '');
         completedLessonsSet.add(`lesson_${cleanId}`);
       }
     });
+    const lesson_module_progress = extractModuleProgressMap(lessonSessions);
     const completed_lessons = Array.from(completedLessonsSet);
     const resultStudySeconds = results.reduce((sum, r) => sum + Math.max(0, Number(r.time_taken) || 0), 0);
     const quizStudySeconds = quizAttempts.reduce((sum, q) => sum + Math.max(0, Number(q.total_time_seconds) || 0), 0);
@@ -2332,6 +2342,7 @@ app.get("/api/dashboard-summary", authMiddleware, async (req, res) => {
       last_mock_date,
       recentMocks,
       completed_lessons,
+      lesson_module_progress,
       total_study_time
     });
 
@@ -3692,6 +3703,169 @@ app.post("/api/lesson/session/complete", authMiddleware, lessonAccess, async (re
   }
 });
 
+// Get per-module completion state (preserves legacy completions when modules expand)
+app.get("/api/lesson/session/modules/:chapterId", authMiddleware, async (req, res) => {
+  try {
+    const userId = req.user.id || req.user.userId;
+    if (!userId) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+    const cleanChapterId = String(req.params.chapterId || "").replace(/^lesson_/, "").trim();
+    if (!cleanChapterId) {
+      return res.status(400).json({ error: "Missing chapterId" });
+    }
+    const totalModules = Math.max(1, Number(req.query.totalModules) || 1);
+    const legacyModuleCount = Math.max(0, Number(req.query.legacyModuleCount ?? totalModules) || 0);
+
+    const [{ data: sessions }, { data: completedMockRow }] = await Promise.all([
+      supabase
+        .from("student_lesson_sessions")
+        .select("*")
+        .eq("user_id", userId)
+        .in("chapter_id", [cleanChapterId, `${MODPROG_PREFIX}${cleanChapterId}`]),
+      supabase
+        .from("mock_results")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("mock_id", `lesson_${cleanChapterId}`)
+        .maybeSingle()
+    ]);
+
+    const mainSession = (sessions || []).find(s => s && s.chapter_id === cleanChapterId) || null;
+    const legacyChapterCompleted = mainSession?.status === "completed" || Boolean(completedMockRow);
+    const map = extractModuleProgressMap(sessions || []);
+    const state = buildModuleProgressState({
+      chapterId: cleanChapterId,
+      totalModules,
+      legacyModuleCount,
+      legacyChapterCompleted,
+      storedProgress: map[cleanChapterId] || null,
+    });
+
+    return res.json({ success: true, ...state });
+  } catch (error) {
+    console.error("Lesson module fetch error:", error);
+    return res.status(500).json({ error: "Failed to load module progress" });
+  }
+});
+
+// Save per-module completion state without resetting or deleting legacy chapter completion
+app.post("/api/lesson/session/modules", authMiddleware, lessonAccess, async (req, res) => {
+  try {
+    const userId = req.user.id || req.user.userId;
+    if (!userId) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+    const {
+      chapterId,
+      subject = "General",
+      completedIndices = [],
+      totalModules = 1,
+      legacyModuleCount
+    } = req.body || {};
+
+    const cleanChapterId = String(chapterId || "").replace(/^lesson_/, "").trim();
+    if (!cleanChapterId) {
+      return res.status(400).json({ error: "Missing chapterId" });
+    }
+
+    const normalizedTotal = Math.max(1, Number(totalModules) || 1);
+    const normalizedLegacy = Math.min(
+      normalizedTotal,
+      Math.max(0, Number(legacyModuleCount ?? normalizedTotal) || 0)
+    );
+    const normalizedIndices = normalizeCompletedIndices(completedIndices, normalizedTotal);
+    const nowIso = new Date().toISOString();
+
+    const [{ data: existingRows }, { data: completedMockRow }] = await Promise.all([
+      supabase
+        .from("student_lesson_sessions")
+        .select("*")
+        .eq("user_id", userId)
+        .in("chapter_id", [cleanChapterId, `${MODPROG_PREFIX}${cleanChapterId}`]),
+      supabase
+        .from("mock_results")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("mock_id", `lesson_${cleanChapterId}`)
+        .maybeSingle()
+    ]);
+
+    const existingMain = (existingRows || []).find(s => s && s.chapter_id === cleanChapterId) || null;
+    const legacyChapterCompleted = existingMain?.status === "completed" || Boolean(completedMockRow);
+
+    const payloadJson = {
+      completedIndices: normalizedIndices,
+      totalModules: normalizedTotal,
+      legacyModuleCount: normalizedLegacy,
+      updatedAt: nowIso
+    };
+
+    // Preserve existing status ('completed' NEVER downgraded when new modules are added)
+    const preservedStatus = legacyChapterCompleted
+      ? "completed"
+      : existingMain?.status || (normalizedIndices.length > 0 ? "in_progress" : "started");
+    const preservedScroll = legacyChapterCompleted
+      ? 100
+      : Math.max(
+          Number(existingMain?.scroll_progress) || 0,
+          Math.round((normalizedIndices.length / normalizedTotal) * 100)
+        );
+
+    let savedNatively = false;
+    const { error: nativeErr } = await supabase
+      .from("student_lesson_sessions")
+      .upsert([{
+        user_id: userId,
+        chapter_id: cleanChapterId,
+        subject,
+        scroll_progress: preservedScroll,
+        status: preservedStatus,
+        module_progress: payloadJson,
+        last_active_at: nowIso
+      }], { onConflict: "user_id,chapter_id" });
+
+    if (!nativeErr) {
+      savedNatively = true;
+    } else {
+      const msg = String(nativeErr.message || "");
+      const missingCol =
+        nativeErr.code === "PGRST204" ||
+        nativeErr.code === "42703" ||
+        /module_progress/i.test(msg);
+      if (!missingCol) {
+        throw nativeErr;
+      }
+      // Pre-migration fallback: store bitmask on dedicated metadata row without affecting completion rows
+      const { error: metaErr } = await supabase
+        .from("student_lesson_sessions")
+        .upsert([{
+          user_id: userId,
+          chapter_id: `${MODPROG_PREFIX}${cleanChapterId}`,
+          subject,
+          scroll_progress: encodeBitmask(normalizedIndices),
+          status: "module_meta",
+          last_active_at: nowIso
+        }], { onConflict: "user_id,chapter_id" });
+      if (metaErr) throw metaErr;
+    }
+
+    const state = buildModuleProgressState({
+      chapterId: cleanChapterId,
+      totalModules: normalizedTotal,
+      legacyModuleCount: normalizedLegacy,
+      legacyChapterCompleted,
+      storedProgress: payloadJson
+    });
+
+    invalidateAttemptDataCache(userId);
+    return res.json({ success: true, storageMode: savedNatively ? "native_jsonb" : "session_meta_bitmask", ...state });
+  } catch (error) {
+    console.error("Lesson module save error:", error);
+    return res.status(500).json({ error: "Failed to save module progress" });
+  }
+});
+
 // Start revision event
 app.post("/api/revision/start", authMiddleware, lessonAccess, async (req, res) => {
   try {
@@ -3914,6 +4088,7 @@ app.get("/api/student/action-plan", authMiddleware, async (req, res) => {
     // Merge authoritative completed chapters from BOTH student_lesson_sessions and legacy mock_results rows
     const completedChapterIdsSet = new Set();
     lessonSessions.forEach(s => {
+      if (isModuleMetaSession(s)) return;
       if (s && s.status === 'completed' && s.chapter_id) {
         completedChapterIdsSet.add(String(s.chapter_id).replace(/^lesson_/, ''));
       }
@@ -3929,7 +4104,7 @@ app.get("/api/student/action-plan", authMiddleware, async (req, res) => {
     // Derive active lessons from database sessions, excluding any already completed chapters
     const activeLessons = lessonSessions
       .filter(s => {
-        if (!s || !s.chapter_id) return false;
+        if (!s || !s.chapter_id || isModuleMetaSession(s)) return false;
         const cleanId = String(s.chapter_id).replace(/^lesson_/, '');
         if (completedChapterIdsSet.has(cleanId)) return false;
         return s.status === 'started' || s.status === 'in_progress' || s.status === 'viewed_to_end';

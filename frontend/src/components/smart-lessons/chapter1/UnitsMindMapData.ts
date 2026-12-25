@@ -72,9 +72,9 @@ export const CHAPTER_HUB = {
   id: 'hub',
   title: 'UNITS & MEASUREMENTS',
   subtitle: 'PHYSICS · CHAPTER 01',
-  tagline: '5 Modules · 30 Revision Nodes',
-  totalModules: 5,
-  totalKeywords: 30
+  tagline: '7 Modules · 38 Revision Nodes',
+  totalModules: 7,
+  totalKeywords: 38
 };
 
 /* ── Module Branches (5 Modules × 6 Nodes = 30 Nodes) ────────────────────── */
@@ -653,6 +653,123 @@ export const MODULE_BRANCHES: ModuleBranch[] = [
           recallQuestion: 'Can dimensional analysis prove that a dimensionally consistent physical equation is correct?',
           recallAnswer: 'No.',
           priority: 'supporting'
+        }
+      }
+    ]
+  },
+  /* ── MODULE 06: MEASUREMENT ERRORS & PROPAGATION ───────────────────────── */
+  {
+    id: 'm6',
+    conceptIndex: 5,
+    moduleNumber: 6,
+    title: 'Measurement Errors & Error Propagation',
+    shortTitle: 'Measurement Errors',
+    subtitle: 'Uncertainties & Propagation Rules',
+    highYieldKeyword: 'ADDITIVE & POWER-LAW ERRORS',
+    color: 'rose',
+    side: 'left',
+    iconName: 'AlertTriangle',
+    keywords: [
+      {
+        id: 'kw_6_1',
+        label: 'Accuracy vs Precision',
+        shortHint: 'True closeness vs repeatability/LC',
+        hasTrap: true,
+        detail: {
+          keyIdea: 'Accuracy measures closeness to true value; precision tracks instrument resolution and spread across trials.',
+          examTrap: 'Zero error ruins accuracy while leaving precision completely high.',
+          recallQuestion: 'Which property improves by using a finer least-count tool?',
+          recallAnswer: 'Precision.',
+          priority: 'essential'
+        }
+      },
+      {
+        id: 'kw_6_2',
+        label: 'Sum & Difference Rule',
+        shortHint: 'Δ(A ± B) = ΔA + ΔB',
+        hasFormula: true,
+        hasTrap: true,
+        detail: {
+          keyIdea: 'Absolute uncertainties add regardless of whether physical quantities add or subtract.',
+          formula: 'Z = A \\pm B \\implies \\Delta Z = \\Delta A + \\Delta B',
+          recallQuestion: 'When subtracting two measurements, do absolute errors subtract?',
+          recallAnswer: 'Never — maximum absolute errors always add.',
+          isHighYield: true,
+          priority: 'essential'
+        }
+      },
+      {
+        id: 'kw_6_3',
+        label: 'Product, Quotient & Powers',
+        shortHint: '%ΔX = p(%A) + q(%B) + r(%C)',
+        hasFormula: true,
+        detail: {
+          keyIdea: 'Multiply each input percentage error by its exponent magnitude and sum every term positively.',
+          formula: 'X = \\frac{A^p B^q}{C^r} \\implies \\frac{\\Delta X}{X} = p\\frac{\\Delta A}{A} + q\\frac{\\Delta B}{B} + r\\frac{\\Delta C}{C}',
+          recallQuestion: 'In density ρ = M / L³, how does percentage error in L scale?',
+          recallAnswer: 'By factor 3: %Δρ = %ΔM + 3(%ΔL).',
+          isHighYield: true,
+          priority: 'essential'
+        }
+      }
+    ]
+  },
+  /* ── MODULE 07: MEASURING INSTRUMENTS ──────────────────────────────────── */
+  {
+    id: 'm7',
+    conceptIndex: 6,
+    moduleNumber: 7,
+    title: 'Measuring Instruments & Calibration',
+    shortTitle: 'Measuring Instruments',
+    subtitle: 'Vernier & Screw Gauge',
+    highYieldKeyword: 'LEAST COUNT & ZERO ERROR',
+    color: 'cyan',
+    side: 'right',
+    iconName: 'Compass',
+    keywords: [
+      {
+        id: 'kw_7_1',
+        label: 'Vernier Least Count',
+        shortHint: 'LC = 1 MSD − 1 VSD',
+        hasFormula: true,
+        detail: {
+          keyIdea: 'For N VSD = (N − k) MSD, LC = (k/N) × MSD. Total observed = MSR + VSC × LC.',
+          formula: '\\text{LC} = 1\\,\\text{MSD} - 1\\,\\text{VSD} = \\frac{k}{N}\\,\\text{MSD}',
+          recallQuestion: 'What is LC if 10 VSD = 9 MSD with 1 MSD = 1 mm?',
+          recallAnswer: '0.1 mm = 0.01 cm.',
+          isHighYield: true,
+          priority: 'essential'
+        }
+      },
+      {
+        id: 'kw_7_2',
+        label: 'Screw Gauge LC & MSD',
+        shortHint: 'LC = Pitch / N_CSD',
+        hasFormula: true,
+        hasTrap: true,
+        detail: {
+          keyIdea: 'Divide pitch by circular divisions N; check 1 MSD value (0.5 mm or 1 mm) explicitly before converting MSR.',
+          formula: '\\text{LC} = \\frac{\\text{Pitch}}{N_{\\text{CSD}}}',
+          examTrap: 'Never assume 1 MSD = 1 mm without reading problem specs.',
+          recallQuestion: 'If pitch = 0.5 mm and N = 100 divisions, what is LC?',
+          recallAnswer: '0.005 mm.',
+          isHighYield: true,
+          priority: 'essential'
+        }
+      },
+      {
+        id: 'kw_7_3',
+        label: 'Negative Zero Error',
+        shortHint: 'ZE = −(N − n) × LC',
+        hasFormula: true,
+        hasTrap: true,
+        detail: {
+          keyIdea: 'Count backwards from N to aligned mark n: ZE = −(N − n) × LC, then subtract signed ZE from observed.',
+          formula: '\\text{ZE}_{\\text{neg}} = -(N - n)\\times \\text{LC}, \\qquad R_{\\text{true}} = R_{\\text{obs}} - \\text{ZE}',
+          recallQuestion: '95th mark on a 100-div screw gauge (LC = 0.005 mm) aligns when closed. True correction?',
+          recallAnswer: 'Add +0.025 mm (since ZE = −0.025 mm).',
+          isHighYield: true,
+          priority: 'essential'
         }
       }
     ]

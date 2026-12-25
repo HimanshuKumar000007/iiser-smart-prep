@@ -647,7 +647,7 @@ export const RevisionModule: React.FC<ModuleViewProps> = ({
           }`}
         >
           <CheckCircle2 className="w-4 h-4" />
-          <span>{isCompleted ? 'Marked Complete' : 'Complete & Continue'}</span>
+          <span>{isCompleted ? 'Module Completed' : 'Mark Module Complete'}</span>
         </button>
 
         <button

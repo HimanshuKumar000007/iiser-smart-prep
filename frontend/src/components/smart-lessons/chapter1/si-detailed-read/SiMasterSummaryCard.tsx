@@ -158,7 +158,7 @@ export function SiMasterSummaryCard({
             }`}
           >
             <CheckCircle2 className={`w-4 h-4 ${isCompleted ? 'text-emerald-400' : 'text-white/50'}`} />
-            <span>{isCompleted ? 'Completed ✓' : 'Mark Concept as Complete'}</span>
+            <span>{isCompleted ? 'Module Completed' : 'Mark Module Complete'}</span>
           </button>
 
           {hasNextConcept && (

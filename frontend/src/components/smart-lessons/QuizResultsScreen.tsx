@@ -27,6 +27,21 @@ import { CheckCircle2, XCircle, MinusCircle, Clock, Zap,
   ChevronDown, ChevronUp, Sparkles, Trophy, Lock, RefreshCw,
 } from 'lucide-react';
 import { formatTopicLabel } from '../../data/topicLabels';
+import {
+  buildConceptRevisionRoute,
+  resolveConceptNavigationTarget,
+} from '../../data/conceptNavigationMap';
+import {
+  classifyTopicPerformance,
+  summarizeQuizTopicsByEvidence,
+} from '../../data/topicClassification';
+import {
+  resolveUnifiedStudyRecommendations,
+  type PlannedSessionSummary,
+} from '../dashboard/learningState';
+import type { DashboardData } from '../../hooks/useDashboardData';
+import type { SlsDashboardData } from '../../types/sls';
+import type { StudentActionPlan } from '../../hooks/useStudentActionPlan';
 import { QuizAnswerReview } from './QuizAnswerReview';
 import type { QuizQuestion } from '../../data/lessonContent';
 import { freeLessonIds } from '../../data/lessons';
@@ -210,6 +225,15 @@ function actionCTA(actionType: string): { label: string; destination: string } {
 interface Props {
   attempt: QuizAttemptData;
   isPro?: boolean;
+  studyPlanContext?: {
+    dashboardData?: DashboardData | null;
+    slsData?: SlsDashboardData | null;
+    plan?: StudentActionPlan | null;
+    planReady?: boolean;
+    todaySessions?: PlannedSessionSummary[];
+    overdueSessions?: PlannedSessionSummary[];
+    weekSessions?: PlannedSessionSummary[];
+  } | null;
   onNavigate?: (view: string) => void;
   onRetakeQuiz?: () => void;
 }
@@ -532,7 +556,7 @@ export function resolveQuizGuidanceState(params: {
   };
 }
 
-export function QuizResultsScreen({ attempt, isPro = false, onNavigate, onRetakeQuiz }: Props) {
+export function QuizResultsScreen({ attempt, isPro = false, studyPlanContext = null, onNavigate, onRetakeQuiz }: Props) {
   const { questions, selectedAnswers, questionTimes, lessonId, lessonTitle, subject, timingReport } = attempt;
 
   // ── Phase 1: Instant local metrics ───────────────────────────────────
@@ -863,16 +887,30 @@ export function QuizResultsScreen({ attempt, isPro = false, onNavigate, onRetake
             </div>
             <div className="flex items-center gap-3">
               {/* Quick summary pills */}
-              {metrics.topics.filter(t => t.accuracy < 50).length > 0 && (
-                <span className="text-[10px] font-bold text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 rounded-full">
-                  {metrics.topics.filter(t => t.accuracy < 50).length} weak
-                </span>
-              )}
-              {metrics.topics.filter(t => t.accuracy >= 80).length > 0 && (
-                <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
-                  {metrics.topics.filter(t => t.accuracy >= 80).length} strong
-                </span>
-              )}
+              {(() => {
+                const ev = summarizeQuizTopicsByEvidence(metrics.topics);
+                const weaknessTotal = ev.developingWeaknessCount + ev.confirmedWeaknessCount;
+                const positiveTotal = ev.earlyStrengthCount + ev.demonstratedMasteryCount;
+                return (
+                  <>
+                    {ev.needsReviewCount > 0 && (
+                      <span className="text-[10px] font-bold text-amber-300 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full">
+                        {ev.needsReviewCount} needs review
+                      </span>
+                    )}
+                    {weaknessTotal > 0 && (
+                      <span className="text-[10px] font-bold text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 rounded-full">
+                        {weaknessTotal} {weaknessTotal === 1 ? 'weakness' : 'weaknesses'}
+                      </span>
+                    )}
+                    {positiveTotal > 0 && (
+                      <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
+                        {positiveTotal} {ev.demonstratedMasteryCount > 0 ? 'strong / mastered' : 'early strength'}
+                      </span>
+                    )}
+                  </>
+                );
+              })()}
               {showTopics
                 ? <ChevronUp className="w-4 h-4 text-white/30" />
                 : <ChevronDown className="w-4 h-4 text-white/30" />
@@ -893,22 +931,52 @@ export function QuizResultsScreen({ attempt, isPro = false, onNavigate, onRetake
                   {metrics.topics.map(topic => {
                     const topicAccuracy = Math.round(topic.accuracy);
                     const topicSpeed = getSpeedLabel(topic.speedRatio, topic.accuracy);
+                    const badge = classifyTopicPerformance({
+                      accuracy: topic.accuracy,
+                      questionsAttempted: topic.total,
+                      attemptCount: 1,
+                      missedInLatest: topic.wrong + topic.skipped > 0,
+                    });
+                    const navTarget = resolveConceptNavigationTarget({
+                      subject,
+                      chapterId: lessonId,
+                      topicId: topic.topicId,
+                    });
+                    const badgeToneClass =
+                      badge.tone === 'emerald'
+                        ? 'text-emerald-300 bg-emerald-500/10 border-emerald-500/25'
+                        : badge.tone === 'cyan'
+                          ? 'text-cyan-300 bg-cyan-500/10 border-cyan-500/25'
+                          : badge.tone === 'rose'
+                            ? 'text-rose-300 bg-rose-500/10 border-rose-500/25'
+                            : badge.tone === 'orange'
+                              ? 'text-orange-300 bg-orange-500/10 border-orange-500/25'
+                              : 'text-amber-300 bg-amber-500/10 border-amber-500/25';
                     const barColor =
                       topicAccuracy >= 80 ? 'bg-emerald-500' :
                       topicAccuracy >= 55 ? 'bg-amber-400' : 'bg-rose-500';
 
                     return (
                       <div key={topic.topicId} className="space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0 flex-wrap">
                             <span className="text-xs font-semibold text-white/80 truncate capitalize">
                               {formatTopicLabel(topic.topicId)}
+                            </span>
+                            <span
+                              title={badge.shortDescription}
+                              className={cn(
+                                'text-[10px] font-bold px-2 py-0.5 rounded-full border',
+                                badgeToneClass
+                              )}
+                            >
+                              {badge.label}
                             </span>
                             <span className={cn('text-[10px] flex items-center gap-0.5', topicSpeed.color)}>
                               {topicSpeed.icon}
                             </span>
                           </div>
-                          <div className="flex items-center gap-3 flex-shrink-0 ml-2">
+                          <div className="flex items-center gap-2.5 flex-shrink-0 ml-2">
                             <span className="text-[10px] text-white/35">
                               {topic.correct}/{topic.total}
                             </span>
@@ -919,6 +987,35 @@ export function QuizResultsScreen({ attempt, isPro = false, onNavigate, onRetake
                             )}>
                               {topicAccuracy}%
                             </span>
+                            {onNavigate && (topic.wrong + topic.skipped > 0) && (
+                              navTarget.exactMatch ? (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    onNavigate(
+                                      buildConceptRevisionRoute({
+                                        subject,
+                                        chapterId: lessonId,
+                                        topicId: topic.topicId,
+                                      })
+                                    )
+                                  }
+                                  className="text-[10px] font-bold text-cyan-300 hover:text-cyan-200 underline underline-offset-2 cursor-pointer whitespace-nowrap"
+                                >
+                                  Review Concept
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    document.getElementById('quiz-answer-review-section')?.scrollIntoView({ behavior: 'smooth' });
+                                  }}
+                                  className="text-[10px] font-bold text-amber-300 hover:text-amber-200 underline underline-offset-2 cursor-pointer whitespace-nowrap"
+                                >
+                                  View Explanations
+                                </button>
+                              )
+                            )}
                           </div>
                         </div>
                         <div className="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
@@ -1246,17 +1343,97 @@ export function QuizResultsScreen({ attempt, isPro = false, onNavigate, onRetake
                       </button>
                     ) : null}
                   </div>
-                  {nextGlobalRec?.chapterId && nextGlobalRec.chapterTitle && (
-                    <div className="pt-3 mt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-white/55">
+                </div>
+              );
+            })()}
+
+            {(() => {
+              const unified = resolveUnifiedStudyRecommendations({
+                plan: studyPlanContext?.plan ?? null,
+                dashboardData: studyPlanContext?.dashboardData ?? null,
+                slsData: studyPlanContext?.slsData ?? null,
+                planReady: Boolean(studyPlanContext?.planReady),
+                todaySessions: studyPlanContext?.todaySessions ?? [],
+                overdueSessions: studyPlanContext?.overdueSessions ?? [],
+                latestChapterId: lessonId,
+                nextGlobalRecommendation: nextGlobalRec,
+                isPro,
+              });
+              const hasStudyPlanSummary = Boolean(
+                unified.nextScheduledSession ||
+                unified.overdueTasks.length > 0 ||
+                unified.dueRevisions.length > 0 ||
+                unified.optionalPractice
+              );
+              if (!hasStudyPlanSummary) return null;
+
+              return (
+                <div
+                  data-testid="quiz-results-study-plan-summary"
+                  className="pt-3 mt-3 border-t border-white/10 space-y-2 text-[11px] text-white/70"
+                >
+                  {unified.nextScheduledSession && (
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span>
-                        Next scheduled activity: <strong className="text-white/80">{nextGlobalRec.chapterTitle}</strong>
+                        <strong className="text-cyan-300">Next scheduled study session:</strong>{' '}
+                        <span className="text-white/90 font-semibold">{unified.nextScheduledSession.title}</span>
+                        {unified.nextScheduledSession.subject ? ` (${unified.nextScheduledSession.subject})` : ''}
                       </span>
                       <button
                         type="button"
-                        onClick={() => onNavigate?.('path')}
+                        onClick={() => onNavigate?.(unified.nextScheduledSession!.route || 'path')}
                         className="font-semibold text-cyan-300 hover:text-cyan-200 underline underline-offset-2 cursor-pointer"
                       >
-                        View study plan
+                        {unified.nextScheduledSession.ctaLabel || 'Open scheduled session'}
+                      </button>
+                    </div>
+                  )}
+
+                  {unified.overdueTasks.length > 0 && (
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span>
+                        <strong className="text-amber-300">Overdue study task:</strong>{' '}
+                        <span className="text-white/90 font-semibold">{unified.overdueTasks[0].title}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate?.(unified.overdueTasks[0].route || 'path')}
+                        className="font-semibold text-amber-300 hover:text-amber-200 underline underline-offset-2 cursor-pointer"
+                      >
+                        {unified.overdueTasks[0].ctaLabel || 'Catch up'}
+                      </button>
+                    </div>
+                  )}
+
+                  {unified.dueRevisions.length > 0 && (
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span>
+                        <strong className="text-emerald-300">Revision due:</strong>{' '}
+                        <span className="text-white/90 font-semibold">{unified.dueRevisions[0].chapterTitle}</span>
+                        {unified.dueRevisions[0].subject ? ` (${unified.dueRevisions[0].subject})` : ''}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate?.(unified.dueRevisions[0].route)}
+                        className="font-semibold text-emerald-300 hover:text-emerald-200 underline underline-offset-2 cursor-pointer"
+                      >
+                        Revise chapter
+                      </button>
+                    </div>
+                  )}
+
+                  {unified.optionalPractice && (
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span>
+                        <strong className="text-white/60">Optional additional practice:</strong>{' '}
+                        <span className="text-white/85 font-semibold">{unified.optionalPractice.chapterTitle}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate?.(unified.optionalPractice!.route)}
+                        className="font-semibold text-white/75 hover:text-white underline underline-offset-2 cursor-pointer"
+                      >
+                        {unified.optionalPractice.ctaLabel || 'Practise'}
                       </button>
                     </div>
                   )}
@@ -1279,6 +1456,9 @@ export function QuizResultsScreen({ attempt, isPro = false, onNavigate, onRetake
           masteryLabel={effectiveChapterSummary?.masteryLabel}
           attemptCount={effectiveChapterSummary?.attempts}
           nextRevisionLabel={resolvedNextRevisionLabel}
+          lessonId={lessonId}
+          subject={subject}
+          onNavigate={onNavigate}
         />
       </div>
 

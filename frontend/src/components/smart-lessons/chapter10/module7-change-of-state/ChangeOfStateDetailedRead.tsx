@@ -356,7 +356,7 @@ export function ChangeOfStateDetailedRead({
             }`}
           >
             <CheckCircle2 className="w-4 h-4" />
-            <span>{isCompleted ? 'Module 07 Completed' : 'Mark Module 07 Complete'}</span>
+            <span>{isCompleted ? 'Module Completed' : 'Mark Module Complete'}</span>
           </button>
         </div>
 

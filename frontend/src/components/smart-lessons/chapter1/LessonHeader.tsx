@@ -155,12 +155,12 @@ export function LessonHeader({
             {isCompleted ? (
               <>
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-                <span>Lesson Completed</span>
+                <span>Module Completed</span>
               </>
             ) : (
               <>
                 <Circle className="h-3.5 w-3.5 text-white/40" />
-                <span>Mark Lesson Complete</span>
+                <span>Mark Module Complete</span>
               </>
             )}
           </button>
@@ -176,7 +176,7 @@ export function LessonHeader({
             </div>
             <div>
               <span className="text-sm font-bold text-emerald-300 font-heading block">
-                Congratulations! You have completed all 6 modules in Chapter 1.
+                Congratulations! You have completed all {totalConcepts} modules in Chapter 1.
               </span>
               <span className="text-xs text-white/60">
                 All foundational concepts mastered! Ready for High-Yield Practice and Mock Tests.

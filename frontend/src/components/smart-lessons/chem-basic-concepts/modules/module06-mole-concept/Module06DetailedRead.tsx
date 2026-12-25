@@ -37,7 +37,7 @@ export const Module06DetailedRead: React.FC<ModuleProps> = ({
       </div>
 
       {/* Section 01: SI Definition, Avogadro Constant & Specified Entities */}
-      <section className="space-y-4">
+      <section id="chem-mod06-sec-01" className="space-y-4 scroll-mt-24">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400 font-heading">
           <span className="w-2 h-2 rounded-full bg-cyan-400" />
           Section 01 • Modern SI Mole Definition, Avogadro Constant &amp; Entity Identity
@@ -54,7 +54,7 @@ export const Module06DetailedRead: React.FC<ModuleProps> = ({
       </section>
 
       {/* Section 02: Constituent Atoms & Ionic Moles */}
-      <section className="space-y-4">
+      <section id="chem-mod06-sec-02" className="space-y-4 scroll-mt-24">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400 font-heading">
           <span className="w-2 h-2 rounded-full bg-cyan-400" />
           Section 02 • Moles of Molecules vs. Constituent Atoms &amp; Ionic Dissociation

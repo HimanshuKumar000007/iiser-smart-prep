@@ -107,6 +107,15 @@ export interface DashboardSummaryRaw {
   last_mock_date: string | null;
   recentMocks?: RecentMockItem[];
   completed_lessons?: string[]; // Supabase completed lesson IDs
+  lesson_module_progress?: Record<
+    string,
+    {
+      completedIndices: number[];
+      totalModules?: number;
+      updatedAt?: string | null;
+      source?: string;
+    }
+  >;
   total_study_time?: number; // Supabase total study time in seconds
 }
 

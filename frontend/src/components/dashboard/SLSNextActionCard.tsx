@@ -20,6 +20,7 @@ import {
 import type { SlsRecommendation } from '../../types/sls';
 import { buildRecommendationExplanation } from '../../hooks/useSlsDashboard';
 import { formatTopicLabel } from '../../data/topicLabels';
+import { buildConceptRevisionRoute } from '../../data/conceptNavigationMap';
 import { formatScopedAccuracyLabel } from '../../types/metrics';
 import { cn } from '../../lib/utils';
 
@@ -95,7 +96,10 @@ function resolveNavigation(rec: SlsRecommendation): string {
     case 'REVISE_CHAPTER':
     case 'PRACTICE_TOPIC':
     case 'PRACTICE_DIFFICULTY':
-      return rec.chapterId ? `/smart-lessons/${rec.chapterId}` : 'smart_lessons';
+      if (!rec.chapterId) return 'smart_lessons';
+      return rec.topicId
+        ? buildConceptRevisionRoute({ chapterId: rec.chapterId, topicId: rec.topicId })
+        : `/smart-lessons/${rec.chapterId}`;
     case 'CONTINUE_LEARNING':
     default:
       return rec.chapterId ? `/smart-lessons/${rec.chapterId}` : 'smart_lessons';

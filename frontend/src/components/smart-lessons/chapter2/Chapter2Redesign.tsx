@@ -24,18 +24,35 @@ import { FormulasTab } from './FormulasTab';
 import { ConceptMapTab } from './ConceptMapTab';
 import { PracticeTab } from './PracticeTab';
 import { ConceptNavigator } from './ConceptNavigator';
+import type { ConceptNavigationTarget } from '../../../data/conceptNavigationMap';
+import { useConceptTargetScroll } from '../shared/useConceptTargetScroll';
+import { ConceptTargetBanner } from '../shared/ConceptTargetBanner';
 
 export type Chapter2TabType = 'read' | 'notes' | 'formulas' | 'concept_map' | 'practice';
 
 interface Chapter2RedesignProps {
   onNavigate?: (view: string) => void;
   isCompleted?: boolean;
+  conceptTarget?: ConceptNavigationTarget | null;
+  onOpenQuizExplanation?: () => void;
+  onDismissConceptTarget?: () => void;
 }
 
-export function Chapter2Redesign({ onNavigate }: Chapter2RedesignProps) {
+export function Chapter2Redesign({
+  onNavigate,
+  conceptTarget = null,
+  onOpenQuizExplanation,
+  onDismissConceptTarget,
+}: Chapter2RedesignProps) {
   // ── State Persistence ──────────────────────────────────────────────────────
   const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
     try {
+      if (conceptTarget?.moduleNumber && conceptTarget.moduleNumber >= 1 && conceptTarget.moduleNumber <= CONCEPTS.length) {
+        return conceptTarget.moduleNumber - 1;
+      }
+      if (conceptTarget && !conceptTarget.exactMatch) {
+        return 0;
+      }
       if (typeof window !== 'undefined') {
         const urlParams = new URLSearchParams(window.location.search);
         const conceptParam = urlParams.get('concept');
@@ -51,6 +68,7 @@ export function Chapter2Redesign({ onNavigate }: Chapter2RedesignProps) {
   });
 
   const [activeTab, setActiveTab] = useState<Chapter2TabType>(() => {
+    if (conceptTarget?.topicId) return 'read';
     try {
       const saved = localStorage.getItem('chapter2_active_tab');
       const validTabs: Chapter2TabType[] = ['read', 'notes', 'formulas', 'concept_map', 'practice'];
@@ -167,6 +185,23 @@ export function Chapter2Redesign({ onNavigate }: Chapter2RedesignProps) {
   const progressPercentage = Math.round((completedCount / CONCEPTS.length) * 100);
   const currentConcept = CONCEPTS[currentConceptIndex] || CONCEPTS[0];
   const allModulesCompleted = completedCount === CONCEPTS.length;
+
+  useEffect(() => {
+    if (!conceptTarget?.topicId) return;
+    setActiveTab('read');
+    if (conceptTarget.moduleNumber && conceptTarget.moduleNumber >= 1 && conceptTarget.moduleNumber <= CONCEPTS.length) {
+      setCurrentConceptIndex(conceptTarget.moduleNumber - 1);
+    } else if (!conceptTarget.exactMatch) {
+      setCurrentConceptIndex(0);
+    }
+  }, [conceptTarget?.topicId, conceptTarget?.moduleNumber, conceptTarget?.anchorId, conceptTarget?.exactMatch]);
+
+  useConceptTargetScroll({
+    anchorId: conceptTarget?.anchorId,
+    topicId: conceptTarget?.topicId,
+    enabled: activeTab === 'read' && Boolean(conceptTarget?.anchorId),
+    activeKey: `${currentConceptIndex}-${conceptTarget?.anchorId ?? ''}`,
+  });
 
   const tabItems: { id: Chapter2TabType; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'read', label: 'Detailed Read', icon: BookOpen },
@@ -328,9 +363,15 @@ export function Chapter2Redesign({ onNavigate }: Chapter2RedesignProps) {
         )}
 
         {activeTab === 'read' && (
-          <ReadTab
-            concept={currentConcept}
-            isCompleted={completedConcepts[currentConceptIndex]}
+          <>
+            <ConceptTargetBanner
+              target={conceptTarget}
+              onOpenQuizExplanation={onOpenQuizExplanation}
+              onDismiss={onDismissConceptTarget}
+            />
+            <ReadTab
+              concept={currentConcept}
+              isCompleted={completedConcepts[currentConceptIndex]}
             onToggleComplete={() => handleToggleComplete(currentConceptIndex)}
             onNextConcept={() => {
               if (currentConceptIndex < CONCEPTS.length - 1) {
@@ -345,7 +386,8 @@ export function Chapter2Redesign({ onNavigate }: Chapter2RedesignProps) {
             hasNextConcept={currentConceptIndex < CONCEPTS.length - 1}
             hasPrevConcept={currentConceptIndex > 0}
             allModulesCompleted={allModulesCompleted}
-          />
+            />
+          </>
         )}
 
         {activeTab === 'notes' && <NotesTab />}

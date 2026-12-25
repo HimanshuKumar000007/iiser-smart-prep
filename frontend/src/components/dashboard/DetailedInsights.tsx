@@ -13,8 +13,9 @@ import {
 } from './insightData';
 import { parsePerformance, readinessExplanation, readinessTarget, usePreparation } from './performanceData';
 import { freeLessonIds } from '../../data/lessons';
+import { buildConceptRevisionRoute } from '../../data/conceptNavigationMap';
 import { resolveSmartCoachRecommendation, summarizeDailyLearningActivity, type PlannedSessionSummary } from './learningState';
-import { buildReconciliationEvidence, dateKey, datesFor, istDateKey, planStartKey, reconcileWeekProgress, scheduleWeek } from './aiPathGenerator';
+import { computePlannerScheduleForToday, dateKey, istDateKey } from './aiPathGenerator';
 import { libraryData } from './lessonLibrary';
 import type { PlannerController } from '../../hooks/useSlsMyPath';
 import './insights.css';
@@ -157,6 +158,7 @@ function Coach({
   planReady,
   weekSessions,
   todaySessions,
+  overdueSessions,
   loading,
   error,
   pro,
@@ -168,6 +170,7 @@ function Coach({
   planReady: boolean;
   weekSessions: PlannedSessionSummary[];
   todaySessions: PlannedSessionSummary[];
+  overdueSessions?: PlannedSessionSummary[];
   loading: boolean;
   error: boolean;
   pro?: boolean;
@@ -180,6 +183,7 @@ function Coach({
     planReady,
     loading,
     todaySessions,
+    overdueSessions,
     isPro: !!pro,
   });
   const primary = coach.primary;
@@ -287,14 +291,28 @@ function Coach({
             </p>
             <ul style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: '0.84rem' }}>
               {shown.map(item => (
-                <li key={`${item.chapterId}::${item.topicId}`} style={{ marginBottom: 2 }}>
-                  <strong>{item.topicLabel}</strong> — {item.chapterTitle}
+                <li key={`${item.chapterId}::${item.topicId}`} style={{ marginBottom: 4 }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+                    <span>
+                      <strong>{item.topicLabel}</strong> — {item.chapterTitle}
+                    </span>
+                    {(pro !== false || freeLessonIds.has(item.chapterId)) && (
+                      <button
+                        type="button"
+                        className="is-link"
+                        style={{ fontSize: '0.78rem', padding: '1px 6px' }}
+                        onClick={() => navigate(buildConceptRevisionRoute({ chapterId: item.chapterId, topicId: item.topicId }))}
+                      >
+                        Review Concept <ArrowRight size={13} />
+                      </button>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 6 }}>
               {(pro !== false || freeLessonIds.has(primaryChId)) && (
-                <button className="is-link" onClick={() => navigate(`/smart-lessons/${primaryChId}`)}>
+                <button className="is-link" onClick={() => navigate(buildConceptRevisionRoute({ chapterId: primaryChId, topicId: shown[0].topicId }))}>
                   {totalMissed > 1 ? `Review ${totalMissed} concepts` : `Review in ${primaryChTitle}`} <ArrowRight size={15}/>
                 </button>
               )}
@@ -307,6 +325,28 @@ function Coach({
           </div>
         );
       })()}
+      {coach.dueRevisions && coach.dueRevisions.length > 0 && (
+        <div className="ir-optional-row" data-testid="coach-due-revision-row" style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line, rgba(148,163,184,0.22))' }}>
+          <span className="ir-label">Revision due</span>
+          <p style={{ marginTop: 4 }}>
+            <strong>{coach.dueRevisions[0].chapterTitle}</strong> ({coach.dueRevisions[0].subject}) — {coach.dueRevisions[0].reason}
+          </p>
+          <button className="is-link" style={{ marginTop: 6 }} onClick={() => navigate(coach.dueRevisions![0].route)}>
+            Revise {coach.dueRevisions[0].chapterTitle} <ArrowRight size={15}/>
+          </button>
+        </div>
+      )}
+      {coach.overdueTasks && coach.overdueTasks.length > 0 && (
+        <div className="ir-optional-row" data-testid="coach-overdue-row" style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line, rgba(148,163,184,0.22))' }}>
+          <span className="ir-label">Overdue study task</span>
+          <p style={{ marginTop: 4 }}>
+            <strong>{coach.overdueTasks[0].title}</strong>{coach.overdueTasks[0].subject ? ` (${coach.overdueTasks[0].subject})` : ''} — Scheduled earlier this week.
+          </p>
+          <button className="is-link" style={{ marginTop: 6 }} onClick={() => navigate(coach.overdueTasks![0].route)}>
+            {coach.overdueTasks[0].ctaLabel} <ArrowRight size={15}/>
+          </button>
+        </div>
+      )}
       {coach.optionalQuiz && (
         <div className="ir-optional-row" style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line, rgba(148,163,184,0.22))' }}>
           <span className="ir-label">{coach.optionalQuiz.prefix}</span>
@@ -353,7 +393,7 @@ function Topics({ lessons, failed, navigate, pro }: {
       <ul>
         {topList.slice(0, 2).map(row => {
           const subject = subjects.find(s => s.name === row.subject)!;
-          const route = '/smart-lessons/' + row.chapter;
+          const route = buildConceptRevisionRoute({ chapterId: row.chapter, topicId: row.topicId });
           return <li key={row.id}>
             <span className={'is-tile ' + subject.tone}><subject.icon/></span>
             <div>
@@ -479,23 +519,29 @@ export function DetailedInsights(props: Props) {
   } = props;
   const planReady = planner?.phase === 'ready';
   const todayKey = istDateKey(new Date());
-  const { weekSessions, todaySessions } = useMemo(() => {
-    if (!planReady || !planner) return { weekSessions: [] as PlannedSessionSummary[], todaySessions: [] as PlannedSessionSummary[] };
-    const [y, m, d] = todayKey.split('-').map(Number);
-    const nowRef = new Date(y, m - 1, d, 12);
-    const dates = datesFor(nowRef);
+  const { weekSessions, todaySessions, overdueSessions } = useMemo(() => {
+    if (!planReady || !planner) {
+      return {
+        weekSessions: [] as PlannedSessionSummary[],
+        todaySessions: [] as PlannedSessionSummary[],
+        overdueSessions: [] as PlannedSessionSummary[],
+      };
+    }
     const library = libraryData(data, lessons, !!pro, plan);
-    const startKey = planStartKey(planner.data.plan, startedAt ?? null, nowRef);
-    const { week: rawWeek } = scheduleWeek(planner.data, dates, library, startKey, nowRef);
-    const week = reconcileWeekProgress(rawWeek, dates, buildReconciliationEvidence(data, lessons, todayKey));
-    const idx = dates.findIndex(date => dateKey(date) === todayKey);
+    const snapshot = computePlannerScheduleForToday({
+      plannerData: planner.data,
+      planReady,
+      library,
+      dashboardData: data,
+      slsData: lessons,
+      startedAt: startedAt ?? null,
+    });
     return {
-      weekSessions: week.flatMap((rows, dIdx) =>
-        rows.map(row => ({ ...row, dayKey: dateKey(dates[dIdx]) }))
+      weekSessions: snapshot.week.flatMap((rows, dIdx) =>
+        rows.map(row => ({ ...row, dayKey: dateKey(snapshot.dates[dIdx]) }))
       ),
-      todaySessions: idx >= 0
-        ? week[idx].map(row => ({ ...row, dayKey: dateKey(dates[idx]) }))
-        : [],
+      todaySessions: snapshot.todaySessions.map(row => ({ ...row, dayKey: snapshot.todayKey })),
+      overdueSessions: snapshot.overdueSessions,
     };
   }, [planReady, planner, todayKey, data, lessons, pro, plan, startedAt]);
   const preparation = usePreparation();
@@ -566,6 +612,7 @@ export function DetailedInsights(props: Props) {
           planReady={planReady}
           weekSessions={weekSessions}
           todaySessions={todaySessions}
+          overdueSessions={overdueSessions}
           loading={loading || planner?.phase === 'loading' || planner?.phase === 'generating'}
           error={!!planError || !!partial}
           pro={pro}

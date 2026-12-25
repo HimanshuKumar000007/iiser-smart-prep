@@ -15,7 +15,7 @@ export interface VaultVariable {
 export interface VaultEntry {
   id: string;
   chapterId: 'phy_units';
-  moduleId: 1 | 2 | 3 | 4 | 5;
+  moduleId: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   moduleTitle: string;
   entryType: EntryType;
   title: string;
@@ -1734,6 +1734,97 @@ export const FORMULA_VAULT_CARDS: VaultEntry[] = [
     whenToUse: 'Must-know conceptual topic frequently tested in IISER IAT assertion-reasoning and multiple-statement questions.',
     examInsight: 'If an equation contains more than 3 variables in mechanics (e.g. period of compound pendulum depending on m, g, l, and moment of inertia I), Rayleigh’s method cannot provide a unique solution without additional physical constraints.',
     relatedFormulaIds: ['v4_valid_but_false_demo', 'v5_rayleigh_method']
+  },
+  {
+    id: 'v6_error_mean_abs',
+    chapterId: 'phy_units',
+    moduleId: 6,
+    moduleTitle: '06. Measurement Errors and Error Propagation',
+    entryType: 'formula',
+    title: 'Mean Value, Mean Absolute Error & Percentage Error',
+    subtitle: 'Statistical Uncertainty of Repeated Trials',
+    latex: '\\overline{\\Delta a} = \\frac{1}{n}\\sum_{i=1}^{n}|a_{\\text{mean}} - a_i|, \\qquad \\%\\Delta a = \\frac{\\overline{\\Delta a}}{a_{\\text{mean}}} \\times 100\\%',
+    plainTextEquation: 'Mean Absolute Error = average of |a_mean - a_i|; % error = (Delta_a / a_mean) * 100%',
+    searchTerms: ['mean absolute error', 'relative error', 'percentage error', 'random error', 'accuracy vs precision'],
+    variables: [
+      { symbol: 'a_mean', meaning: 'Arithmetic mean of n repeated measurements' },
+      { symbol: 'Δa_i', meaning: 'Individual absolute error magnitude' }
+    ],
+    description: 'Random errors shrink across repeated trials as 1/√N, whereas systematic errors shift measurements consistently in one direction and require instrument calibration.',
+    whenToUse: 'Whenever a problem lists multiple repeated experimental trials for a single physical quantity.',
+    examInsight: 'Always take positive magnitudes |a_mean − a_i| before averaging; signed differences sum identically to zero.'
+  },
+  {
+    id: 'v6_error_sum_diff',
+    chapterId: 'phy_units',
+    moduleId: 6,
+    moduleTitle: '06. Measurement Errors and Error Propagation',
+    entryType: 'formula',
+    title: 'Error Propagation in Addition & Subtraction',
+    subtitle: 'Maximum Absolute Error Combination',
+    latex: 'Z = A \\pm B \\implies \\Delta Z_{\\max} = \\Delta A + \\Delta B',
+    plainTextEquation: 'Z = A +/- B => Delta Z = Delta A + Delta B',
+    searchTerms: ['addition error', 'subtraction error', 'sum difference uncertainty', 'series resistance error'],
+    description: 'Whether quantities add or subtract, worst-case absolute uncertainties ALWAYS add constructively.',
+    whenToUse: 'Sum or difference of resistances, lengths, temperatures, or time intervals.',
+    examInsight: 'Subtracting two closely matched readings sharply increases relative uncertainty even though absolute error adds!'
+  },
+  {
+    id: 'v6_error_power_law',
+    chapterId: 'phy_units',
+    moduleId: 6,
+    moduleTitle: '06. Measurement Errors and Error Propagation',
+    entryType: 'formula',
+    title: 'Error Propagation in Products, Quotients & Powers',
+    subtitle: 'Master Fractional Uncertainty Law',
+    latex: 'X = \\frac{A^p B^q}{C^r} \\implies \\frac{\\Delta X}{X} = p\\frac{\\Delta A}{A} + q\\frac{\\Delta B}{B} + r\\frac{\\Delta C}{C}',
+    plainTextEquation: 'X = A^p B^q / C^r => %Delta X = p(%A) + q(%B) + r(%C)',
+    searchTerms: ['error propagation', 'power law', 'product quotient error', 'density error', 'pendulum g error'],
+    variables: [
+      { symbol: 'p, q, r', meaning: 'Absolute exponents (powers multiply relative uncertainties)' },
+      { symbol: 'ΔX / X', meaning: 'Maximum relative error in X' }
+    ],
+    description: 'Fractional and percentage uncertainties add constructively for products and quotients, weighted by positive exponent magnitudes.',
+    whenToUse: 'Calculating uncertainty in area, volume, density ρ = M/L³, resistance R = V/I, or g = 4π²L/T².',
+    examInsight: 'Align final decimal places of (x̄ ± Δx) consistently — e.g. ρ = (3.07 ± 0.18) g/cm³.'
+  },
+  {
+    id: 'v7_vernier_lc',
+    chapterId: 'phy_units',
+    moduleId: 7,
+    moduleTitle: '07. Measuring Instruments and Experimental Measurements',
+    entryType: 'formula',
+    title: 'Vernier Calliper Least Count & Total Reading',
+    subtitle: 'General & Standard Vernier Scales',
+    latex: '\\text{LC} = 1\\,\\text{MSD} - 1\\,\\text{VSD} = \\frac{k}{N}\\,\\text{MSD}, \\qquad R_{\\text{true}} = \\text{MSR} + (\\text{VSC}\\times\\text{LC}) - \\text{ZE}',
+    plainTextEquation: 'LC = 1 MSD - 1 VSD; True = MSR + VSC*LC - ZeroError',
+    searchTerms: ['vernier calliper', 'least count', 'MSD', 'VSD', 'vernier zero error'],
+    variables: [
+      { symbol: 'k / N', meaning: 'Fraction when N VSD = (N - k) MSD' },
+      { symbol: 'ZE', meaning: 'Signed zero error (+ ahead of MS zero, - behind)' }
+    ],
+    description: 'Generalizes both standard 10 VSD = 9 MSD callipers and exam custom-ratio callipers such as N VSD = (N − 2) MSD.',
+    whenToUse: 'Whenever reading lengths with a Vernier scale or solving for N given LC and MSD.',
+    examInsight: 'Never assume LC = 0.01 cm without verifying the MSD and coincidence ratio stated in the question.'
+  },
+  {
+    id: 'v7_screw_gauge',
+    chapterId: 'phy_units',
+    moduleId: 7,
+    moduleTitle: '07. Measuring Instruments and Experimental Measurements',
+    entryType: 'formula',
+    title: 'Screw Gauge Least Count & Zero Correction',
+    subtitle: 'Pitch, MSD, Circular Scale & Negative Zero Error',
+    latex: '\\text{LC} = \\frac{\\text{Pitch}}{N_{\\text{CSD}}}, \\qquad \\text{ZE}_{\\text{neg}} = -(N - n)\\times\\text{LC}, \\qquad R_{\\text{true}} = \\text{LSR} + (\\text{CSR}\\times\\text{LC}) - \\text{ZE}',
+    plainTextEquation: 'LC = Pitch / N_CSD; Negative ZE = -(N - n)*LC; True = Obs - ZE',
+    searchTerms: ['screw gauge', 'micrometer', 'pitch', 'circular scale', 'negative zero error', '95th division'],
+    variables: [
+      { symbol: 'Pitch', meaning: 'Linear advance in 1 full circular rotation' },
+      { symbol: 'N', meaning: 'Total divisions on circular drum (e.g. 50 or 100)' }
+    ],
+    description: 'Always check the value of 1 main scale division (0.5 mm vs 1.0 mm) before converting PSR divisions to millimetres. Negative zero error subtracts the signed negative offset, adding |ZE|.',
+    whenToUse: 'Thickness or wire diameter questions involving pitch, circular divisions, and closed zero-reference alignment.',
+    examInsight: 'If circular division 95 of 100 aligns above zero when closed, ZE = −(100 − 95)×LC = −5×LC, NOT −95×LC.'
   }
 ];
 
@@ -1743,5 +1834,7 @@ export const SYLLABUS_MODULES = [
   { id: 'mod2', moduleId: 2, title: 'Module 02: Significant Figures', shortTitle: '02. Sig Figs' },
   { id: 'mod3', moduleId: 3, title: 'Module 03: Dimensions of Physical Quantities', shortTitle: '03. Dimensions' },
   { id: 'mod4', moduleId: 4, title: 'Module 04: Dimensional Formulae and Equations', shortTitle: '04. Formulae & Eqns' },
-  { id: 'mod5', moduleId: 5, title: 'Module 05: Dimensional Analysis and Applications', shortTitle: '05. Applications' }
+  { id: 'mod5', moduleId: 5, title: 'Module 05: Dimensional Analysis and Applications', shortTitle: '05. Applications' },
+  { id: 'mod6', moduleId: 6, title: 'Module 06: Measurement Errors and Propagation', shortTitle: '06. Error Analysis' },
+  { id: 'mod7', moduleId: 7, title: 'Module 07: Measuring Instruments', shortTitle: '07. Instruments' }
 ];

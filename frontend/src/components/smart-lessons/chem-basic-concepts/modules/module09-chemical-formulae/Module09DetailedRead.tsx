@@ -38,7 +38,7 @@ export const Module09DetailedRead: React.FC<ModuleProps> = ({
       </div>
 
       {/* Section 01: Definitions & Empirical Derivation Algorithm */}
-      <section className="space-y-4">
+      <section id="chem-mod09-sec-01" className="space-y-4 scroll-mt-24">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400 font-heading">
           <span className="w-2 h-2 rounded-full bg-cyan-400" />
           Section 01 • Empirical Formula Algorithm &amp; Fractional Ratio Scaling
@@ -54,7 +54,7 @@ export const Module09DetailedRead: React.FC<ModuleProps> = ({
       </section>
 
       {/* Section 02: Molecular Multiplier k & Combustion Analysis */}
-      <section className="space-y-4">
+      <section id="chem-mod09-sec-02" className="space-y-4 scroll-mt-24">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400 font-heading">
           <span className="w-2 h-2 rounded-full bg-cyan-400" />
           Section 02 • Molecular Multiplier k &amp; Combustion Analysis Link

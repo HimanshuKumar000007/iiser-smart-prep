@@ -372,7 +372,7 @@ export function FixedAxisAngularMomentumDetailedRead({
               }`}
             >
               <CheckCircle2 className="w-4 h-4" />
-              <span>{isCompleted ? 'Final Module Completed' : 'Mark Final Module Complete'}</span>
+              <span>{isCompleted ? 'Module Completed' : 'Mark Module Complete'}</span>
             </button>
 
             {allModulesCompleted && onNavigateToNextChapter && (

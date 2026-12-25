@@ -60,7 +60,9 @@ const ICONS: Record<string, LucideIcon> = {
   Hash,
   Boxes,
   Braces,
-  FlaskConical
+  FlaskConical,
+  AlertTriangle,
+  Compass
 };
 
 /* ── Color Palette Helper (Unslopped: Restrained Accents, Zero Neon Glows) ─── */

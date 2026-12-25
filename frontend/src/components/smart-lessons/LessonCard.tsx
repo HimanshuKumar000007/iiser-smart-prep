@@ -1,6 +1,7 @@
 import React from 'react';
 import { Clock, Target, ArrowRight, RotateCcw, Zap, BookOpen } from 'lucide-react';
 import { LessonItem } from '../../data/lessons';
+import { COMPLETION_LABELS } from './shared/completionLabels';
 import { cn } from '../../lib/utils';
 
 interface Props {
@@ -38,7 +39,7 @@ export function LessonCard({ lesson, status, onNavigate }: Props) {
   let statusColor = 'text-white/40 bg-white/5 border-white/10';
   if (status === 'completed') {
     buttonLabel = 'Review Lesson';
-    statusBadge = 'Completed ✓';
+    statusBadge = COMPLETION_LABELS.chapterCompleted;
     statusColor = 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
   } else if (status === 'in_progress') {
     buttonLabel = 'Continue';

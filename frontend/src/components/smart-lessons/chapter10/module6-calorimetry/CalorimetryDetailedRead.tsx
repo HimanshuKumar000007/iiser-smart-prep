@@ -375,7 +375,7 @@ export function CalorimetryDetailedRead({
             }`}
           >
             <CheckCircle2 className="w-4 h-4" />
-            <span>{isCompleted ? 'Module 06 Completed' : 'Mark Module 06 Complete'}</span>
+            <span>{isCompleted ? 'Module Completed' : 'Mark Module Complete'}</span>
           </button>
         </div>
 

@@ -325,7 +325,7 @@ export function Module03DetailedRead({ onNext, onPrev, isCompleted, onToggleComp
           }`}
         >
           <CheckCircle2 className="w-4 h-4" />
-          <span>{isCompleted ? 'Module Completed ✓' : 'Mark Module Complete'}</span>
+          <span>{isCompleted ? 'Module Completed' : 'Mark Module Complete'}</span>
         </button>
 
         <button

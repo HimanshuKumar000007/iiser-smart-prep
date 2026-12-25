@@ -38,7 +38,7 @@ export const Module05DetailedRead: React.FC<ModuleProps> = ({
       </div>
 
       {/* Section 01: Unified Atomic Mass Unit & Isotope Averages */}
-      <section className="space-y-4">
+      <section id="chem-mod05-sec-01" className="space-y-4 scroll-mt-24">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400 font-heading">
           <span className="w-2 h-2 rounded-full bg-cyan-400" />
           Section 01 • Carbon-12 Scale, Unified Unit u &amp; Average Atomic Mass
@@ -56,7 +56,7 @@ export const Module05DetailedRead: React.FC<ModuleProps> = ({
       </section>
 
       {/* Section 02: Molecular Mass, Formula-Unit Mass & Formula Parsing */}
-      <section className="space-y-4">
+      <section id="chem-mod05-sec-02" className="space-y-4 scroll-mt-24">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400 font-heading">
           <span className="w-2 h-2 rounded-full bg-cyan-400" />
           Section 02 • Molecular Mass, Formula-Unit Mass &amp; Complex Formula Parsing

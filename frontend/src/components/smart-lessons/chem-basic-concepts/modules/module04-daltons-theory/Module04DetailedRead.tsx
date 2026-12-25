@@ -36,7 +36,7 @@ export const Module04DetailedRead: React.FC<ModuleProps> = ({
       </div>
 
       {/* Section 01: Postulates & How They Explain Combination Laws */}
-      <section className="space-y-4">
+      <section id="chem-mod04-sec-01" className="space-y-4 scroll-mt-24">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400 font-heading">
           <span className="w-2 h-2 rounded-full bg-cyan-400" />
           Section 01 • Historical Postulates &amp; Explanation of Chemical Laws
@@ -52,7 +52,7 @@ export const Module04DetailedRead: React.FC<ModuleProps> = ({
       </section>
 
       {/* Section 02: Limitations & Modern Interpretation */}
-      <section className="space-y-4">
+      <section id="chem-mod04-sec-02" className="space-y-4 scroll-mt-24">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400 font-heading">
           <span className="w-2 h-2 rounded-full bg-cyan-400" />
           Section 02 • Limitations, Isotopes, Isobars &amp; Modern View

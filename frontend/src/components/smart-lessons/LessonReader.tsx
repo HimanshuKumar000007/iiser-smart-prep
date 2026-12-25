@@ -31,7 +31,20 @@ import { QuizResultsScreen } from './QuizResultsScreen';
 import { ChapterQuizActiveTimer } from './chapterQuizTimer';
 import type { TimingReliabilityReport } from '../../types/metrics';
 import { QuizMathText } from './shared/QuizMathText';
+import { ConceptTargetBanner } from './shared/ConceptTargetBanner';
+import {
+  resolveConceptNavigationTarget,
+  type ConceptNavigationTarget,
+} from '../../data/conceptNavigationMap';
+import {
+  COMPLETION_LABELS,
+  formatChapterQuizStatusBadge,
+} from './shared/completionLabels';
 import { cn, getApiBase } from '../../lib/utils';
+import type { DashboardData } from '../../hooks/useDashboardData';
+import type { SlsDashboardData } from '../../types/sls';
+import type { StudentActionPlan } from '../../hooks/useStudentActionPlan';
+import type { PlannedSessionSummary } from '../dashboard/learningState';
 import { invalidateStudentResources } from '../../hooks/useStudentResource';
 
 // ── Lazy-loaded lesson detail components (one chunk per chapter) ──────────────
@@ -119,17 +132,44 @@ function ChapterSkeleton() {
   );
 }
 
+export interface StudyPlanRecommendationContext {
+  dashboardData?: DashboardData | null;
+  slsData?: SlsDashboardData | null;
+  plan?: StudentActionPlan | null;
+  planReady?: boolean;
+  todaySessions?: PlannedSessionSummary[];
+  overdueSessions?: PlannedSessionSummary[];
+  weekSessions?: PlannedSessionSummary[];
+}
+
 interface Props {
   entitlement: Entitlement;
   lessonId: string;
   onNavigate?: (view: string) => void;
   /** When true, bypasses the 90% scroll gate and opens the quiz section immediately. */
   startAtQuiz?: boolean;
+  targetTopicId?: string | null;
+  targetModule?: number | null;
+  targetAnchorId?: string | null;
+  targetQuestionId?: string | null;
+  studyPlanContext?: StudyPlanRecommendationContext | null;
   completedLessons?: string[];
   onLessonCompleted?: (chapterId: string, completed: boolean) => void;
 }
 
-export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = false, completedLessons, onLessonCompleted }: Props) {
+export function LessonReader({
+  entitlement,
+  lessonId,
+  onNavigate,
+  startAtQuiz = false,
+  targetTopicId = null,
+  targetModule = null,
+  targetAnchorId = null,
+  targetQuestionId = null,
+  studyPlanContext = null,
+  completedLessons,
+  onLessonCompleted,
+}: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const startTimeRef = useRef(Date.now());
 
@@ -172,6 +212,7 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
   const [completionError, setCompletionError] = useState<string | null>(null);
   const [moduleProgress, setModuleProgress] = useState<ModuleCompletionReport | null>(null);
   const [showChapterQuiz, setShowChapterQuiz] = useState<boolean>(startAtQuiz);
+  const [dismissedTargetKey, setDismissedTargetKey] = useState<string | null>(null);
   const completionSavingRef = useRef(false);
 
   const [masteryInfo, setMasteryInfo] = useState<any>(null);
@@ -239,12 +280,45 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
   useEffect(() => {
     setModuleProgress(null);
     setShowChapterQuiz(startAtQuiz);
+    setDismissedTargetKey(null);
     if (startAtQuiz) {
       setTimeout(() => {
         document.getElementById('sls-quiz-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 150);
     }
-  }, [lesson.id, startAtQuiz]);
+  }, [lesson.id, startAtQuiz, targetTopicId, targetAnchorId]);
+
+  const activeTargetKey = targetTopicId ? `${lesson.id}::${targetTopicId}::${targetAnchorId ?? ''}` : null;
+  const conceptTarget: ConceptNavigationTarget | null = useMemo(() => {
+    if (!targetTopicId || (activeTargetKey && dismissedTargetKey === activeTargetKey)) {
+      return null;
+    }
+    const base = resolveConceptNavigationTarget({
+      subject: lesson.subject,
+      chapterId: lesson.id,
+      topicId: targetTopicId,
+    });
+    if (targetModule || targetAnchorId) {
+      return {
+        ...base,
+        moduleNumber: targetModule ?? base.moduleNumber,
+        anchorId: targetAnchorId ?? base.anchorId,
+        exactMatch: Boolean((targetModule ?? base.moduleNumber) && (targetAnchorId ?? base.anchorId)),
+      };
+    }
+    return base;
+  }, [lesson.subject, lesson.id, targetTopicId, targetModule, targetAnchorId, activeTargetKey, dismissedTargetKey]);
+
+  const handleOpenQuizExplanation = useCallback(() => {
+    setShowChapterQuiz(true);
+    setTimeout(() => {
+      document.getElementById('sls-quiz-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
+  }, []);
+
+  const handleDismissConceptTarget = useCallback(() => {
+    if (activeTargetKey) setDismissedTargetKey(activeTargetKey);
+  }, [activeTargetKey]);
 
   const handleModuleProgressChange = useCallback((report: ModuleCompletionReport) => {
     setModuleProgress(prev => {
@@ -1085,8 +1159,8 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
 
   /** Renders the lazy chapter detail component, or null if none matched. */
   function renderChapter() {
-    if (isUnitsLesson)              return <UnitsLessonDetail isCompleted={isCompleted} onNavigate={onNavigate} onCompletionChange={(done) => { if (done && !manualCompleted) void handleToggleChapterCompletion(true); }} onModuleProgressChange={handleModuleProgressChange} />;
-    if (isMotionStraightLesson)     return <MotionStraightLessonDetail isCompleted={isCompleted} onNavigate={onNavigate} />;
+    if (isUnitsLesson)              return <UnitsLessonDetail isCompleted={isCompleted} onNavigate={onNavigate} onCompletionChange={(done) => { if (done && !manualCompleted) void handleToggleChapterCompletion(true); }} onModuleProgressChange={handleModuleProgressChange} conceptTarget={conceptTarget} onOpenQuizExplanation={handleOpenQuizExplanation} onDismissConceptTarget={handleDismissConceptTarget} />;
+    if (isMotionStraightLesson)     return <MotionStraightLessonDetail isCompleted={isCompleted} onNavigate={onNavigate} conceptTarget={conceptTarget} onOpenQuizExplanation={handleOpenQuizExplanation} onDismissConceptTarget={handleDismissConceptTarget} />;
     if (isMotionPlaneLesson)        return <MotionPlaneLessonDetail isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isMechanicsLesson)          return <MechanicsLessonDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isWorkEnergyLesson)         return <WorkEnergyLessonDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
@@ -1113,7 +1187,7 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
     if (isAtomsLesson)              return <AtomsDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isNucleiLesson)             return <NucleiDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isSemiconductorLesson)      return <SemiconductorDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
-    if (isSetsLesson)               return <SetsDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} onCompletionChange={(done) => { if (done && !manualCompleted) void handleToggleChapterCompletion(true); }} onModuleProgressChange={handleModuleProgressChange} />;
+    if (isSetsLesson)               return <SetsDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} onCompletionChange={(done) => { if (done && !manualCompleted) void handleToggleChapterCompletion(true); }} onModuleProgressChange={handleModuleProgressChange} conceptTarget={conceptTarget} onOpenQuizExplanation={handleOpenQuizExplanation} onDismissConceptTarget={handleDismissConceptTarget} />;
     if (isPermCombLesson)           return <PermCombBinomialDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isComplexLesson)            return <ComplexQuadraticsDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isTrigLesson)               return <TrigInverseDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
@@ -1127,7 +1201,7 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
     if (isIntegLesson)              return <IntegrationApplicationsDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isDiffEqLesson)             return <DifferentialEquationsDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isStatsProbLesson)          return <StatsProbLPDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
-    if (isBasicConceptsLesson)      return <BasicConceptsChemistryDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} onCompletionChange={(done) => { if (done && !manualCompleted) void handleToggleChapterCompletion(true); }} onModuleProgressChange={handleModuleProgressChange} />;
+    if (isBasicConceptsLesson)      return <BasicConceptsChemistryDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} onCompletionChange={(done) => { if (done && !manualCompleted) void handleToggleChapterCompletion(true); }} onModuleProgressChange={handleModuleProgressChange} conceptTarget={conceptTarget} onOpenQuizExplanation={handleOpenQuizExplanation} onDismissConceptTarget={handleDismissConceptTarget} />;
     if (isAtomStructureLesson)      return <AtomStructureDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isPeriodicLesson)           return <PeriodicityDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isChemicalBondingLesson)    return <ChemicalBondingDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
@@ -1146,7 +1220,7 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
     if (isAldehydesKetonesLesson)   return <AldehydesKetonesDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isAminesLesson)             return <AminesDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isBiomoleculesLesson)       return <BiomoleculesDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
-    if (isDiversityLesson)          return <DiversityDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} onCompletionChange={(done) => { if (done && !manualCompleted) void handleToggleChapterCompletion(true); }} onModuleProgressChange={handleModuleProgressChange} />;
+    if (isDiversityLesson)          return <DiversityDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} onCompletionChange={(done) => { if (done && !manualCompleted) void handleToggleChapterCompletion(true); }} onModuleProgressChange={handleModuleProgressChange} conceptTarget={conceptTarget} onOpenQuizExplanation={handleOpenQuizExplanation} onDismissConceptTarget={handleDismissConceptTarget} />;
     if (isStructuralLesson)         return <StructuralOrganisationDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isCellLesson)               return <CellDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isPlantPhysioLesson)        return <PlantPhysiologyDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
@@ -1178,6 +1252,7 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
           attemptId:       frozenAttempt.attemptId ?? null,
         }}
         isPro={isPro}
+        studyPlanContext={studyPlanContext}
         onNavigate={onNavigate}
         onRetakeQuiz={() => {
           // Reset only quiz-attempt state. Keep scrollProgress=100 and
@@ -1327,8 +1402,20 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
     );
   }
 
+  const hasSelfBannerComponent =
+    isUnitsLesson || isMotionStraightLesson || isSetsLesson || isBasicConceptsLesson || isDiversityLesson;
+
   return (
     <div ref={containerRef} className={cn("lesson-reader-container mx-auto w-full", hasDetailComponent ? "max-w-none px-0 mt-0 space-y-0 pb-0" : "max-w-4xl px-2 sm:px-4 lg:px-0 mt-2 space-y-6 pb-32 lg:pb-8")}>
+      {!hasSelfBannerComponent && conceptTarget && (
+        <div className={hasDetailComponent ? "w-full max-w-5xl mx-auto px-3 sm:px-6 pt-3" : ""}>
+          <ConceptTargetBanner
+            target={conceptTarget}
+            onOpenQuizExplanation={handleOpenQuizExplanation}
+            onDismiss={handleDismissConceptTarget}
+          />
+        </div>
+      )}
       
       {/* ── Lazy chapter detail (Suspense shows skeleton while chunk downloads) ── */}
       <Suspense fallback={<ChapterSkeleton />}>
@@ -1936,12 +2023,14 @@ export function LessonReader({ entitlement, lessonId, onNavigate, startAtQuiz = 
                   <div>
                     <p className="lr-completion-badge">
                       {loadingMastery
-                        ? 'Chapter completed · Checking quiz status…'
-                        : isAssessed
-                          ? 'Chapter completed · Quiz attempted'
-                          : 'Chapter completed · Quiz pending'}
+                        ? `${COMPLETION_LABELS.chapterCompleted} · Checking quiz status…`
+                        : formatChapterQuizStatusBadge({
+                            chapterCompleted: true,
+                            quizAttempted: isAssessed,
+                            loading: false,
+                          })}
                     </p>
-                    <h3 className="lr-completion-title">Chapter completed!</h3>
+                    <h3 className="lr-completion-title">{COMPLETION_LABELS.chapterCompleted}</h3>
                     <p className="lr-completion-sub">
                       {hasModuleTracking
                         ? `You've completed all ${totalModulesCount} learning ${totalModulesCount === 1 ? 'module' : 'modules'} in ${lesson.title}.`

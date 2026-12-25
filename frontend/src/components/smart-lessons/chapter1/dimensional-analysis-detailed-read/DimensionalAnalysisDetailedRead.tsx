@@ -25,6 +25,8 @@ import {
   ANALYSIS_REVISION_SUMMARY
 } from './dimensionalAnalysisDetailedReadData';
 import { AnalysisSolvedExamplesAccordion } from './AnalysisSolvedExamplesAccordion';
+import { ModuleCompletionButton } from '../../shared/ModuleCompletionButton';
+import { COMPLETION_LABELS } from '../../shared/completionLabels';
 
 interface DimensionalAnalysisDetailedReadProps {
   isCompleted: boolean;
@@ -625,7 +627,7 @@ export function DimensionalAnalysisDetailedRead({
             </div>
           </div>
 
-          {/* Complete Chapter 1 Banner */}
+          {/* Complete Module 05 Banner */}
           <div className="p-5 rounded-2xl bg-gradient-to-r from-emerald-500/15 via-cyan-500/15 to-violet-500/15 border border-emerald-500/30 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-300 shrink-0">
@@ -633,28 +635,30 @@ export function DimensionalAnalysisDetailedRead({
               </div>
               <div>
                 <h4 className="text-[15px] font-bold text-white font-heading">
-                  {isCompleted ? 'Final module completed' : 'Final module of Chapter 01'}
+                  {isCompleted
+                    ? COMPLETION_LABELS.moduleCompleted
+                    : hasNextConcept
+                    ? 'Complete Module 05: Dimensional Analysis'
+                    : 'Final module of Chapter 01'}
                 </h4>
                 <p className="text-[12.5px] text-emerald-200/80">
                   {isCompleted
-                    ? 'You have completed this reading module in Units, Measurements & Error Analysis. Check your chapter summary below to take the chapter quiz.'
+                    ? hasNextConcept
+                      ? 'Module 05 completed! Continue to Module 06 — Measurement Errors & Error Propagation.'
+                      : 'You have completed this reading module in Units, Measurements & Error Analysis. Check your chapter summary below to take the chapter quiz.'
+                    : hasNextConcept
+                    ? 'Mark Module 05 complete, then advance to Measurement Errors & Error Propagation.'
                     : 'You have reached the concluding module of Chapter 01. Mark this module complete to finish reading.'}
                 </p>
               </div>
             </div>
 
             <div className="shrink-0 flex items-center gap-2">
-              <button
-                onClick={onToggleComplete}
-                className={`px-5 py-2.5 rounded-xl font-bold text-[13px] transition-all flex items-center gap-2 cursor-pointer shadow-md ${
-                  isCompleted
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30'
-                    : 'bg-emerald-500 text-black hover:bg-emerald-400 font-bold'
-                }`}
-              >
-                <Check className="w-4 h-4" />
-                <span>{isCompleted ? 'Lesson Completed' : 'Mark Lesson Complete'}</span>
-              </button>
+              <ModuleCompletionButton
+                isCompleted={isCompleted}
+                onToggle={onToggleComplete}
+                variant="banner"
+              />
             </div>
           </div>
 
@@ -675,7 +679,7 @@ export function DimensionalAnalysisDetailedRead({
                 onClick={onNextConcept}
                 className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-600 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black font-extrabold text-[13px] font-heading transition-all flex items-center gap-2 cursor-pointer shadow-lg shadow-amber-500/20"
               >
-                <span>Next Concept</span>
+                <span>Next: Measurement Errors &amp; Propagation</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             ) : (

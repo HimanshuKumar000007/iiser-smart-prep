@@ -317,7 +317,7 @@ export function SimpleHarmonicMotionDetailedRead({
             }`}
           >
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            <span>{isCompleted ? 'Module 02 Completed' : 'Mark Module 02 as Complete'}</span>
+            <span>{isCompleted ? 'Module Completed' : 'Mark Module Complete'}</span>
           </button>
 
           {hasNextConcept && (

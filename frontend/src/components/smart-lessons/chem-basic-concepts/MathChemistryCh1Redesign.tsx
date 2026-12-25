@@ -19,6 +19,9 @@ import { FormulasTab } from './FormulasTab';
 import { ConceptMapTab } from './ConceptMapTab';
 import { PracticeTab } from './PracticeTab';
 import { useModuleCompletion, type ModuleCompletionReport } from '../shared/useModuleCompletion';
+import type { ConceptNavigationTarget } from '../../../data/conceptNavigationMap';
+import { useConceptTargetScroll } from '../shared/useConceptTargetScroll';
+import { ConceptTargetBanner } from '../shared/ConceptTargetBanner';
 
 export type ChemCh1TabType = 'read' | 'notes' | 'formulas' | 'concept_map' | 'practice';
 
@@ -29,6 +32,9 @@ export interface MathChemistryCh1RedesignProps {
   isCompleted?: boolean;
   onCompletionChange?: (completed: boolean) => void;
   onModuleProgressChange?: (progress: ModuleCompletionReport) => void;
+  conceptTarget?: ConceptNavigationTarget | null;
+  onOpenQuizExplanation?: () => void;
+  onDismissConceptTarget?: () => void;
 }
 
 const STORAGE_CONCEPT_KEY = 'chem_ch1_current_concept';
@@ -41,9 +47,18 @@ export const MathChemistryCh1Redesign: React.FC<MathChemistryCh1RedesignProps> =
   isCompleted = false,
   onCompletionChange,
   onModuleProgressChange,
+  conceptTarget = null,
+  onOpenQuizExplanation,
+  onDismissConceptTarget,
 }) => {
   const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
     try {
+      if (conceptTarget?.moduleNumber && conceptTarget.moduleNumber >= 1 && conceptTarget.moduleNumber <= CHEM_CH1_MODULES.length) {
+        return conceptTarget.moduleNumber - 1;
+      }
+      if (conceptTarget && !conceptTarget.exactMatch) {
+        return 0;
+      }
       if (typeof window !== 'undefined') {
         const urlParams = new URLSearchParams(window.location.search);
         const conceptParam = urlParams.get('concept');
@@ -64,6 +79,7 @@ export const MathChemistryCh1Redesign: React.FC<MathChemistryCh1RedesignProps> =
   });
 
   const [activeTab, setActiveTab] = useState<ChemCh1TabType>(() => {
+    if (conceptTarget?.topicId) return 'read';
     try {
       const saved = localStorage.getItem(STORAGE_TAB_KEY);
       const validTabs: ChemCh1TabType[] = ['read', 'notes', 'formulas', 'concept_map', 'practice'];
@@ -177,6 +193,23 @@ export const MathChemistryCh1Redesign: React.FC<MathChemistryCh1RedesignProps> =
       // ignore
     }
   }, [activeTab]);
+
+  useEffect(() => {
+    if (!conceptTarget?.topicId) return;
+    setActiveTab('read');
+    if (conceptTarget.moduleNumber && conceptTarget.moduleNumber >= 1 && conceptTarget.moduleNumber <= CHEM_CH1_MODULES.length) {
+      setCurrentConceptIndex(conceptTarget.moduleNumber - 1);
+    } else if (!conceptTarget.exactMatch) {
+      setCurrentConceptIndex(0);
+    }
+  }, [conceptTarget?.topicId, conceptTarget?.moduleNumber, conceptTarget?.anchorId, conceptTarget?.exactMatch]);
+
+  useConceptTargetScroll({
+    anchorId: conceptTarget?.anchorId,
+    topicId: conceptTarget?.topicId,
+    enabled: activeTab === 'read' && Boolean(conceptTarget?.anchorId),
+    activeKey: `${currentConceptIndex}-${conceptTarget?.anchorId ?? ''}`,
+  });
 
   const partAModules = CHEM_CH1_MODULES.slice(0, 4);
   const partBModules = CHEM_CH1_MODULES.slice(4, 8);
@@ -380,12 +413,20 @@ export const MathChemistryCh1Redesign: React.FC<MathChemistryCh1RedesignProps> =
         }`}
       >
         {activeTab === 'read' && (
-          <ReadTab
-            currentConceptIndex={currentConceptIndex}
-            onSelectConcept={handleSelectConcept}
-            isCompleted={completedConcepts[currentConceptIndex]}
-            onToggleComplete={() => handleToggleComplete(currentConceptIndex)}
-          />
+          <>
+            <ConceptTargetBanner
+              target={conceptTarget}
+              onOpenQuizExplanation={onOpenQuizExplanation}
+              onDismiss={onDismissConceptTarget}
+              className="mb-5"
+            />
+            <ReadTab
+              currentConceptIndex={currentConceptIndex}
+              onSelectConcept={handleSelectConcept}
+              isCompleted={completedConcepts[currentConceptIndex]}
+              onToggleComplete={() => handleToggleComplete(currentConceptIndex)}
+            />
+          </>
         )}
         {activeTab === 'notes' && <NotesTab onBackToRead={() => setActiveTab('read')} />}
         {activeTab === 'formulas' && <FormulasTab onBackToRead={() => setActiveTab('read')} />}

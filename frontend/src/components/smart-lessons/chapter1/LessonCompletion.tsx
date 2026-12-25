@@ -27,12 +27,12 @@ export function LessonCompletion({
         {isCompleted ? (
           <>
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            <span>Completed (Click to Revisit)</span>
+            <span>Module Completed</span>
           </>
         ) : (
           <>
             <Check className="w-4 h-4 text-emerald-400" />
-            <span>Mark as Complete</span>
+            <span>Mark Module Complete</span>
           </>
         )}
       </button>

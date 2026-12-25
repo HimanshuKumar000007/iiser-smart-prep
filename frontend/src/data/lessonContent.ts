@@ -245,7 +245,7 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         topicId: 'screw-gauge-reading',
         difficulty: 'hard' as const,
         estimatedTimeSeconds: 135,
-        question: 'The pitch of a screw gauge is 0.5 mm and there are 100 divisions on its circular scale. When the circular scale is fully closed without any object, the 95th division on the circular scale aligns with the reference line (representing a negative zero error). When measuring the thickness of a glass plate, the main scale shows 4 divisions, and the 30th circular scale division aligns with the reference line. The actual thickness of the glass plate is:',
+        question: 'The pitch of a screw gauge is 0.5 mm (1 main scale division = 0.5 mm) and there are 100 divisions on its circular scale. When the circular scale is fully closed without any object, the 95th division on the circular scale aligns with the reference line (representing a negative zero error). When measuring the thickness of a glass plate, the main scale shows 4 divisions, and the 30th circular scale division aligns with the reference line. The actual thickness of the glass plate is:',
         options: ['2.175 mm', '2.125 mm', '2.150 mm', '2.225 mm'],
         correctAnswerIndex: 0,
         explanation: 'Least Count (LC) = Pitch / divisions = 0.5 mm / 100 = 0.005 mm. Zero error: Since the 95th division aligns with the reference line when closed, the zero of the scale is 5 divisions above the line, indicating a negative zero error. Zero Error = -(100 - 95) * LC = -5 * 0.005 mm = -0.025 mm. Measured Main Scale Reading (MSR) = 4 divisions * 0.5 mm = 2.0 mm. Circular Scale Reading (CSR) = 30. Observed Reading = MSR + (CSR * LC) = 2.0 mm + (30 * 0.005 mm) = 2.15 mm. Corrected Reading = Observed Reading - Zero Error = 2.15 mm - (-0.025 mm) = 2.175 mm.'
@@ -265,7 +265,7 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         topicId: 'significant-figures-arithmetic',
         difficulty: 'hard' as const,
         estimatedTimeSeconds: 150,
-        question: 'Calculate the density of a cube of mass M = (5.30 ± 0.05) g and side L = (1.20 ± 0.02) cm. The correct expression for the density with absolute error is:',
+        question: 'Calculate the density of a cube of mass M = (5.30 ± 0.05) g and side L = (1.20 ± 0.02) cm (round the mean density to 3 significant figures and express the maximum absolute error to the matching 2 decimal places):',
         options: ['(3.07 ± 0.18) g/cm³', '(3.07 ± 0.07) g/cm³', '(3.1 ± 0.2) g/cm³', '(3.067 ± 0.182) g/cm³'],
         correctAnswerIndex: 0,
         explanation: 'Density ρ = M / V = M / L³. The average density is ρ = 5.30 g / (1.20 cm)³ = 5.30 / 1.728 = 3.0671 g/cm³. Since both M and L have 3 significant figures, ρ must be rounded to 3 significant figures: ρ = 3.07 g/cm³. Now calculate the error: Δρ/ρ = ΔM/M + 3 * (ΔL/L) = 0.05 / 5.30 + 3 * (0.02 / 1.20) = 0.00943 + 0.05000 = 0.05943. The absolute error is: Δρ = ρ * 0.05943 = 3.0671 * 0.05943 = 0.1823 g/cm³. Reporting this to 2 decimal places to match the rounded value of density, we get Δρ = 0.18 g/cm³. So, the density is (3.07 ± 0.18) g/cm³.'

@@ -1,6 +1,7 @@
 import React from 'react';
 import { MathSetsRedesign } from './math-sets/MathSetsRedesign';
 import type { ModuleCompletionReport } from './shared/useModuleCompletion';
+import type { ConceptNavigationTarget } from '../../data/conceptNavigationMap';
 
 interface SetsDetailProps {
   progress?: number;
@@ -8,6 +9,9 @@ interface SetsDetailProps {
   onNavigate?: (view: string) => void;
   onCompletionChange?: (completed: boolean) => void;
   onModuleProgressChange?: (progress: ModuleCompletionReport) => void;
+  conceptTarget?: ConceptNavigationTarget | null;
+  onOpenQuizExplanation?: () => void;
+  onDismissConceptTarget?: () => void;
 }
 
 export const SetsDetail: React.FC<SetsDetailProps> = ({
@@ -15,6 +19,9 @@ export const SetsDetail: React.FC<SetsDetailProps> = ({
   onNavigate,
   onCompletionChange,
   onModuleProgressChange,
+  conceptTarget,
+  onOpenQuizExplanation,
+  onDismissConceptTarget,
 }) => {
   return (
     <MathSetsRedesign
@@ -22,6 +29,9 @@ export const SetsDetail: React.FC<SetsDetailProps> = ({
       onNavigate={onNavigate}
       onCompletionChange={onCompletionChange}
       onModuleProgressChange={onModuleProgressChange}
+      conceptTarget={conceptTarget}
+      onOpenQuizExplanation={onOpenQuizExplanation}
+      onDismissConceptTarget={onDismissConceptTarget}
     />
   );
 };

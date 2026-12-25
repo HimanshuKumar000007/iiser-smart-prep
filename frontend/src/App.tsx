@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useDashboardData } from './hooks/useDashboardData';
 import { useSlsDashboard } from './hooks/useSlsDashboard';
 import { useSlsMyPath } from './hooks/useSlsMyPath';
@@ -35,6 +35,9 @@ import { currentUser } from './data/mockData';
 import { ThemeProvider } from './context/ThemeContext';
 import { Analytics } from './lib/analytics';
 import { getStoredStudentEmail } from './lib/studentSession';
+import { parseSmartLessonRoute } from './data/conceptNavigationMap';
+import { computePlannerScheduleForToday, dateKey, istDateKey } from './components/dashboard/aiPathGenerator';
+import { libraryData } from './components/dashboard/lessonLibrary';
 import { cn } from './lib/utils';
  
 function DashboardApp() {
@@ -280,7 +283,11 @@ function DashboardApp() {
   const isWeak = currentView === 'weak_areas';
   const isLibrary = currentView.startsWith('smart_lessons');
   const isPath = currentView === 'path';
-  const path = useSlsMyPath(isHome || isPath);
+  const isLessonReader =
+    currentView === 'lesson_reader' ||
+    currentView.startsWith('/smart-lessons/') ||
+    currentView.startsWith('lesson_reader:');
+  const path = useSlsMyPath(isHome || isPath || isLessonReader);
   const isMocks = currentView === 'mock_tests' || currentView.startsWith('mock_tests:');
   const isPapers = currentView === 'pyqs' || currentView.startsWith('pyqs:');
   const isPerformance = currentView === 'analytics';
@@ -364,6 +371,32 @@ function DashboardApp() {
     refresh: refreshActionPlan,
   } = useStudentActionPlan();
 
+  const lessonPlanTodayKey = istDateKey(new Date());
+  const lessonStudyPlanContext = useMemo(() => {
+    if (!isLessonReader) return null;
+    const planReady = path.phase === 'ready';
+    const library = libraryData(dashboardData, slsData, entitlement.isPro, actionPlan);
+    const snapshot = computePlannerScheduleForToday({
+      plannerData: path.data,
+      planReady,
+      library,
+      dashboardData,
+      slsData,
+      startedAt: entitlement.startedAt,
+    });
+    return {
+      dashboardData,
+      slsData,
+      plan: actionPlan,
+      planReady,
+      todaySessions: snapshot.todaySessions.map(row => ({ ...row, dayKey: snapshot.todayKey })),
+      overdueSessions: snapshot.overdueSessions,
+      weekSessions: snapshot.week.flatMap((rows, dIdx) =>
+        rows.map(row => ({ ...row, dayKey: dateKey(snapshot.dates[dIdx]) }))
+      ),
+    };
+  }, [isLessonReader, path.phase, path.data, dashboardData, slsData, entitlement.isPro, entitlement.startedAt, actionPlan, lessonPlanTodayKey]);
+
   const [isImprovementModalOpen, setIsImprovementModalOpen] = useState(false);
 
   // Automatic unprompted popup completely disabled.
@@ -390,13 +423,19 @@ function DashboardApp() {
       refreshActionPlan();
     }
     
-    setTimeout(() => {
-      const scrollContainer = document.querySelector('main') || document.querySelector('.overflow-y-auto');
-      if (scrollContainer) {
-        scrollContainer.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, 50);
+    const parsedTarget =
+      view.startsWith('/smart-lessons/') || view.startsWith('lesson_reader:')
+        ? parseSmartLessonRoute(view)
+        : null;
+    if (!parsedTarget?.targetAnchorId && !parsedTarget?.targetTopicId) {
+      setTimeout(() => {
+        const scrollContainer = document.querySelector('main') || document.querySelector('.overflow-y-auto');
+        if (scrollContainer) {
+          scrollContainer.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }, 50);
+    }
   };
 
   const handleNavigate = (view: string) => {
@@ -440,14 +479,15 @@ function DashboardApp() {
         {/* Full-bleed AI Study Assistant Workspace */}
         {isAiView ? (
           <AiTutorHub onNavigate={handleNavigate} dashboardData={dashboardData} />
-        ) : (currentView === 'lesson_reader' || currentView.startsWith('/smart-lessons/') || currentView.startsWith('lesson_reader:')) ? (() => {
-          // Parse optional ::quiz suffix: "/smart-lessons/phy_thermo::quiz"
-          const rawId = currentView
-            .replace('/smart-lessons/', '')
-            .replace('lesson_reader:', '')
-            .replace('lesson_reader', '');
-          const startAtQuiz = rawId.endsWith('::quiz');
-          const lessonId = rawId.replace('::quiz', '');
+        ) : isLessonReader ? (() => {
+          const {
+            lessonId,
+            startAtQuiz,
+            targetTopicId,
+            targetModule,
+            targetAnchorId,
+            targetQuestionId,
+          } = parseSmartLessonRoute(currentView);
           const isUnitsRedesign =
             lessonId.startsWith('phy_') ||
             lessonId === 'phy_units' ||
@@ -472,6 +512,11 @@ function DashboardApp() {
                 onNavigate={handleNavigate}
                 lessonId={lessonId}
                 startAtQuiz={startAtQuiz}
+                targetTopicId={targetTopicId}
+                targetModule={targetModule}
+                targetAnchorId={targetAnchorId}
+                targetQuestionId={targetQuestionId}
+                studyPlanContext={lessonStudyPlanContext}
                 completedLessons={dashboardData?.completed_lessons}
                 onLessonCompleted={() => {
                   refreshDashboard();

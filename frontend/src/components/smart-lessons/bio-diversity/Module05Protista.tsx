@@ -72,7 +72,7 @@ export const Module05Protista: React.FC = () => {
 
   return (
     <div className="space-y-6 text-[15px] sm:text-[15.5px] leading-[1.75] text-[#CBD5E1]">
-      <section className="space-y-3">
+      <section id="bio-mod05-sec-01" className="space-y-3 scroll-mt-24">
         <h3 className="text-base sm:text-lg font-bold text-white font-heading">
           1. Five Major NCERT Groups of Unicellular Eukaryotes
         </h3>

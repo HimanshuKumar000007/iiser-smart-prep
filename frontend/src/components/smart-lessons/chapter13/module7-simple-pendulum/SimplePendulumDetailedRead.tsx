@@ -358,7 +358,7 @@ export function SimplePendulumDetailedRead({
             }`}
           >
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            <span>{isCompleted ? 'Chapter 13 Mastery Completed!' : 'Mark Module 07 as Complete'}</span>
+            <span>{isCompleted ? 'Module Completed' : 'Mark Module Complete'}</span>
           </button>
         </div>
       </section>

@@ -21,6 +21,9 @@ import { ConceptMapTab } from './ConceptMapTab';
 import { PracticeTab } from './PracticeTab';
 import { ConceptNavigator } from './ConceptNavigator';
 import { useModuleCompletion, type ModuleCompletionReport } from '../shared/useModuleCompletion';
+import type { ConceptNavigationTarget } from '../../../data/conceptNavigationMap';
+import { useConceptTargetScroll } from '../shared/useConceptTargetScroll';
+import { ConceptTargetBanner } from '../shared/ConceptTargetBanner';
 
 export type Chapter1TabType = 'read' | 'notes' | 'formulas' | 'concept_map' | 'practice';
 
@@ -29,6 +32,9 @@ interface Chapter1RedesignProps {
   isCompleted?: boolean;
   onCompletionChange?: (completed: boolean) => void;
   onModuleProgressChange?: (progress: ModuleCompletionReport) => void;
+  conceptTarget?: ConceptNavigationTarget | null;
+  onOpenQuizExplanation?: () => void;
+  onDismissConceptTarget?: () => void;
 }
 
 export function Chapter1Redesign({
@@ -36,10 +42,19 @@ export function Chapter1Redesign({
   isCompleted = false,
   onCompletionChange,
   onModuleProgressChange,
+  conceptTarget = null,
+  onOpenQuizExplanation,
+  onDismissConceptTarget,
 }: Chapter1RedesignProps) {
   // ── State Persistence ──────────────────────────────────────────────────────
   const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
     try {
+      if (conceptTarget?.moduleNumber && conceptTarget.moduleNumber >= 1 && conceptTarget.moduleNumber <= CONCEPTS.length) {
+        return conceptTarget.moduleNumber - 1;
+      }
+      if (conceptTarget && !conceptTarget.exactMatch) {
+        return 0;
+      }
       if (typeof window !== 'undefined') {
         const urlParams = new URLSearchParams(window.location.search);
         const conceptParam = urlParams.get('concept');
@@ -51,13 +66,14 @@ export function Chapter1Redesign({
         }
       }
       const saved = localStorage.getItem('chapter1_current_concept');
-      return saved !== null ? parseInt(saved, 10) : 0;
+      return saved !== null ? Math.min(CONCEPTS.length - 1, Math.max(0, parseInt(saved, 10) || 0)) : 0;
     } catch {
       return 0;
     }
   });
 
   const [activeTab, setActiveTab] = useState<Chapter1TabType>(() => {
+    if (conceptTarget?.topicId) return 'read';
     try {
       if (typeof window !== 'undefined') {
         const urlParams = new URLSearchParams(window.location.search);
@@ -81,15 +97,38 @@ export function Chapter1Redesign({
     completedConcepts,
     completedCount,
     progressPercentage,
+    legacyPreserved,
+    newModulesAvailable,
+    pendingNewModules,
     toggleModuleComplete,
   } = useModuleCompletion({
+    chapterId: 'phy_units',
+    subject: 'Physics',
     totalModules: CONCEPTS.length,
+    legacyModuleCount: 5,
     completedStorageKey: 'chapter1_completed_concepts',
     conceptStorageKey: 'chapter1_current_concept',
     tabStorageKey: 'chapter1_active_tab',
     isCompleted,
     onCompletionChange,
     onModuleProgressChange,
+  });
+
+  useEffect(() => {
+    if (!conceptTarget?.topicId) return;
+    setActiveTab('read');
+    if (conceptTarget.moduleNumber && conceptTarget.moduleNumber >= 1 && conceptTarget.moduleNumber <= CONCEPTS.length) {
+      setCurrentConceptIndex(conceptTarget.moduleNumber - 1);
+    } else if (!conceptTarget.exactMatch) {
+      setCurrentConceptIndex(0);
+    }
+  }, [conceptTarget?.topicId, conceptTarget?.moduleNumber, conceptTarget?.anchorId, conceptTarget?.exactMatch]);
+
+  useConceptTargetScroll({
+    anchorId: conceptTarget?.anchorId,
+    topicId: conceptTarget?.topicId,
+    enabled: activeTab === 'read' && Boolean(conceptTarget?.anchorId),
+    activeKey: `${currentConceptIndex}-${conceptTarget?.anchorId ?? ''}`,
   });
 
   const [isMobileOutlineOpen, setIsMobileOutlineOpen] = useState(false);
@@ -244,24 +283,24 @@ export function Chapter1Redesign({
 
       {/* Chapter Title & Description Card (Hidden on mobile when in concept_map to let the map start immediately) */}
       <div className={`w-full max-w-5xl mx-auto px-3 sm:px-6 pt-3 sm:pt-6 pb-2 box-border ${(activeTab === 'concept_map' || activeTab === 'notes') ? 'hidden sm:block' : ''}`}>
-        <div className="p-4 sm:p-7 rounded-2xl sm:rounded-3xl bg-gradient-to-r from-[#120F08] via-[#0D0B1C] to-[#070A18] border border-white/10 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6 box-border">
-          <div className="space-y-1.5 flex-1 min-w-0">
+        <div className="p-4 sm:p-7 rounded-2xl sm:rounded-3xl bg-gradient-to-r from-[#120F08] via-[#0D0B1C] to-[#070A18] border border-white/10 shadow-xl flex flex-col gap-4 sm:gap-5 box-border">
+          <div className="space-y-1.5 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="px-2.5 py-0.5 rounded-full text-[10px] sm:text-[10.5px] font-mono font-bold uppercase bg-amber-500/15 text-amber-300 border border-amber-500/30">
                 IISER IAT Physics • Chapter 01
               </span>
-              <span className="text-[11px] sm:text-xs text-white/40 font-mono">5 Core Modules</span>
+              <span className="text-[11px] sm:text-xs text-white/40 font-mono">{CONCEPTS.length} Core Modules</span>
             </div>
             <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-white font-heading tracking-tight">
-              Units &amp; Measurements
+              Units, Measurements &amp; Error Analysis
             </h1>
-            <p className="text-xs sm:text-[13.5px] text-white/60 leading-relaxed max-w-xl">
-              Comprehensive measurement science covering SI base units, significant figures, dimensions of physical quantities, dimensional formulae, and applications of dimensional analysis.
+            <p className="text-xs sm:text-[13.5px] text-white/60 leading-relaxed max-w-3xl">
+              Comprehensive measurement science covering SI base units, significant figures, dimensional analysis, measurement errors &amp; propagation, and precision measuring instruments.
             </p>
           </div>
 
-          {/* Module Selector Pills (Horizontal scroll row matching Ch 02) */}
-          <div ref={modulePillsRef} className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1.5 sm:pb-0 -mx-1 px-1 shrink-0 max-w-full no-scrollbar">
+          {/* Module Selector Pills (Full-width wrap/scroll row matching multi-module chapters) */}
+          <div ref={modulePillsRef} className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto sm:flex-wrap pb-1 sm:pb-0 -mx-1 px-1 max-w-full no-scrollbar">
             {CONCEPTS.map((c, idx) => {
               const isSelected = idx === currentConceptIndex;
               const isDone = completedConcepts[idx];
@@ -341,6 +380,44 @@ export function Chapter1Redesign({
           />
         )}
 
+        <ConceptTargetBanner
+          target={conceptTarget}
+          onOpenQuizExplanation={onOpenQuizExplanation}
+          onDismiss={onDismissConceptTarget}
+        />
+
+        {legacyPreserved && newModulesAvailable && (
+          <div
+            role="status"
+            data-testid="legacy-new-modules-banner"
+            className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
+          >
+            <div className="space-y-0.5 min-w-0 flex-1">
+              <p className="font-bold text-amber-300">
+                {pendingNewModules.length} new learning {pendingNewModules.length === 1 ? 'module' : 'modules'} available (Modules {pendingNewModules.join(' & ')})
+              </p>
+              <p className="text-white/80">
+                Your previous completion of Modules 1–5 and chapter history is preserved. Study and track Modules 6 &amp; 7 independently.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {pendingNewModules.map((modNum) => (
+                <button
+                  key={modNum}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('read');
+                    handleSelectConcept(modNum - 1);
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-amber-500/25 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 font-semibold cursor-pointer transition-colors"
+                >
+                  Open Module 0{modNum}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Tab Content Rendering */}
         <div className="w-full">
           {activeTab === 'read' && (
@@ -352,6 +429,7 @@ export function Chapter1Redesign({
               onPrevConcept={() => handleSelectConcept(currentConceptIndex - 1)}
               hasNextConcept={currentConceptIndex < CONCEPTS.length - 1}
               hasPrevConcept={currentConceptIndex > 0}
+              onNavigateNextChapter={() => onNavigate?.('/smart-lessons/phy_motion_straight')}
             />
           )}
 

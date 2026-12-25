@@ -1001,3 +1001,71 @@ export function scheduleWeek(
   return { week, days };
 }
 export type Session = ReturnType<typeof sessionsFor>[number];
+
+export interface PlannerScheduleSnapshot {
+  todayKey: string;
+  dates: Date[];
+  week: Session[][];
+  todaySessions: Session[];
+  overdueSessions: Session[];
+}
+
+/**
+ * Shared IST-aware weekly planner computation for DashboardHome, DetailedInsights,
+ * App.tsx (LessonReader/QuizResultsScreen context), and PathToIISER so every screen
+ * sees identical scheduled, overdue, and reconciled sessions.
+ */
+export function computePlannerScheduleForToday(params: {
+  plannerData: Snapshot;
+  planReady: boolean;
+  library: Library;
+  dashboardData?: Parameters<typeof buildReconciliationEvidence>[0];
+  slsData?: Parameters<typeof buildReconciliationEvidence>[1];
+  startedAt?: string | null;
+  now?: Date;
+}): PlannerScheduleSnapshot {
+  const now = params.now ?? new Date();
+  const todayKey = istDateKey(now);
+  const [y, m, d] = todayKey.split('-').map(Number);
+  const dates = datesFor(new Date(y, m - 1, d, 12));
+
+  if (!params.planReady) {
+    const emptyWeek = Array.from({ length: 7 }, () => [] as Session[]);
+    return {
+      todayKey,
+      dates,
+      week: emptyWeek,
+      todaySessions: [],
+      overdueSessions: [],
+    };
+  }
+
+  const startKey = planStartKey(params.plannerData.plan, params.startedAt ?? null, now);
+  const { week: rawWeek } = scheduleWeek(params.plannerData, dates, params.library, startKey, now);
+  const week = reconcileWeekProgress(
+    rawWeek,
+    dates,
+    buildReconciliationEvidence(params.dashboardData, params.slsData, todayKey)
+  );
+  const todayIndex = dates.findIndex((date) => dateKey(date) === todayKey);
+  const todaySessions = todayIndex >= 0 ? week[todayIndex] : [];
+  const overdueSessions: Session[] = [];
+  for (let i = 0; i < dates.length; i++) {
+    const key = dateKey(dates[i]);
+    if (key >= startKey && key < todayKey) {
+      for (const s of week[i] || []) {
+        if (!s.done && !s.verifiedDone && !s.markedDone) {
+          overdueSessions.push(s);
+        }
+      }
+    }
+  }
+
+  return {
+    todayKey,
+    dates,
+    week,
+    todaySessions,
+    overdueSessions,
+  };
+}

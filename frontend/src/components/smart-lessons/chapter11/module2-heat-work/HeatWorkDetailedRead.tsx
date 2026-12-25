@@ -424,7 +424,7 @@ export function HeatWorkDetailedRead({
                   : 'bg-amber-500 text-black hover:bg-amber-400 shadow-lg shadow-amber-500/20'
               }`}
             >
-              {isCompleted ? 'Completed ✓' : 'Mark Module Complete'}
+              {isCompleted ? 'Module Completed' : 'Mark Module Complete'}
             </button>
             {hasNextConcept && (
               <button

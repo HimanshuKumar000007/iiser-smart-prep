@@ -478,7 +478,7 @@ export function StreamlineFlowDetailedRead({
             }`}
           >
             <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>{isCompleted ? 'Marked Complete' : 'Mark Complete'}</span>
+            <span>{isCompleted ? 'Module Completed' : 'Mark Module Complete'}</span>
           </button>
 
           {hasNextConcept && (

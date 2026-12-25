@@ -389,7 +389,7 @@ export function TemperatureHeatDetailedRead({
             }`}
           >
             <CheckCircle2 className="w-4 h-4" />
-            <span>{isCompleted ? 'Module 01 Completed' : 'Mark Module 01 Complete'}</span>
+            <span>{isCompleted ? 'Module Completed' : 'Mark Module Complete'}</span>
           </button>
         </div>
 

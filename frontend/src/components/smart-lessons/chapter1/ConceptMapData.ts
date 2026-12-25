@@ -133,15 +133,15 @@ export const CHAPTER_FOCUS = {
   chapterNumber: '01',
   subject: 'PHYSICS',
   chapterTitle: 'Units & Measurements',
-  focusQuestion: 'How do we measure, represent, and validate physical quantities?',
+  focusQuestion: 'How do we measure, represent, quantify error, and validate physical quantities?',
   description:
-    'Complete NCERT-aligned academic concept map covering SI units, significant figures, dimensions, dimensional formulae, and applications of dimensional analysis for IISER IAT.',
+    'Complete NCERT-aligned academic concept map covering SI units, significant figures, dimensions, dimensional formulae, dimensional analysis, error propagation, and precision measuring instruments for IISER IAT.',
   stats: {
     streams: 2,
-    modules: 5,
-    concepts: 30,
-    propositions: 9,
-    crossLinks: 6
+    modules: 7,
+    concepts: 38,
+    propositions: 11,
+    crossLinks: 8
   }
 };
 
@@ -150,11 +150,11 @@ export const CHAPTER_FOCUS = {
 export const STREAMS: StreamData[] = [
   {
     id: 'stream_a',
-    title: 'Stream A · Measurement & Reporting',
+    title: 'Stream A · Measurement, Errors & Instruments',
     subtitle: 'Empirical Quantification',
-    guidingQuestion: 'How do we express a measurement correctly with standardized units and verified precision?',
+    guidingQuestion: 'How do we measure with instruments, report uncertainties, and control significant figures?',
     color: 'cyan',
-    moduleIds: ['m1', 'm2']
+    moduleIds: ['m1', 'm2', 'm6', 'm7']
   },
   {
     id: 'stream_b',
@@ -234,6 +234,28 @@ export const CROSS_LINKS: CrossLinkData[] = [
     proposition: 'Precision rules determine how measured calculations should be reported.',
     pedagogicalNote:
       'Even when an equation is 100% dimensionally homogeneous, experimental validation requires rounding final products to the least precise factor.'
+  },
+  {
+    id: 'cl_7',
+    sourceId: 'm2',
+    targetId: 'm6',
+    sourceLabel: 'Significant Figures',
+    targetLabel: 'Error Propagation',
+    relationLabel: 'governs uncertainty alignment',
+    proposition: 'Decimal precision of reported mean values must match propagated absolute uncertainty Δx.',
+    pedagogicalNote:
+      'Significant-figure rounding determines the decimal place to which propagated absolute errors (e.g. ρ = 3.07 ± 0.18 g/cm³) are reported.'
+  },
+  {
+    id: 'cl_8',
+    sourceId: 'm6',
+    targetId: 'm7',
+    sourceLabel: 'Least Count Error',
+    targetLabel: 'Vernier & Screw Gauge',
+    relationLabel: 'bounds reading uncertainty',
+    proposition: 'Instrument least count establishes the baseline random/instrumental uncertainty of direct length measurements.',
+    pedagogicalNote:
+      'Systematic zero error must be subtracted algebraically before estimating percentage errors across derived geometric volumes.'
   }
 ];
 
@@ -1802,6 +1824,168 @@ export const CONCEPT_MODULES: ConceptModuleData[] = [
         ]
       }
     ]
+  },
+
+  /* ══════════════════════════════════════════════════════════════════════════
+     MODULE 06: MEASUREMENT ERRORS AND ERROR PROPAGATION
+     ══════════════════════════════════════════════════════════════════════════ */
+  {
+    id: 'm6',
+    moduleIndex: 5,
+    moduleNumber: 6,
+    streamId: 'stream_a',
+    title: 'Measurement Errors and Propagation',
+    shortTitle: 'Measurement Errors',
+    conceptCue: 'UNCERTAINTIES & ERROR LAWS',
+    color: 'rose',
+    iconName: 'AlertTriangle',
+    outgoingProposition: {
+      targetModuleId: 'm7',
+      label: 'bounded by',
+      description: 'Instrument least count and zero-error calibration control raw reading accuracy.'
+    },
+    concepts: [
+      {
+        id: 'm6_a',
+        code: 'A',
+        title: 'Accuracy vs. Precision',
+        shortCue: 'True Closeness vs Repeatability',
+        hasFormula: false,
+        hasTrap: true,
+        detail: {
+          keyIdea: 'Accuracy tells how close a measurement sits to the true value; precision specifies resolution/least count and trial repeatability.',
+          example: '3.5 cm (LC 0.1 cm) is more accurate against 3.678 cm than 3.38 cm (LC 0.01 cm).',
+          examTrap: 'High precision never guarantees high accuracy when zero error or systematic offset exists.',
+          recallQuestion: 'Which instrument property determines measurement precision?',
+          recallAnswer: 'Instrument resolution / Least Count (LC).'
+        }
+      },
+      {
+        id: 'm6_b',
+        code: 'B',
+        title: 'Systematic vs. Random Errors',
+        shortCue: 'Directional Bias vs Fluctuation',
+        hasFormula: false,
+        hasTrap: true,
+        detail: {
+          keyIdea: 'Systematic errors bias one side (+ or −) and require calibration; random errors average down with N trials (∝ 1/√N).',
+          recallQuestion: 'Does repeating an experiment 100 times eliminate a systematic zero error?',
+          recallAnswer: 'No; repeating trials only suppresses random fluctuations.'
+        }
+      },
+      {
+        id: 'm6_c',
+        code: 'C',
+        title: 'Sum & Difference Propagation',
+        shortCue: 'ΔZ = ΔA + ΔB',
+        hasFormula: true,
+        hasTrap: true,
+        detail: {
+          keyIdea: 'Absolute uncertainties always add in addition and subtraction: Z = A ± B ⇒ ΔZ = ΔA + ΔB.',
+          formula: 'Z = A \\pm B \\implies \\Delta Z_{\\max} = \\Delta A + \\Delta B',
+          example: 'For Δℓ = 12.6±0.1 − 8.2±0.1, result is (4.4 ± 0.2) cm.',
+          examTrap: 'NEVER subtract errors when subtracting quantities!',
+          recallQuestion: 'If A = 10±0.2 and B = 6±0.3, what is maximum error in (A − B)?',
+          recallAnswer: '±0.5 (absolute errors always add).',
+          isHighYield: true
+        }
+      },
+      {
+        id: 'm6_d',
+        code: 'D',
+        title: 'Product, Quotient & Power Rule',
+        shortCue: '%ΔX = p(%A) + q(%B) + r(%C)',
+        hasFormula: true,
+        hasTrap: false,
+        detail: {
+          keyIdea: 'Fractional and percentage errors combine linearly weighted by absolute power exponents.',
+          formula: 'X = \\frac{A^p B^q}{C^r} \\implies \\frac{\\Delta X}{X} = p\\frac{\\Delta A}{A} + q\\frac{\\Delta B}{B} + r\\frac{\\Delta C}{C}',
+          example: 'For X = A²B³/C⁴, %ΔX = 2(%A) + 3(%B) + 4(%C).',
+          recallQuestion: 'How do denominator powers enter percentage error formulas?',
+          recallAnswer: 'With a positive multiplier +|r|(%ΔC).',
+          isHighYield: true
+        }
+      }
+    ]
+  },
+
+  /* ══════════════════════════════════════════════════════════════════════════
+     MODULE 07: MEASURING INSTRUMENTS AND EXPERIMENTAL MEASUREMENTS
+     ══════════════════════════════════════════════════════════════════════════ */
+  {
+    id: 'm7',
+    moduleIndex: 6,
+    moduleNumber: 7,
+    streamId: 'stream_a',
+    title: 'Measuring Instruments & Calibration',
+    shortTitle: 'Measuring Instruments',
+    conceptCue: 'VERNIER & SCREW GAUGE LAB',
+    color: 'cyan',
+    iconName: 'Compass',
+    concepts: [
+      {
+        id: 'm7_a',
+        code: 'A',
+        title: 'Vernier Least Count',
+        shortCue: 'LC = 1 MSD − 1 VSD',
+        hasFormula: true,
+        hasTrap: true,
+        detail: {
+          keyIdea: 'General least count satisfies LC = 1 MSD − 1 VSD; for N VSD = (N − k) MSD, LC = (k/N) × MSD.',
+          formula: '\\text{LC} = 1\\,\\text{MSD} - 1\\,\\text{VSD} = \\frac{k}{N}\\,\\text{MSD}',
+          examTrap: 'Never blindly assume LC = 0.01 cm — derive from the problem ratios.',
+          recallQuestion: 'Find LC when 20 VSD = 18 MSD and 1 MSD = 0.5 mm.',
+          recallAnswer: 'LC = (2/20) × 0.5 mm = 0.05 mm.',
+          isHighYield: true
+        }
+      },
+      {
+        id: 'm7_b',
+        code: 'B',
+        title: 'Vernier Reading & Zero Error',
+        shortCue: 'True = MSR + VSC·LC − ZE',
+        hasFormula: true,
+        hasTrap: false,
+        detail: {
+          keyIdea: 'Combine main scale reading left of Vernier zero with coinciding division × LC, then subtract signed zero error.',
+          formula: 'R_{\\text{true}} = \\text{MSR} + (\\text{VSC}\\times \\text{LC}) - \\text{ZE}',
+          recallQuestion: 'If MSR = 3.1 cm, VSC = 4, LC = 0.01 cm, zero error = 0, what is reading?',
+          recallAnswer: '3.14 cm.'
+        }
+      },
+      {
+        id: 'm7_c',
+        code: 'C',
+        title: 'Screw Gauge Pitch & MSD',
+        shortCue: 'LC = Pitch / N_CSD',
+        hasFormula: true,
+        hasTrap: true,
+        detail: {
+          keyIdea: 'Least count = Pitch / total circular divisions. Check 1 MSD size explicitly before converting MSR divisions to mm.',
+          formula: '\\text{LC} = \\frac{\\text{Pitch}}{N_{\\text{CSD}}}',
+          examTrap: 'Confirm whether 1 MSD = 0.5 mm or 1.0 mm from the problem wording.',
+          recallQuestion: 'What is LC for 0.5 mm pitch and 100 circular divisions?',
+          recallAnswer: '0.005 mm.',
+          isHighYield: true
+        }
+      },
+      {
+        id: 'm7_d',
+        code: 'D',
+        title: 'Screw Gauge Zero Error Sign Rule',
+        shortCue: 'Neg ZE = −(N − n) × LC',
+        hasFormula: true,
+        hasTrap: true,
+        detail: {
+          keyIdea: 'Circular zero above reference line gives negative error −(N − n)×LC; below gives positive +k×LC.',
+          formula: '\\text{ZE}_{\\text{neg}} = -(N - n)\\times \\text{LC}, \\qquad R_{\\text{true}} = R_{\\text{obs}} - \\text{ZE}',
+          example: '95th division of 100 aligned ⇒ −(100−95)×0.005 = −0.025 mm.',
+          recallQuestion: 'For 100-division screw gauge (LC = 0.005 mm), 95th aligned when closed gives what zero error?',
+          recallAnswer: '−0.025 mm (add +0.025 mm to observed reading).',
+          isHighYield: true
+        }
+      }
+    ]
   }
 ];
 
@@ -2118,6 +2302,34 @@ export const ACTIVE_RECALL_BANK: RecallItem[] = [
     answer: '10⁵ dynes (1 N = 10⁵ dyne).',
     difficulty: 'foundation',
     conceptId: 'm5_d'
+  },
+  {
+    id: 'ar_16',
+    question: 'If Z = A − B where A = (15.0 ± 0.2) cm and B = (5.0 ± 0.1) cm, what is the uncertainty in Z?',
+    answer: '±0.3 cm (uncertainties always add: 0.2 + 0.1).',
+    difficulty: 'foundation',
+    conceptId: 'm6_c'
+  },
+  {
+    id: 'ar_17',
+    question: 'For X = A² B³ / √C with % errors 2%, 1%, and 4% respectively, what is % error in X?',
+    answer: '9% (2×2% + 3×1% + 0.5×4% = 4 + 3 + 2 = 9%).',
+    difficulty: 'application',
+    conceptId: 'm6_d'
+  },
+  {
+    id: 'ar_18',
+    question: 'If 20 Vernier divisions coincide with 18 main scale divisions (1 MSD = 0.5 mm), what is LC?',
+    answer: '0.05 mm ((2/20) × 0.5 mm).',
+    difficulty: 'application',
+    conceptId: 'm7_a'
+  },
+  {
+    id: 'ar_19',
+    question: 'On a 100-division screw gauge (LC = 0.005 mm), the 95th mark aligns when jaws are closed. What is the zero error?',
+    answer: '−0.025 mm (negative zero error: −(100 − 95) × 0.005 mm).',
+    difficulty: 'challenge',
+    conceptId: 'm7_d'
   }
 ];
 
@@ -2275,6 +2487,36 @@ export const MICRO_NUMERICALS: NumericalExample[] = [
     ],
     answer: '5 × 10⁵ dyne',
     insight: 'Applying dimensional powers to fundamental ratios yields exact conversions.'
+  },
+  /* Module 6: Measurement Errors */
+  {
+    id: 'num_6_1',
+    moduleId: 'm6',
+    title: 'Pendulum g Percentage Error',
+    question: 'L = (100.0 ± 0.1) cm and 100-oscillation time t = (50.0 ± 0.5) s. Find % error in g.',
+    formula: '\\frac{\\Delta g}{g} = \\frac{\\Delta L}{L} + 2\\frac{\\Delta t}{t}',
+    steps: [
+      '%ΔL = (0.1 / 100.0) × 100% = 0.1%',
+      '%Δt = (0.5 / 50.0) × 100% = 1.0%',
+      '%Δg = 0.1% + 2(1.0%) = 2.1%'
+    ],
+    answer: '2.1%',
+    insight: 'Exact cycle count N = 100 contributes zero uncertainty.'
+  },
+  /* Module 7: Measuring Instruments */
+  {
+    id: 'num_7_1',
+    moduleId: 'm7',
+    title: 'Screw Gauge Thickness with Negative Zero Error',
+    question: 'Pitch = 0.5 mm (1 MSD = 0.5 mm), 100 circular divisions, closed at 95th mark. Plate reads 4 MSD + 30th CSR.',
+    formula: 'R_{\\text{true}} = \\text{MSR} + (\\text{CSR}\\times\\text{LC}) - \\text{ZE}',
+    steps: [
+      'LC = 0.5 / 100 = 0.005 mm; ZE = −(100 − 95) × 0.005 = −0.025 mm',
+      'Observed = 4 × 0.5 + 30 × 0.005 = 2.150 mm',
+      'Corrected = 2.150 − (−0.025) = 2.175 mm'
+    ],
+    answer: '2.175 mm',
+    insight: 'Subtracting a negative zero error increases the observed reading.'
   }
 ];
 

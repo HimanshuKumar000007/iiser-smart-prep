@@ -11,6 +11,7 @@ import { motion } from 'motion/react';
 import { AlertTriangle, TrendingUp, TrendingDown, ArrowRight, Target, BookOpen, ChevronRight } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { formatTopicLabel } from '../../data/topicLabels';
+import { buildConceptRevisionRoute } from '../../data/conceptNavigationMap';
 import { LESSONS_DATA } from '../../data/lessons';
 import type { SlsDashboardData, SlsWeaknessResponse } from '../../types/sls';
 
@@ -106,7 +107,7 @@ export function SLSWeakAreasPanel({ weaknesses, loading, onNavigate }: Props) {
                 {conceptsToRevisit.map(topic => (
                   <div
                     key={`${topic.chapterId}-${topic.topicId}`}
-                    onClick={() => onNavigate?.(`/smart-lessons/${topic.chapterId}`)}
+                    onClick={() => onNavigate?.(buildConceptRevisionRoute({ chapterId: topic.chapterId, topicId: topic.topicId }))}
                     className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-amber-500/[0.06] border border-amber-500/20 hover:bg-amber-500/[0.12] transition-all cursor-pointer group"
                   >
                     <div className="min-w-0 flex-1">
@@ -216,7 +217,7 @@ export function SLSWeakAreasPanel({ weaknesses, loading, onNavigate }: Props) {
               {weakTopics.map(topic => (
                 <div
                   key={`${topic.chapterId}-${topic.topicId}`}
-                  onClick={() => onNavigate?.(`/smart-lessons/${topic.chapterId}`)}
+                  onClick={() => onNavigate?.(buildConceptRevisionRoute({ chapterId: topic.chapterId, topicId: topic.topicId }))}
                   className="flex items-center justify-between px-3 py-2 rounded-xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.07] transition-all cursor-pointer group"
                 >
                   <div className="min-w-0 flex-1">

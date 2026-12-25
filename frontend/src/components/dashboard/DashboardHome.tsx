@@ -15,14 +15,9 @@ import { useStudyCountdown } from './studyTarget';
 import { subjects } from './insightData';
 import { libraryData } from './lessonLibrary';
 import {
-  buildReconciliationEvidence,
-  dateKey,
-  datesFor,
+  computePlannerScheduleForToday,
   duration,
   istDateKey,
-  planStartKey,
-  reconcileWeekProgress,
-  scheduleWeek,
 } from './aiPathGenerator';
 import { LESSONS_DATA } from '../../data/lessons';
 
@@ -92,30 +87,21 @@ export function DashboardHome({
   const hasStats = !loading && !unavailable && !!(data?.total_attempts || data?.quiz_attempts_count || data?.completed_lessons_count || data?.streak_days);
   const started = hasStats || !!plan?.hasData;
   const tasks = activities(plan);
-  const now = new Date();
-  const todayKey = istDateKey(now);
-  const today = useMemo(() => now, [todayKey]);
-  const dates = useMemo(() => {
-    const [y, m, d] = todayKey.split('-').map(Number);
-    return datesFor(new Date(y, m - 1, d, 12));
-  }, [todayKey]);
+  const todayKey = istDateKey(new Date());
   const library = useMemo(() => libraryData(data, slsData, entitlement.isPro, plan), [data, slsData, entitlement.isPro, plan]);
   const planReady = planner.phase === 'ready';
-  const startKey = planStartKey(planner.data.plan, entitlement.startedAt, today);
-  const { week: rawWeek } = useMemo(
-    () => (planReady ? scheduleWeek(planner.data, dates, library, startKey, today) : { week: Array.from({ length: 7 }, () => []) }),
-    [planReady, planner.data, dates, library, startKey, today],
-  );
-  const todayIst = todayKey;
-  const week = useMemo(
+  const { todaySessions } = useMemo(
     () =>
-      planReady
-        ? reconcileWeekProgress(rawWeek, dates, buildReconciliationEvidence(data, slsData, todayIst))
-        : rawWeek,
-    [planReady, rawWeek, dates, data, slsData, todayIst],
+      computePlannerScheduleForToday({
+        plannerData: planner.data,
+        planReady,
+        library,
+        dashboardData: data,
+        slsData,
+        startedAt: entitlement.startedAt,
+      }),
+    [planReady, planner.data, library, data, slsData, entitlement.startedAt, todayKey],
   );
-  const todayIndex = dates.findIndex(d => dateKey(d) === todayKey);
-  const todaySessions = planReady && todayIndex >= 0 ? week[todayIndex] : [];
   const pathWaiting = planner.phase === 'loading' || planner.phase === 'generating' || entitlement.loading;
   const heroWaiting = planning || pathWaiting || loading;
   const heroRec = resolveHeroRecommendation({

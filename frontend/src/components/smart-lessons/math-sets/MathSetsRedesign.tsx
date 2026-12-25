@@ -24,6 +24,9 @@ import { FormulasTab } from './FormulasTab';
 import { ConceptMapTab } from './ConceptMapTab';
 import { PracticeTab } from './PracticeTab';
 import { useModuleCompletion, type ModuleCompletionReport } from '../shared/useModuleCompletion';
+import type { ConceptNavigationTarget } from '../../../data/conceptNavigationMap';
+import { useConceptTargetScroll } from '../shared/useConceptTargetScroll';
+import { ConceptTargetBanner } from '../shared/ConceptTargetBanner';
 
 export type MathSetsTabType = 'read' | 'notes' | 'formulas' | 'concept_map' | 'practice';
 
@@ -32,6 +35,9 @@ interface MathSetsRedesignProps {
   isCompleted?: boolean;
   onCompletionChange?: (completed: boolean) => void;
   onModuleProgressChange?: (progress: ModuleCompletionReport) => void;
+  conceptTarget?: ConceptNavigationTarget | null;
+  onOpenQuizExplanation?: () => void;
+  onDismissConceptTarget?: () => void;
 }
 
 export function MathSetsRedesign({
@@ -39,10 +45,19 @@ export function MathSetsRedesign({
   isCompleted = false,
   onCompletionChange,
   onModuleProgressChange,
+  conceptTarget = null,
+  onOpenQuizExplanation,
+  onDismissConceptTarget,
 }: MathSetsRedesignProps) {
   // ── State Persistence ──────────────────────────────────────────────────────
   const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
     try {
+      if (conceptTarget?.moduleNumber && conceptTarget.moduleNumber >= 1 && conceptTarget.moduleNumber <= MATH_SETS_MODULES.length) {
+        return conceptTarget.moduleNumber - 1;
+      }
+      if (conceptTarget && !conceptTarget.exactMatch) {
+        return 0;
+      }
       if (typeof window !== 'undefined') {
         const urlParams = new URLSearchParams(window.location.search);
         const conceptParam = urlParams.get('concept');
@@ -59,6 +74,7 @@ export function MathSetsRedesign({
   });
 
   const [activeTab, setActiveTab] = useState<MathSetsTabType>(() => {
+    if (conceptTarget?.topicId) return 'read';
     try {
       const saved = localStorage.getItem('math_sets_active_tab');
       const validTabs: MathSetsTabType[] = ['read', 'notes', 'formulas', 'concept_map', 'practice'];
@@ -168,6 +184,23 @@ export function MathSetsRedesign({
       window.scrollTo({ top: 120, behavior: 'smooth' });
     }
   };
+
+  useEffect(() => {
+    if (!conceptTarget?.topicId) return;
+    setActiveTab('read');
+    if (conceptTarget.moduleNumber && conceptTarget.moduleNumber >= 1 && conceptTarget.moduleNumber <= MATH_SETS_MODULES.length) {
+      setCurrentConceptIndex(conceptTarget.moduleNumber - 1);
+    } else if (!conceptTarget.exactMatch) {
+      setCurrentConceptIndex(0);
+    }
+  }, [conceptTarget?.topicId, conceptTarget?.moduleNumber, conceptTarget?.anchorId, conceptTarget?.exactMatch]);
+
+  useConceptTargetScroll({
+    anchorId: conceptTarget?.anchorId,
+    topicId: conceptTarget?.topicId,
+    enabled: activeTab === 'read' && Boolean(conceptTarget?.anchorId),
+    activeKey: `${currentConceptIndex}-${conceptTarget?.anchorId ?? ''}`,
+  });
 
   const currentConcept = MATH_SETS_MODULES[currentConceptIndex] || MATH_SETS_MODULES[0];
 
@@ -308,6 +341,12 @@ export function MathSetsRedesign({
 
       {/* Main Body Content Container */}
       <main className={`w-full ${(activeTab === 'concept_map' || activeTab === 'formulas') ? 'max-w-7xl' : 'max-w-5xl'} mx-auto ${activeTab === 'notes' ? 'px-0 py-2 sm:px-6' : 'px-3 sm:px-6'} ${activeTab === 'notes' ? 'sm:py-5' : 'py-6 sm:py-8'} box-border transition-all`}>
+        <ConceptTargetBanner
+          target={conceptTarget}
+          onOpenQuizExplanation={onOpenQuizExplanation}
+          onDismiss={onDismissConceptTarget}
+          className="mb-5"
+        />
         {activeTab === 'read' && (
           <ReadTab
             currentConceptIndex={currentConceptIndex}

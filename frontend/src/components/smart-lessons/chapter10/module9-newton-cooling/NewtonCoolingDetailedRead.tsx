@@ -382,7 +382,7 @@ export function NewtonCoolingDetailedRead({
             }`}
           >
             <CheckCircle2 className="w-4 h-4" />
-            <span>{isCompleted ? 'Module 09 Completed' : 'Mark Module 09 Complete'}</span>
+            <span>{isCompleted ? 'Module Completed' : 'Mark Module Complete'}</span>
           </button>
         </div>
 

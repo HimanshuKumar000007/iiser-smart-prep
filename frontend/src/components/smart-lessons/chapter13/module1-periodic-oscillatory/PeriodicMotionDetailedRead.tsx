@@ -436,7 +436,7 @@ export function PeriodicMotionDetailedRead({
             }`}
           >
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            <span>{isCompleted ? 'Module 01 Completed' : 'Mark Module 01 as Complete'}</span>
+            <span>{isCompleted ? 'Module Completed' : 'Mark Module Complete'}</span>
           </button>
 
           {hasNextConcept && (

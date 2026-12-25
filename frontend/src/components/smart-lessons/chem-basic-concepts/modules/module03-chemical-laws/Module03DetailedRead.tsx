@@ -37,7 +37,7 @@ export const Module03DetailedRead: React.FC<ModuleProps> = ({
       </div>
 
       {/* Section 01: Mass Laws (Conservation, Definite, Multiple) */}
-      <section className="space-y-4">
+      <section id="chem-mod03-sec-01" className="space-y-4 scroll-mt-24">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400 font-heading">
           <span className="w-2 h-2 rounded-full bg-cyan-400" />
           Section 01 • Conservation of Mass, Definite Proportions &amp; Multiple Proportions
@@ -58,7 +58,7 @@ export const Module03DetailedRead: React.FC<ModuleProps> = ({
       </section>
 
       {/* Section 02: Gas Volume Laws (Gay-Lussac & Avogadro) */}
-      <section className="space-y-4">
+      <section id="chem-mod03-sec-02" className="space-y-4 scroll-mt-24">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400 font-heading">
           <span className="w-2 h-2 rounded-full bg-cyan-400" />
           Section 02 • Gay-Lussac&apos;s Gaseous Volumes &amp; Avogadro&apos;s Law

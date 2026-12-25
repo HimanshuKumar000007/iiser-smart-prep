@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { ArrowRight, BookOpen, CheckCircle2, ChevronRight, LockKeyhole, RefreshCw, Target, Zap } from 'lucide-react';
 import type { SlsDashboardData } from '../../types/sls';
 import { freeLessonIds } from '../../data/lessons';
+import { buildConceptRevisionRoute } from '../../data/conceptNavigationMap';
+import { classifyTopicPerformance } from '../../data/topicClassification';
 import { getWeakAreaCollections, subjects, type WeakAreaTopicItem } from './insightData';
 import './weakAreas.css';
 
@@ -18,8 +20,9 @@ type Props = {
 
 function TopicActions({ row, pro, checkingPlan, onNavigate }: Pick<Props, 'pro' | 'checkingPlan' | 'onNavigate'> & { row: WeakAreaTopicItem }) {
   const unlocked = pro || freeLessonIds.has(row.chapter);
+  const conceptRoute = buildConceptRevisionRoute({ chapterId: row.chapter, topicId: row.topicId });
   return <div className="wa-actions">
-    <button disabled={checkingPlan} onClick={() => onNavigate('/smart-lessons/' + row.chapter)}
+    <button disabled={checkingPlan} onClick={() => onNavigate(conceptRoute)}
       aria-label={(unlocked ? 'Revise ' : 'Preview Pro access for ') + row.title}>
       {unlocked ? <BookOpen/> : <LockKeyhole/>}{unlocked ? 'Revise' : 'Pro lesson'}
     </button>
@@ -29,13 +32,21 @@ function TopicActions({ row, pro, checkingPlan, onNavigate }: Pick<Props, 'pro' 
 }
 
 function TopicMeta({ row }: { row: WeakAreaTopicItem }) {
+  const badge = classifyTopicPerformance({
+    accuracy: row.accuracy,
+    questionsAttempted: row.uniqueQuestions || row.totalResponses,
+    attemptCount: row.totalResponses > row.uniqueQuestions ? 2 : 1,
+    missedInLatest: row.latestOutcome === 'incorrect' || row.latestOutcome === 'unanswered',
+    historicalOnly: row.historicalOnly,
+    resolvedInLatestAttempt: row.historicalOnly,
+  });
   const evidenceText = row.uniqueQuestions !== row.totalResponses
     ? `${row.totalResponses} responses across ${row.uniqueQuestions} unique Q${row.uniqueQuestions === 1 ? '' : 's'}`
     : `${row.totalResponses} response${row.totalResponses === 1 ? '' : 's'}`;
   return <span className="wa-meta">
     {row.historicalOnly
-      ? `${row.subject} · ${row.chapterTitle} · Answered right in latest quiz (${row.missedCount} earlier miss${row.missedCount === 1 ? '' : 'es'})`
-      : `${row.subject} · ${row.chapterTitle} · ${row.missedCount} recent miss${row.missedCount === 1 ? '' : 'es'} · ${evidenceText}${row.evidenceStrength === 'limited' ? ' (limited evidence)' : ''}${row.due ? ' · Due now' : ''}`}
+      ? `${badge.label} · ${row.subject} · ${row.chapterTitle} · Answered right in latest quiz (${row.missedCount} earlier miss${row.missedCount === 1 ? '' : 'es'})`
+      : `${badge.label} · ${row.subject} · ${row.chapterTitle} · ${row.missedCount} recent miss${row.missedCount === 1 ? '' : 'es'} · ${evidenceText}${row.evidenceStrength === 'limited' ? ' (limited evidence)' : ''}${row.due ? ' · Due now' : ''}`}
   </span>;
 }
 

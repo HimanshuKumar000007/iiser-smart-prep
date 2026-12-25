@@ -74,7 +74,7 @@ export function ReadTab({
           }`}
         >
           <Check className={`w-4 h-4 ${isCompleted ? 'text-emerald-400 stroke-[3]' : 'text-white/40'}`} />
-          <span>{isCompleted ? 'Module Completed ✓' : 'Mark Module Complete'}</span>
+          <span>{isCompleted ? 'Module Completed' : 'Mark Module Complete'}</span>
         </button>
 
         <button

@@ -37,7 +37,7 @@ export const Module10DetailedRead: React.FC<ModuleProps> = ({
       </div>
 
       {/* Section 01: Symbolic Anatomy & Subscript Rule */}
-      <section className="space-y-4">
+      <section id="chem-mod10-sec-01" className="space-y-4 scroll-mt-24">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400 font-heading">
           <span className="w-2 h-2 rounded-full bg-cyan-400" />
           Section 01 • Equation Anatomy, Physical States &amp; Inviolable Subscripts
@@ -54,7 +54,7 @@ export const Module10DetailedRead: React.FC<ModuleProps> = ({
       </section>
 
       {/* Section 02: Inspection vs. Algebraic Vector Balancing */}
-      <section className="space-y-4">
+      <section id="chem-mod10-sec-02" className="space-y-4 scroll-mt-24">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400 font-heading">
           <span className="w-2 h-2 rounded-full bg-cyan-400" />
           Section 02 • Inspection Strategy &amp; Exact Algebraic Atom-Conservation System

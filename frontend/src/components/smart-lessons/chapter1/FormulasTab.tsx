@@ -115,7 +115,9 @@ export function FormulasTab({ concept, onSelectConcept }: FormulasTabProps) {
         (selectedModule === 'mod2' && card.moduleId === 2) ||
         (selectedModule === 'mod3' && card.moduleId === 3) ||
         (selectedModule === 'mod4' && card.moduleId === 4) ||
-        (selectedModule === 'mod5' && card.moduleId === 5);
+        (selectedModule === 'mod5' && card.moduleId === 5) ||
+        (selectedModule === 'mod6' && card.moduleId === 6) ||
+        (selectedModule === 'mod7' && card.moduleId === 7);
 
       // Type filter
       const matchesType = selectedType === 'all' || card.entryType === selectedType;
@@ -198,7 +200,9 @@ export function FormulasTab({ concept, onSelectConcept }: FormulasTabProps) {
       (selectedModule === 'mod2' && modId === 2) ||
       (selectedModule === 'mod3' && modId === 3) ||
       (selectedModule === 'mod4' && modId === 4) ||
-      (selectedModule === 'mod5' && modId === 5)
+      (selectedModule === 'mod5' && modId === 5) ||
+      (selectedModule === 'mod6' && modId === 6) ||
+      (selectedModule === 'mod7' && modId === 7)
     );
   };
 
@@ -254,7 +258,7 @@ export function FormulasTab({ concept, onSelectConcept }: FormulasTabProps) {
 
         {/* Quick Statistics Bar */}
         <div className="pt-2 flex flex-wrap items-center gap-2 sm:gap-3 text-[11px] sm:text-xs font-mono text-white/50 border-t border-white/5">
-          <span className="text-amber-400/90 font-semibold">5 Syllabus Modules</span>
+          <span className="text-amber-400/90 font-semibold">7 Syllabus Modules</span>
           <span>•</span>
           <span>7 SI Base Constants</span>
           <span>•</span>

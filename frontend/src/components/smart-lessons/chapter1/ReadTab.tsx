@@ -16,6 +16,8 @@ import { SigFigDetailedRead } from './sigfig-detailed-read/SigFigDetailedRead';
 import { DimensionsDetailedRead } from './dimensions-detailed-read/DimensionsDetailedRead';
 import { DimensionalFormulaeDetailedRead } from './dimensional-formulae-detailed-read/DimensionalFormulaeDetailedRead';
 import { DimensionalAnalysisDetailedRead } from './dimensional-analysis-detailed-read/DimensionalAnalysisDetailedRead';
+import { ErrorsDetailedRead } from './errors-detailed-read/ErrorsDetailedRead';
+import { InstrumentsDetailedRead } from './instruments-detailed-read/InstrumentsDetailedRead';
 
 interface ReadTabProps {
   concept: ConceptData;
@@ -25,6 +27,7 @@ interface ReadTabProps {
   onPrevConcept?: () => void;
   hasNextConcept: boolean;
   hasPrevConcept?: boolean;
+  onNavigateNextChapter?: () => void;
 }
 
 const CONCEPT_CARDS_MAP: Record<number, ConceptCardItem[]> = {
@@ -52,6 +55,16 @@ const CONCEPT_CARDS_MAP: Record<number, ConceptCardItem[]> = {
     { title: 'Equation Verification', description: 'Testing dimensional consistency of formulas before analytical derivations.', example: 'v² = u² + 2as', iconType: 'target' },
     { title: 'Systematic Conversion', description: 'Transforming magnitudes: n₂ = n₁ [M₁/M₂]ᵃ [L₁/L₂]ᵇ [T₁/T₂]ᶜ.', example: '1 N = 10⁵ dyne', iconType: 'layers' },
     { title: '6 Strict Limitations', description: 'Cannot determine dimensionless constants (2π) or resolve trigonometric/exponential terms.', example: 'k undetermined', iconType: 'scale' },
+  ],
+  6: [
+    { title: 'Accuracy vs. Precision', description: 'Closeness to true physical value vs. instrument least-count repeatability.', example: 'Systematic vs Random', iconType: 'target' },
+    { title: 'Error Addition Rule', description: 'Absolute errors add in Z = A ± B; fractional errors add in A · B / C.', example: 'ΔZ = ΔA + ΔB', iconType: 'scale' },
+    { title: 'Power-Law Scaling', description: 'Exponents act as multipliers: %ΔX = p(%A) + q(%B) + r(%C).', example: 'X = Aᵖ B^q / C^r', iconType: 'sparkles' },
+  ],
+  7: [
+    { title: 'Vernier Least Count', description: 'LC = 1 MSD − 1 VSD; True = MSR + VSC·LC − Zero Error.', example: 'N VSD = (N − k) MSD', iconType: 'layers' },
+    { title: 'Screw Gauge Resolution', description: 'LC = Pitch / Circular divisions; verify 1 MSD explicitly.', example: '0.5 mm / 100 = 0.005 mm', iconType: 'target' },
+    { title: 'Zero Error Algebra', description: 'Positive ZE subtracts; negative ZE = −(N − n)·LC adds.', example: 'True = Obs − (±ZE)', iconType: 'scale' },
   ]
 };
 
@@ -62,7 +75,8 @@ export function ReadTab({
   onNextConcept,
   onPrevConcept,
   hasNextConcept,
-  hasPrevConcept = true
+  hasPrevConcept = true,
+  onNavigateNextChapter,
 }: ReadTabProps) {
   // If the active concept is Concept 1 (The International System of Units (SI)),
   // render the dedicated optimized Master Read lesson.
@@ -133,6 +147,35 @@ export function ReadTab({
         onPrevConcept={onPrevConcept}
         hasNextConcept={hasNextConcept}
         hasPrevConcept={hasPrevConcept}
+      />
+    );
+  }
+
+  // Concept 6: Measurement Errors and Error Propagation
+  if (concept.id === 6 || concept.slug === 'measurement-errors-propagation' || concept.slug === 'measurement-errors') {
+    return (
+      <ErrorsDetailedRead
+        isCompleted={isCompleted}
+        onToggleComplete={onToggleComplete}
+        onNextConcept={onNextConcept}
+        onPrevConcept={onPrevConcept}
+        hasNextConcept={hasNextConcept}
+        hasPrevConcept={hasPrevConcept}
+      />
+    );
+  }
+
+  // Concept 7: Measuring Instruments and Experimental Measurements
+  if (concept.id === 7 || concept.slug === 'measuring-instruments-measurements' || concept.slug === 'measuring-instruments') {
+    return (
+      <InstrumentsDetailedRead
+        isCompleted={isCompleted}
+        onToggleComplete={onToggleComplete}
+        onNextConcept={onNextConcept}
+        onPrevConcept={onPrevConcept}
+        hasNextConcept={hasNextConcept}
+        hasPrevConcept={hasPrevConcept}
+        onNavigateNextChapter={onNavigateNextChapter}
       />
     );
   }

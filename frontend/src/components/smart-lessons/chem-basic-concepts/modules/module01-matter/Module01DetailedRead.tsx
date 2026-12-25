@@ -37,7 +37,7 @@ export const Module01DetailedRead: React.FC<ModuleProps> = ({
       </div>
 
       {/* Section 01: Matter, Particulate Nature & Three States */}
-      <section className="space-y-4">
+      <section id="chem-mod01-sec-01" className="space-y-4 scroll-mt-24">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400 font-heading">
           <span className="w-2 h-2 rounded-full bg-cyan-400" />
           Section 01 • Particulate Nature &amp; Physical States of Matter
@@ -67,7 +67,7 @@ export const Module01DetailedRead: React.FC<ModuleProps> = ({
       </section>
 
       {/* Section 02: Classification of Matter & Properties / Changes */}
-      <section className="space-y-4">
+      <section id="chem-mod01-sec-02" className="space-y-4 scroll-mt-24">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400 font-heading">
           <span className="w-2 h-2 rounded-full bg-cyan-400" />
           Section 02 • Classification Hierarchy, Mixtures &amp; Physical vs. Chemical Changes

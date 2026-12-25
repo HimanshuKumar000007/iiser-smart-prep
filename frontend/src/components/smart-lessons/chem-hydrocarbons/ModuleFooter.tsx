@@ -55,7 +55,7 @@ export const ModuleFooter: React.FC<ModuleFooterProps> = ({
           }`}
         >
           <CheckCircle2 className="w-4 h-4" />
-          {isCompleted ? 'Completed Module' : 'Mark Module Complete'}
+          {isCompleted ? 'Module Completed' : 'Mark Module Complete'}
         </button>
       </div>
 

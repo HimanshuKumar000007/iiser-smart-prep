@@ -6,6 +6,7 @@
 
 import { LESSONS_DATA, freeLessonIds } from '../../data/lessons';
 import { formatTopicLabel } from '../../data/topicLabels';
+import { buildConceptRevisionRoute } from '../../data/conceptNavigationMap';
 import type { DashboardData } from '../../hooks/useDashboardData';
 import type { StudentActionPlan } from '../../hooks/useStudentActionPlan';
 import type { SlsDashboardData, SlsMasteryChapter } from '../../types/sls';
@@ -297,6 +298,14 @@ export type ResolveNextStudyActionInput = {
   planReady: boolean;
   loading?: boolean;
   todaySessions?: PlannedSessionSummary[];
+  overdueSessions?: PlannedSessionSummary[];
+  latestChapterId?: string | null;
+  nextGlobalRecommendation?: {
+    chapterId?: string | null;
+    chapterTitle?: string | null;
+    subject?: string | null;
+    actionType?: string | null;
+  } | null;
   isPro?: boolean;
   /** Optional chapter module resume snapshot stored locally for the active student */
   localModuleProgress?: Record<string, { completed: number; total: number; nextModuleTitle?: string }>;
@@ -879,9 +888,32 @@ export function summarizeDailyLearningActivity(params: {
   };
 }
 
+export type DueRevisionRecommendation = {
+  chapterId: string;
+  chapterTitle: string;
+  subject: string;
+  dueStatus: 'OVERDUE' | 'DUE_TODAY' | 'UPCOMING';
+  isOverdue: boolean;
+  nextReviewDateIst?: string | null;
+  nextReviewAt?: string | null;
+  masteryScore?: number;
+  route: string;
+  reason: string;
+};
+
+export type UnifiedStudyRecommendations = {
+  nextScheduledSession: StudyActionRecommendation | null;
+  overdueTasks: StudyActionRecommendation[];
+  dueRevisions: DueRevisionRecommendation[];
+  latestAssessmentRecovery: StudyActionRecommendation | null;
+  optionalPractice: StudyActionRecommendation | null;
+};
+
 export type SmartCoachView = {
   primary: StudyActionRecommendation;
   optionalQuiz?: StudyActionRecommendation | null;
+  dueRevisions?: DueRevisionRecommendation[];
+  overdueTasks?: StudyActionRecommendation[];
   classificationLabel: string;
   evidenceNote: string;
   recentCheckInHeadline?: string | null;
@@ -894,6 +926,265 @@ export type SmartCoachView = {
   recentMissedTopics?: CoachRevisitConcept[];
   conceptToRevisit?: CoachRevisitConcept | null;
 };
+
+function mapPlannedSessionToRecommendation(
+  session: PlannedSessionSummary,
+  isPro: boolean,
+  prefix: string,
+): StudyActionRecommendation {
+  const chapId = normalizeChapterId(session.chapterId || session.chapter || extractChapterIdFromRoute(session.route));
+  const title = chapId ? canonicalChapterTitle(chapId, session.title) : session.title;
+  const subj = session.subject || (chapId ? LESSON_MAP.get(chapId)?.subject : undefined);
+  const accessible = chapId ? isChapterAccessible(chapId, isPro) : true;
+  const isQuick = Boolean(
+    session.activityType === 'QUIZ_PRACTICE_SET' ||
+      session.kind?.toLowerCase().includes('quick') ||
+      session.title?.toLowerCase().includes('quick'),
+  );
+  const actType =
+    session.kind === 'Mock test' && !isQuick
+      ? 'FULL_MOCK'
+      : session.kind === 'Past papers'
+        ? 'PYQ'
+        : isQuick || session.activityType === 'CHAPTER_QUIZ' || session.route?.endsWith('::quiz')
+          ? 'QUIZ'
+          : session.kind === 'Revision'
+            ? 'REVISION'
+            : 'LESSON';
+
+  return {
+    activityType: actType,
+    subject: subj,
+    chapterId: chapId || undefined,
+    chapterTitle: title,
+    heading: `${prefix}: ${title}`,
+    prefix,
+    title,
+    reason: session.minutes
+      ? `${prefix} (${formatPlannedMinutes(session.minutes)}${subj ? ` · ${subj}` : ''}).`
+      : `${prefix}${subj ? ` · ${subj}` : ''}.`,
+    completionState: 'NOT_STARTED',
+    source: 'STUDY_PLAN',
+    classification: 'scheduled',
+    estimatedMinutes: session.minutes,
+    route: normalizeRoute(session.route),
+    ctaLabel: actType === 'QUIZ' ? `Start ${subj ? `${subj} ` : ''}Quiz` : `Open ${title}`,
+    accessible,
+    topic: title,
+  };
+}
+
+/**
+ * Shared recommendation resolver separating:
+ * - Next scheduled study session (confirmed plan only — never stale SLS cross-subject rec)
+ * - Overdue scheduled tasks
+ * - Spaced revision due queue
+ * - Latest assessment recovery (scoped to latest chapter only)
+ * - Optional additional practice
+ */
+export function resolveUnifiedStudyRecommendations(
+  input: ResolveNextStudyActionInput,
+): UnifiedStudyRecommendations {
+  const isPro = input.isPro ?? false;
+  const completedSet = buildCompletedChapterSet(input.dashboardData?.completed_lessons);
+  const primary = resolveNextStudyAction(input);
+
+  const nextScheduledSession: StudyActionRecommendation | null =
+    input.planReady && primary.source === 'STUDY_PLAN'
+      ? {
+          ...primary,
+          prefix: 'Next scheduled study session',
+        }
+      : null;
+
+  const overdueTasks: StudyActionRecommendation[] = input.planReady
+    ? (input.overdueSessions ?? [])
+        .filter((s) => s && !s.done && !s.verifiedDone && !s.markedDone && !s.skipped && !s.cancelled)
+        .filter((s) => {
+          const chapId = normalizeChapterId(s.chapterId || s.chapter || extractChapterIdFromRoute(s.route));
+          return !chapId || isChapterAccessible(chapId, isPro);
+        })
+        .map((s) => mapPlannedSessionToRecommendation(s, isPro, 'Overdue study task'))
+    : [];
+
+  const revSeen = new Set<string>();
+  const dueRevisions: DueRevisionRecommendation[] = [];
+  for (const item of input.slsData?.revision?.revisionQueue ?? []) {
+    if (!item || !item.chapterId) continue;
+    const chapId = normalizeChapterId(item.chapterId);
+    if (!chapId || revSeen.has(chapId)) continue;
+    const isDueNow = Boolean(
+      item.isDue ||
+        item.isOverdue ||
+        item.dueStatus === 'DUE_TODAY' ||
+        item.dueStatus === 'OVERDUE' ||
+        (typeof item.daysUntilReview === 'number' && item.daysUntilReview <= 0),
+    );
+    if (!isDueNow) continue;
+    if (!isChapterAccessible(chapId, isPro)) continue;
+    // Only deduplicate if today's scheduled task is literally revising this same chapter
+    if (
+      nextScheduledSession?.activityType === 'REVISION' &&
+      normalizeChapterId(nextScheduledSession.chapterId) === chapId
+    ) {
+      continue;
+    }
+    revSeen.add(chapId);
+    const meta = LESSON_MAP.get(chapId);
+    dueRevisions.push({
+      chapterId: chapId,
+      chapterTitle: canonicalChapterTitle(chapId, item.chapterTitle),
+      subject: item.subject || meta?.subject || 'General',
+      dueStatus: item.dueStatus || (item.isOverdue ? 'OVERDUE' : 'DUE_TODAY'),
+      isOverdue: Boolean(item.isOverdue || item.dueStatus === 'OVERDUE'),
+      nextReviewDateIst: item.nextReviewDateIst ?? null,
+      nextReviewAt: item.nextReviewAt ?? null,
+      masteryScore: item.masteryScore,
+      route: `/smart-lessons/${chapId}`,
+      reason:
+        item.dueStatus === 'OVERDUE' || item.isOverdue
+          ? 'Spaced revision is overdue for this chapter.'
+          : 'Due for spaced revision today.',
+    });
+  }
+
+  const recentAttempts = input.slsData?.analytics?.analytics?.recentAttempts ?? [];
+  const sortedAttempts = [...recentAttempts].sort(
+    (a, b) => Date.parse(b.completedAt || '') - Date.parse(a.completedAt || ''),
+  );
+  const scopedChapterId =
+    normalizeChapterId(input.latestChapterId) ||
+    (sortedAttempts[0]?.chapterId ? normalizeChapterId(sortedAttempts[0].chapterId) : '');
+
+  let latestAssessmentRecovery: StudyActionRecommendation | null = null;
+  if (scopedChapterId) {
+    const chapterMeta = LESSON_MAP.get(scopedChapterId);
+    const chapterTitle = canonicalChapterTitle(scopedChapterId, scopedChapterId);
+    const unresolvedTopics = [
+      ...(input.slsData?.weaknesses?.weaknessAnalysis?.weakTopics ?? []),
+      ...(input.slsData?.weaknesses?.weaknessAnalysis?.conceptsToRevisit ?? []),
+      ...(input.slsData?.weaknesses?.weaknessAnalysis?.insufficientEvidence?.topics ?? []),
+    ].filter((t) => {
+      if (!t || normalizeChapterId(t.chapterId) !== scopedChapterId) return false;
+      if (t.accuracy >= 100 || t.historicalOnly || t.resolvedInLatestAttempt) return false;
+      return t.latestOutcome !== 'correct';
+    });
+
+    const latestAttemptForChapter = sortedAttempts.find(
+      (a) => normalizeChapterId(a.chapterId) === scopedChapterId,
+    );
+    const hasMistakesInLatest = Boolean(
+      latestAttemptForChapter && ((latestAttemptForChapter.wrong ?? 0) + (latestAttemptForChapter.unanswered ?? 0)) > 0,
+    );
+
+    if (unresolvedTopics.length > 0) {
+      const topTopic = unresolvedTopics[0];
+      const topicLabel = topTopic.topicTitle || formatTopicLabel(topTopic.topicId);
+      latestAssessmentRecovery = {
+        activityType: 'REVISION',
+        subject: chapterMeta?.subject,
+        chapterId: scopedChapterId,
+        chapterTitle,
+        heading: `Review ${topicLabel}`,
+        prefix: 'Latest assessment recovery',
+        title: topicLabel,
+        reason: `Missed in your recent ${chapterMeta?.subject || 'chapter'} assessment of ${chapterTitle}. Review the mapped concept section directly.`,
+        completionState: completedSet.has(scopedChapterId) ? 'COMPLETED' : 'IN_PROGRESS',
+        source: 'SLS_WEAKNESS',
+        classification: 'supplementary',
+        route: buildConceptRevisionRoute({
+          subject: chapterMeta?.subject,
+          chapterId: scopedChapterId,
+          topicId: topTopic.topicId,
+        }),
+        ctaLabel: 'Review Concept',
+        accessible: isChapterAccessible(scopedChapterId, isPro),
+        topic: topicLabel,
+      };
+    } else if (hasMistakesInLatest) {
+      latestAssessmentRecovery = {
+        activityType: 'REVISION',
+        subject: chapterMeta?.subject,
+        chapterId: scopedChapterId,
+        chapterTitle,
+        heading: `Review ${chapterTitle} mistakes`,
+        prefix: 'Latest assessment recovery',
+        title: chapterTitle,
+        reason: `Revisit the questions you missed in ${chapterTitle} before moving on.`,
+        completionState: completedSet.has(scopedChapterId) ? 'COMPLETED' : 'IN_PROGRESS',
+        source: 'SLS_WEAKNESS',
+        classification: 'supplementary',
+        route: `/smart-lessons/${scopedChapterId}`,
+        ctaLabel: 'Review Chapter',
+        accessible: isChapterAccessible(scopedChapterId, isPro),
+        topic: chapterTitle,
+      };
+    }
+  }
+
+  let optionalPractice: StudyActionRecommendation | null = null;
+  const pendingQuiz = findQuizPendingChapter(completedSet, input.slsData, isPro);
+  if (
+    pendingQuiz &&
+    pendingQuiz.chapterId !== nextScheduledSession?.chapterId &&
+    pendingQuiz.chapterId !== scopedChapterId
+  ) {
+    optionalPractice = {
+      activityType: 'QUIZ',
+      subject: pendingQuiz.subject,
+      chapterId: pendingQuiz.chapterId,
+      chapterTitle: pendingQuiz.title,
+      heading: `Check your understanding of ${pendingQuiz.title}`,
+      prefix: 'Optional additional practice',
+      title: pendingQuiz.title,
+      reason: `You've finished the learning modules in ${pendingQuiz.title}. Try its chapter quiz when ready.`,
+      completionState: 'COMPLETED',
+      source: 'QUIZ_PENDING',
+      classification: 'optional',
+      route: `/smart-lessons/${pendingQuiz.chapterId}::quiz`,
+      ctaLabel: 'Take chapter quiz',
+      accessible: true,
+      topic: pendingQuiz.title,
+    };
+  } else if (input.nextGlobalRecommendation?.chapterId) {
+    const gChap = normalizeChapterId(input.nextGlobalRecommendation.chapterId);
+    const gEligible =
+      gChap &&
+      isChapterAccessible(gChap, isPro) &&
+      gChap !== nextScheduledSession?.chapterId &&
+      gChap !== scopedChapterId &&
+      !revSeen.has(gChap);
+    if (gEligible) {
+      const gMeta = LESSON_MAP.get(gChap);
+      const gTitle = canonicalChapterTitle(gChap, input.nextGlobalRecommendation.chapterTitle);
+      optionalPractice = {
+        activityType: 'REVISION',
+        subject: input.nextGlobalRecommendation.subject || gMeta?.subject,
+        chapterId: gChap,
+        chapterTitle: gTitle,
+        heading: `Additional practice: ${gTitle}`,
+        prefix: 'Optional additional practice',
+        title: gTitle,
+        reason: `Additional cross-subject practice suggested after your planned work in ${gTitle}.`,
+        completionState: completedSet.has(gChap) ? 'COMPLETED' : 'NOT_STARTED',
+        source: 'SLS_WEAKNESS',
+        classification: 'optional',
+        route: `/smart-lessons/${gChap}`,
+        ctaLabel: 'Practise Chapter',
+        accessible: true,
+        topic: gTitle,
+      };
+    }
+  }
+
+  return {
+    nextScheduledSession,
+    overdueTasks,
+    dueRevisions,
+    latestAssessmentRecovery,
+    optionalPractice,
+  };
+}
 
 /**
  * Resolves Smart Coach output from the exact same learning-state and study-plan
@@ -1145,9 +1436,13 @@ export function resolveSmartCoachRecommendation(input: ResolveNextStudyActionInp
         : 'Complete a chapter quiz or full mock to unlock personalised accuracy-based recommendations.'
       : `Based on ${pluralize(totalQuizAttempts, 'chapter quiz', 'chapter quizzes')}${totalMockAttempts > 0 ? ` and ${pluralize(totalMockAttempts, 'full mock')}` : ''}.`;
 
+  const unified = resolveUnifiedStudyRecommendations(input);
+
   return {
     primary,
     optionalQuiz,
+    dueRevisions: unified.dueRevisions,
+    overdueTasks: unified.overdueTasks,
     classificationLabel,
     evidenceNote,
     recentCheckInHeadline,

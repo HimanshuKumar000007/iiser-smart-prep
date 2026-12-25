@@ -328,7 +328,7 @@ export function ForceLawSHMDetailedRead({
             }`}
           >
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            <span>{isCompleted ? 'Module 05 Completed' : 'Mark Module 05 as Complete'}</span>
+            <span>{isCompleted ? 'Module Completed' : 'Mark Module Complete'}</span>
           </button>
 
           {hasNextConcept && (

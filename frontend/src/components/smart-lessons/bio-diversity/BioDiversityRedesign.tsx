@@ -19,6 +19,9 @@ import { FormulasTab } from './FormulasTab';
 import { ConceptMapTab } from './ConceptMapTab';
 import { PracticeTab } from './PracticeTab';
 import { useModuleCompletion, type ModuleCompletionReport } from '../shared/useModuleCompletion';
+import type { ConceptNavigationTarget } from '../../../data/conceptNavigationMap';
+import { useConceptTargetScroll } from '../shared/useConceptTargetScroll';
+import { ConceptTargetBanner } from '../shared/ConceptTargetBanner';
 
 export type BioCh01TabType = 'read' | 'notes' | 'formulas' | 'concept_map' | 'practice';
 
@@ -29,6 +32,9 @@ export interface BioDiversityRedesignProps {
   isCompleted?: boolean;
   onCompletionChange?: (completed: boolean) => void;
   onModuleProgressChange?: (progress: ModuleCompletionReport) => void;
+  conceptTarget?: ConceptNavigationTarget | null;
+  onOpenQuizExplanation?: () => void;
+  onDismissConceptTarget?: () => void;
 }
 
 const STORAGE_CONCEPT_KEY = 'bio_ch01_current_concept';
@@ -41,9 +47,18 @@ export const BioDiversityRedesign: React.FC<BioDiversityRedesignProps> = ({
   isCompleted = false,
   onCompletionChange,
   onModuleProgressChange,
+  conceptTarget = null,
+  onOpenQuizExplanation,
+  onDismissConceptTarget,
 }) => {
   const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
     try {
+      if (conceptTarget?.moduleNumber && conceptTarget.moduleNumber >= 1 && conceptTarget.moduleNumber <= BIO_CH01_MODULES.length) {
+        return conceptTarget.moduleNumber - 1;
+      }
+      if (conceptTarget && !conceptTarget.exactMatch) {
+        return 0;
+      }
       if (typeof window !== 'undefined') {
         const urlParams = new URLSearchParams(window.location.search);
         const conceptParam = urlParams.get('concept');
@@ -64,6 +79,7 @@ export const BioDiversityRedesign: React.FC<BioDiversityRedesignProps> = ({
   });
 
   const [activeTab, setActiveTab] = useState<BioCh01TabType>(() => {
+    if (conceptTarget?.topicId) return 'read';
     try {
       const saved = localStorage.getItem(STORAGE_TAB_KEY);
       const validTabs: BioCh01TabType[] = ['read', 'notes', 'formulas', 'concept_map', 'practice'];
@@ -145,6 +161,23 @@ export const BioDiversityRedesign: React.FC<BioDiversityRedesignProps> = ({
       // ignore
     }
   }, [activeTab]);
+
+  useEffect(() => {
+    if (!conceptTarget?.topicId) return;
+    setActiveTab('read');
+    if (conceptTarget.moduleNumber && conceptTarget.moduleNumber >= 1 && conceptTarget.moduleNumber <= BIO_CH01_MODULES.length) {
+      setCurrentConceptIndex(conceptTarget.moduleNumber - 1);
+    } else if (!conceptTarget.exactMatch) {
+      setCurrentConceptIndex(0);
+    }
+  }, [conceptTarget?.topicId, conceptTarget?.moduleNumber, conceptTarget?.anchorId, conceptTarget?.exactMatch]);
+
+  useConceptTargetScroll({
+    anchorId: conceptTarget?.anchorId,
+    topicId: conceptTarget?.topicId,
+    enabled: activeTab === 'read' && Boolean(conceptTarget?.anchorId),
+    activeKey: `${currentConceptIndex}-${conceptTarget?.anchorId ?? ''}`,
+  });
 
   const tabItems: {
     id: BioCh01TabType;
@@ -322,12 +355,19 @@ export const BioDiversityRedesign: React.FC<BioDiversityRedesignProps> = ({
         } mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col space-y-6 box-border transition-all duration-300`}
       >
         {activeTab === 'read' && (
-          <ReadTab
-            currentConceptIndex={currentConceptIndex}
-            onSelectConcept={handleSelectConcept}
-            isCompleted={completedConcepts[currentConceptIndex]}
-            onToggleComplete={() => handleToggleComplete(currentConceptIndex)}
-          />
+          <>
+            <ConceptTargetBanner
+              target={conceptTarget}
+              onOpenQuizExplanation={onOpenQuizExplanation}
+              onDismiss={onDismissConceptTarget}
+            />
+            <ReadTab
+              currentConceptIndex={currentConceptIndex}
+              onSelectConcept={handleSelectConcept}
+              isCompleted={completedConcepts[currentConceptIndex]}
+              onToggleComplete={() => handleToggleComplete(currentConceptIndex)}
+            />
+          </>
         )}
         {activeTab === 'notes' && <NotesTab onBackToRead={() => setActiveTab('read')} />}
         {activeTab === 'formulas' && <FormulasTab onBackToRead={() => setActiveTab('read')} />}

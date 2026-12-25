@@ -36,7 +36,7 @@ export function LessonNavigation({
           }`}
         >
           <Check className="w-3.5 h-3.5" />
-          <span>{isCompleted ? 'Lesson Completed' : 'Mark Lesson Complete'}</span>
+          <span>{isCompleted ? 'Module Completed' : 'Mark Module Complete'}</span>
         </button>
       </div>
 
@@ -67,7 +67,7 @@ export function LessonNavigation({
           }`}
         >
           <Check className="w-3.5 h-3.5" />
-          <span>{isCompleted ? 'Lesson Completed' : 'Mark Lesson Complete'}</span>
+          <span>{isCompleted ? 'Module Completed' : 'Mark Module Complete'}</span>
         </button>
       </div>
 
@@ -85,7 +85,7 @@ export function LessonNavigation({
           onClick={onToggleComplete}
           className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-white font-extrabold text-[12.5px] sm:text-[13px] transition-all shadow-lg shadow-emerald-500/10 cursor-pointer font-heading active:scale-95"
         >
-          <span>{isCompleted ? 'Final Module Completed' : 'Complete Final Module'}</span>
+          <span>{isCompleted ? 'Module Completed' : 'Mark Module Complete'}</span>
           <CheckCircle2 className="h-4 w-4 shrink-0" />
         </button>
       )}

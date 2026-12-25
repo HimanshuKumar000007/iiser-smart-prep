@@ -140,9 +140,10 @@ export function VernierSimulator() {
       <div className="flex items-center justify-between p-2.5 rounded-lg bg-white/[0.02] border border-white/5 text-[11px]">
         <span className="text-white/60">Simulate Zero Error:</span>
         <div className="flex items-center gap-1.5">
-          {[0.0, +0.02, -0.03].map((errVal) => (
+          {[0.0, +0.2, -0.3].map((errVal) => (
             <button
               key={errVal}
+              type="button"
               onClick={() => setZeroError(errVal)}
               className={`px-2 py-0.5 rounded transition-colors cursor-pointer ${
                 zeroError === errVal
@@ -150,7 +151,7 @@ export function VernierSimulator() {
                   : 'bg-white/5 text-white/40 hover:text-white border border-white/5'
               }`}
             >
-              {errVal === 0 ? 'None' : `${errVal > 0 ? '+' : ''}${errVal} mm`}
+              {errVal === 0 ? 'None' : `${errVal > 0 ? '+' : ''}${errVal.toFixed(1)} mm`}
             </button>
           ))}
         </div>
