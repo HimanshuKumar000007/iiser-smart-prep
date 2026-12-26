@@ -5010,55 +5010,73 @@ app.get("/api/recovery/independent-question", authMiddleware, async (req, res) =
     const userId = req.user.id || req.user.userId;
     if (!userId) return res.status(401).json({ error: "Unauthorized" });
 
-    const { chapterId, topicId, excludeQuestionIds } = req.query || {};
+    const { chapterId, topicId, excludeQuestionIds, recurring } = req.query || {};
     if (!chapterId) {
       return res.status(400).json({ error: "Missing chapterId" });
     }
 
-    const [isPro, pastEvents] = await Promise.all([
+    const clientExcluded = String(excludeQuestionIds || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const [isPro, history] = await Promise.all([
       resolveUserIsProFlag(userId),
-      recoveryLifecycleService.fetchUserRecoveryEvents(supabase, userId),
+      recoveryLifecycleService.collectUserExcludedHistory({
+        supabase,
+        userId,
+        clientExcludedIds: clientExcluded,
+      }),
     ]);
 
-    const excluded = [
-      ...String(excludeQuestionIds || "").split(",").map(s => s.trim()).filter(Boolean),
-      ...pastEvents
-        .filter(ev => ev && ev.source_question_id && (ev.is_correct === false || ev.evidence_type === "guided_retry"))
-        .map(ev => String(ev.source_question_id)),
-    ];
-
-    const question = recoveryLifecycleService.findIndependentRecoveryQuestion({
+    const selection = recoveryLifecycleService.selectIndependentRecoveryCandidate({
       chapterId: String(chapterId),
       topicId: topicId ? String(topicId) : "",
-      excludeQuestionIds: excluded,
+      excludeQuestionIds: history.excludedQuestionIds,
+      excludeStemHashes: history.excludedStemHashes,
       isPro,
+      isRecurring: recurring === "true" || recurring === "1",
     });
 
-    if (!question) {
+    if (!selection.available || !selection.question) {
       const target = chapterRegistry.resolveChapterEntry(String(chapterId), isPro);
       return res.json({
         success: true,
         available: false,
+        reason: selection.reason || "NO_ELIGIBLE_CONCEPT_QUESTION",
         quickMock: target.quickMock,
-        message: "No distinct unlocked verification question is available for this chapter right now.",
+        message: selection.message || recoveryLifecycleService.UNAVAILABLE_RECOVERY_MESSAGE,
       });
     }
+
+    const q = selection.question;
+    const { token: verificationToken } = recoveryLifecycleService.issueVerificationSessionToken({
+      userId,
+      chapterId: selection.targetConcept.chapterId,
+      topicId: selection.targetConcept.topicId,
+      canonicalKey: selection.targetConcept.canonicalKey,
+      questionId: q.id,
+      qConceptKey: q.canonicalKey,
+      stemHash: q.stemHash,
+    });
 
     return res.json({
       success: true,
       available: true,
+      verificationToken,
       question: {
-        id: question.id,
-        sourceType: question.sourceType,
-        chapterId: question.chapterId,
-        sourceChapterId: question.sourceChapterId,
-        topicId: question.topicId,
-        subject: question.subject,
-        question: question.question,
-        image: question.image,
-        options: question.options,
-        difficulty: question.difficulty,
-        matchScope: question.matchScope,
+        id: q.id,
+        sourceType: q.sourceType,
+        chapterId: q.chapterId,
+        sourceChapterId: q.sourceChapterId,
+        topicId: q.topicId,
+        canonicalConceptId: q.canonicalConceptId,
+        subject: q.subject,
+        question: q.question,
+        image: q.image,
+        options: q.options,
+        difficulty: q.difficulty,
+        matchScope: q.matchScope,
       },
     });
   } catch (err) {
@@ -5072,12 +5090,25 @@ app.post("/api/recovery/independent-check", authMiddleware, async (req, res) => 
     const userId = req.user.id || req.user.userId;
     if (!userId) return res.status(401).json({ error: "Unauthorized" });
 
-    const { questionId, chapterId, topicId, subject, selectedAnswer, sourceAssessmentId, idempotencyKey } = req.body || {};
+    const {
+      questionId,
+      chapterId,
+      topicId,
+      subject,
+      selectedAnswer,
+      verificationToken,
+      sourceAssessmentId,
+      idempotencyKey,
+    } = req.body || {};
     if (!questionId || selectedAnswer === undefined || selectedAnswer === null) {
       return res.status(400).json({ error: "Missing questionId or selectedAnswer" });
     }
 
-    const isPro = await resolveUserIsProFlag(userId);
+    const [isPro, history] = await Promise.all([
+      resolveUserIsProFlag(userId),
+      recoveryLifecycleService.collectUserExcludedHistory({ supabase, userId }),
+    ]);
+
     let graded;
     try {
       graded = recoveryLifecycleService.gradeIndependentRecoveryQuestion({
@@ -5086,11 +5117,18 @@ app.post("/api/recovery/independent-check", authMiddleware, async (req, res) => 
         topicId,
         selectedAnswer,
         isPro,
+        verificationToken,
+        userId,
+        excludedQuestionIds: history.excludedQuestionIds,
+        excludedStemHashes: history.excludedStemHashes,
+        pastEvents: history.pastEvents,
+        requireSessionToken: true,
       });
     } catch (accessErr) {
-      return res.status(403).json({
+      const status = accessErr.status || 403;
+      return res.status(status).json({
         success: false,
-        code: "PRO_REQUIRED",
+        code: accessErr.code || "PRO_REQUIRED",
         error: accessErr.message || "SmartPrep Pro Pass required for this question.",
       });
     }
@@ -5099,38 +5137,79 @@ app.post("/api/recovery/independent-check", authMiddleware, async (req, res) => 
       return res.status(404).json({ error: "Verification question not found" });
     }
 
+    // Exact replay / duplicate submission of same verification session returns cached outcome cleanly
+    if (graded.duplicateSession) {
+      return res.json({
+        success: true,
+        isCorrect: graded.isCorrect,
+        correctAnswer: graded.correctAnswer,
+        explanation: graded.explanation,
+        persisted: true,
+        duplicate: true,
+        recoveryStatus: graded.isCorrect
+          ? recoveryLifecycleService.RECOVERY_STATES.RETENTION_PENDING
+          : recoveryLifecycleService.RECOVERY_STATES.NEEDS_REVIEW,
+        message: graded.isCorrect
+          ? "Independent check already recorded — recovery remains queued for spaced retention confirmation."
+          : "Incorrect on this fresh check — review the solution and revisit this concept before trying another question.",
+      });
+    }
+
     const eventType = graded.isCorrect
       ? recoveryLifecycleService.RECOVERY_EVENT_TYPES.INDEPENDENT_REASSESSMENT_PASSED
       : recoveryLifecycleService.RECOVERY_EVENT_TYPES.INDEPENDENT_REASSESSMENT_FAILED;
 
+    const effectiveIdempotency =
+      graded.sessionIdempotencyKey ||
+      idempotencyKey ||
+      `indep_${userId}_${graded.chapterId}_${graded.topicId}_${graded.questionId}`;
+
     const recorded = await recoveryLifecycleService.recordRecoveryEvent({
       supabase,
       userId,
-      chapterId: graded.chapterId || chapterId,
-      topicId: graded.topicId || topicId || chapterId,
+      chapterId: graded.chapterId,
+      topicId: graded.topicId,
       subject,
       eventType,
       evidenceType: recoveryLifecycleService.RECOVERY_EVIDENCE_TYPES.TARGETED_RECOVERY_CHECK,
       sourceAssessmentId,
       sourceQuestionId: graded.questionId,
       isCorrect: graded.isCorrect,
-      idempotencyKey,
+      idempotencyKey: effectiveIdempotency,
       metadata: {
         selectedAnswer: graded.selectedAnswer,
         verificationMode: "independent_recovery_check",
+        sessionId: graded.sessionId,
+        servedQuestionId: graded.questionId,
+        canonicalConceptId: graded.canonicalConceptId,
+        canonicalKey: graded.canonicalKey,
+        stemHash: graded.stemHash,
       },
     });
+
+    const priorFailures = history.pastEvents.filter(
+      (ev) =>
+        ev &&
+        ev.chapter_id === graded.chapterId &&
+        ev.topic_id === graded.topicId &&
+        (ev.event_type === recoveryLifecycleService.RECOVERY_EVENT_TYPES.INDEPENDENT_REASSESSMENT_FAILED || ev.is_correct === false)
+    ).length;
+
+    const nextStatus = graded.isCorrect
+      ? recoveryLifecycleService.RECOVERY_STATES.RETENTION_PENDING
+      : priorFailures >= 1
+        ? recoveryLifecycleService.RECOVERY_STATES.RECURRING_WEAKNESS
+        : recoveryLifecycleService.RECOVERY_STATES.NEEDS_REVIEW;
 
     return res.json({
       success: true,
       isCorrect: graded.isCorrect,
       correctAnswer: graded.correctAnswer,
       explanation: graded.explanation,
+      canonicalConceptId: graded.canonicalConceptId,
       persisted: recorded.persisted,
       duplicate: recorded.duplicate,
-      recoveryStatus: graded.isCorrect
-        ? recoveryLifecycleService.RECOVERY_STATES.RETENTION_PENDING
-        : recoveryLifecycleService.RECOVERY_STATES.NEEDS_REVIEW,
+      recoveryStatus: nextStatus,
       message: graded.isCorrect
         ? "Independent check passed! Recovery is queued for retention confirmation across future assessments."
         : "Incorrect on this fresh check — review the solution and revisit this concept before trying another question.",

@@ -38,6 +38,7 @@ function buildActionableCoverageGaps({
   weakSubjectsSet = new Set(),
 } = {}) {
   const byChapter = new Map();
+  let subsequentlyAssessedTopics = 0;
 
   for (const raw of Array.isArray(skippedTopics) ? skippedTopics : []) {
     if (!raw) continue;
@@ -45,8 +46,8 @@ function buildActionableCoverageGaps({
     const topId = normalizeTopicId(raw.topicId, raw.chapterId);
     const key = `${chId}::${topId}`;
     const rec = recoveryMap[key];
-    // Once a student answers a fresh independent question for a skipped topic, update its coverage status
-    if (rec && rec.answeredByRecoveryCheck) continue;
+    const isAssessedSubsequently = Boolean(rec && rec.answeredByRecoveryCheck);
+    if (isAssessedSubsequently) subsequentlyAssessedTopics++;
 
     const entry = resolveChapterEntry(chId, isPro);
     if (!entry.subject) continue;
@@ -75,14 +76,16 @@ function buildActionableCoverageGaps({
       skippedCount: cnt,
       sourceTypes: raw.sourceTypes || [],
       lifecycleStatus: rec?.status || RECOVERY_STATES.UNASSESSED,
+      subsequentlyAssessed: isAssessedSubsequently,
     });
   }
 
   const chapterGroups = Array.from(byChapter.values()).map((grp) => {
+    const pendingSkippedInChapter = grp.topics.filter((t) => !t.subsequentlyAssessed).length;
     const hasPractice = grp.quickMock && grp.quickMock.matchType !== "unavailable";
     const subjectBoost = weakSubjectsSet.has(grp.subject) ? 15 : 0;
     const accessBoost = grp.lessonAccessible || grp.quickMock?.accessibleSetCount > 0 ? 10 : 0;
-    const priorityScore = grp.skippedCount * 10 + (hasPractice ? 12 : 0) + subjectBoost + accessBoost;
+    const priorityScore = (pendingSkippedInChapter || 0) * 10 + (hasPractice ? 12 : 0) + subjectBoost + accessBoost;
     return {
       ...grp,
       priorityScore,
@@ -104,6 +107,7 @@ function buildActionableCoverageGaps({
 
   const totalSkippedTopics = chapterGroups.reduce((s, g) => s + g.topics.length, 0);
   const totalSkippedQuestions = chapterGroups.reduce((s, g) => s + g.skippedCount, 0);
+  const pendingSkippedTopics = Math.max(0, totalSkippedTopics - subsequentlyAssessedTopics);
   const latestCov = latestMock?.coverage ?? null;
   const latestAcc = latestMock?.accuracy ?? null;
 
@@ -119,6 +123,8 @@ function buildActionableCoverageGaps({
 
   return {
     totalSkippedTopics,
+    pendingSkippedTopics,
+    subsequentlyAssessedTopics,
     totalSkippedQuestions,
     totalChaptersWithGaps: chapterGroups.length,
     recommendedCount,

@@ -358,6 +358,7 @@ export type WeakAreaCollections = {
   active: WeakAreaTopicItem[];
   resolved: WeakAreaTopicItem[];
   skipped: WeakAreaSkippedItem[];
+  subsequentlyVerifiedSkipped: WeakAreaSkippedItem[];
   all: WeakAreaTopicItem[];
   countsBySubject: Record<string, { active: number; resolved: number; total: number }>;
   measured: boolean;
@@ -709,17 +710,17 @@ export function getWeakAreaCollections(
   }
 
   const skippedMap = new Map<string, WeakAreaSkippedItem>();
+  const subsequentlyVerifiedSkippedMap = new Map<string, WeakAreaSkippedItem>();
   for (const s of [...(wa?.skippedTopics ?? []), ...(supplement?.allSkippedCoverageGaps ?? [])]) {
     if (!s || !s.chapterId || !s.topicId) continue;
     const chapterId = normalizeChapterAlias(s.chapterId);
     const topicId = normalizeTopicAlias(s.topicId, s.chapterId);
     const key = `${chapterId}::${topicId}`;
     const meta = resolveChapterMeta(chapterId);
-    if (!meta || byKey.has(key) || skippedMap.has(key)) continue;
+    if (!meta || byKey.has(key) || skippedMap.has(key) || subsequentlyVerifiedSkippedMap.has(key)) continue;
     const life = mergedLifecycle[key];
-    if (life?.hasIndependentRecovery) continue;
     const entry = resolveChapterEntry(chapterId);
-    skippedMap.set(key, {
+    const item: WeakAreaSkippedItem = {
       id: key,
       chapter: chapterId,
       chapterTitle: s.chapterTitle || meta.title,
@@ -731,7 +732,12 @@ export function getWeakAreaCollections(
       assessmentSource: s.sourceTypes?.some(src => String(src || '').toLowerCase() === 'full_mock') ? 'IAT Full Mock 01' : 'Recent assessment',
       lessonRoute: entry.lessonRoute,
       quickMock: entry.quickMock,
-    });
+    };
+    if (life?.hasIndependentRecovery) {
+      subsequentlyVerifiedSkippedMap.set(key, item);
+      continue;
+    }
+    skippedMap.set(key, item);
   }
   for (const t of analyticsTopics) {
     if (!t || !isPurelySkippedWeaknessTopic(t)) continue;
@@ -739,11 +745,10 @@ export function getWeakAreaCollections(
     const topicId = normalizeTopicAlias(t.topicId, t.chapterId);
     const key = `${chapterId}::${topicId}`;
     const meta = resolveChapterMeta(chapterId);
-    if (!meta || byKey.has(key) || skippedMap.has(key)) continue;
+    if (!meta || byKey.has(key) || skippedMap.has(key) || subsequentlyVerifiedSkippedMap.has(key)) continue;
     const life = mergedLifecycle[key];
-    if (life?.hasIndependentRecovery) continue;
     const entry = resolveChapterEntry(chapterId);
-    skippedMap.set(key, {
+    const item: WeakAreaSkippedItem = {
       id: key,
       chapter: chapterId,
       chapterTitle: meta.title,
@@ -755,7 +760,12 @@ export function getWeakAreaCollections(
       assessmentSource: t.sourceTypes?.some(src => String(src || '').toLowerCase() === 'full_mock') ? 'IAT Full Mock 01' : 'Recent assessment',
       lessonRoute: entry.lessonRoute,
       quickMock: entry.quickMock,
-    });
+    };
+    if (life?.hasIndependentRecovery) {
+      subsequentlyVerifiedSkippedMap.set(key, item);
+      continue;
+    }
+    skippedMap.set(key, item);
   }
 
   const active: WeakAreaTopicItem[] = [];
@@ -765,6 +775,7 @@ export function getWeakAreaCollections(
     else active.push(item);
   }
   const skipped = Array.from(skippedMap.values()).sort((a, b) => a.chapter.localeCompare(b.chapter) || a.topicId.localeCompare(b.topicId));
+  const subsequentlyVerifiedSkipped = Array.from(subsequentlyVerifiedSkippedMap.values()).sort((a, b) => a.chapter.localeCompare(b.chapter) || a.topicId.localeCompare(b.topicId));
 
   const sortActive = (a: WeakAreaTopicItem, b: WeakAreaTopicItem) => {
     const aRep = a.missedCount >= 2 ? 0 : 1;
@@ -797,6 +808,7 @@ export function getWeakAreaCollections(
     active,
     resolved,
     skipped,
+    subsequentlyVerifiedSkipped,
     all: [...active, ...resolved],
     countsBySubject,
     measured,

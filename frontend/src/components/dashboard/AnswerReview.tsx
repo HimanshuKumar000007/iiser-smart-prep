@@ -18,6 +18,9 @@ interface FreshCheckQuestion {
   image?: string | null;
   difficulty?: string;
   sourceType?: string;
+  verificationToken?: string;
+  topicId?: string;
+  canonicalConceptId?: string;
 }
 
 function Solution({
@@ -35,6 +38,7 @@ function Solution({
   const [retryMessage, setRetryMessage] = useState<string | null>(null);
   const [freshLoading, setFreshLoading] = useState(false);
   const [freshError, setFreshError] = useState<string | null>(null);
+  const [freshUnavailable, setFreshUnavailable] = useState<string | null>(null);
   const [freshQuestion, setFreshQuestion] = useState<FreshCheckQuestion | null>(null);
   const [freshChoice, setFreshChoice] = useState<number>();
   const [freshResult, setFreshResult] = useState<{
@@ -109,6 +113,7 @@ function Solution({
     if (!chapterSlug) return;
     setFreshLoading(true);
     setFreshError(null);
+    setFreshUnavailable(null);
     setFreshQuestion(null);
     setFreshChoice(undefined);
     setFreshResult(null);
@@ -133,9 +138,15 @@ function Solution({
         return;
       }
       if (data.available && data.question) {
-        setFreshQuestion(data.question);
+        setFreshQuestion({
+          ...data.question,
+          verificationToken: data.verificationToken,
+        });
       } else {
-        setFreshError(data.message || 'No unseen verification question is currently available for this concept.');
+        setFreshUnavailable(
+          data.message ||
+            "We don't have an independent verification question for this exact concept yet. You can continue reviewing the concept or practising this chapter. Your recovery verification remains pending."
+        );
       }
     } catch {
       setFreshError('Network error loading fresh question.');
@@ -147,9 +158,13 @@ function Solution({
   async function submitFreshAnswer(optIndex: number) {
     if (!freshQuestion) return;
     setFreshChoice(optIndex);
+    setFreshError(null);
     try {
       const token = typeof window !== 'undefined' ? localStorage.getItem('IAT_TOKEN') : null;
       if (!token) return;
+      const stableKey = freshQuestion.verificationToken
+        ? `indep_review_${freshQuestion.verificationToken.slice(-16)}`
+        : `indep_review_${chapterSlug}_${freshQuestion.id}`;
       const res = await fetch(`${getApiBase()}/api/recovery/independent-check`, {
         method: 'POST',
         headers: {
@@ -162,12 +177,17 @@ function Solution({
           topicId: topicSlug,
           subject: row.subject,
           selectedAnswer: optIndex,
+          verificationToken: freshQuestion.verificationToken,
           sourceAssessmentId: row.sourceAssessmentId || null,
-          idempotencyKey: `indep_review_${chapterSlug}_${freshQuestion.id}_${optIndex}`,
+          idempotencyKey: stableKey,
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (res.ok && data.success) {
+      if (!res.ok) {
+        setFreshError(data.error || 'Could not evaluate your verification answer.');
+        return;
+      }
+      if (data.success) {
         setFreshResult({
           isCorrect: Boolean(data.isCorrect),
           correctAnswer: Number(data.correctAnswer),
@@ -235,6 +255,12 @@ function Solution({
           {selected ? (retry ? 'Your retry' : 'Your answer') + (correct ? ' · Correct' : '') : 'Correct answer'}</span>}
       </div>;
     })}</div>
+    {freshUnavailable && (
+      <div className="rr-explanation" role="status" style={{ marginTop: 12 }}>
+        <h4><ShieldCheck size={17}/>Verification question unavailable</h4>
+        <p style={{ margin: '4px 0 0', fontSize: 13 }}>{freshUnavailable}</p>
+      </div>
+    )}
     {freshError && <p role="alert" style={{ marginTop: 10, color: '#dc2626', fontSize: 13 }}>{freshError}</p>}
     {freshQuestion && (
       <div className="rr-explanation" style={{ marginTop: 14 }}>

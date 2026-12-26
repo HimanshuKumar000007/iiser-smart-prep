@@ -645,6 +645,7 @@ function calculatePerformanceInsights({
     .map(t => {
       const entry = resolveChapterEntry(t.chapterId, resolvedIsPro);
       const rec = recoveryMap[`${t.chapterId}::${t.topicId}`];
+      const subsequentlyAssessed = Boolean(rec?.answeredByRecoveryCheck || rec?.hasIndependentRecovery);
       return {
         chapterId: t.chapterId,
         chapterTitle: t.chapterTitle || learningCatalog[t.chapterId]?.chapterTitle || t.chapterId,
@@ -652,7 +653,8 @@ function calculatePerformanceInsights({
         topic: t.topicTitle || formatTopicLabel(t.topicId),
         skippedCount: t.skippedCount ?? 1,
         sourceTypes: Array.isArray(t.sourceTypes) ? t.sourceTypes : [],
-        state: 'skipped',
+        state: subsequentlyAssessed ? 'subsequently_assessed' : 'skipped',
+        subsequentlyAssessed,
         recoveryStatus: rec?.status || RECOVERY_STATES.UNASSESSED,
         lessonRoute: entry.lessonRoute,
         quickMock: entry.quickMock,

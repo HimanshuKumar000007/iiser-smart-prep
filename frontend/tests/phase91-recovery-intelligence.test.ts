@@ -91,6 +91,7 @@ test('Phase 9.1 (Frontend): Skipped coverage gaps group by chapter, prioritise t
 
   const collections = getWeakAreaCollections(slsStub);
   assert.equal(collections.skipped.some((s) => s.topicId === 'doppler-effect'), false);
+  assert.equal(collections.subsequentlyVerifiedSkipped.some((s) => s.topicId === 'doppler-effect'), true);
 
   const grouped = groupSkippedCoverageGaps(collections.skipped, {
     isPro: false,

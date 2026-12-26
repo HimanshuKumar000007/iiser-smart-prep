@@ -51,12 +51,14 @@ interface IndependentCheckQuestion {
   chapterId: string;
   sourceChapterId?: string;
   topicId: string;
+  canonicalConceptId?: string;
   subject: string;
   question: string;
   image?: string | null;
   options: string[];
   difficulty: string;
   matchScope?: string;
+  verificationToken?: string;
 }
 
 interface IndependentCheckTarget {
@@ -67,6 +69,13 @@ interface IndependentCheckTarget {
   title: string;
   subject: string;
   failedQuestionIds?: string[];
+  recurring?: boolean;
+}
+
+interface UnavailableVerificationState {
+  message: string;
+  quickMockChapterId: string | null;
+  quickMockNote?: string | null;
 }
 
 function getRecoveryStatusTone(status?: RecoveryLifecycleStatus): string {
@@ -226,8 +235,8 @@ export function WeakAreasPage(props: Props) {
   const [checkTarget, setCheckTarget] = useState<IndependentCheckTarget | null>(null);
   const [checkLoading, setCheckLoading] = useState(false);
   const [checkError, setCheckError] = useState<string | null>(null);
+  const [checkUnavailable, setCheckUnavailable] = useState<UnavailableVerificationState | null>(null);
   const [checkQuestion, setCheckQuestion] = useState<IndependentCheckQuestion | null>(null);
-  const [checkQuickFallback, setCheckQuickFallback] = useState<string | null>(null);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [submittingCheck, setSubmittingCheck] = useState(false);
   const [checkResult, setCheckResult] = useState<{
@@ -249,7 +258,7 @@ export function WeakAreasPage(props: Props) {
     };
   }, [effectiveSupplement, recoveryOverrides]);
 
-  const { active, resolved, skipped, countsBySubject, measured, invalid } = useMemo(
+  const { active, resolved, skipped, subsequentlyVerifiedSkipped, countsBySubject, measured, invalid } = useMemo(
     () => getWeakAreaCollections(lessons, mergedSupplement),
     [lessons, mergedSupplement],
   );
@@ -267,6 +276,10 @@ export function WeakAreasPage(props: Props) {
     () => (subject ? skipped.filter(row => row.subject === subject) : skipped),
     [skipped, subject],
   );
+  const verifiedSkippedFiltered = useMemo(
+    () => (subject ? subsequentlyVerifiedSkipped.filter(row => row.subject === subject) : subsequentlyVerifiedSkipped),
+    [subsequentlyVerifiedSkipped, subject],
+  );
 
   const coverageGrouped = useMemo(
     () =>
@@ -278,6 +291,11 @@ export function WeakAreasPage(props: Props) {
       }),
     [skippedFiltered, pro, prep.data?.breakdown?.questionCoverage, prep.data?.breakdown?.attemptedAccuracy, activeFiltered],
   );
+  const verifiedSkippedQuestionsCount = useMemo(
+    () => verifiedSkippedFiltered.reduce((sum, item) => sum + (item.skippedCount || 1), 0),
+    [verifiedSkippedFiltered],
+  );
+  const historicalSkippedQuestionsTotal = coverageGrouped.totalQuestions + verifiedSkippedQuestionsCount;
 
   const totalVisible = activeFiltered.length + resolvedFiltered.length;
   const allTotal = countsBySubject.All?.total ?? 0;
@@ -289,8 +307,8 @@ export function WeakAreasPage(props: Props) {
     setCheckTarget(target);
     setCheckLoading(true);
     setCheckError(null);
+    setCheckUnavailable(null);
     setCheckQuestion(null);
-    setCheckQuickFallback(null);
     setSelectedOption(null);
     setCheckResult(null);
 
@@ -307,6 +325,9 @@ export function WeakAreasPage(props: Props) {
       if (target.failedQuestionIds?.length) {
         params.set('excludeQuestionIds', target.failedQuestionIds.join(','));
       }
+      if (target.recurring) {
+        params.set('recurring', '1');
+      }
       const res = await fetch(`${getApiBase()}/api/recovery/independent-question?${params.toString()}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -316,13 +337,19 @@ export function WeakAreasPage(props: Props) {
         return;
       }
       if (data.available && data.question) {
-        setCheckQuestion(data.question);
+        setCheckQuestion({
+          ...data.question,
+          verificationToken: data.verificationToken,
+        });
       } else {
-        setCheckQuickFallback(data.quickMock?.targetChapterId || target.chapter);
-        setCheckError(
-          data.message ||
-            'No separate unlocked verification question is available for this concept yet — try the Quick Mock practice set.',
-        );
+        const quickAvail = data.quickMock?.isAvailable !== false && data.quickMock?.matchType !== 'unavailable';
+        setCheckUnavailable({
+          message:
+            data.message ||
+            "We don't have an independent verification question for this exact concept yet. You can continue reviewing the concept or practising this chapter. Your recovery verification remains pending.",
+          quickMockChapterId: quickAvail ? (data.quickMock?.targetChapterId || target.chapter) : null,
+          quickMockNote: data.quickMock?.note || null,
+        });
       }
     } catch {
       setCheckError('Connection interrupted while loading a fresh verification question.');
@@ -341,6 +368,9 @@ export function WeakAreasPage(props: Props) {
         setCheckError('Sign in again to submit your verification check.');
         return;
       }
+      const stableIdempotency = checkQuestion.verificationToken
+        ? `indep_${checkQuestion.verificationToken.slice(-20)}`
+        : `indep_${checkTarget.chapter}_${checkTarget.topicId}_${checkQuestion.id}`;
       const res = await fetch(`${getApiBase()}/api/recovery/independent-check`, {
         method: 'POST',
         headers: {
@@ -353,7 +383,8 @@ export function WeakAreasPage(props: Props) {
           topicId: checkTarget.topicId,
           subject: checkTarget.subject,
           selectedAnswer: selectedOption,
-          idempotencyKey: `indep_${checkTarget.chapter}_${checkTarget.topicId}_${checkQuestion.id}_${Date.now()}`,
+          verificationToken: checkQuestion.verificationToken,
+          idempotencyKey: stableIdempotency,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -445,7 +476,7 @@ export function WeakAreasPage(props: Props) {
           {' · '}
           2. Recently recovered ({resolvedFiltered.length})
           {' · '}
-          3. Unassessed / skipped ({coverageGrouped.totalQuestions})
+          3. Unassessed / skipped ({historicalSkippedQuestionsTotal})
         </p>
       )}
       <div aria-live="polite" className="sr-only">
@@ -483,6 +514,7 @@ export function WeakAreasPage(props: Props) {
                       title: row.title,
                       subject: row.subject,
                       failedQuestionIds: row.failedQuestionIds,
+                      recurring: row.recoveryStatus === 'RECURRING_WEAKNESS' || row.missedCount >= 2,
                     })
                   }
                 />
@@ -544,6 +576,7 @@ export function WeakAreasPage(props: Props) {
                             title: r.title,
                             subject: r.subject,
                             failedQuestionIds: r.failedQuestionIds,
+                            recurring: r.recoveryStatus === 'RECURRING_WEAKNESS' || r.missedCount >= 2,
                           })
                         }
                       />
@@ -589,6 +622,7 @@ export function WeakAreasPage(props: Props) {
                             title: r.title,
                             subject: r.subject,
                             failedQuestionIds: r.failedQuestionIds,
+                            recurring: r.recoveryStatus === 'RECURRING_WEAKNESS' || r.missedCount >= 2,
                           })
                         }
                       />
@@ -640,14 +674,15 @@ export function WeakAreasPage(props: Props) {
         </section>
       )}
 
-      {skippedFiltered.length > 0 && (
+      {(skippedFiltered.length > 0 || verifiedSkippedFiltered.length > 0) && (
         <section className="is-card wa-list wa-coverage-card" aria-label="Unassessed or skipped topics">
           <div className="wa-summary">
             <div>
               <h2>3. Unassessed or skipped topics</h2>
               <span>
-                {coverageGrouped.totalQuestions} skipped question{coverageGrouped.totalQuestions === 1 ? '' : 's'} across{' '}
+                {historicalSkippedQuestionsTotal} skipped question{historicalSkippedQuestionsTotal === 1 ? '' : 's'} across{' '}
                 {coverageGrouped.chapterGroups.length} chapter{coverageGrouped.chapterGroups.length === 1 ? '' : 's'} · Never counted as mistakes
+                {verifiedSkippedQuestionsCount > 0 ? ` · ${verifiedSkippedQuestionsCount} subsequently verified` : ''}
               </span>
             </div>
             {coverageGrouped.chapterGroups.length > coverageGrouped.priorityChapters.length && (
@@ -673,6 +708,9 @@ export function WeakAreasPage(props: Props) {
                 ? buildConceptRevisionRoute({ chapterId: group.chapterId, topicId: firstTopic.topicId })
                 : `smart_lessons:${group.chapterId}`;
               const quickAvailable = group.quickMock.matchType !== 'unavailable';
+              const verifiedInChapter = verifiedSkippedFiltered.filter(v => v.chapter === group.chapterId);
+              const chapterHistoricalSkipped =
+                group.skippedCount + verifiedInChapter.reduce((sum, item) => sum + (item.skippedCount || 1), 0);
               return (
                 <li key={group.chapterId} className={subjInfo.tone}>
                   <span className="is-tile">
@@ -689,19 +727,49 @@ export function WeakAreasPage(props: Props) {
                     </div>
                     <h3>{group.chapterTitle}</h3>
                     <span className="wa-meta">
-                      {group.subject} · {group.skippedCount} skipped in {group.assessmentSource} ·{' '}
+                      {group.subject} · {chapterHistoricalSkipped} skipped in {group.assessmentSource} ·{' '}
                       {group.topics.map(t => t.title).slice(0, 3).join(', ')}
                       {group.topics.length > 3 ? ` +${group.topics.length - 3} more` : ''}
                     </span>
+                    <div className="wa-gap-concepts" aria-label={`Skipped concepts in ${group.chapterTitle}`}>
+                      {group.topics.slice(0, 5).map(t => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          className="wa-gap-chip"
+                          onClick={() =>
+                            openIndependentVerification({
+                              id: t.id,
+                              chapter: group.chapterId,
+                              chapterTitle: group.chapterTitle,
+                              topicId: t.topicId,
+                              title: t.title,
+                              subject: group.subject,
+                            })
+                          }
+                          aria-label={`Try 1 fresh Q for ${t.title}`}
+                        >
+                          <ShieldCheck size={12} />
+                          <span>{t.title} · <span style={{ whiteSpace: 'nowrap' }}>Try 1 fresh Q</span></span>
+                        </button>
+                      ))}
+                      {verifiedInChapter.map(v => (
+                        <span key={v.id} className="wa-pill tone-teal">
+                          {v.title} · Verified (Retention pending)
+                        </span>
+                      ))}
+                    </div>
                     {group.quickMock.matchType !== 'exact' && group.quickMock.matchType !== 'unavailable' && (
-                      <span className="wa-meta" style={{ marginTop: 2, display: 'block' }}>
+                      <span className="wa-meta" style={{ marginTop: 4, display: 'block' }}>
                         {group.quickMock.note}
                       </span>
                     )}
                   </div>
                   <div className="wa-value">
-                    <strong>{group.skippedCount} skipped</strong>
-                    <span style={{ display: 'block', background: 'none', height: 'auto', marginTop: 2 }}>unassessed</span>
+                    <strong>{chapterHistoricalSkipped} skipped</strong>
+                    <span style={{ display: 'block', background: 'none', height: 'auto', marginTop: 2 }}>
+                      {verifiedInChapter.length > 0 ? `${group.topics.length} remaining` : 'unassessed'}
+                    </span>
                   </div>
                   <div className="wa-actions">
                     <button
@@ -744,6 +812,19 @@ export function WeakAreasPage(props: Props) {
               );
             })}
           </ol>
+          {(() => {
+            const visibleChapterIds = new Set(visibleChapters.map(g => g.chapterId));
+            const outsideVerified = verifiedSkippedFiltered.filter(v => !visibleChapterIds.has(v.chapter));
+            return outsideVerified.length > 0 ? (
+              <div className="wa-gap-verified-row">
+                {outsideVerified.map(v => (
+                  <span key={v.id} className="wa-pill tone-teal">
+                    {v.chapterTitle}: {v.title} · Verified (Retention pending)
+                  </span>
+                ))}
+              </div>
+            ) : null;
+          })()}
         </section>
       )}
 
@@ -763,18 +844,55 @@ export function WeakAreasPage(props: Props) {
 
             {checkLoading && <p role="status">Finding an unseen verification question…</p>}
 
-            {!checkLoading && checkError && !checkQuestion && (
+            {!checkLoading && checkUnavailable && !checkQuestion && (
+              <div className="wa-verify-body">
+                <div className="wa-verify-unavailable" role="status">
+                  <h3>Verification question unavailable</h3>
+                  <p>{checkUnavailable.message}</p>
+                  {checkUnavailable.quickMockChapterId && (
+                    <p className="wa-practice-note">
+                      General chapter practice is practice-only and does not clear your target weakness.
+                    </p>
+                  )}
+                </div>
+                <div className="wa-actions" style={{ marginTop: 14 }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = checkTarget;
+                      setCheckTarget(null);
+                      onNavigate(buildConceptRevisionRoute({ chapterId: target.chapter, topicId: target.topicId }));
+                    }}
+                  >
+                    <BookOpen /> Review concept
+                  </button>
+                  {checkUnavailable.quickMockChapterId && (
+                    <button
+                      type="button"
+                      className="wa-practise"
+                      onClick={() => {
+                        const targetChap = checkUnavailable.quickMockChapterId!;
+                        setCheckTarget(null);
+                        onNavigate('mock_tests:quick:' + targetChap);
+                      }}
+                    >
+                      Practise chapter (practice only) <ArrowRight />
+                    </button>
+                  )}
+                  <button type="button" onClick={() => setCheckTarget(null)}>
+                    Return to recovery plan
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {!checkLoading && checkError && !checkQuestion && !checkUnavailable && (
               <div className="wa-verify-body">
                 <p role="alert">{checkError}</p>
                 <div className="wa-actions" style={{ marginTop: 14 }}>
-                  <button onClick={() => { setCheckTarget(null); onNavigate(buildConceptRevisionRoute({ chapterId: checkTarget.chapter, topicId: checkTarget.topicId })); }}>
-                    <BookOpen /> Revise concept lesson
+                  <button type="button" onClick={() => setCheckTarget(null)}>
+                    Return to recovery plan
                   </button>
-                  {checkQuickFallback && (
-                    <button className="wa-practise" onClick={() => { setCheckTarget(null); onNavigate('mock_tests:quick:' + checkQuickFallback); }}>
-                      Open Quick Mock <ArrowRight />
-                    </button>
-                  )}
                 </div>
               </div>
             )}
@@ -782,9 +900,21 @@ export function WeakAreasPage(props: Props) {
             {!checkLoading && checkQuestion && (
               <div className="wa-verify-body">
                 <p className="wa-verify-scope">
-                  Fresh question from {checkQuestion.sourceType === 'iat_full_01' ? 'Full Mock 01 bank' : checkQuestion.sourceType === 'pyq_bank' ? 'IAT PYQ Archive' : 'Quick Mock practice bank'} ({checkQuestion.difficulty}) · Separate from historical quiz & mock scores
+                  Fresh question from{' '}
+                  {checkQuestion.sourceType === 'recovery_verification'
+                    ? 'Independent Concept Bank'
+                    : checkQuestion.sourceType === 'iat_full_01'
+                      ? 'Full Mock 01 bank'
+                      : checkQuestion.sourceType === 'full_mock_bank'
+                        ? 'Full Mock Archive'
+                        : checkQuestion.sourceType === 'pyq_bank'
+                          ? 'IAT PYQ Archive'
+                          : 'Quick Mock practice bank'}{' '}
+                  ({checkQuestion.difficulty}) · Separate from historical quiz & mock scores
                 </p>
-                <p className="wa-verify-stem">{checkQuestion.question}</p>
+                <div className="wa-verify-stem">
+                  <PaperText text={checkQuestion.question} />
+                </div>
                 {checkQuestion.image && (
                   <img src={checkQuestion.image} alt="Question diagram" className="wa-verify-img" />
                 )}
@@ -804,7 +934,7 @@ export function WeakAreasPage(props: Props) {
                         onClick={() => setSelectedOption(idx)}
                       >
                         <strong>{String.fromCharCode(65 + idx)}.</strong>
-                        <span>{opt}</span>
+                        <div><PaperText text={opt} /></div>
                       </button>
                     );
                   })}

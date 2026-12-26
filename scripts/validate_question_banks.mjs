@@ -221,18 +221,39 @@ export function validateAllBanks() {
   const pyqs = JSON.parse(fs.readFileSync(pyqPath, 'utf8'));
   validateQuestionArray('PYQ', pyqs, { checkRawSub: true }, errors);
 
+  // 4. Validate Independent Recovery Verification Bank
+  const recPath = path.join(ROOT, 'backend', 'data', 'recoveryVerificationBank.json');
+  let recCount = 0;
+  if (fs.existsSync(recPath)) {
+    const recQs = JSON.parse(fs.readFileSync(recPath, 'utf8'));
+    recCount = Array.isArray(recQs) ? recQs.length : 0;
+    validateQuestionArray('RecoveryBank', Array.isArray(recQs) ? recQs : [], {}, errors);
+    for (const q of Array.isArray(recQs) ? recQs : []) {
+      const ch = learningCatalog[q.chapterId];
+      if (!ch) {
+        errors.push(`[RecoveryBank] ${q.id}: Unknown chapterId "${q.chapterId}" not in learningCatalog.json`);
+      } else if (!q.topicId || !ch.topicIds.includes(q.topicId)) {
+        errors.push(`[RecoveryBank] ${q.id}: Unknown or missing topicId "${q.topicId}" for chapter "${q.chapterId}"`);
+      }
+      if (!String(q.explanation || '').trim()) {
+        errors.push(`[RecoveryBank] ${q.id}: Missing explanation`);
+      }
+    }
+  }
+
   return {
     errors,
     fullCount,
     mockFileCount: mockFiles.length,
     qmCount,
     qmSetCount: Object.keys(qmData).length,
-    pyqCount: pyqs.length
+    pyqCount: pyqs.length,
+    recCount
   };
 }
 
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
-  const { errors, fullCount, mockFileCount, qmCount, qmSetCount, pyqCount } = validateAllBanks();
+  const { errors, fullCount, mockFileCount, qmCount, qmSetCount, pyqCount, recCount } = validateAllBanks();
   const chapterQuizRes = await validateChapterQuizzes({ checkCatalogSync: true });
   const allErrors = [...errors, ...chapterQuizRes.errors];
   if (allErrors.length > 0) {
@@ -243,6 +264,6 @@ if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === imp
     process.exit(1);
   }
   console.log(
-    `✅ Question bank validation PASSED: ${fullCount} Full Mock Qs (${mockFileCount} papers), ${qmCount} Quick Mock Qs (${qmSetCount} sets), ${pyqCount} PYQs, ${chapterQuizRes.totalQuestions} Chapter Quiz Qs (${chapterQuizRes.chapterCount} chapters).`
+    `✅ Question bank validation PASSED: ${fullCount} Full Mock Qs (${mockFileCount} papers), ${qmCount} Quick Mock Qs (${qmSetCount} sets), ${pyqCount} PYQs, ${recCount} Recovery Verification Qs, ${chapterQuizRes.totalQuestions} Chapter Quiz Qs (${chapterQuizRes.chapterCount} chapters).`
   );
 }

@@ -1,18 +1,31 @@
 /**
- * Phase 9.1 Concept Recovery Lifecycle Service
+ * Phase 9.1 & 9.3 Concept Recovery Lifecycle Service
  *
  * Separately tracks concept recovery evidence without modifying historical
  * mock scores, chapter quiz counts, or numerical mastery formulas:
  *
  *   UNASSESSED -> NEEDS_REVIEW / RECURRING_WEAKNESS -> REVISION_COMPLETED
  *   -> GUIDED_RETRY_PASSED -> RECOVERY_DEMONSTRATED -> RETENTION_PENDING -> RETENTION_VERIFIED
+ *
+ * Phase 9.3 Strict Verification Rules:
+ *   - Exact canonical concept matching only; zero chapter-level or closest-chapter fallback.
+ *   - Excludes original missed/skipped questions, prior assessment questions, and duplicate stems.
+ *   - Requires server-issued signed verification session bound to userId + concept + questionId.
  */
 
 const fs = require("node:fs");
 const path = require("node:path");
+const crypto = require("node:crypto");
+const jwt = require("jsonwebtoken");
 const { normalizeChapterId, normalizeTopicId } = require("./assessmentClassifier");
 const { normalizeRegistryChapterId, resolveChapterEntry } = require("./chapterRegistry");
 const { isFreeLesson, isFreeQuick } = require("./starterAccess");
+const {
+  resolveCanonicalConcept,
+  normalizeStemFingerprint,
+  hashStemFingerprint,
+  isStandaloneVerificationQuestion,
+} = require("./conceptRegistry");
 
 const RECOVERY_STATES = Object.freeze({
   UNASSESSED: "UNASSESSED",
@@ -54,40 +67,240 @@ const RECOVERY_EVIDENCE_TYPES = Object.freeze({
 });
 
 const RETENTION_WINDOW_MS = 24 * 60 * 60 * 1000;
+const UNAVAILABLE_RECOVERY_MESSAGE =
+  "We don't have an independent verification question for this exact concept yet. You can continue reviewing the concept or practising this chapter. Your recovery verification remains pending.";
 
-let cachedFullMock01 = null;
-let cachedQuickQuestions = null;
-let cachedPyqQuestions = null;
+let cachedBanks = null;
+
+function buildChapterQuizStems() {
+  const stems = new Map();
+  try {
+    const lcPath = path.join(__dirname, "../../frontend/src/data/lessonContent.ts");
+    const raw = fs.readFileSync(lcPath, "utf8");
+    const pairRe = /id:\s*'([^']+)'[\s\S]{0,300}?question:\s*(['"])((?:\\.|(?!\2).)*)\2/g;
+    let m;
+    while ((m = pairRe.exec(raw)) !== null) {
+      const qid = m[1].trim();
+      const qText = m[3].replace(/\\'/g, "'").replace(/\\n/g, "\n");
+      const hash = hashStemFingerprint(qText);
+      if (qid && hash) stems.set(qid, hash);
+    }
+  } catch {
+    // Non-fatal in minimal test deployments without frontend source tree
+  }
+  return stems;
+}
 
 function loadFreeAndPracticeBanks() {
-  if (!cachedFullMock01) {
-    try {
-      cachedFullMock01 = JSON.parse(
-        fs.readFileSync(path.join(__dirname, "../../frontend/src/data/mockTests/iat_full_01.json"), "utf8")
-      );
-    } catch {
-      cachedFullMock01 = { questions: [] };
+  if (cachedBanks) return cachedBanks;
+
+  let recoveryVerification = [];
+  try {
+    recoveryVerification = require("../data/recoveryVerificationBank.json");
+  } catch {
+    recoveryVerification = [];
+  }
+
+  const fullMocks = [];
+  const fullMockQuestionIdsByMockKey = new Map();
+  try {
+    const mockDir = path.join(__dirname, "../../frontend/src/data/mockTests");
+    const files = fs.readdirSync(mockDir).filter((f) => /^iat_full_\d+\.json$/.test(f)).sort();
+    for (const file of files) {
+      const matchNum = Number(file.match(/\d+/)[0]);
+      const data = JSON.parse(fs.readFileSync(path.join(mockDir, file), "utf8"));
+      const qs = Array.isArray(data) ? data : (data.questions || []);
+      const prefix = `iat_full_${String(matchNum).padStart(2, "0")}`;
+      const idList = [];
+      for (const q of qs) {
+        if (!q || q.id === undefined || q.id === null) continue;
+        const fullId = `${prefix}::${q.id}`;
+        idList.push(fullId);
+      }
+      fullMockQuestionIdsByMockKey.set(prefix.toUpperCase(), idList);
+      fullMockQuestionIdsByMockKey.set(prefix.toLowerCase(), idList);
+      fullMocks.push({ file, mockNum: matchNum, prefix, isFree: matchNum === 1, questions: qs });
+    }
+  } catch {
+    // ignore if mockTests unavailable
+  }
+
+  let quickQuestions = {};
+  try {
+    quickQuestions = require("../data/quickMockQuestions.json");
+  } catch {
+    quickQuestions = {};
+  }
+
+  let pyqQuestions = [];
+  try {
+    pyqQuestions = require("../data/pyqQuestions.json");
+  } catch {
+    pyqQuestions = [];
+  }
+
+  const chapterQuizStems = buildChapterQuizStems();
+
+  // Build uniform ID -> question stem hash & metadata index across every bank
+  const stemHashByQuestionId = new Map(chapterQuizStems);
+  const questionById = new Map();
+
+  for (const q of Array.isArray(recoveryVerification) ? recoveryVerification : []) {
+    if (!q || !q.id) continue;
+    const stemHash = hashStemFingerprint(q.question);
+    stemHashByQuestionId.set(String(q.id), stemHash);
+    questionById.set(String(q.id), {
+      ...q,
+      id: String(q.id),
+      rawQuestionId: String(q.id),
+      sourceType: "recovery_verification",
+      isFree: q.accessTier !== "pro",
+      stemHash,
+      canonicalConcept: resolveCanonicalConcept(q.conceptChapterId || q.chapterId, q.topicId, q.subject),
+    });
+  }
+
+  for (const fm of fullMocks) {
+    for (const q of fm.questions) {
+      if (!q || q.id === undefined || q.id === null) continue;
+      const fullId = `${fm.prefix}::${q.id}`;
+      const stemHash = hashStemFingerprint(q.question);
+      stemHashByQuestionId.set(fullId, stemHash);
+      if (fm.mockNum === 1) {
+        stemHashByQuestionId.set(String(q.id), stemHash);
+      }
+      questionById.set(fullId, {
+        ...q,
+        id: fullId,
+        rawQuestionId: String(q.id),
+        sourceType: fm.mockNum === 1 ? "iat_full_01" : "full_mock_bank",
+        isFree: fm.isFree,
+        mockNum: fm.mockNum,
+        stemHash,
+        canonicalConcept: resolveCanonicalConcept(q.conceptChapterId || q.chapterId, q.topicId, q.subject),
+      });
     }
   }
-  if (!cachedQuickQuestions) {
-    try {
-      cachedQuickQuestions = require("../data/quickMockQuestions.json");
-    } catch {
-      cachedQuickQuestions = {};
+
+  for (const [qmId, list] of Object.entries(quickQuestions || {})) {
+    const rawChap = String(qmId).replace(/^qm_/, "").replace(/_\d+$/, "");
+    const freeSet = isFreeQuick(qmId);
+    for (const q of Array.isArray(list) ? list : []) {
+      if (!q) continue;
+      const qId = String(q.id || `${qmId}_${q.sourceId || ""}`);
+      const stemHash = hashStemFingerprint(q.question);
+      stemHashByQuestionId.set(qId, stemHash);
+      questionById.set(qId, {
+        ...q,
+        id: qId,
+        rawQuestionId: qId,
+        qmId,
+        chapterId: rawChap,
+        sourceType: "quick_mock_bank",
+        isFree: freeSet,
+        stemHash,
+        canonicalConcept: resolveCanonicalConcept(q.conceptChapterId || rawChap, q.topicId, q.subject),
+      });
     }
   }
-  if (!cachedPyqQuestions) {
-    try {
-      cachedPyqQuestions = require("../data/pyqQuestions.json");
-    } catch {
-      cachedPyqQuestions = [];
-    }
+
+  for (const q of Array.isArray(pyqQuestions) ? pyqQuestions : []) {
+    if (!q || !q.id) continue;
+    const qId = String(q.id);
+    const stemHash = hashStemFingerprint(q.question);
+    stemHashByQuestionId.set(qId, stemHash);
+    questionById.set(qId, {
+      ...q,
+      id: qId,
+      rawQuestionId: qId,
+      sourceType: "pyq_bank",
+      isFree: Number(q.year) === 2017,
+      stemHash,
+      canonicalConcept: resolveCanonicalConcept(q.conceptChapterId || q.chapterId || q.chapterTitle, q.topicId, q.subject),
+    });
   }
-  return {
-    fullMock01: cachedFullMock01,
-    quickQuestions: cachedQuickQuestions,
-    pyqQuestions: cachedPyqQuestions,
+
+  cachedBanks = {
+    recoveryVerification,
+    fullMocks,
+    fullMockQuestionIdsByMockKey,
+    quickQuestions,
+    pyqQuestions,
+    stemHashByQuestionId,
+    questionById,
   };
+  return cachedBanks;
+}
+
+function getRecoveryTokenSecret() {
+  return (
+    process.env.JWT_SECRET ||
+    crypto.createHash("sha256").update(`${__dirname}:phase9-3-recovery-session-key`).digest("hex")
+  );
+}
+
+function issueVerificationSessionToken({ userId, chapterId, topicId, canonicalKey, questionId, qConceptKey, stemHash }) {
+  const jti = crypto.randomUUID ? crypto.randomUUID() : crypto.randomBytes(16).toString("hex");
+  const token = jwt.sign(
+    {
+      typ: "recovery_verify",
+      jti,
+      userId: String(userId),
+      chapterId,
+      topicId,
+      canonicalKey,
+      questionId: String(questionId),
+      qConceptKey,
+      stemHash: stemHash || "",
+    },
+    getRecoveryTokenSecret(),
+    { expiresIn: "2h" }
+  );
+  return { jti, token };
+}
+
+function verifyVerificationSessionToken(token, { userId, questionId, chapterId, topicId }) {
+  if (!token || typeof token !== "string") {
+    const err = new Error("Verification session token is required.");
+    err.status = 400;
+    err.code = "VERIFICATION_SESSION_REQUIRED";
+    throw err;
+  }
+  let decoded;
+  try {
+    decoded = jwt.verify(token, getRecoveryTokenSecret());
+  } catch {
+    const err = new Error("Invalid or expired verification session.");
+    err.status = 401;
+    err.code = "INVALID_VERIFICATION_SESSION";
+    throw err;
+  }
+  if (!decoded || decoded.typ !== "recovery_verify") {
+    const err = new Error("Invalid verification session token type.");
+    err.status = 400;
+    err.code = "INVALID_VERIFICATION_SESSION";
+    throw err;
+  }
+  if (String(decoded.userId) !== String(userId)) {
+    const err = new Error("Verification session does not belong to the authenticated student.");
+    err.status = 403;
+    err.code = "SESSION_USER_MISMATCH";
+    throw err;
+  }
+  if (String(decoded.questionId) !== String(questionId)) {
+    const err = new Error("Submitted question does not match the issued verification session.");
+    err.status = 400;
+    err.code = "SESSION_QUESTION_MISMATCH";
+    throw err;
+  }
+  const targetConcept = resolveCanonicalConcept(chapterId, topicId);
+  if (!targetConcept.isValidConcept || targetConcept.canonicalKey !== decoded.canonicalKey) {
+    const err = new Error("Target concept does not match the issued verification session.");
+    err.status = 422;
+    err.code = "CONCEPT_MISMATCH";
+    throw err;
+  }
+  return decoded;
 }
 
 function isMissingRecoveryTableError(err) {
@@ -98,7 +311,7 @@ function isMissingRecoveryTableError(err) {
     code === "42P01" ||
     code === "PGRST205" ||
     code === "42703" ||
-    msg.includes("student_concept_recovery_events") && (msg.includes("does not exist") || msg.includes("schema cache"))
+    (msg.includes("does not exist") || msg.includes("schema cache"))
   );
 }
 
@@ -115,6 +328,93 @@ async function fetchUserRecoveryEvents(supabase, userId) {
     throw error;
   }
   return Array.isArray(data) ? data : [];
+}
+
+/**
+ * Collects all previously seen, answered, skipped, or previously served question IDs
+ * and stem hashes for this student across all persisted assessments & recovery events.
+ */
+async function collectUserExcludedHistory({ supabase, userId, clientExcludedIds = [] } = {}) {
+  const { stemHashByQuestionId, fullMockQuestionIdsByMockKey } = loadFreeAndPracticeBanks();
+  const excludedQuestionIds = new Set(
+    (Array.isArray(clientExcludedIds) ? clientExcludedIds : [])
+      .map((id) => String(id).trim())
+      .filter(Boolean)
+  );
+  const excludedStemHashes = new Set();
+
+  const addExcludedId = (rawId) => {
+    const s = String(rawId || "").trim();
+    if (!s) return;
+    excludedQuestionIds.add(s);
+    const hash = stemHashByQuestionId.get(s);
+    if (hash) excludedStemHashes.add(hash);
+  };
+
+  for (const id of [...excludedQuestionIds]) {
+    const hash = stemHashByQuestionId.get(id);
+    if (hash) excludedStemHashes.add(hash);
+  }
+
+  if (!supabase || !userId) {
+    return { excludedQuestionIds, excludedStemHashes, pastEvents: [] };
+  }
+
+  const safeSelect = async (table, cols) => {
+    try {
+      const { data, error } = await supabase.from(table).select(cols).eq("user_id", userId);
+      if (error) {
+        if (isMissingRecoveryTableError(error)) return [];
+        return [];
+      }
+      return Array.isArray(data) ? data : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const [quizQs, mockQs, mockRes, recoveryEvents] = await Promise.all([
+    safeSelect("question_attempts", "chapter_id, question_id, selected_answer, is_correct"),
+    safeSelect("mock_question_attempts", "mock_id, chapter_id, question_id, selected_answer, is_correct"),
+    safeSelect("mock_results", "id, mock_id"),
+    fetchUserRecoveryEvents(supabase, userId),
+  ]);
+
+  for (const qa of quizQs) {
+    if (!qa || !qa.question_id) continue;
+    addExcludedId(qa.question_id);
+    if (qa.chapter_id) addExcludedId(`${qa.chapter_id}::${qa.question_id}`);
+  }
+
+  for (const mq of mockQs) {
+    if (!mq || mq.question_id === undefined || mq.question_id === null) continue;
+    const rawId = String(mq.question_id).trim();
+    const mId = String(mq.mock_id || "").trim().toLowerCase();
+    addExcludedId(rawId);
+    if (mId === "iat_full_01" || mId === "mock_1" || mId === "") {
+      addExcludedId(`iat_full_01::${rawId}`);
+    } else if (mId.startsWith("iat_full_")) {
+      addExcludedId(`${mId}::${rawId}`);
+    }
+  }
+
+  for (const mr of mockRes) {
+    const mId = String(mr?.mock_id || "").trim();
+    if (!mId) continue;
+    const bankIds = fullMockQuestionIdsByMockKey.get(mId.toUpperCase()) || fullMockQuestionIdsByMockKey.get(mId.toLowerCase());
+    if (Array.isArray(bankIds)) {
+      for (const fullId of bankIds) addExcludedId(fullId);
+    }
+  }
+
+  for (const ev of recoveryEvents) {
+    if (!ev) continue;
+    if (ev.source_question_id) addExcludedId(ev.source_question_id);
+    if (ev.metadata?.servedQuestionId) addExcludedId(ev.metadata.servedQuestionId);
+    if (ev.metadata?.stemHash) excludedStemHashes.add(String(ev.metadata.stemHash));
+  }
+
+  return { excludedQuestionIds, excludedStemHashes, pastEvents: recoveryEvents };
 }
 
 async function recordRecoveryEvent({
@@ -348,7 +648,6 @@ function resolveConceptRecoveryMap({
     } else if (revVerifiedByQuiz || (lastRetentionPassMs > 0 && lastRetentionPassMs >= lastMissMs)) {
       status = RECOVERY_STATES.RETENTION_VERIFIED;
     } else if (t.resolvedInLatestAttempt || (latestFormalOutcome === "correct" && wrongCount > 0 && lastIndependentPassMs === 0)) {
-      // Latest chapter quiz resolved previous miss; awaiting 24h+ spaced retention check
       status = rev?.isDue ? RECOVERY_STATES.RETENTION_PENDING : RECOVERY_STATES.RECOVERY_DEMONSTRATED;
       if (latestFormalMs > 0 && nowMs - latestFormalMs < RETENTION_WINDOW_MS) {
         status = RECOVERY_STATES.RETENTION_PENDING;
@@ -362,7 +661,7 @@ function resolveConceptRecoveryMap({
       status = RECOVERY_STATES.GUIDED_RETRY_PASSED;
     } else if (lastRevisionMs > 0 && lastRevisionMs >= lastMissMs) {
       status = RECOVERY_STATES.REVISION_COMPLETED;
-    } else if (wrongCount >= 2 || distinctQuestions >= 2 && (t.accuracy ?? 100) < 60) {
+    } else if (wrongCount >= 2 || (distinctQuestions >= 2 && (t.accuracy ?? 100) < 60)) {
       status = RECOVERY_STATES.RECURRING_WEAKNESS;
     } else if (wrongCount > 0 || latestFormalOutcome === "incorrect") {
       status = RECOVERY_STATES.NEEDS_REVIEW;
@@ -398,153 +697,267 @@ function resolveConceptRecoveryMap({
   return map;
 }
 
+const DIFFICULTY_RANK_NORMAL = { medium: 0, easy: 1, hard: 2 };
+const DIFFICULTY_RANK_RECURRING = { medium: 0, hard: 1, easy: 2 };
+const SOURCE_RANK = {
+  recovery_verification: 0,
+  quick_mock_bank: 1,
+  iat_full_01: 2,
+  full_mock_bank: 3,
+  pyq_bank: 4,
+};
+
 /**
- * Finds an independent fresh practice question for a concept/chapter while
- * excluding the exact failed question ID and honouring Free vs Pro boundaries.
+ * Strictly selects an eligible, unseen, standalone concept-specific verification question.
+ * Never falls back to chapter-level or closest-chapter practice.
  */
-function findIndependentRecoveryQuestion({
+function selectIndependentRecoveryCandidate({
   chapterId,
   topicId,
   excludeQuestionIds = [],
+  excludeStemHashes = [],
   isPro = false,
+  isRecurring = false,
 } = {}) {
-  const canonicalChapter = normalizeChapterId(normalizeRegistryChapterId(chapterId));
-  const canonicalTopic = normalizeTopicId(topicId, canonicalChapter);
-  const excluded = new Set((excludeQuestionIds || []).map((id) => String(id).trim()).filter(Boolean));
-  const { fullMock01, quickQuestions, pyqQuestions } = loadFreeAndPracticeBanks();
-  const entry = resolveChapterEntry(canonicalChapter, isPro);
+  const targetConcept = resolveCanonicalConcept(chapterId, topicId);
+  if (!targetConcept.isValidConcept) {
+    return {
+      available: false,
+      reason: "INVALID_CONCEPT",
+      targetConcept,
+      question: null,
+      message: UNAVAILABLE_RECOVERY_MESSAGE,
+    };
+  }
 
-  const candidates = [];
+  const banks = loadFreeAndPracticeBanks();
+  const excludedIds = new Set(
+    (excludeQuestionIds instanceof Set ? [...excludeQuestionIds] : Array.isArray(excludeQuestionIds) ? excludeQuestionIds : [])
+      .map((id) => String(id).trim())
+      .filter(Boolean)
+  );
+  const excludedStems = new Set(
+    (excludeStemHashes instanceof Set ? [...excludeStemHashes] : Array.isArray(excludeStemHashes) ? excludeStemHashes : [])
+      .map((h) => String(h).trim())
+      .filter(Boolean)
+  );
 
-  // 1. Free Full Mock 01 questions (available to all signed-in students, distinct question IDs)
-  for (const q of fullMock01?.questions || []) {
-    if (!q || excluded.has(String(q.id)) || excluded.has(`iat_full_01::${q.id}`)) continue;
-    const qChap = normalizeChapterId(normalizeRegistryChapterId(q.chapterId));
-    const qTopic = normalizeTopicId(q.topicId, qChap);
-    if (qChap !== canonicalChapter && qChap !== entry.quickMock?.targetChapterId) continue;
-    const topicExact = canonicalTopic && qTopic === canonicalTopic;
-    candidates.push({
-      id: `iat_full_01::${q.id}`,
-      rawQuestionId: String(q.id),
-      sourceType: "iat_full_01",
-      chapterId: canonicalChapter,
-      sourceChapterId: qChap,
-      topicId: qTopic || canonicalTopic,
-      subject: q.subject || entry.subject,
+  // Add stem hashes of any explicitly excluded IDs (so IDs passed directly in query params also block cross-bank clones)
+  for (const id of excludedIds) {
+    const h = banks.stemHashByQuestionId.get(id);
+    if (h) excludedStems.add(h);
+  }
+
+  let totalConceptCandidates = 0;
+  let unlockedConceptCandidates = 0;
+  const eligible = [];
+  const seenStems = new Set();
+
+  for (const q of banks.questionById.values()) {
+    if (!q.canonicalConcept?.isValidConcept) continue;
+    if (q.canonicalConcept.canonicalKey !== targetConcept.canonicalKey) continue;
+    if (!isStandaloneVerificationQuestion(q)) continue;
+
+    totalConceptCandidates++;
+    if (!isPro && !q.isFree) continue;
+    unlockedConceptCandidates++;
+
+    if (excludedIds.has(q.id) || excludedIds.has(q.rawQuestionId)) continue;
+    if (q.stemHash && (excludedStems.has(q.stemHash) || seenStems.has(q.stemHash))) continue;
+    if (q.stemHash) seenStems.add(q.stemHash);
+
+    eligible.push({
+      id: q.id,
+      rawQuestionId: q.rawQuestionId,
+      sourceType: q.sourceType,
+      chapterId: targetConcept.chapterId,
+      sourceChapterId: q.canonicalConcept.chapterId,
+      topicId: targetConcept.topicId,
+      canonicalConceptId: targetConcept.dottedId,
+      canonicalKey: targetConcept.canonicalKey,
+      subject: q.subject || resolveChapterEntry(targetConcept.chapterId, isPro).subject,
       question: q.question,
-      image: q.image || null,
-      options: q.options || [],
+      image: q.image || q.imageUrl || null,
+      options: q.options,
       correctAnswer: q.correct,
-      explanation: q.explanation || "",
-      difficulty: (q.difficulty || "medium").toLowerCase(),
-      matchScope: topicExact ? "exact_topic" : "chapter_practice",
-      priority: topicExact ? 1 : 2,
+      explanation: q.explanation,
+      difficulty: String(q.difficulty || "medium").toLowerCase(),
+      matchScope: "exact_concept",
+      stemHash: q.stemHash,
     });
   }
 
-  // 2. Quick Mock questions (Variant 1 free for all users; Variants 2-4 for Pro)
-  const searchChapterIds = [canonicalChapter, entry.quickMock?.targetChapterId].filter(Boolean);
-  for (const targetChap of [...new Set(searchChapterIds)]) {
-    for (let variant = 1; variant <= 4; variant++) {
-      const qmId = `qm_${targetChap}_${String(variant).padStart(2, "0")}`;
-      if (!isPro && !isFreeQuick(qmId)) continue;
-      const list = quickQuestions?.[qmId] || [];
-      for (const q of list) {
-        const qId = String(q.id || `${qmId}_${q.sourceId || ""}`);
-        if (!q || excluded.has(qId) || excluded.has(String(q.sourceId || ""))) continue;
-        candidates.push({
-          id: qId,
-          rawQuestionId: qId,
-          sourceType: "quick_mock_bank",
-          chapterId: canonicalChapter,
-          sourceChapterId: targetChap,
-          topicId: canonicalTopic || targetChap,
-          subject: q.subject || entry.subject,
-          question: q.question,
-          image: q.image || null,
-          options: q.options || [],
-          correctAnswer: q.correct,
-          explanation: q.explanation || "",
-          difficulty: (q.difficulty || "medium").toLowerCase(),
-          matchScope: targetChap === canonicalChapter ? "chapter_practice" : "closest_chapter",
-          priority: targetChap === canonicalChapter ? 3 : 4,
-        });
-      }
-    }
+  if (eligible.length === 0) {
+    const reason =
+      totalConceptCandidates > 0 && unlockedConceptCandidates === 0 && !isPro
+        ? "PRO_REQUIRED"
+        : "NO_ELIGIBLE_CONCEPT_QUESTION";
+    return {
+      available: false,
+      reason,
+      targetConcept,
+      question: null,
+      message: UNAVAILABLE_RECOVERY_MESSAGE,
+    };
   }
 
-  // 3. Free 2017 PYQ (or all PYQs for Pro)
-  for (const q of Array.isArray(pyqQuestions) ? pyqQuestions : []) {
-    if (!q || excluded.has(String(q.id))) continue;
-    if (!isPro && Number(q.year) !== 2017) continue;
-    const qChap = normalizeChapterId(normalizeRegistryChapterId(q.chapterId || q.chapterTitle));
-    if (qChap !== canonicalChapter && qChap !== entry.quickMock?.targetChapterId) continue;
-    candidates.push({
-      id: String(q.id),
-      rawQuestionId: String(q.id),
-      sourceType: "pyq_bank",
-      chapterId: canonicalChapter,
-      sourceChapterId: qChap,
-      topicId: normalizeTopicId(q.topicId, qChap) || canonicalTopic,
-      subject: q.subject || entry.subject,
-      question: q.question,
-      image: q.image || null,
-      options: q.options || [],
-      correctAnswer: q.correct,
-      explanation: q.explanation || "",
-      difficulty: (q.difficulty || "medium").toLowerCase(),
-      matchScope: qChap === canonicalChapter ? "chapter_practice" : "closest_chapter",
-      priority: 5,
-    });
-  }
+  const diffRankMap = isRecurring ? DIFFICULTY_RANK_RECURRING : DIFFICULTY_RANK_NORMAL;
+  eligible.sort((a, b) => {
+    const srcDiff = (SOURCE_RANK[a.sourceType] ?? 9) - (SOURCE_RANK[b.sourceType] ?? 9);
+    if (srcDiff !== 0) return srcDiff;
+    const dDiff = (diffRankMap[a.difficulty] ?? 1) - (diffRankMap[b.difficulty] ?? 1);
+    if (dDiff !== 0) return dDiff;
+    return String(a.id).localeCompare(String(b.id));
+  });
 
-  candidates.sort((a, b) => a.priority - b.priority || String(a.id).localeCompare(String(b.id)));
-  return candidates[0] || null;
+  return {
+    available: true,
+    reason: "EXACT_CONCEPT_MATCH",
+    targetConcept,
+    question: eligible[0],
+  };
 }
 
-function gradeIndependentRecoveryQuestion({ questionId, chapterId, topicId, selectedAnswer, isPro = false } = {}) {
-  const canonicalChapter = normalizeChapterId(normalizeRegistryChapterId(chapterId));
-  const { fullMock01, quickQuestions, pyqQuestions } = loadFreeAndPracticeBanks();
+function findIndependentRecoveryQuestion(params = {}) {
+  const res = selectIndependentRecoveryCandidate(params);
+  return res.question || null;
+}
 
-  let matched = null;
-  const qIdStr = String(questionId || "");
-  if (qIdStr.startsWith("iat_full_01::")) {
-    const rawNum = qIdStr.slice("iat_full_01::".length);
-    const found = (fullMock01?.questions || []).find((q) => String(q.id) === rawNum);
-    if (found) matched = { correct: found.correct, explanation: found.explanation || "" };
-  } else {
-    for (const [qmId, list] of Object.entries(quickQuestions || {})) {
-      const found = (Array.isArray(list) ? list : []).find((q) => String(q.id) === qIdStr);
-      if (found) {
-        if (!isPro && !isFreeQuick(qmId)) {
-          throw new Error("Pro Pass required for this practice set");
-        }
-        matched = { correct: found.correct, explanation: found.explanation || "" };
-        break;
+function lookupRecoveryQuestionById(questionId) {
+  const { questionById } = loadFreeAndPracticeBanks();
+  const qIdStr = String(questionId || "").trim();
+  if (!qIdStr) return null;
+  if (questionById.has(qIdStr)) return questionById.get(qIdStr);
+  // Support raw ID lookup for Full Mock 01 if prefixed missing
+  if (questionById.has(`iat_full_01::${qIdStr}`)) {
+    return questionById.get(`iat_full_01::${qIdStr}`);
+  }
+  return null;
+}
+
+/**
+ * Validates verification session ownership, server-side concept match, Pro access,
+ * question eligibility, and duplicate submission before grading strictly from server key.
+ */
+function gradeIndependentRecoveryQuestion({
+  questionId,
+  chapterId,
+  topicId,
+  selectedAnswer,
+  isPro = false,
+  verificationToken = null,
+  userId = null,
+  excludedQuestionIds = null,
+  excludedStemHashes = null,
+  pastEvents = [],
+  requireSessionToken = false,
+} = {}) {
+  const q = lookupRecoveryQuestionById(questionId);
+  if (!q) return null;
+
+  // Enforce Pro entitlement before disclosing question/explanation metadata
+  if (!isPro && !q.isFree) {
+    const err = new Error("SmartPrep Pro Pass required for this question.");
+    err.status = 403;
+    err.code = "PRO_REQUIRED";
+    throw err;
+  }
+
+  const targetConcept = resolveCanonicalConcept(chapterId, topicId);
+  if (!targetConcept.isValidConcept || !q.canonicalConcept?.isValidConcept) {
+    const err = new Error("This question does not have a valid canonical concept mapping.");
+    err.status = 422;
+    err.code = "CONCEPT_MISMATCH";
+    throw err;
+  }
+
+  if (q.canonicalConcept.canonicalKey !== targetConcept.canonicalKey) {
+    const err = new Error("Submitted question does not assess the target recovery concept.");
+    err.status = 422;
+    err.code = "CONCEPT_MISMATCH";
+    throw err;
+  }
+
+  let decodedSession = null;
+  if (requireSessionToken || verificationToken) {
+    decodedSession = verifyVerificationSessionToken(verificationToken, {
+      userId,
+      questionId: q.id,
+      chapterId: targetConcept.chapterId,
+      topicId: targetConcept.topicId,
+    });
+  }
+
+  const selected = Number(selectedAnswer);
+  if (!Number.isInteger(selected) || selected < 0 || selected >= (q.options?.length || 4)) {
+    const err = new Error("Invalid selectedAnswer index.");
+    err.status = 400;
+    err.code = "INVALID_ANSWER";
+    throw err;
+  }
+
+  // Check if this verification session jti was already submitted (idempotent reload/retry protection)
+  const sessionIdempotencyKey = decodedSession && userId
+    ? `recovery_session::${userId}::${decodedSession.jti}`
+    : null;
+
+  if (sessionIdempotencyKey && Array.isArray(pastEvents)) {
+    const priorSessionEvent = pastEvents.find(
+      (ev) => ev && (ev.idempotency_key === sessionIdempotencyKey || ev.metadata?.sessionId === decodedSession.jti)
+    );
+    if (priorSessionEvent) {
+      const priorChoice = priorSessionEvent.metadata?.selectedAnswer;
+      if (priorChoice !== undefined && Number(priorChoice) !== selected) {
+        const err = new Error("This verification session has already been submitted with a different answer. Request a fresh question to try again.");
+        err.status = 409;
+        err.code = "SESSION_ALREADY_SUBMITTED";
+        throw err;
       }
-    }
-    if (!matched) {
-      const pyqMatch = (Array.isArray(pyqQuestions) ? pyqQuestions : []).find((q) => String(q.id) === qIdStr);
-      if (pyqMatch) {
-        if (!isPro && Number(pyqMatch.year) !== 2017) {
-          throw new Error("Pro Pass required for this archive question");
-        }
-        matched = { correct: pyqMatch.correct, explanation: pyqMatch.explanation || "" };
-      }
+      return {
+        questionId: q.id,
+        chapterId: targetConcept.chapterId,
+        topicId: targetConcept.topicId,
+        canonicalConceptId: targetConcept.dottedId,
+        canonicalKey: targetConcept.canonicalKey,
+        selectedAnswer: selected,
+        correctAnswer: q.correct,
+        isCorrect: Boolean(priorSessionEvent.is_correct),
+        explanation: q.explanation || "",
+        stemHash: q.stemHash,
+        sessionId: decodedSession.jti,
+        sessionIdempotencyKey,
+        duplicateSession: true,
+        existingEvent: priorSessionEvent,
+      };
     }
   }
 
-  if (!matched) return null;
-  const selected = Number(selectedAnswer);
-  const isCorrect = Number.isInteger(selected) && selected === matched.correct;
+  // Ensure the question itself wasn't already answered/failed in prior history (independent evidence check)
+  if (
+    (excludedQuestionIds instanceof Set && (excludedQuestionIds.has(q.id) || excludedQuestionIds.has(q.rawQuestionId))) ||
+    (excludedStemHashes instanceof Set && q.stemHash && excludedStemHashes.has(q.stemHash))
+  ) {
+    const err = new Error("This question was already seen or attempted earlier and is no longer eligible as independent evidence.");
+    err.status = 409;
+    err.code = "QUESTION_NOT_ELIGIBLE";
+    throw err;
+  }
+
+  const isCorrect = selected === q.correct;
   return {
-    questionId: qIdStr,
-    chapterId: canonicalChapter,
-    topicId: normalizeTopicId(topicId, canonicalChapter),
+    questionId: q.id,
+    chapterId: targetConcept.chapterId,
+    topicId: targetConcept.topicId,
+    canonicalConceptId: targetConcept.dottedId,
+    canonicalKey: targetConcept.canonicalKey,
     selectedAnswer: selected,
-    correctAnswer: matched.correct,
+    correctAnswer: q.correct,
     isCorrect,
-    explanation: matched.explanation,
+    explanation: q.explanation || "",
+    stemHash: q.stemHash,
+    sessionId: decodedSession?.jti || null,
+    sessionIdempotencyKey,
+    duplicateSession: false,
   };
 }
 
@@ -554,10 +967,17 @@ module.exports = {
   RECOVERY_EVENT_TYPES,
   RECOVERY_EVIDENCE_TYPES,
   RETENTION_WINDOW_MS,
+  UNAVAILABLE_RECOVERY_MESSAGE,
+  loadFreeAndPracticeBanks,
+  collectUserExcludedHistory,
+  issueVerificationSessionToken,
+  verifyVerificationSessionToken,
   fetchUserRecoveryEvents,
   recordRecoveryEvent,
   resolveConceptRecoveryMap,
+  selectIndependentRecoveryCandidate,
   findIndependentRecoveryQuestion,
+  lookupRecoveryQuestionById,
   gradeIndependentRecoveryQuestion,
   isFreeLesson,
 };
