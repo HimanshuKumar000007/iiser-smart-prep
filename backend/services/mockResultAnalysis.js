@@ -107,28 +107,44 @@ async function analyzeMockResult(userId, resultId) {
   let perfTitle = "Not Evaluated";
   let perfMessage = "No questions were attempted, so there isn't enough evidence to evaluate your performance.";
 
+  const formatCountWord = (n) => {
+    const words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+    return Number.isInteger(n) && n >= 0 && n < words.length ? words[n] : String(n);
+  };
+
   if (evidenceState === "LIMITED") {
     perfStatus = "LIMITED";
     perfTitle = "Building Your Profile";
     const qWord = correct === 1 ? "question" : "questions";
     perfMessage = `You answered ${correct} ${qWord} correctly, but more questions are needed for a reliable performance evaluation.`;
   } else if (evidenceState === "SUFFICIENT") {
-    if (accuracy >= 95) {
+    const isPartialCoverage = coverage !== null && coverage < 60;
+    if (isPartialCoverage && accuracy >= 70) {
+      perfStatus = "PARTIAL_COVERAGE";
+      perfTitle = wrong > 0 ? "Promising Accuracy · Partial Coverage" : "Strong Precision · Partial Coverage";
+      perfMessage = wrong > 0
+        ? `Your attempted accuracy is encouraging at ${Math.round(accuracy)}%, but you attempted only ${Math.round(coverage)}% of the paper. Review the ${formatCountWord(wrong)} incorrect ${wrong === 1 ? "answer" : "answers"} and expand your syllabus coverage before your next mock.`
+        : `Your attempted accuracy is encouraging at ${Math.round(accuracy)}%, but you attempted only ${Math.round(coverage)}% of the paper. Expand your syllabus coverage before your next mock.`;
+    } else if (accuracy >= 95 && !isPartialCoverage && wrong === 0) {
       perfStatus = "OUTSTANDING";
       perfTitle = "Outstanding";
       perfMessage = "Outstanding performance. Maintain consistency and continue challenging yourself with advanced practice.";
-    } else if (accuracy >= 85) {
+    } else if (accuracy >= 85 && !isPartialCoverage) {
       perfStatus = "EXCELLENT";
       perfTitle = "Excellent";
       perfMessage = "Excellent performance. Focus on precision, time management, and your remaining weak areas.";
-    } else if (accuracy >= 75) {
+    } else if (accuracy >= 75 && !isPartialCoverage) {
       perfStatus = "VERY_GOOD";
       perfTitle = "Very Good";
-      perfMessage = "You have strong preparation. Continue refining weaker topics and reducing avoidable mistakes.";
+      perfMessage = wrong > 0
+        ? `Solid performance at ${Math.round(accuracy)}% attempted accuracy. Review the ${formatCountWord(wrong)} incorrect ${wrong === 1 ? "answer" : "answers"} to tighten accuracy.`
+        : "You have strong preparation. Continue refining weaker topics and reducing avoidable mistakes.";
     } else if (accuracy >= 65) {
       perfStatus = "GOOD";
-      perfTitle = "Good";
-      perfMessage = "You are making solid progress. Focused revision of weaker areas can improve consistency.";
+      perfTitle = isPartialCoverage ? "Building Momentum · Partial Coverage" : "Good";
+      perfMessage = wrong > 0 && isPartialCoverage
+        ? `Your attempted accuracy is ${Math.round(accuracy)}% across ${Math.round(coverage)}% paper coverage. Review the ${formatCountWord(wrong)} incorrect ${wrong === 1 ? "answer" : "answers"} and expand your syllabus coverage before your next mock.`
+        : "You are making solid progress. Focused revision of weaker areas can improve consistency.";
     } else if (accuracy >= 50) {
       perfStatus = "FAIR";
       perfTitle = "Fair";
@@ -347,31 +363,83 @@ async function analyzeMockResult(userId, resultId) {
         }
       }
 
+      if (weakestChapter && weakestChapter.wrong > 0) {
+        recommendedAction = {
+          actionType: "REVISE_CHAPTER",
+          title: `Revise: ${weakestChapter.chapterTitle}`,
+          description: `You made ${weakestChapter.wrong} mistake${weakestChapter.wrong === 1 ? "" : "s"} in ${weakestChapter.chapterTitle}. Review your mistakes, revise the concept, and verify recovery before your next mock.`,
+          ctaText: "Start Revision",
+          chapterId: weakestChapter.chapterId,
+          chapterTitle: weakestChapter.chapterTitle,
+          subject: weakestChapter.subject,
+          accuracy: weakestChapter.accuracy,
+          answeredQuestions: weakestChapter.answeredQuestions,
+          estimatedRevision: 20,
+          selectionReasonCode,
+          selectionExplanation
+        };
+      } else {
+        recommendedAction = {
+          actionType: "REVISE_CHAPTER",
+          title: `Revise: ${weakestChapter.chapterTitle}`,
+          description: "Your performance indicates that this chapter should be reviewed before your next mock.",
+          ctaText: "Start Revision",
+          chapterId: weakestChapter.chapterId,
+          chapterTitle: weakestChapter.chapterTitle,
+          subject: weakestChapter.subject,
+          accuracy: weakestChapter.accuracy,
+          answeredQuestions: weakestChapter.answeredQuestions,
+          estimatedRevision: 20,
+          selectionReasonCode,
+          selectionExplanation
+        };
+      }
+    } else if (wrong > 0) {
+      const topMistakeChapter = chapterBreakdown
+        .filter(c => c.wrong > 0)
+        .sort((a, b) => b.wrong - a.wrong || a.accuracy - b.accuracy || b.answeredQuestions - a.answeredQuestions)[0] || null;
+      const topMistakeSubject = subjectBreakdown
+        .filter(s => s.wrong > 0)
+        .sort((a, b) => b.wrong - a.wrong || (a.accuracy ?? 100) - (b.accuracy ?? 100))[0] || null;
+      const subjectClause = topMistakeSubject
+        ? `${topMistakeSubject.subject} accounted for ${topMistakeSubject.wrong} incorrect ${topMistakeSubject.wrong === 1 ? "answer" : "answers"} (${topMistakeSubject.accuracy ?? 0}% attempted accuracy). `
+        : "";
       recommendedAction = {
-        actionType: "REVISE_CHAPTER",
-        title: `Revise: ${weakestChapter.chapterTitle}`,
-        description: "Your performance indicates that this chapter should be reviewed before your next mock.",
-        ctaText: "Start Revision",
-        chapterId: weakestChapter.chapterId,
-        chapterTitle: weakestChapter.chapterTitle,
-        subject: weakestChapter.subject,
-        accuracy: weakestChapter.accuracy,
-        answeredQuestions: weakestChapter.answeredQuestions,
-        estimatedRevision: 20,
-        selectionReasonCode,
-        selectionExplanation
+        actionType: "REVIEW_MOCK_MISTAKES",
+        title: `Review Your ${wrong} Incorrect ${wrong === 1 ? "Answer" : "Answers"}`,
+        description: `${subjectClause}Review your mistakes, complete targeted revision, verify recovery on fresh questions${coverage !== null && coverage < 60 ? `, and expand coverage past ${Math.round(coverage)}%` : ""} before starting another full mock.`,
+        ctaText: "Review Mistakes",
+        chapterId: topMistakeChapter?.chapterId || null,
+        chapterTitle: topMistakeChapter?.chapterTitle || null,
+        subject: topMistakeChapter?.subject || topMistakeSubject?.subject || null,
+        wrongCount: wrong,
+        skippedCount: skipped,
+        coverage: coverage ?? 0,
+        selectionReasonCode: "UNRESOLVED_MOCK_MISTAKES",
+        selectionExplanation: `Selected because this mock contains ${formatCountWord(wrong)} incorrect ${wrong === 1 ? "answer" : "answers"} requiring review and recovery verification${coverage !== null && coverage < 60 ? ` alongside ${Math.round(coverage)}% paper coverage` : ""}.`
+      };
+    } else if (coverage !== null && coverage < 60) {
+      recommendedAction = {
+        actionType: "EXPAND_COVERAGE",
+        title: "Expand Unassessed Coverage",
+        description: `All attempted answers were accurate, but you covered only ${Math.round(coverage)}% of the paper (${skipped} skipped). Practise high-yield unassessed chapters before taking the next full mock.`,
+        ctaText: "Review Unassessed Topics",
+        coverage: coverage ?? 0,
+        skippedCount: skipped,
+        selectionReasonCode: "LOW_PAPER_COVERAGE",
+        selectionExplanation: `Selected because ${skipped} questions (${Math.round(100 - coverage)}% of the paper) remain unassessed.`
       };
     } else {
-      // No weak chapters or all evaluated chapters are strong
+      // Zero wrong answers and sufficient paper coverage (>= 60%)
       const allEvaluatedAreStrong = chapterBreakdown.filter(c => c.status !== "INSUFFICIENT_EVIDENCE").every(c => c.status === "STRONG");
       if (allEvaluatedAreStrong && chapterBreakdown.some(c => c.status !== "INSUFFICIENT_EVIDENCE")) {
         recommendedAction = {
           actionType: "TAKE_NEXT_MOCK",
           title: "Continue to Your Next Mock",
-          description: "Your chapter-level performance is strong. Continue building exam experience.",
+          description: "Your chapter-level performance and paper coverage are strong. Continue building exam experience.",
           ctaText: "Take Next Mock",
           selectionReasonCode: "STRONG_PERFORMANCE",
-          selectionExplanation: "All evaluated chapters show strong performance. You are ready to proceed to the next mock."
+          selectionExplanation: "All evaluated chapters show strong performance with broad paper coverage and zero unresolved mistakes."
         };
       } else {
         recommendedAction = {

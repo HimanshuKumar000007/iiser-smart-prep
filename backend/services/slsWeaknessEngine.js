@@ -303,6 +303,12 @@ function analyzeWeaknesses(analyticsResponse) {
       if (Array.isArray(rawT.sourceTypes)) {
         rawT.sourceTypes.forEach(s => { if (!ex.sourceTypes.includes(s)) ex.sourceTypes.push(s); });
       }
+      if (Array.isArray(rawT.failedQuestionIds)) {
+        const mergedQ = new Set([...(ex.failedQuestionIds || []), ...rawT.failedQuestionIds]);
+        ex.failedQuestionIds = Array.from(mergedQ);
+      }
+      ex.distinctQuestions = Math.max(nonNegativeInt(ex.distinctQuestions), nonNegativeInt(rawT.distinctQuestions));
+      ex.repeatedSameQuestion = Boolean(ex.wrong >= 2 && nonNegativeInt(ex.distinctQuestions || ex.attempts) <= 1);
     }
   });
 
@@ -361,6 +367,13 @@ function analyzeWeaknesses(analyticsResponse) {
       unanswered,
       questionsAttempted: sampleSizeForEvidence,
       distinctQuestions: nonNegativeInt(t.distinctQuestions ?? t.attempts),
+      failedQuestionIds: Array.isArray(t.failedQuestionIds) ? t.failedQuestionIds : [],
+      repeatedSameQuestion: Boolean(t.repeatedSameQuestion ?? (wrong >= 2 && nonNegativeInt(t.distinctQuestions ?? t.attempts) <= 1)),
+      evidenceType: wrong >= 2 && nonNegativeInt(t.distinctQuestions ?? t.attempts) <= 1
+        ? "repeated_single_question"
+        : sampleSizeForEvidence >= 3
+          ? "established"
+          : "limited",
       correctCount: correct,
       incorrectCount: wrong,
       skippedCount: unanswered,

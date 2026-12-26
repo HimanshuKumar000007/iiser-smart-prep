@@ -4,6 +4,8 @@ export type ReviewedQuestion = {
   number: number; question: string; options: string[]; selected: number; answer: number;
   explanation?: string | null; subject: string; difficulty?: string | null; chapter?: string;
   seconds?: number; status: Status; image?: string; chapterId?: string;
+  rawChapterId?: string; topicId?: string | null; rawQuestionId?: string | number;
+  sourceAssessmentId?: string;
 };
 
 export function scoreOf({ correct, wrong, skipped, totalTimeSeconds }: Counts) {

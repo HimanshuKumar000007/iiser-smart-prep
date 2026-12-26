@@ -48,6 +48,9 @@ const mockRecommendations = require("./services/mockRecommendations");
 const studentActionOrchestrator = require("./services/studentActionOrchestrator");
 const studyCoachPresenter = require("./services/studyCoachPresenter");
 const performanceInsightsService = require("./services/performanceInsightsService");
+const chapterRegistry = require("./services/chapterRegistry");
+const recoveryLifecycleService = require("./services/recoveryLifecycleService");
+const recoveryPrioritisationEngine = require("./services/recoveryPrioritisationEngine");
 const { gradeChapterQuizQuestions } = require("./services/chapterQuizGrader");
 const { attemptDataCache, CACHE_DURATION, invalidateAttemptDataCache } = require("./services/attemptCache");
 const { calculateStudyStreak } = require("./services/studyStreakEngine");
@@ -3027,8 +3030,11 @@ app.get("/api/sls/weaknesses", authMiddleware, async (req, res) => {
       return res.status(500).json({ error: "Failed to retrieve student weaknesses" });
     }
 
-    // Fetch attempts and questions in parallel via helper
-    const [attemptsResult, questionsResult] = await fetchUserAttemptData(user_id);
+    // Fetch attempts, questions, and separate concept recovery events in parallel
+    const [[attemptsResult, questionsResult], recoveryEvents] = await Promise.all([
+      fetchUserAttemptData(user_id),
+      recoveryLifecycleService.fetchUserRecoveryEvents(supabase, user_id).catch(() => [])
+    ]);
 
     if (attemptsResult.error) {
       console.error("Supabase error fetching chapter quiz attempts for weaknesses:", attemptsResult.error);
@@ -3047,7 +3053,15 @@ app.get("/api/sls/weaknesses", authMiddleware, async (req, res) => {
 
     // 2. Perform weakness detection
     const weaknessRes = slsWeaknessEngine.analyzeWeaknesses(analyticsRes);
-    return res.json(weaknessRes);
+    const recoveryLifecycle = recoveryLifecycleService.resolveConceptRecoveryMap({
+      analyticsTopics: analyticsRes?.analytics?.topics || [],
+      skippedTopics: weaknessRes?.weaknessAnalysis?.skippedTopics || [],
+      recoveryEvents,
+    });
+    return res.json({
+      ...weaknessRes,
+      recoveryLifecycle,
+    });
   } catch (err) {
     console.error("Unexpected error computing sls weaknesses:", err);
     return res.status(500).json({ error: "Internal server error occurred" });
@@ -4237,11 +4251,12 @@ app.get("/api/student/performance-insights", authMiddleware, async (req, res) =>
       mockResultsRes,
       mockAttemptsRes,
       lessonSessionsRes,
-      revisionsRes
+      revisionsRes,
+      recoveryEventsRes
     ] = await Promise.allSettled([
       supabase
         .from("users")
-        .select("name, email")
+        .select("name, email, plan, is_pro, plan_expiry")
         .eq("id", userId)
         .single(),
       // Performance loads full mocks separately and merges PYQs below.
@@ -4264,7 +4279,8 @@ app.get("/api/student/performance-insights", authMiddleware, async (req, res) =>
       supabase
         .from("student_revisions")
         .select("*")
-        .eq("user_id", userId)
+        .eq("user_id", userId),
+      recoveryLifecycleService.fetchUserRecoveryEvents(supabase, userId)
     ]);
 
     const sources = {
@@ -4384,6 +4400,10 @@ app.get("/api/student/performance-insights", authMiddleware, async (req, res) =>
       console.error("Error fetching revisions in insights");
     }
 
+    const recoveryEvents = recoveryEventsRes.status === "fulfilled" && Array.isArray(recoveryEventsRes.value)
+      ? recoveryEventsRes.value
+      : [];
+
     // 2. Invoke the performance insights service
     const examDate = new Date('2027-06-07T00:00:00');
     const dynamicDaysRemaining = Math.max(0, Math.ceil((examDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24)));
@@ -4397,6 +4417,7 @@ app.get("/api/student/performance-insights", authMiddleware, async (req, res) =>
       mockQuestionAttempts,
       lessonSessions,
       revisions,
+      recoveryEvents,
       daysUntilExam: dynamicDaysRemaining,
       examLabel: "IISER IAT 2027",
       currentPhaseId: "FOUNDATION",
@@ -4848,6 +4869,275 @@ app.post("/api/pyq/session/submit", authMiddleware, starterOrPro(isFreePaperSubm
   } catch (error) {
     console.error("POST /api/pyq/session/submit error:", error);
     res.status(500).json({ error: "Failed to submit PYQ session results" });
+  }
+});
+
+// ========================================================
+// CONCEPT RECOVERY LIFECYCLE & INDEPENDENT CHECK ENDPOINTS (Phase 9.1)
+// ========================================================
+
+async function resolveUserIsProFlag(userId) {
+  const { data: u } = await supabase
+    .from("users")
+    .select("plan, is_pro, plan_expiry")
+    .eq("id", userId)
+    .maybeSingle();
+  if (!u) return false;
+  const plan = String(u.plan || "").toUpperCase();
+  const isProPlan = plan === "PRO" || plan === "MONTHLY" || plan === "SIX_MONTH" || plan === "ANNUAL";
+  const isPro = u.is_pro === true || isProPlan;
+  const hasExpired = Boolean(u.plan_expiry && Date.parse(u.plan_expiry) <= Date.now());
+  return Boolean(isPro && !hasExpired);
+}
+
+app.get("/api/recovery/summary", authMiddleware, async (req, res) => {
+  try {
+    const userId = req.user.id || req.user.userId;
+    if (!userId) return res.status(401).json({ error: "Unauthorized" });
+    const events = await recoveryLifecycleService.fetchUserRecoveryEvents(supabase, userId);
+    const recoveryLifecycle = recoveryLifecycleService.resolveConceptRecoveryMap({
+      recoveryEvents: events,
+    });
+    return res.json({ success: true, recoveryLifecycle, eventsCount: events.length });
+  } catch (err) {
+    console.error("GET /api/recovery/summary error:", err);
+    return res.status(500).json({ error: "Failed to load recovery summary" });
+  }
+});
+
+app.post("/api/recovery/guided-retry", authMiddleware, async (req, res) => {
+  try {
+    const userId = req.user.id || req.user.userId;
+    if (!userId) return res.status(401).json({ error: "Unauthorized" });
+
+    const {
+      chapterId,
+      topicId,
+      subject,
+      sourceAssessmentId,
+      sourceQuestionId,
+      selectedAnswer,
+      isCorrect,
+      idempotencyKey,
+    } = req.body || {};
+
+    if (!chapterId && !topicId) {
+      return res.status(400).json({ error: "Missing chapterId or topicId" });
+    }
+
+    const passed = Boolean(isCorrect);
+    const eventType = passed
+      ? recoveryLifecycleService.RECOVERY_EVENT_TYPES.GUIDED_RETRY_PASSED
+      : recoveryLifecycleService.RECOVERY_EVENT_TYPES.GUIDED_RETRY_FAILED;
+
+    const result = await recoveryLifecycleService.recordRecoveryEvent({
+      supabase,
+      userId,
+      chapterId,
+      topicId: topicId || chapterId,
+      subject,
+      eventType,
+      evidenceType: recoveryLifecycleService.RECOVERY_EVIDENCE_TYPES.GUIDED_RETRY,
+      sourceAssessmentId,
+      sourceQuestionId,
+      isCorrect: passed,
+      idempotencyKey,
+      metadata: {
+        selectedAnswer: selectedAnswer ?? null,
+        note: passed
+          ? "Guided retry passed after reviewing explanation; awaiting fresh independent verification."
+          : "Guided retry attempted without mastery confirmation yet.",
+      },
+    });
+
+    return res.json({
+      success: true,
+      persisted: result.persisted,
+      duplicate: result.duplicate,
+      tableMissing: Boolean(result.tableMissing),
+      event: result.event,
+      recoveryStatus: passed
+        ? recoveryLifecycleService.RECOVERY_STATES.GUIDED_RETRY_PASSED
+        : recoveryLifecycleService.RECOVERY_STATES.NEEDS_REVIEW,
+      message: passed
+        ? "Correct on retry! You've reviewed this concept successfully. Answer a fresh question independently to demonstrate recovery."
+        : "Not quite yet — review the step-by-step explanation and try solving it again.",
+    });
+  } catch (err) {
+    console.error("POST /api/recovery/guided-retry error:", err);
+    return res.status(500).json({ error: "Failed to record guided retry" });
+  }
+});
+
+app.post("/api/recovery/revision-complete", authMiddleware, async (req, res) => {
+  try {
+    const userId = req.user.id || req.user.userId;
+    if (!userId) return res.status(401).json({ error: "Unauthorized" });
+
+    const { chapterId, topicId, subject, moduleId, idempotencyKey } = req.body || {};
+    if (!chapterId) {
+      return res.status(400).json({ error: "Missing chapterId" });
+    }
+
+    const result = await recoveryLifecycleService.recordRecoveryEvent({
+      supabase,
+      userId,
+      chapterId,
+      topicId: topicId || chapterId,
+      subject,
+      eventType: recoveryLifecycleService.RECOVERY_EVENT_TYPES.REVISION_COMPLETED,
+      evidenceType: recoveryLifecycleService.RECOVERY_EVIDENCE_TYPES.LESSON_REVISION,
+      idempotencyKey,
+      metadata: { moduleId: moduleId || null },
+    });
+
+    return res.json({
+      success: true,
+      persisted: result.persisted,
+      duplicate: result.duplicate,
+      event: result.event,
+      recoveryStatus: recoveryLifecycleService.RECOVERY_STATES.REVISION_COMPLETED,
+      message: "Concept revision noted. Answer a fresh independent question when ready to demonstrate recovery.",
+    });
+  } catch (err) {
+    console.error("POST /api/recovery/revision-complete error:", err);
+    return res.status(500).json({ error: "Failed to record concept revision" });
+  }
+});
+
+app.get("/api/recovery/independent-question", authMiddleware, async (req, res) => {
+  try {
+    const userId = req.user.id || req.user.userId;
+    if (!userId) return res.status(401).json({ error: "Unauthorized" });
+
+    const { chapterId, topicId, excludeQuestionIds } = req.query || {};
+    if (!chapterId) {
+      return res.status(400).json({ error: "Missing chapterId" });
+    }
+
+    const [isPro, pastEvents] = await Promise.all([
+      resolveUserIsProFlag(userId),
+      recoveryLifecycleService.fetchUserRecoveryEvents(supabase, userId),
+    ]);
+
+    const excluded = [
+      ...String(excludeQuestionIds || "").split(",").map(s => s.trim()).filter(Boolean),
+      ...pastEvents
+        .filter(ev => ev && ev.source_question_id && (ev.is_correct === false || ev.evidence_type === "guided_retry"))
+        .map(ev => String(ev.source_question_id)),
+    ];
+
+    const question = recoveryLifecycleService.findIndependentRecoveryQuestion({
+      chapterId: String(chapterId),
+      topicId: topicId ? String(topicId) : "",
+      excludeQuestionIds: excluded,
+      isPro,
+    });
+
+    if (!question) {
+      const target = chapterRegistry.resolveChapterEntry(String(chapterId), isPro);
+      return res.json({
+        success: true,
+        available: false,
+        quickMock: target.quickMock,
+        message: "No distinct unlocked verification question is available for this chapter right now.",
+      });
+    }
+
+    return res.json({
+      success: true,
+      available: true,
+      question: {
+        id: question.id,
+        sourceType: question.sourceType,
+        chapterId: question.chapterId,
+        sourceChapterId: question.sourceChapterId,
+        topicId: question.topicId,
+        subject: question.subject,
+        question: question.question,
+        image: question.image,
+        options: question.options,
+        difficulty: question.difficulty,
+        matchScope: question.matchScope,
+      },
+    });
+  } catch (err) {
+    console.error("GET /api/recovery/independent-question error:", err);
+    return res.status(500).json({ error: "Failed to load verification question" });
+  }
+});
+
+app.post("/api/recovery/independent-check", authMiddleware, async (req, res) => {
+  try {
+    const userId = req.user.id || req.user.userId;
+    if (!userId) return res.status(401).json({ error: "Unauthorized" });
+
+    const { questionId, chapterId, topicId, subject, selectedAnswer, sourceAssessmentId, idempotencyKey } = req.body || {};
+    if (!questionId || selectedAnswer === undefined || selectedAnswer === null) {
+      return res.status(400).json({ error: "Missing questionId or selectedAnswer" });
+    }
+
+    const isPro = await resolveUserIsProFlag(userId);
+    let graded;
+    try {
+      graded = recoveryLifecycleService.gradeIndependentRecoveryQuestion({
+        questionId,
+        chapterId,
+        topicId,
+        selectedAnswer,
+        isPro,
+      });
+    } catch (accessErr) {
+      return res.status(403).json({
+        success: false,
+        code: "PRO_REQUIRED",
+        error: accessErr.message || "SmartPrep Pro Pass required for this question.",
+      });
+    }
+
+    if (!graded) {
+      return res.status(404).json({ error: "Verification question not found" });
+    }
+
+    const eventType = graded.isCorrect
+      ? recoveryLifecycleService.RECOVERY_EVENT_TYPES.INDEPENDENT_REASSESSMENT_PASSED
+      : recoveryLifecycleService.RECOVERY_EVENT_TYPES.INDEPENDENT_REASSESSMENT_FAILED;
+
+    const recorded = await recoveryLifecycleService.recordRecoveryEvent({
+      supabase,
+      userId,
+      chapterId: graded.chapterId || chapterId,
+      topicId: graded.topicId || topicId || chapterId,
+      subject,
+      eventType,
+      evidenceType: recoveryLifecycleService.RECOVERY_EVIDENCE_TYPES.TARGETED_RECOVERY_CHECK,
+      sourceAssessmentId,
+      sourceQuestionId: graded.questionId,
+      isCorrect: graded.isCorrect,
+      idempotencyKey,
+      metadata: {
+        selectedAnswer: graded.selectedAnswer,
+        verificationMode: "independent_recovery_check",
+      },
+    });
+
+    return res.json({
+      success: true,
+      isCorrect: graded.isCorrect,
+      correctAnswer: graded.correctAnswer,
+      explanation: graded.explanation,
+      persisted: recorded.persisted,
+      duplicate: recorded.duplicate,
+      recoveryStatus: graded.isCorrect
+        ? recoveryLifecycleService.RECOVERY_STATES.RETENTION_PENDING
+        : recoveryLifecycleService.RECOVERY_STATES.NEEDS_REVIEW,
+      message: graded.isCorrect
+        ? "Independent check passed! Recovery is queued for retention confirmation across future assessments."
+        : "Incorrect on this fresh check — review the solution and revisit this concept before trying another question.",
+    });
+  } catch (err) {
+    console.error("POST /api/recovery/independent-check error:", err);
+    return res.status(500).json({ error: "Failed to verify recovery check" });
   }
 });
 

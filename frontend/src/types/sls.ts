@@ -82,6 +82,9 @@ export interface SlsTopicAnalytics {
   answered?: number;
   isSkippedOnly?: boolean;
   hasIncorrectEvidence?: boolean;
+  distinctQuestions?: number;
+  failedQuestionIds?: string[];
+  repeatedSameQuestion?: boolean;
   sourceTypes?: string[];
   latestAttemptTotal?: number | null;
   latestAttemptCorrect?: number | null;
@@ -144,6 +147,9 @@ export interface SlsWeakTopic {
   reasons: string[];
   questionsAttempted?: number;
   distinctQuestions?: number;
+  failedQuestionIds?: string[];
+  repeatedSameQuestion?: boolean;
+  evidenceType?: string;
   correctCount?: number;
   incorrectCount?: number;
   wrong?: number;
@@ -226,6 +232,19 @@ export interface SlsWeaknessResponse {
   success: boolean;
   hasData: boolean;
   weaknessAnalysis: SlsWeaknessAnalysis;
+  recoveryLifecycle?: Record<string, {
+    key: string;
+    chapterId: string;
+    topicId: string;
+    status: string;
+    statusLabel: string;
+    hasGuidedRetryPass?: boolean;
+    hasRevisionCompleted?: boolean;
+    hasIndependentRecovery?: boolean;
+    retentionVerified?: boolean;
+    repeatedSameQuestion?: boolean;
+    distinctQuestions?: number;
+  }>;
 }
 
 // ── Recommendations ─────────────────────────────────────────────────────

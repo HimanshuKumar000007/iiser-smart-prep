@@ -12,7 +12,10 @@ import {
   isPurelySkippedWeaknessTopic,
   normalizeChapterAlias,
   normalizeTopicAlias,
+  type Attempt,
+  type PerformanceWeakAreaSupplement,
 } from './insightData';
+import { resolveChapterEntry } from '../../data/chapterRegistry';
 import type { DashboardData } from '../../hooks/useDashboardData';
 import type { StudentActionPlan } from '../../hooks/useStudentActionPlan';
 import type { SlsDashboardData, SlsMasteryChapter } from '../../types/sls';
@@ -315,6 +318,16 @@ export type ResolveNextStudyActionInput = {
   isPro?: boolean;
   /** Optional chapter module resume snapshot stored locally for the active student */
   localModuleProgress?: Record<string, { completed: number; total: number; nextModuleTitle?: string }>;
+  performanceSupplement?: (PerformanceWeakAreaSupplement & {
+    recoveryPriorities?: {
+      postMockActive: boolean;
+      subjectPriorities: Array<Omit<RecoveryPrioritySubjectItem, 'actionRoute'> & { actionRoute?: string }>;
+      prioritizedItems?: Array<Record<string, unknown>>;
+      coverageGaps?: RecoveryPrioritiesSummary['coverageGaps'];
+    } | null;
+  }) | null;
+  latestMockPaper?: Attempt | null;
+  remainingMinutesToday?: number | null;
 };
 
 const REVISION_ACTION_TYPES = new Set([
@@ -915,11 +928,43 @@ export type UnifiedStudyRecommendations = {
   optionalPractice: StudyActionRecommendation | null;
 };
 
+export type RecoveryPrioritySubjectItem = {
+  subject: string;
+  score: number;
+  headline: string;
+  detail: string;
+  mockErrorsCount: number;
+  quizConceptsCount: number;
+  totalActiveConcepts: number;
+  hasDueRevision: boolean;
+  primaryChapterId: string;
+  primaryChapterTitle: string;
+  lessonRoute: string | null;
+  lessonAccessible: boolean;
+  topTopicId?: string;
+  topConcepts?: Array<{ topicId?: string; [key: string]: unknown }>;
+  actionRoute: string;
+};
+
+export type RecoveryPrioritiesSummary = {
+  postMockActive: boolean;
+  subjectPriorities: RecoveryPrioritySubjectItem[];
+  prioritizedItems?: Array<Record<string, unknown>>;
+  coverageGaps?: {
+    totalSkippedTopics: number;
+    totalSkippedQuestions: number;
+    totalChaptersWithGaps: number;
+    recommendedCount: number;
+    guidanceMessage: string;
+  };
+};
+
 export type SmartCoachView = {
   primary: StudyActionRecommendation;
   optionalQuiz?: StudyActionRecommendation | null;
   dueRevisions?: DueRevisionRecommendation[];
   overdueTasks?: StudyActionRecommendation[];
+  recoveryPriorities?: RecoveryPrioritiesSummary | null;
   classificationLabel: string;
   evidenceNote: string;
   recentCheckInHeadline?: string | null;
@@ -932,6 +977,174 @@ export type SmartCoachView = {
   recentMissedTopics?: CoachRevisitConcept[];
   conceptToRevisit?: CoachRevisitConcept | null;
 };
+
+export function resolveRecoveryPriorities(params: {
+  performanceSupplement?: ResolveNextStudyActionInput['performanceSupplement'];
+  activeWeaknesses: ReturnType<typeof getWeakAreaCollections>['active'];
+  dueRevisions: DueRevisionRecommendation[];
+  latestQuizCompletedAt?: string | null;
+  latestMockPaper?: Attempt | null;
+  remainingMinutesToday?: number | null;
+  isPro?: boolean;
+}): RecoveryPrioritiesSummary {
+  const isPro = Boolean(params.isPro);
+  const backend = params.performanceSupplement?.recoveryPriorities;
+  if (backend && Array.isArray(backend.subjectPriorities) && backend.subjectPriorities.length > 0) {
+    return {
+      postMockActive: Boolean(backend.postMockActive),
+      subjectPriorities: backend.subjectPriorities.map(sp => {
+        const firstTopic = sp.topConcepts?.[0];
+        const canOpenLesson = sp.lessonAccessible && sp.primaryChapterId;
+        const actionRoute = canOpenLesson
+          ? buildConceptRevisionRoute({
+              subject: sp.subject,
+              chapterId: sp.primaryChapterId,
+              topicId: firstTopic?.topicId,
+            })
+          : 'mock_tests:quick:' + sp.primaryChapterId;
+        return {
+          ...sp,
+          topTopicId: firstTopic?.topicId,
+          actionRoute,
+        };
+      }),
+      prioritizedItems: backend.prioritizedItems,
+      coverageGaps: backend.coverageGaps,
+    };
+  }
+
+  const latestMockMs = params.latestMockPaper?.completedAt ? Date.parse(params.latestMockPaper.completedAt) : 0;
+  const latestQuizMs = params.latestQuizCompletedAt ? Date.parse(params.latestQuizCompletedAt) : 0;
+  const maxRecentMs = Math.max(latestMockMs, latestQuizMs, 1);
+
+  const dueBySubject = new Map<string, DueRevisionRecommendation>();
+  for (const rev of params.dueRevisions) {
+    if (!dueBySubject.has(rev.subject)) dueBySubject.set(rev.subject, rev);
+  }
+  const dueChapterIds = new Set(params.dueRevisions.map(d => normalizeChapterId(d.chapterId)));
+
+  const mockBreakdownMap = new Map<string, { wrong: number; accuracy: number | null }>();
+  for (const b of params.latestMockPaper?.breakdown ?? []) {
+    const ans = b.correct + b.wrong;
+    mockBreakdownMap.set(b.name, {
+      wrong: b.wrong,
+      accuracy: ans > 0 ? Math.round((b.correct / ans) * 1000) / 10 : null,
+    });
+  }
+
+  const buckets = new Map<string, {
+    subject: string;
+    maxItemScore: number;
+    mockItems: typeof params.activeWeaknesses;
+    quizItems: typeof params.activeWeaknesses;
+    items: typeof params.activeWeaknesses;
+    hasDue: boolean;
+  }>();
+
+  for (const item of params.activeWeaknesses) {
+    if (item.historicalOnly) continue;
+    const entry = resolveChapterEntry(item.chapter, isPro);
+    const subj = item.subject || entry.subject || 'Physics';
+    const fromMock = Boolean(item.sourceTypes?.some(s => String(s || '').toLowerCase() === 'full_mock'));
+    const fromQuiz = !item.sourceTypes?.length || item.sourceTypes.some(s => String(s || '').toLowerCase() === 'chapter_quiz');
+    const isDue = item.due || dueChapterIds.has(normalizeChapterId(item.chapter));
+    const itemMs = item.latestAssessedAt ? Date.parse(item.latestAssessedAt) : 0;
+    const recencyHoursDiff = itemMs > 0 ? Math.max(0, (maxRecentMs - itemMs) / 3600000) : 72;
+    const recencyScore = Math.max(0, 28 - Math.min(28, recencyHoursDiff * 0.45));
+    const mockUrgencyScore = fromMock ? 24 : 0;
+    const errorVolumeScore = Math.min(25, item.missedCount * 8);
+    const independentEvidenceScore = item.uniqueQuestions >= 2 ? 16 : item.repeatedSameQuestion ? 12 : 4;
+    const revisionDueScore = isDue ? 18 : 0;
+    const resourceBonus = entry.quickMock.matchType !== 'unavailable' ? 6 : 0;
+    const estMinutes = entry.lessonAccessible ? 15 : 20;
+    const timeFitBonus = params.remainingMinutesToday == null || params.remainingMinutesToday >= estMinutes ? 5 : 0;
+    const itemScore = Math.round(mockUrgencyScore + errorVolumeScore + independentEvidenceScore + recencyScore + revisionDueScore + resourceBonus + timeFitBonus);
+
+    if (!buckets.has(subj)) {
+      buckets.set(subj, {
+        subject: subj,
+        maxItemScore: 0,
+        mockItems: [],
+        quizItems: [],
+        items: [],
+        hasDue: false,
+      });
+    }
+    const b = buckets.get(subj)!;
+    b.items.push(item);
+    b.maxItemScore = Math.max(b.maxItemScore, itemScore);
+    if (fromMock) b.mockItems.push(item);
+    if (fromQuiz && !fromMock) b.quizItems.push(item);
+    if (isDue || dueBySubject.has(subj)) b.hasDue = true;
+  }
+
+  const subjectPriorities: RecoveryPrioritySubjectItem[] = [];
+  for (const b of buckets.values()) {
+    const mockErrCount = b.mockItems.reduce((s, x) => s + Math.max(1, x.missedCount), 0);
+    const mockConceptCount = b.mockItems.length;
+    const quizConceptCount = b.quizItems.length;
+    const repeatedCount = b.items.filter(x => x.repeatedSameQuestion || x.missedCount >= 2).length;
+    const mockStat = mockBreakdownMap.get(b.subject);
+    const effectiveMockErrors = Math.max(mockConceptCount, mockStat?.wrong ?? 0, mockErrCount > 0 ? 1 : 0);
+    const score =
+      b.maxItemScore +
+      effectiveMockErrors * 20 +
+      repeatedCount * 10 +
+      (b.hasDue ? 10 : 0) +
+      (mockStat && typeof mockStat.accuracy === 'number' && mockStat.accuracy < 70 ? 12 : 0);
+
+    const primary = b.items[0];
+    const entry = resolveChapterEntry(primary.chapter, isPro);
+    let headline = '';
+    if (effectiveMockErrors > 0 && b.hasDue) {
+      headline = `Recover ${effectiveMockErrors} mock ${effectiveMockErrors === 1 ? 'mistake' : 'mistakes'} and complete your due chapter revision`;
+    } else if (effectiveMockErrors > 0 && quizConceptCount > 0) {
+      headline = `Review ${effectiveMockErrors} mock ${effectiveMockErrors === 1 ? 'mistake' : 'mistakes'} and ${quizConceptCount} earlier quiz concept${quizConceptCount === 1 ? '' : 's'}`;
+    } else if (effectiveMockErrors > 0) {
+      headline = `Review ${effectiveMockErrors === 1 ? 'the concept' : `the ${effectiveMockErrors} concepts`} missed in your latest mock`;
+    } else if (repeatedCount > 0) {
+      headline = `Strengthen ${b.items.length} repeatedly missed concept${b.items.length === 1 ? '' : 's'}`;
+    } else {
+      headline = `Review ${b.items.length} recent assessment concept${b.items.length === 1 ? '' : 's'}`;
+    }
+
+    const parts: string[] = [];
+    if (mockStat && mockStat.wrong > 0 && mockStat.accuracy != null) {
+      parts.push(`${mockStat.accuracy}% attempted accuracy (${mockStat.wrong} wrong) in latest mock`);
+    }
+    if (b.hasDue) parts.push('spaced chapter revision due now');
+    if (repeatedCount > 0) parts.push(`${repeatedCount} repeated concept miss${repeatedCount === 1 ? '' : 'es'}`);
+    parts.push(`Focus: ${b.items.slice(0, 2).map(x => x.title).join(', ')}`);
+
+    subjectPriorities.push({
+      subject: b.subject,
+      score,
+      headline,
+      detail: parts.join(' · '),
+      mockErrorsCount: mockConceptCount,
+      quizConceptsCount: quizConceptCount,
+      totalActiveConcepts: b.items.length,
+      hasDueRevision: b.hasDue,
+      primaryChapterId: primary.chapter,
+      primaryChapterTitle: primary.chapterTitle,
+      lessonRoute: entry.lessonRoute,
+      lessonAccessible: entry.lessonAccessible,
+      topTopicId: primary.topicId,
+      actionRoute: entry.lessonAccessible
+        ? buildConceptRevisionRoute({ subject: b.subject, chapterId: primary.chapter, topicId: primary.topicId })
+        : 'mock_tests:quick:' + primary.chapter,
+    });
+  }
+
+  subjectPriorities.sort(
+    (a, b) => b.score - a.score || b.mockErrorsCount - a.mockErrorsCount || a.subject.localeCompare(b.subject),
+  );
+
+  return {
+    postMockActive: Boolean(latestMockMs > 0 && latestMockMs >= latestQuizMs),
+    subjectPriorities,
+  };
+}
 
 function mapPlannedSessionToRecommendation(
   session: PlannedSessionSummary,
@@ -1244,7 +1457,7 @@ export function resolveSmartCoachRecommendation(input: ResolveNextStudyActionInp
     );
   // Use the single canonical Weak Areas / Dashboard concept engine so active & recovered counts NEVER drift across screens
   const canonicalCollections = input.slsData
-    ? getWeakAreaCollections(input.slsData)
+    ? getWeakAreaCollections(input.slsData, input.performanceSupplement)
     : { active: [], resolved: [] };
   const allRevisitSorted: CoachRevisitConcept[] = [
     ...canonicalCollections.active.map(item => ({
@@ -1437,12 +1650,23 @@ export function resolveSmartCoachRecommendation(input: ResolveNextStudyActionInp
       : `Based on ${pluralize(totalQuizAttempts, 'chapter quiz', 'chapter quizzes')}${totalMockAttempts > 0 ? ` and ${pluralize(totalMockAttempts, 'full mock')}` : ''}.`;
 
   const unified = resolveUnifiedStudyRecommendations(input);
+  const recoveryPriorities = resolveRecoveryPriorities({
+    performanceSupplement: input.performanceSupplement,
+    activeWeaknesses: canonicalCollections.active,
+    dueRevisions: unified.dueRevisions,
+    latestQuizCompletedAt: latestQuiz?.completedAt ?? null,
+    latestMockPaper: input.latestMockPaper ?? null,
+    remainingMinutesToday: input.remainingMinutesToday ?? null,
+    isPro: Boolean(input.isPro),
+  });
 
   return {
     primary,
     optionalQuiz,
     dueRevisions: unified.dueRevisions,
     overdueTasks: unified.overdueTasks,
+    recoveryPriorities:
+      recoveryPriorities.subjectPriorities.length > 0 ? recoveryPriorities : null,
     classificationLabel,
     evidenceNote,
     recentCheckInHeadline,

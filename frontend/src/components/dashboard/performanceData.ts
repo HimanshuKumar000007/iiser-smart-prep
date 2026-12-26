@@ -11,14 +11,22 @@ export type ReadinessState =
 type Topic = {
   topic: string;
   accuracy: string;
+  chapterId?: string;
   chapterTitle?: string;
+  topicId?: string;
   missedCount?: number;
   masteryScore?: number;
   masteryState?: string;
   cumulativeAccuracy?: number;
   attempts?: number;
   questionCount?: number;
+  distinctQuestions?: number;
+  repeatedSameQuestion?: boolean;
+  failedQuestionIds?: string[];
+  sourceTypes?: string[];
   historicalOnly?: boolean;
+  recoveryStatus?: string;
+  recoveryLabel?: string;
 };
 type Subject = { name: string; score: number; status: string };
 type BuildingConsistencyTopic = Topic & {
@@ -82,6 +90,74 @@ type Insights = {
   buildingConsistency?: BuildingConsistencyTopic[];
   weakConcepts?: Topic[];
   activeWeakConcepts?: Topic[];
+  skippedCoverageGaps?: Array<{
+    chapterId: string;
+    chapterTitle?: string;
+    topicId: string;
+    topic?: string;
+    skippedCount?: number;
+    sourceTypes?: string[];
+    state?: string;
+    recoveryStatus?: string;
+    lessonRoute?: string | null;
+    quickMock?: unknown;
+  }>;
+  recoveryPriorities?: {
+    postMockActive: boolean;
+    subjectPriorities: Array<{
+      subject: string;
+      score: number;
+      headline: string;
+      detail: string;
+      mockErrorsCount: number;
+      quizConceptsCount: number;
+      totalActiveConcepts: number;
+      hasDueRevision: boolean;
+      primaryChapterId: string;
+      primaryChapterTitle: string;
+      lessonRoute: string | null;
+      lessonAccessible: boolean;
+      topConcepts?: Array<{
+        id: string;
+        chapterId: string;
+        chapterTitle: string;
+        subject: string;
+        topicId: string;
+        topicTitle: string;
+        sourceType: string;
+        wrongCount: number;
+        distinctQuestions: number;
+        repeatedSameQuestion: boolean;
+        lifecycleStatus: string;
+        dueRevision: boolean;
+        lessonRoute: string | null;
+        lessonAccessible: boolean;
+        priorityScore: number;
+      }>;
+    }>;
+    prioritizedItems: Array<Record<string, unknown>>;
+    coverageGaps?: {
+      totalSkippedTopics: number;
+      totalSkippedQuestions: number;
+      totalChaptersWithGaps: number;
+      recommendedCount: number;
+      guidanceMessage: string;
+    };
+  } | null;
+  recoveryLifecycle?: Record<string, {
+    key: string;
+    chapterId: string;
+    topicId: string;
+    status: string;
+    statusLabel: string;
+    hasGuidedRetryPass?: boolean;
+    hasRevisionCompleted?: boolean;
+    hasIndependentRecovery?: boolean;
+    retentionVerified?: boolean;
+    repeatedSameQuestion?: boolean;
+    distinctQuestions?: number;
+  }>;
+  coverageGaps?: unknown;
   strongTopics: Topic[];
 };
 export function parsePerformance(input: unknown) {
@@ -142,6 +218,12 @@ export function parsePerformance(input: unknown) {
       ? result.buildingConsistency.filter(t => typeof t?.topic === 'string' && /^(100(?:\.0+)?|\d{1,2}(?:\.\d+)?)%$/.test(t.accuracy)).slice(0, 4)
       : [],
     weakConcepts: topics(result.activeWeakConcepts?.length ? result.activeWeakConcepts : result.weakConcepts?.filter(t => !t.historicalOnly)),
+    allActiveWeakConcepts: complete && Array.isArray(result.activeWeakConcepts) ? result.activeWeakConcepts : [],
+    allWeakConcepts: complete && Array.isArray(result.weakConcepts) ? result.weakConcepts : [],
+    allSkippedCoverageGaps: complete && Array.isArray(result.skippedCoverageGaps) ? result.skippedCoverageGaps : [],
+    recoveryPriorities: complete ? (result.recoveryPriorities ?? null) : null,
+    recoveryLifecycle: complete && result.recoveryLifecycle ? result.recoveryLifecycle : {},
+    coverageGaps: complete ? (result.coverageGaps ?? null) : null,
     strong: topics(result.strongTopics),
   };
 }

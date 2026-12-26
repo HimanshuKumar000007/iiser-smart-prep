@@ -32,6 +32,7 @@ import { ChapterQuizActiveTimer } from './chapterQuizTimer';
 import type { TimingReliabilityReport } from '../../types/metrics';
 import { QuizMathText } from './shared/QuizMathText';
 import { ConceptTargetBanner } from './shared/ConceptTargetBanner';
+import { shouldAutoRestoreActiveQuiz } from './lessonQuizGuards';
 import {
   resolveConceptNavigationTarget,
   type ConceptNavigationTarget,
@@ -497,7 +498,7 @@ export function LessonReader({
 
   // Page Visibility + OS suspend heartbeat tracker for active chapter quiz focus timing
   useEffect(() => {
-    if (!quizStarted || quizFinished || pendingPayload) return;
+    if (!quizStarted || !showChapterQuiz || quizFinished || pendingPayload) return;
 
     const handleVisibility = () => {
       const timer = activeTimerRef.current;
@@ -528,7 +529,7 @@ export function LessonReader({
       }
       window.clearInterval(intervalId);
     };
-  }, [quizStarted, quizFinished, pendingPayload]);
+  }, [quizStarted, showChapterQuiz, quizFinished, pendingPayload]);
 
   // Set to in_progress initially and hook scroll tracking
   useEffect(() => {
@@ -593,7 +594,15 @@ export function LessonReader({
     }
 
     // 2. Check for in-progress mid-quiz attempt (preserves per-question option ordering across F5)
-    const savedActiveQuiz = localStorage.getItem(activeQuizKey);
+    // Focused concept revision entries must never auto-restore an unfinished quiz or start quiz timers;
+    // the saved draft stays safely untouched in storage until the user explicitly opens the quiz.
+    const allowAutoRestore = shouldAutoRestoreActiveQuiz({
+      startAtQuiz,
+      targetTopicId,
+      targetAnchorId,
+      targetModule,
+    });
+    const savedActiveQuiz = allowAutoRestore ? localStorage.getItem(activeQuizKey) : null;
     if (savedActiveQuiz) {
       try {
         const parsedActive = JSON.parse(savedActiveQuiz);
@@ -887,7 +896,7 @@ export function LessonReader({
         syncProgressToServer(finalProg);
       }
     };
-  }, [lesson.id, isCurrentLessonLocked]);
+  }, [lesson.id, isCurrentLessonLocked, startAtQuiz, targetTopicId, targetAnchorId, targetModule]);
 
   // Quiz calculations
   const currentQuestion: QuizQuestion = questions[currentQuestionIndex] || {

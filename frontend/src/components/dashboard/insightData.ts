@@ -1,5 +1,6 @@
 import { Atom, Dna, FlaskConical, Pi } from 'lucide-react';
 import { LESSONS_DATA } from '../../data/lessons';
+import { resolveChapterEntry, type QuickMockTargetResolution } from '../../data/chapterRegistry';
 import { formatTopicLabel } from '../../data/topicLabels';
 import catalog from '../../data/mockTests/mockCatalog.json';
 import { count, percentage, requireData } from '../../hooks/useStudentResource';
@@ -21,7 +22,13 @@ export const diagnostic = 'mock_tests:mocks:' + baseline.id;
 export const reportDate = (date: string) => new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
 type Counts = { correct: number; wrong: number; skipped: number };
-export type Attempt = Counts & { id: string; mockId: string; completedAt: string; marks: number };
+export type Attempt = Counts & {
+  id: string;
+  mockId: string;
+  completedAt: string;
+  marks: number;
+  breakdown?: Array<Counts & { name: string }>;
+};
 function validCounts(row: Counts, questions: number) {
   return count(row?.correct) && count(row.wrong) && count(row.skipped) &&
     row.correct + row.wrong + row.skipped === questions;
@@ -259,6 +266,41 @@ export function isPurelySkippedWeaknessTopic(t: {
 
 export type WeakAreaTopicStatus = 'needs_attention' | 'worth_revisiting' | 'recently_resolved';
 
+export type RecoveryLifecycleStatus =
+  | 'UNASSESSED'
+  | 'NEEDS_REVIEW'
+  | 'RECURRING_WEAKNESS'
+  | 'REVISION_COMPLETED'
+  | 'GUIDED_RETRY_PASSED'
+  | 'RECOVERY_DEMONSTRATED'
+  | 'RETENTION_PENDING'
+  | 'RETENTION_VERIFIED';
+
+export const RECOVERY_STATUS_LABELS: Record<RecoveryLifecycleStatus, string> = {
+  UNASSESSED: 'Unassessed',
+  NEEDS_REVIEW: 'Needs review',
+  RECURRING_WEAKNESS: 'Recurring weakness',
+  REVISION_COMPLETED: 'Revision completed',
+  GUIDED_RETRY_PASSED: 'Guided retry passed',
+  RECOVERY_DEMONSTRATED: 'Recovery demonstrated',
+  RETENTION_PENDING: 'Retention pending',
+  RETENTION_VERIFIED: 'Retention verified',
+};
+
+export interface RecoveryLifecycleEntry {
+  key?: string;
+  chapterId?: string;
+  topicId?: string;
+  status: string;
+  statusLabel?: string;
+  hasGuidedRetryPass?: boolean;
+  hasRevisionCompleted?: boolean;
+  hasIndependentRecovery?: boolean;
+  retentionVerified?: boolean;
+  repeatedSameQuestion?: boolean;
+  distinctQuestions?: number;
+}
+
 export type WeakAreaSkippedItem = {
   id: string;
   chapter: string;
@@ -267,6 +309,23 @@ export type WeakAreaSkippedItem = {
   topicId: string;
   title: string;
   skippedCount: number;
+  sourceTypes?: string[];
+  assessmentSource?: string;
+  lessonRoute?: string | null;
+  quickMock?: QuickMockTargetResolution;
+};
+
+export type CoverageGapChapterGroup = {
+  chapterId: string;
+  chapterTitle: string;
+  subject: string;
+  skippedCount: number;
+  topics: WeakAreaSkippedItem[];
+  assessmentSource: string;
+  lessonRoute: string | null;
+  lessonAccessible: boolean;
+  quickMock: QuickMockTargetResolution;
+  recommended: boolean;
 };
 
 export type WeakAreaTopicItem = {
@@ -280,6 +339,11 @@ export type WeakAreaTopicItem = {
   totalResponses: number;
   uniqueQuestions: number;
   missedCount: number;
+  repeatedSameQuestion?: boolean;
+  failedQuestionIds?: string[];
+  sourceTypes?: string[];
+  recoveryStatus?: RecoveryLifecycleStatus;
+  recoveryLabel?: string;
   latestOutcome: 'correct' | 'incorrect' | 'unanswered';
   latestAssessedAt: string | null;
   evidenceStrength: 'limited' | 'developing' | 'established';
@@ -319,12 +383,71 @@ function inferSubjectFromChapter(chapterId: string): string | null {
  * normalizes legacy chapter aliases (math_algebra -> math_complex), deduplicates by
  * (chapterId, topicId), and exposes skipped topics separately as coverage gaps.
  */
-export function getWeakAreaCollections(lessons: SlsDashboardData): WeakAreaCollections {
+export type PerformanceWeakAreaSupplement = {
+  allActiveWeakConcepts?: Array<{
+    chapterId?: string;
+    chapterTitle?: string;
+    topicId?: string;
+    topic?: string;
+    accuracy?: string;
+    missedCount?: number;
+    questionCount?: number;
+    distinctQuestions?: number;
+    repeatedSameQuestion?: boolean;
+    failedQuestionIds?: string[];
+    sourceTypes?: string[];
+    historicalOnly?: boolean;
+    recoveryStatus?: string;
+    recoveryLabel?: string;
+  }>;
+  allWeakConcepts?: Array<{
+    chapterId?: string;
+    chapterTitle?: string;
+    topicId?: string;
+    topic?: string;
+    accuracy?: string;
+    missedCount?: number;
+    questionCount?: number;
+    distinctQuestions?: number;
+    repeatedSameQuestion?: boolean;
+    failedQuestionIds?: string[];
+    sourceTypes?: string[];
+    historicalOnly?: boolean;
+    recoveryStatus?: string;
+    recoveryLabel?: string;
+  }>;
+  allSkippedCoverageGaps?: Array<{
+    chapterId?: string;
+    chapterTitle?: string;
+    topicId?: string;
+    topic?: string;
+    skippedCount?: number;
+    sourceTypes?: string[];
+    state?: string;
+    recoveryStatus?: string;
+  }>;
+  recoveryLifecycle?: Record<string, RecoveryLifecycleEntry>;
+};
+
+export function getWeakAreaCollections(
+  lessons: SlsDashboardData,
+  supplement?: PerformanceWeakAreaSupplement | null,
+): WeakAreaCollections {
   const { measured: quizMeasured, invalid } = getPriorities(lessons);
   const wa = lessons.weaknesses?.weaknessAnalysis;
   const analyticsTopics = lessons.analytics?.analytics?.topics ?? [];
+  const mergedLifecycle: Record<string, RecoveryLifecycleEntry> = {
+    ...(lessons.weaknesses?.recoveryLifecycle ?? {}),
+    ...(supplement?.recoveryLifecycle ?? {}),
+  };
   const hasTopicEvidence = analyticsTopics.some(t => !isPurelySkippedWeaknessTopic(t) && ((t.correct ?? 0) + (t.wrong ?? 0)) > 0);
-  const measured = Boolean(quizMeasured || hasTopicEvidence || (wa?.weakTopics?.length ?? 0) > 0 || (wa?.conceptsToRevisit?.length ?? 0) > 0);
+  const measured = Boolean(
+    quizMeasured ||
+    hasTopicEvidence ||
+    (wa?.weakTopics?.length ?? 0) > 0 ||
+    (wa?.conceptsToRevisit?.length ?? 0) > 0 ||
+    (supplement?.allActiveWeakConcepts?.length ?? 0) > 0
+  );
 
   const latestQuizByChapter = new Map<string, { wrong: number; unanswered: number; completedAt: string | null }>();
   for (const r of lessons.analytics?.analytics?.recentAttempts ?? []) {
@@ -381,6 +504,11 @@ export function getWeakAreaCollections(lessons: SlsDashboardData): WeakAreaColle
     missedCount: number;
     totalResponses: number;
     uniqueQuestions?: number;
+    repeatedSameQuestion?: boolean;
+    failedQuestionIds?: string[];
+    sourceTypes?: string[];
+    recoveryStatus?: string;
+    recoveryLabel?: string;
     latestOutcome?: 'correct' | 'incorrect' | 'unanswered' | null;
     latestAssessedAt?: string | null;
     resolvedInLatest?: boolean;
@@ -400,6 +528,8 @@ export function getWeakAreaCollections(lessons: SlsDashboardData): WeakAreaColle
     const aTopic = analyticsTopicByKey.get(key) as
       | (typeof analyticsTopics[number] & {
           distinctQuestions?: number;
+          failedQuestionIds?: string[];
+          repeatedSameQuestion?: boolean;
           latestOutcome?: 'correct' | 'incorrect' | 'unanswered' | null;
           latestAssessedAt?: string | null;
           resolvedInLatestAttempt?: boolean;
@@ -420,10 +550,13 @@ export function getWeakAreaCollections(lessons: SlsDashboardData): WeakAreaColle
     const totalResponses = Math.max(1, params.totalResponses, (aTopic?.correct ?? 0) + (aTopic?.wrong ?? 0));
     const uniqueQuestions = Math.max(1, params.uniqueQuestions ?? aTopic?.distinctQuestions ?? totalResponses);
     const missedCount = Math.max(1, params.missedCount, aTopic?.wrong ?? 0);
+    const repeatedSameQuestion = Boolean(
+      params.repeatedSameQuestion ?? aTopic?.repeatedSameQuestion ?? (missedCount >= 2 && uniqueQuestions <= 1)
+    );
     const evidenceStrength: WeakAreaTopicItem['evidenceStrength'] =
-      uniqueQuestions >= 4 || totalResponses >= 5
+      uniqueQuestions >= 4 || (uniqueQuestions >= 2 && totalResponses >= 5)
         ? 'established'
-        : totalResponses >= 3
+        : uniqueQuestions >= 2
           ? 'developing'
           : 'limited';
     const status: WeakAreaTopicStatus = historicalOnly
@@ -437,6 +570,27 @@ export function getWeakAreaCollections(lessons: SlsDashboardData): WeakAreaColle
         ? 'Needs attention'
         : 'Missed recently';
 
+    const lifecycleEntry = mergedLifecycle[key];
+    const resolvedRecoveryStatus = (
+      lifecycleEntry?.status ||
+      params.recoveryStatus ||
+      (historicalOnly
+        ? 'RECOVERY_DEMONSTRATED'
+        : repeatedSameQuestion || missedCount >= 2
+          ? 'RECURRING_WEAKNESS'
+          : 'NEEDS_REVIEW')
+    ) as RecoveryLifecycleStatus;
+    const resolvedRecoveryLabel =
+      lifecycleEntry?.statusLabel ||
+      params.recoveryLabel ||
+      RECOVERY_STATUS_LABELS[resolvedRecoveryStatus] ||
+      'Needs review';
+
+    const mergedSources = Array.from(new Set([
+      ...(params.sourceTypes ?? []),
+      ...(aTopic?.sourceTypes ?? []),
+    ]));
+
     const item: WeakAreaTopicItem = {
       id: key,
       chapter: chapterId,
@@ -448,6 +602,11 @@ export function getWeakAreaCollections(lessons: SlsDashboardData): WeakAreaColle
       totalResponses,
       uniqueQuestions,
       missedCount,
+      repeatedSameQuestion,
+      failedQuestionIds: params.failedQuestionIds ?? aTopic?.failedQuestionIds ?? [],
+      sourceTypes: mergedSources,
+      recoveryStatus: resolvedRecoveryStatus,
+      recoveryLabel: resolvedRecoveryLabel,
       latestOutcome: derivedOutcome,
       latestAssessedAt: params.latestAssessedAt ?? aTopic?.latestAssessedAt ?? latestCh?.completedAt ?? null,
       evidenceStrength,
@@ -485,6 +644,9 @@ export function getWeakAreaCollections(lessons: SlsDashboardData): WeakAreaColle
       missedCount: t.incorrectCount ?? t.wrong ?? 0,
       totalResponses: t.questionsAttempted ?? t.questionCount ?? 1,
       uniqueQuestions: t.distinctQuestions,
+      repeatedSameQuestion: Boolean(t.repeatedSameQuestion),
+      failedQuestionIds: t.failedQuestionIds,
+      sourceTypes: t.sourceTypes,
       latestOutcome: t.latestOutcome ?? null,
       latestAssessedAt: t.latestAssessedAt ?? null,
       resolvedInLatest: Boolean(t.resolvedInLatestAttempt),
@@ -494,11 +656,35 @@ export function getWeakAreaCollections(lessons: SlsDashboardData): WeakAreaColle
     });
   }
 
+  for (const s of [...(supplement?.allActiveWeakConcepts ?? []), ...(supplement?.allWeakConcepts ?? [])]) {
+    if (!s?.chapterId || !s?.topicId) continue;
+    const accNum = parseFloat(String(s.accuracy ?? '0'));
+    register({
+      chapterId: s.chapterId,
+      topicId: s.topicId,
+      topicTitle: s.topic,
+      accuracy: Number.isFinite(accNum) ? accNum : 0,
+      missedCount: s.missedCount ?? 1,
+      totalResponses: s.questionCount ?? 1,
+      uniqueQuestions: s.distinctQuestions,
+      repeatedSameQuestion: Boolean(s.repeatedSameQuestion),
+      failedQuestionIds: s.failedQuestionIds,
+      sourceTypes: s.sourceTypes,
+      recoveryStatus: s.recoveryStatus,
+      recoveryLabel: s.recoveryLabel,
+      historicalFlag: Boolean(s.historicalOnly),
+      resolvedInLatest: Boolean(s.historicalOnly),
+      latestOutcome: s.historicalOnly ? 'correct' : 'incorrect',
+    });
+  }
+
   for (const t of analyticsTopics) {
     if (!t || isPurelySkippedWeaknessTopic(t)) continue;
     if ((t.wrong ?? 0) <= 0 && (t.accuracy ?? 100) >= 100) continue;
     const ext = t as typeof t & {
       distinctQuestions?: number;
+      failedQuestionIds?: string[];
+      repeatedSameQuestion?: boolean;
       latestOutcome?: 'correct' | 'incorrect' | 'unanswered' | null;
       latestAssessedAt?: string | null;
       resolvedInLatestAttempt?: boolean;
@@ -513,6 +699,9 @@ export function getWeakAreaCollections(lessons: SlsDashboardData): WeakAreaColle
       missedCount: t.wrong || 0,
       totalResponses: answered > 0 ? answered : t.attempts || 1,
       uniqueQuestions: ext.distinctQuestions,
+      failedQuestionIds: ext.failedQuestionIds,
+      repeatedSameQuestion: Boolean(ext.repeatedSameQuestion),
+      sourceTypes: ext.sourceTypes,
       latestOutcome: ext.latestOutcome ?? null,
       latestAssessedAt: ext.latestAssessedAt ?? null,
       resolvedInLatest: Boolean(ext.resolvedInLatestAttempt),
@@ -520,21 +709,28 @@ export function getWeakAreaCollections(lessons: SlsDashboardData): WeakAreaColle
   }
 
   const skippedMap = new Map<string, WeakAreaSkippedItem>();
-  for (const s of wa?.skippedTopics ?? []) {
-    if (!s) continue;
+  for (const s of [...(wa?.skippedTopics ?? []), ...(supplement?.allSkippedCoverageGaps ?? [])]) {
+    if (!s || !s.chapterId || !s.topicId) continue;
     const chapterId = normalizeChapterAlias(s.chapterId);
     const topicId = normalizeTopicAlias(s.topicId, s.chapterId);
     const key = `${chapterId}::${topicId}`;
     const meta = resolveChapterMeta(chapterId);
     if (!meta || byKey.has(key) || skippedMap.has(key)) continue;
+    const life = mergedLifecycle[key];
+    if (life?.hasIndependentRecovery) continue;
+    const entry = resolveChapterEntry(chapterId);
     skippedMap.set(key, {
       id: key,
       chapter: chapterId,
       chapterTitle: s.chapterTitle || meta.title,
       subject: meta.subject,
       topicId,
-      title: s.topicTitle || formatTopicLabel(topicId),
+      title: ('topicTitle' in s ? s.topicTitle : undefined) || ('topic' in s ? s.topic : undefined) || formatTopicLabel(topicId),
       skippedCount: s.skippedCount ?? 1,
+      sourceTypes: s.sourceTypes ?? [],
+      assessmentSource: s.sourceTypes?.some(src => String(src || '').toLowerCase() === 'full_mock') ? 'IAT Full Mock 01' : 'Recent assessment',
+      lessonRoute: entry.lessonRoute,
+      quickMock: entry.quickMock,
     });
   }
   for (const t of analyticsTopics) {
@@ -544,6 +740,9 @@ export function getWeakAreaCollections(lessons: SlsDashboardData): WeakAreaColle
     const key = `${chapterId}::${topicId}`;
     const meta = resolveChapterMeta(chapterId);
     if (!meta || byKey.has(key) || skippedMap.has(key)) continue;
+    const life = mergedLifecycle[key];
+    if (life?.hasIndependentRecovery) continue;
+    const entry = resolveChapterEntry(chapterId);
     skippedMap.set(key, {
       id: key,
       chapter: chapterId,
@@ -552,6 +751,10 @@ export function getWeakAreaCollections(lessons: SlsDashboardData): WeakAreaColle
       topicId,
       title: t.topicTitle || formatTopicLabel(topicId),
       skippedCount: t.unanswered ?? 1,
+      sourceTypes: t.sourceTypes ?? [],
+      assessmentSource: t.sourceTypes?.some(src => String(src || '').toLowerCase() === 'full_mock') ? 'IAT Full Mock 01' : 'Recent assessment',
+      lessonRoute: entry.lessonRoute,
+      quickMock: entry.quickMock,
     });
   }
 
@@ -624,4 +827,78 @@ export function getReviews(lessons: SlsDashboardData) {
     }];
   });
   return { reviews, mastery };
+}
+
+export function groupSkippedCoverageGaps(
+  skipped: WeakAreaSkippedItem[],
+  options: {
+    isPro?: boolean;
+    latestMockCoverage?: number | null;
+    latestMockAccuracy?: number | null;
+    weakSubjects?: Set<string>;
+  } = {},
+): {
+  totalTopics: number;
+  totalQuestions: number;
+  guidanceMessage: string;
+  chapterGroups: CoverageGapChapterGroup[];
+  priorityChapters: CoverageGapChapterGroup[];
+} {
+  const isPro = Boolean(options.isPro);
+  const weakSubjects = options.weakSubjects ?? new Set<string>();
+  const byChapter = new Map<string, CoverageGapChapterGroup>();
+
+  for (const row of skipped) {
+    const entry = resolveChapterEntry(row.chapter, isPro);
+    const existing = byChapter.get(row.chapter);
+    if (!existing) {
+      byChapter.set(row.chapter, {
+        chapterId: row.chapter,
+        chapterTitle: row.chapterTitle || entry.chapterTitle,
+        subject: row.subject || entry.subject || 'Physics',
+        skippedCount: row.skippedCount || 1,
+        topics: [row],
+        assessmentSource: row.assessmentSource || (row.sourceTypes?.some(src => String(src || '').toLowerCase() === 'full_mock') ? 'IAT Full Mock 01' : 'Recent assessment'),
+        lessonRoute: entry.lessonRoute,
+        lessonAccessible: entry.lessonAccessible,
+        quickMock: entry.quickMock,
+        recommended: false,
+      });
+    } else {
+      existing.skippedCount += row.skippedCount || 1;
+      existing.topics.push(row);
+    }
+  }
+
+  const chapterGroups = Array.from(byChapter.values()).sort((a, b) => {
+    const aScore = a.skippedCount * 10 + (a.quickMock.isAvailable ? 12 : 0) + (weakSubjects.has(a.subject) ? 14 : 0) + (a.lessonAccessible ? 8 : 0);
+    const bScore = b.skippedCount * 10 + (b.quickMock.isAvailable ? 12 : 0) + (weakSubjects.has(b.subject) ? 14 : 0) + (b.lessonAccessible ? 8 : 0);
+    return bScore - aScore || b.skippedCount - a.skippedCount || a.chapterTitle.localeCompare(b.chapterTitle);
+  });
+
+  const recommendedCount = Math.min(4, chapterGroups.length);
+  for (let i = 0; i < recommendedCount; i++) {
+    chapterGroups[i].recommended = true;
+  }
+
+  const totalQuestions = chapterGroups.reduce((sum, g) => sum + g.skippedCount, 0);
+  const cov = options.latestMockCoverage;
+  const acc = options.latestMockAccuracy;
+  let guidanceMessage =
+    skipped.length > 0
+      ? 'Start with the recommended high-yield chapters below using short practice sets before your next mock — skipped questions never count against accuracy, and you should avoid random guessing.'
+      : '';
+
+  if (skipped.length > 0 && cov != null && cov < 60) {
+    const target = Math.min(75, Math.max(60, Math.round(cov + 20)));
+    guidanceMessage = `You left ${totalQuestions} questions unattempted (current paper coverage: ${Math.round(cov)}%${acc != null ? ` at ${Math.round(acc)}% attempted accuracy` : ''}). Build familiarity across the top ${recommendedCount} priority chapters below to lift coverage toward ${target}% without random guessing.`;
+  }
+
+  return {
+    totalTopics: skipped.length,
+    totalQuestions,
+    guidanceMessage,
+    chapterGroups,
+    priorityChapters: chapterGroups.filter(g => g.recommended),
+  };
 }

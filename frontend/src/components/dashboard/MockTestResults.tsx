@@ -214,7 +214,13 @@ export function MockTestResults({
       lesson?.title ?? (q.chapterId && words(q.chapterId.replace(/^(phy|math|chem|bio)_/, '')));
     return {
       number: i + 1, question: q.question, options: q.options, explanation: q.explanation, image: q.image,
-      subject: q.subject, difficulty: q.difficulty, chapter, chapterId: lesson && (canRevise || freeLessonIds.has(lesson.id)) ? lesson.id : undefined, selected, answer,
+      subject: q.subject, difficulty: q.difficulty, chapter,
+      chapterId: lesson && (canRevise || freeLessonIds.has(lesson.id)) ? lesson.id : undefined,
+      rawChapterId: q.chapterId ?? lesson?.id,
+      topicId: a?.topicId ?? q.topicId ?? null,
+      rawQuestionId: q.id,
+      sourceAssessmentId: id || undefined,
+      selected, answer,
       seconds: a?.timeTakenSeconds ?? questionTimes[q.id] ?? 0,
       status: selected === -1 ? 'Skipped' : selected === answer ? 'Correct' : 'Wrong',
     };
@@ -238,6 +244,20 @@ export function MockTestResults({
           run: open => lesson ? revise(lesson) : open({ chapter: topic }),
         };
       }
+    } else if (rec.actionType === 'REVIEW_MOCK_MISTAKES') {
+      next = {
+        title: rec.title,
+        detail: rec.description,
+        label: rec.ctaText || 'Review mistakes',
+        run: open => open({ status: 'Wrong' }),
+      };
+    } else if (rec.actionType === 'EXPAND_COVERAGE') {
+      next = {
+        title: rec.title,
+        detail: rec.description,
+        label: rec.ctaText || 'Review skipped',
+        run: open => open({ status: 'Skipped' }),
+      };
     } else {
       const another = rec.actionType === 'TAKE_NEXT_MOCK';
       next = { title: rec.title, detail: rec.description, label: another ? 'Choose next mock' : rec.ctaText,
@@ -246,6 +266,7 @@ export function MockTestResults({
   }
   return <ResultReport type="Full mock" title={titleOf(mockTest.id)} className="mc-report"
     counts={submissionResult} questions={rows} next={next} back="Back to mocks" onBack={onClose}
+    analysisLoading={!local && !data && loading}
     notice={!data && <p role="status">{local ? 'This result hasn’t synced to your account.' : loading ?
       'Loading detailed analysis…' : <>Showing your saved answers. <button className="rr-link" onClick={retry}>Retry detailed analysis</button></>}</p>}
     actions={<>

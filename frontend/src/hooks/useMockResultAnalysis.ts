@@ -38,7 +38,14 @@ export interface MockResultAnalysisData {
     message: string;
   };
   recommendedAction: {
-    actionType: 'RETAKE_MOCK' | 'BUILD_MORE_EVIDENCE' | 'REVISE_CHAPTER' | 'TAKE_NEXT_MOCK' | 'CONTINUE_MOCK_PRACTICE';
+    actionType:
+      | 'RETAKE_MOCK'
+      | 'BUILD_MORE_EVIDENCE'
+      | 'REVISE_CHAPTER'
+      | 'REVIEW_MOCK_MISTAKES'
+      | 'EXPAND_COVERAGE'
+      | 'TAKE_NEXT_MOCK'
+      | 'CONTINUE_MOCK_PRACTICE';
     title: string;
     description: string;
     ctaText: string;
@@ -112,6 +119,7 @@ export interface MockResultAnalysisData {
     status: 'correct' | 'incorrect' | 'skipped';
     subject: string;
     chapterId: string;
+    topicId?: string | null;
     chapterTitle: string;
     difficulty: string;
     timeTakenSeconds: number;

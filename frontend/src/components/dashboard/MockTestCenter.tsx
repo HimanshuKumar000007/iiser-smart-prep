@@ -1,4 +1,5 @@
 import { LESSONS_DATA } from '../../data/lessons';
+import { resolveChapterEntry } from '../../data/chapterRegistry';
 import { useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react';
 import {
   ArrowRight, ArrowUpRight, BookOpen, ChartNoAxesCombined, ClipboardCheck, Clock3, FileText,
@@ -97,8 +98,25 @@ export function MockTestCenter({ route, onNavigate, entitlement, onActivityCompl
   const [, view, mockId, resultId] = route.split(':');
   const { isPro, loading: busy } = entitlement;
   const [tab, setTab] = useState<Tab>(tabs.find(t => t.id === view)?.id ?? 'mocks');
-  const [quickTarget, setQuickTarget] = useState(() => view === 'quick' ? LESSONS_DATA.find(l => l.id === mockId) : undefined);
+  const resolveQuickTargetFromId = useCallback((rawId?: string) => {
+    if (!rawId) return undefined;
+    const resolved = resolveChapterEntry(rawId, isPro);
+    const lookupId = resolved.quickMock.targetChapterId || resolved.chapterId;
+    return LESSONS_DATA.find(l => l.id === lookupId) ?? LESSONS_DATA.find(l => l.id === resolved.chapterId) ?? (resolved.chapterTitle ? { id: rawId, title: resolved.chapterTitle, subject: resolved.subject || 'Physics' } : undefined);
+  }, [isPro]);
+  const [quickTarget, setQuickTarget] = useState(() => view === 'quick' ? resolveQuickTargetFromId(mockId) : undefined);
+  const [initialQuickChapter, setInitialQuickChapter] = useState<string | undefined>(() => view === 'quick' ? mockId : undefined);
   const [subject, setSubject] = useState<string>(quickTarget?.subject ?? 'Physics');
+
+  useEffect(() => {
+    if (view === 'quick' && mockId) {
+      const resolved = resolveChapterEntry(mockId, isPro);
+      setTab('quick');
+      setQuickTarget(resolveQuickTargetFromId(mockId));
+      setInitialQuickChapter(mockId);
+      if (resolved.subject) setSubject(resolved.subject);
+    }
+  }, [view, mockId, isPro, resolveQuickTargetFromId]);
   const [selected, setSelected] = useState<string | null>(!resultId && view === 'mocks' && mockId === 'IAT_FULL_01' ? mockId : null);
   const [active, setActive] = useState<MockTestIndex | null>(null);
   const [quick, setQuick] = useState<Quick | null>(null);
@@ -230,8 +248,10 @@ export function MockTestCenter({ route, onNavigate, entitlement, onActivityCompl
         <div className="mc-grid">
           <div className="mc-stack">
             {tab === 'quick' ? <QuickMockModal key={subject} subject={subject}
-              initialChapter={quickTarget?.id} onHandled={() => setQuickTarget(undefined)}
-              select={s => { setQuickTarget(undefined); setSubject(s); }} pro={isPro}
+              initialChapter={initialQuickChapter}
+              onHandled={() => { setQuickTarget(undefined); setInitialQuickChapter(undefined); }}
+              select={s => { setQuickTarget(undefined); setInitialQuickChapter(undefined); setSubject(s); }} pro={isPro}
+              openLesson={chId => onNavigate('smart_lessons:' + chId)}
               upgrade={() => onNavigate('subscription:mock_tests')} start={q => { setQuick(q); top(); }}/> :
               tab === 'analytics' ? <MockAnalytics {...side}/> :
               <MockHistory key={tab} rows={rows} history={history} past={tab === 'history'} start={choose}

@@ -11,6 +11,12 @@ const mockRecommendations = require("./mockRecommendations");
 const studentActionOrchestrator = require("./studentActionOrchestrator");
 const { calculateStudyStreak } = require("./studyStreakEngine");
 const { isModuleMetaSession } = require("./lessonModuleProgress");
+const { resolveChapterEntry } = require("./chapterRegistry");
+const {
+  RECOVERY_STATES,
+  resolveConceptRecoveryMap,
+} = require("./recoveryLifecycleService");
+const { buildRecoveryIntelligence } = require("./recoveryPrioritisationEngine");
 const {
   ASSESSMENT_TYPES,
   isFullMockResult,
@@ -36,6 +42,8 @@ function calculatePerformanceInsights({
   mockQuestionAttempts = [],
   lessonSessions = [],
   revisions = [],
+  recoveryEvents = [],
+  isPro: explicitIsPro = null,
   daysUntilExam = 330,
   examLabel = "IISER IAT 2027",
   currentPhaseId = "FOUNDATION",
@@ -538,43 +546,118 @@ function calculatePerformanceInsights({
       };
     });
 
+  const nowMs = now instanceof Date ? now.getTime() : (Date.parse(now) || Date.now());
+  const resolvedPlanStr = String(userObj?.plan || "").toUpperCase();
+  const isProPlan = resolvedPlanStr === "PRO" || resolvedPlanStr === "MONTHLY" || resolvedPlanStr === "SIX_MONTH" || resolvedPlanStr === "ANNUAL";
+  const hasExpired = Boolean(userObj?.plan_expiry && Date.parse(userObj.plan_expiry) <= nowMs);
+  const resolvedIsPro = typeof explicitIsPro === "boolean"
+    ? explicitIsPro
+    : Boolean((userObj?.is_pro === true || isProPlan) && !hasExpired);
+
+  const recoveryMap = resolveConceptRecoveryMap({
+    analyticsTopics: slsAnalyticsRes?.analytics?.topics || [],
+    skippedTopics: weaknessRes?.weaknessAnalysis?.skippedTopics || [],
+    revisionQueue,
+    recoveryEvents,
+    nowMs,
+  });
+
+  const latestMockRaw = realMockResults.length > 0 ? realMockResults[realMockResults.length - 1] : null;
+  const latestMockAttemptsForSubject = latestMockRaw
+    ? realMockQuestionAttempts.filter(q => String(q.mock_result_id || "") === String(latestMockRaw.id || ""))
+    : [];
+  const mockSubjectCounts = { Physics: { correct: 0, wrong: 0 }, Chemistry: { correct: 0, wrong: 0 }, Mathematics: { correct: 0, wrong: 0 }, Biology: { correct: 0, wrong: 0 } };
+  latestMockAttemptsForSubject.forEach(mq => {
+    const sub = HERO_SUBJECTS.find(s => s.toLowerCase() === String(mq.subject || "").trim().toLowerCase());
+    if (!sub) return;
+    if (mq.selected_answer === null || mq.selected_answer === undefined || mq.selected_answer === -1) return;
+    if (mq.is_correct) mockSubjectCounts[sub].correct++;
+    else mockSubjectCounts[sub].wrong++;
+  });
+  const latestMockSubjectBreakdown = HERO_SUBJECTS.map(sub => {
+    const st = mockSubjectCounts[sub];
+    const ans = st.correct + st.wrong;
+    return {
+      subject: sub,
+      correct: st.correct,
+      wrong: st.wrong,
+      answeredQuestions: ans,
+      accuracy: ans > 0 ? Number(((st.correct / ans) * 100).toFixed(1)) : null,
+    };
+  });
+
+  const recoveryIntelligence = buildRecoveryIntelligence({
+    weakTopics: weaknessRes?.weaknessAnalysis?.activeWeaknesses || [],
+    skippedTopics: weaknessRes?.weaknessAnalysis?.skippedTopics || [],
+    recentAttempts: slsAnalyticsRes?.analytics?.recentAttempts || [],
+    revisionQueue,
+    latestMock: latestMockRaw ? {
+      id: latestMockRaw.id,
+      title: latestMockRaw.mock_title,
+      completedAt: latestMockRaw.created_at,
+      accuracy: latestMockAttemptedAccuracy,
+      coverage: latestMockCoverage,
+    } : null,
+    mockSubjectBreakdown: latestMockSubjectBreakdown,
+    recoveryMap,
+    isPro: resolvedIsPro,
+    nowMs,
+  });
+
+  const enrichConceptItem = (t, historicalOverride = null) => {
+    const key = `${t.chapterId}::${t.topicId}`;
+    const rec = recoveryMap[key];
+    const entry = resolveChapterEntry(t.chapterId, resolvedIsPro);
+    const distinctQ = t.distinctQuestions ?? rec?.distinctQuestions ?? t.questionsAttempted ?? t.questionCount ?? 1;
+    const missed = t.incorrectCount ?? t.wrong ?? 1;
+    const repeatedSameQ = Boolean(t.repeatedSameQuestion ?? rec?.repeatedSameQuestion ?? (missed >= 2 && distinctQ <= 1));
+    return {
+      chapterId: t.chapterId,
+      chapterTitle: t.chapterTitle || learningCatalog[t.chapterId]?.chapterTitle || t.chapterId,
+      topicId: t.topicId,
+      topic: t.topicTitle || formatTopicLabel(t.topicId),
+      accuracy: `${Math.round(t.accuracy ?? 0)}%`,
+      missedCount: missed,
+      questionCount: t.questionsAttempted ?? t.questionCount ?? 1,
+      distinctQuestions: distinctQ,
+      repeatedSameQuestion: repeatedSameQ,
+      failedQuestionIds: Array.isArray(t.failedQuestionIds) ? t.failedQuestionIds : [],
+      historicalOnly: historicalOverride !== null ? historicalOverride : Boolean(t.historicalOnly || t.resolvedInLatestAttempt),
+      sourceTypes: Array.isArray(t.sourceTypes) ? t.sourceTypes : [],
+      recoveryStatus: rec?.status || (historicalOverride ? RECOVERY_STATES.RECOVERY_DEMONSTRATED : RECOVERY_STATES.NEEDS_REVIEW),
+      recoveryLabel: rec?.statusLabel || null,
+      hasGuidedRetryPass: Boolean(rec?.hasGuidedRetryPass),
+      hasRevisionCompleted: Boolean(rec?.hasRevisionCompleted),
+      hasIndependentRecovery: Boolean(rec?.hasIndependentRecovery),
+      quickMock: entry.quickMock,
+      lessonRoute: entry.lessonRoute,
+    };
+  };
+
   const weakConcepts = (weaknessRes?.weaknessAnalysis?.conceptsToRevisit || [])
     .filter(t => !t.isSkippedOnly && ((t.incorrectCount ?? t.wrong ?? 0) > 0 || t.historicalOnly))
-    .map(t => ({
-      chapterId: t.chapterId,
-      chapterTitle: t.chapterTitle || learningCatalog[t.chapterId]?.chapterTitle || t.chapterId,
-      topicId: t.topicId,
-      topic: t.topicTitle || formatTopicLabel(t.topicId),
-      accuracy: `${Math.round(t.accuracy ?? 0)}%`,
-      missedCount: t.incorrectCount ?? t.wrong ?? 1,
-      questionCount: t.questionsAttempted ?? t.questionCount ?? 1,
-      historicalOnly: Boolean(t.historicalOnly || t.resolvedInLatestAttempt),
-      sourceTypes: Array.isArray(t.sourceTypes) ? t.sourceTypes : []
-    }));
+    .map(t => enrichConceptItem(t, null));
 
   const activeWeakConcepts = (weaknessRes?.weaknessAnalysis?.activeWeaknesses || [])
-    .map(t => ({
-      chapterId: t.chapterId,
-      chapterTitle: t.chapterTitle || learningCatalog[t.chapterId]?.chapterTitle || t.chapterId,
-      topicId: t.topicId,
-      topic: t.topicTitle || formatTopicLabel(t.topicId),
-      accuracy: `${Math.round(t.accuracy ?? 0)}%`,
-      missedCount: t.incorrectCount ?? t.wrong ?? 1,
-      questionCount: t.questionsAttempted ?? t.questionCount ?? 1,
-      historicalOnly: false,
-      sourceTypes: Array.isArray(t.sourceTypes) ? t.sourceTypes : []
-    }));
+    .map(t => enrichConceptItem(t, false));
 
   const skippedCoverageGaps = (weaknessRes?.weaknessAnalysis?.skippedTopics || [])
-    .map(t => ({
-      chapterId: t.chapterId,
-      chapterTitle: t.chapterTitle || learningCatalog[t.chapterId]?.chapterTitle || t.chapterId,
-      topicId: t.topicId,
-      topic: t.topicTitle || formatTopicLabel(t.topicId),
-      skippedCount: t.skippedCount ?? 1,
-      sourceTypes: Array.isArray(t.sourceTypes) ? t.sourceTypes : [],
-      state: 'skipped',
-    }));
+    .map(t => {
+      const entry = resolveChapterEntry(t.chapterId, resolvedIsPro);
+      const rec = recoveryMap[`${t.chapterId}::${t.topicId}`];
+      return {
+        chapterId: t.chapterId,
+        chapterTitle: t.chapterTitle || learningCatalog[t.chapterId]?.chapterTitle || t.chapterId,
+        topicId: t.topicId,
+        topic: t.topicTitle || formatTopicLabel(t.topicId),
+        skippedCount: t.skippedCount ?? 1,
+        sourceTypes: Array.isArray(t.sourceTypes) ? t.sourceTypes : [],
+        state: 'skipped',
+        recoveryStatus: rec?.status || RECOVERY_STATES.UNASSESSED,
+        lessonRoute: entry.lessonRoute,
+        quickMock: entry.quickMock,
+      };
+    });
     
   const strongTopics = (masteryRes?.mastery || [])
     .filter(m => m.attemptCount > 0 && (m.state === 'MASTERED' || m.state === 'STRONG'))
@@ -741,6 +824,9 @@ function calculatePerformanceInsights({
     weakConcepts,
     activeWeakConcepts,
     skippedCoverageGaps,
+    coverageGaps: recoveryIntelligence.coverageGaps,
+    recoveryLifecycle: recoveryMap,
+    recoveryPriorities: recoveryIntelligence,
     strongTopics,
     targetTracker: {
       targetExam: examLabel,

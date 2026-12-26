@@ -53,10 +53,12 @@ function Scorecard({ counts, open }: { counts: Counts; open: OpenReview }) {
 type Props = {
   type: string; title: string; back: string; onBack: () => void; actions: ReactNode;
   counts: Counts; questions: ReviewedQuestion[]; next?: Recommendation; notice?: ReactNode;
-  sections?: ReportSections; className?: string;
+  sections?: ReportSections; className?: string; analysisLoading?: boolean;
 };
 
-export function ResultReport({ type, title, back, onBack, actions, counts, questions, next, notice, sections, className }: Props) {
+export function ResultReport({
+  type, title, back, onBack, actions, counts, questions, next, notice, sections, className, analysisLoading = false,
+}: Props) {
   const [filters, change] = useState<Filters>({});
   const [view, setView] = useState(sections ? 'Overview' : 'Solutions');
   const content = useRef<HTMLDivElement>(null);
@@ -70,7 +72,7 @@ export function ResultReport({ type, title, back, onBack, actions, counts, quest
   };
   const panels = sections?.(open);
   const firstMiss = questions.find(q => q.status === 'Wrong') ?? questions.find(q => q.status === 'Skipped');
-  const advice = next ?? (firstMiss ? {
+  const advice = next ?? (analysisLoading ? undefined : firstMiss ? {
     title: `Revisit question ${firstMiss.number} in ${firstMiss.subject}`,
     label: firstMiss.status === 'Wrong' ? 'Review mistakes' : 'Review skipped',
     run: () => open({ status: firstMiss.status }),
@@ -84,13 +86,17 @@ export function ResultReport({ type, title, back, onBack, actions, counts, quest
     </div>
     {notice}
     <Scorecard counts={counts} open={open}/>
-    <section className="rr-guide" aria-label="Recommended next step">
+    <section className="rr-guide" aria-label="Recommended next step" aria-busy={analysisLoading && !next}>
       <span className="rr-icon"><Compass/></span>
-      <div><h2>{advice?.title ?? 'Your performance'}</h2>
-        <p>{feedbackFor(counts)}</p>
-        {advice?.detail && <p>{advice.detail}</p>}
+      <div><h2>{analysisLoading && !next ? 'Analysing your mock performance…' : (advice?.title ?? 'Your performance')}</h2>
+        <p>{analysisLoading && !next
+          ? 'Evaluating your accuracy, mistakes, and paper coverage to build your recovery recommendation.'
+          : feedbackFor(counts)}</p>
+        {!(analysisLoading && !next) && advice?.detail && <p>{advice.detail}</p>}
       </div>
-      {advice && <button className="rr-btn rr-primary" onClick={() => advice.run(open)}>{advice.label}<ArrowRight/></button>}
+      {!(analysisLoading && !next) && advice && (
+        <button className="rr-btn rr-primary" onClick={() => advice.run(open)}>{advice.label}<ArrowRight/></button>
+      )}
     </section>
     <div className="rr-content" ref={content} tabIndex={-1}>
       {panels && <div className="rr-nav" role="group" aria-label="Report sections">

@@ -159,6 +159,8 @@ function Coach({
   weekSessions,
   todaySessions,
   overdueSessions,
+  preparation,
+  paper,
   loading,
   error,
   pro,
@@ -171,11 +173,16 @@ function Coach({
   weekSessions: PlannedSessionSummary[];
   todaySessions: PlannedSessionSummary[];
   overdueSessions?: PlannedSessionSummary[];
+  preparation?: ReturnType<typeof parsePerformance> | null;
+  paper?: Attempt;
   loading: boolean;
   error: boolean;
   pro?: boolean;
   navigate: Navigate;
 }) {
+  const remainingMinutesToday = todaySessions
+    .filter(s => !s.done && !s.verifiedDone && !s.markedDone && !s.skipped && !s.cancelled)
+    .reduce((sum, s) => sum + (s.minutes || 0), 0);
   const coach = resolveSmartCoachRecommendation({
     plan,
     dashboardData: data,
@@ -185,6 +192,9 @@ function Coach({
     todaySessions,
     overdueSessions,
     isPro: !!pro,
+    performanceSupplement: preparation ?? null,
+    latestMockPaper: paper ?? null,
+    remainingMinutesToday: remainingMinutesToday > 0 ? remainingMinutesToday : null,
   });
   const primary = coach.primary;
   const coachTodayKey = istDateKey(new Date());
@@ -347,6 +357,41 @@ function Coach({
           </button>
         </div>
       )}
+      {coach.recoveryPriorities && coach.recoveryPriorities.subjectPriorities.length > 0 && (
+        <div className="ir-optional-row" data-testid="coach-recovery-priorities" style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line, rgba(148,163,184,0.22))' }}>
+          <span className="ir-label">Your recovery priorities</span>
+          <p style={{ fontSize: '0.78rem', opacity: 0.78, marginTop: 3 }}>
+            {coach.recoveryPriorities.postMockActive
+              ? 'Balanced from your latest mock mistakes, earlier quiz repeats, and due revisions — separate from your scheduled study plan.'
+              : 'Prioritised across error recency, repeated concept misses, and due revisions.'}
+          </p>
+          <ul style={{ margin: '8px 0 0', paddingLeft: 18, fontSize: '0.84rem' }}>
+            {coach.recoveryPriorities.subjectPriorities.slice(0, 4).map(sp => (
+              <li key={sp.subject} style={{ marginBottom: 6 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                  <span>
+                    <strong>{sp.subject}:</strong> {sp.headline}.
+                  </span>
+                  <button
+                    type="button"
+                    className="is-link"
+                    style={{ fontSize: '0.78rem', padding: '1px 6px' }}
+                    onClick={() => navigate(sp.actionRoute)}
+                  >
+                    {sp.lessonAccessible ? 'Review' : 'Practise'} <ArrowRight size={13}/>
+                  </button>
+                </div>
+                {sp.detail && (
+                  <p style={{ fontSize: '0.75rem', opacity: 0.75, marginTop: 1 }}>{sp.detail}</p>
+                )}
+              </li>
+            ))}
+          </ul>
+          <button className="is-link" style={{ marginTop: 6 }} onClick={() => navigate('weak_areas')}>
+            Open recovery plan in Weak Areas <ArrowRight size={15}/>
+          </button>
+        </div>
+      )}
       {coach.optionalQuiz && (
         <div className="ir-optional-row" style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line, rgba(148,163,184,0.22))' }}>
           <span className="ir-label">{coach.optionalQuiz.prefix}</span>
@@ -361,10 +406,13 @@ function Coach({
   </section>;
 }
 
-function Topics({ lessons, failed, navigate, pro }: {
-  lessons: SlsDashboardData; failed: boolean; navigate: Navigate; pro?: boolean;
+function Topics({ lessons, failed, navigate, pro, preparation }: {
+  lessons: SlsDashboardData; failed: boolean; navigate: Navigate; pro?: boolean; preparation?: ReturnType<typeof parsePerformance> | null;
 }) {
-  const { active, resolved, measured, invalid } = useMemo(() => getWeakAreaCollections(lessons), [lessons]);
+  const { active, resolved, measured, invalid } = useMemo(
+    () => getWeakAreaCollections(lessons, preparation ?? null),
+    [lessons, preparation]
+  );
   const { reviews: rawReviews, mastery } = useMemo(() => getReviews(lessons), [lessons]);
   const reviews = useMemo(
     () => (pro === false ? rawReviews.filter(item => freeLessonIds.has(item.id)) : rawReviews),
@@ -614,12 +662,14 @@ export function DetailedInsights(props: Props) {
           weekSessions={weekSessions}
           todaySessions={todaySessions}
           overdueSessions={overdueSessions}
+          preparation={preparation.data}
+          paper={paper}
           loading={loading || planner?.phase === 'loading' || planner?.phase === 'generating'}
           error={!!planError || !!partial}
           pro={pro}
           navigate={onNavigate}
         />
-        <Topics lessons={lessons} failed={!!errors.weaknesses} navigate={onNavigate} pro={pro}/>
+        <Topics lessons={lessons} failed={!!errors.weaknesses} navigate={onNavigate} pro={pro} preparation={preparation.data}/>
         {loadingHistory ? <div className="is-card ir-status" role="status">Loading full mock history…</div> :
           <Performance papers={history.data ?? []} error={!!(history.error || summaryError)} navigate={onNavigate}/>}
       </div>}

@@ -3,6 +3,10 @@ import { ArrowRight, ArrowUpRight, ChevronRight, LockKeyhole, RefreshCw, Search,
 import { useStudentResource } from '../../hooks/useStudentResource';
 import { subjects } from './insightData';
 import { parseChapters, type Chapter } from './mockLibrary';
+import {
+  resolveQuickMockPracticeTarget,
+  type QuickMockTargetResolution,
+} from '../../data/chapterRegistry';
 
 export function MockDialog({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -27,21 +31,41 @@ export function SubjectChoices({ subject, select }: SubjectProps) {
 }
 
 export type Quick = { id: string; title: string };
-type Props = Required<SubjectProps> & { initialChapter?: string; onHandled: () => void; pro: boolean; start: (q: Quick) => void; upgrade: () => void };
-export function QuickMockModal({ subject, select, pro, start, upgrade, initialChapter, onHandled }: Props) {
+type Props = Required<SubjectProps> & {
+  initialChapter?: string;
+  onHandled: () => void;
+  pro: boolean;
+  start: (q: Quick) => void;
+  upgrade: () => void;
+  openLesson?: (chapterId: string) => void;
+};
+export function QuickMockModal({ subject, select, pro, start, upgrade, initialChapter, onHandled, openLesson }: Props) {
   const { data, loading, error, refresh } = useStudentResource('/api/quick-mocks/catalog?subject=' + encodeURIComponent(subject), parseChapters);
   const [query, setQuery] = useState('');
   const [chapter, setChapter] = useState<Chapter>();
   const [variant, setVariant] = useState(0);
   const [missing, setMissing] = useState(false);
+  const [resolutionNotice, setResolutionNotice] = useState<QuickMockTargetResolution | null>(null);
+  const [missingResolution, setMissingResolution] = useState<QuickMockTargetResolution | null>(null);
   const search = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!data || !initialChapter) return;
-    const requested = data.find(c => c.chapterId === initialChapter);
-    if (requested) setChapter(requested);
-    else setMissing(true);
+    const resolution = resolveQuickMockPracticeTarget(initialChapter, pro);
+    const requested =
+      data.find(c => c.chapterId === initialChapter) ??
+      (resolution.targetChapterId ? data.find(c => c.chapterId === resolution.targetChapterId) : undefined) ??
+      data.find(c => c.chapterTitle.trim().toLowerCase() === initialChapter.trim().toLowerCase());
+    if (requested) {
+      setChapter(requested);
+      setVariant(0);
+      setMissing(false);
+      setResolutionNotice(resolution.matchType === 'exact' ? null : resolution);
+    } else {
+      setMissingResolution(resolution);
+      setMissing(true);
+    }
     onHandled();
-  }, [initialChapter, data, onHandled]);
+  }, [initialChapter, data, onHandled, pro]);
   const selected = chapter?.mocks[variant];
   const available = pro || selected?.variant === 1;
   const chapters = data?.filter(c => c.chapterTitle.toLowerCase().includes(query.toLowerCase().trim())) ?? [];
@@ -55,13 +79,22 @@ export function QuickMockModal({ subject, select, pro, start, upgrade, initialCh
         {!pro && ' Set 1 is free in every active chapter.'}
       </p>
       <SubjectChoices select={select} subject={subject}/>
-      {missing && <MockDialog title="Quick mock coming soon" close={() => setMissing(false)}>
-        <p>This chapter doesn’t have a complete set yet. You can try another {subject} chapter.</p>
-        <div className="is-actions"><button className="is-primary" onClick={() => {
-          setMissing(false);
-          // Wait until the dialog unmounts and the page is no longer inert.
-          requestAnimationFrame(() => search.current?.focus());
-        }}>Choose another chapter <ArrowRight size={16}/></button></div>
+      {missing && <MockDialog title="Quick mock unavailable for this chapter" close={() => setMissing(false)}>
+        <p>{missingResolution?.note || `This chapter doesn’t have a dedicated practice set yet. You can revise the lesson or try another ${subject} chapter.`}</p>
+        <div className="is-actions">
+          {openLesson && missingResolution?.requestedChapterId && (
+            <button onClick={() => {
+              const targetCh = missingResolution.requestedChapterId;
+              setMissing(false);
+              openLesson(targetCh);
+            }}>Open chapter lesson <ArrowUpRight size={15}/></button>
+          )}
+          <button className="is-primary" onClick={() => {
+            setMissing(false);
+            // Wait until the dialog unmounts and the page is no longer inert.
+            requestAnimationFrame(() => search.current?.focus());
+          }}>Choose another chapter <ArrowRight size={16}/></button>
+        </div>
       </MockDialog>}
       <label className="mc-search"><Search size={17}/>
         <input ref={search} type="search" aria-label="Search chapters" value={query} placeholder={'Search ' + subject + ' chapters'} onChange={e => setQuery(e.target.value)}/>
@@ -77,7 +110,20 @@ export function QuickMockModal({ subject, select, pro, start, upgrade, initialCh
           </button>;
         }) : <div className="mc-empty">No matching sets.{query && <button onClick={() => setQuery('')} className="mc-link">Clear search</button>}</div>}
       <a className="mc-link" href="/mock_test/quick_mock_homepage?filter=misc#library-workspace">Explore 40 mixed &amp; 279 library drills (319)<ArrowUpRight size={16}/></a>
-      {chapter && selected && <MockDialog title={chapter.chapterTitle} close={() => setChapter(undefined)}>
+      {chapter && selected && <MockDialog title={chapter.chapterTitle} close={() => { setChapter(undefined); setResolutionNotice(null); }}>
+        {resolutionNotice && resolutionNotice.matchType !== 'exact' && (
+          <p className="mc-fallback-note" role="note" style={{
+            padding: '10px 12px',
+            borderRadius: '10px',
+            background: 'rgba(37, 99, 235, 0.08)',
+            border: '1px solid rgba(37, 99, 235, 0.22)',
+            fontSize: '0.875rem',
+            lineHeight: 1.45,
+            marginBottom: '12px',
+          }}>
+            {resolutionNotice.note}
+          </p>
+        )}
         <p>{subject} · {selected.questionCount} questions · {selected.durationMinutes} min · Practice only</p>
         <div className="mc-variants">
           {chapter.mocks.map((m, i) => <button key={m.id} aria-pressed={i === variant} onClick={() => setVariant(i)}>

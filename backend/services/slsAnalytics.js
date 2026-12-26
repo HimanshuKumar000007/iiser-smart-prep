@@ -637,18 +637,29 @@ function aggregateMetrics(rawParentAttempts, rawQuestionAttempts, options = {}) 
   const distinctSeenKeys = new Set();
   const distinctByChapter = new Map();
   const distinctByTopic = new Map();
+  const distinctByTopicAnswered = new Map();
+  const failedQuestionsByTopic = new Map();
   questionAttempts.forEach(q => {
     if (!q || !q.question_id) return;
     const chKey = normalizeChapterId(q.chapter_id, q.mock_id) || "unknown";
     const normTop = normalizeTopicId(q.topic_id, q.chapter_id, q.mock_id);
     const key = `${chKey}::${q.question_id}`;
+    const rState = resolveQuestionResponseState(q);
     distinctSeenKeys.add(key);
     if (normTop) {
       const topKey = `${chKey}::${normTop}`;
       if (!distinctByTopic.has(topKey)) distinctByTopic.set(topKey, new Set());
       distinctByTopic.get(topKey).add(q.question_id);
+      if (rState !== RESPONSE_STATES.SKIPPED) {
+        if (!distinctByTopicAnswered.has(topKey)) distinctByTopicAnswered.set(topKey, new Set());
+        distinctByTopicAnswered.get(topKey).add(q.question_id);
+      }
+      if (rState === RESPONSE_STATES.WRONG) {
+        if (!failedQuestionsByTopic.has(topKey)) failedQuestionsByTopic.set(topKey, new Set());
+        failedQuestionsByTopic.get(topKey).add(String(q.question_id));
+      }
     }
-    if (resolveQuestionResponseState(q) !== RESPONSE_STATES.SKIPPED) {
+    if (rState !== RESPONSE_STATES.SKIPPED) {
       distinctAnsweredKeys.add(key);
       if (!distinctByChapter.has(chKey)) distinctByChapter.set(chKey, new Set());
       distinctByChapter.get(chKey).add(q.question_id);
@@ -793,10 +804,14 @@ function aggregateMetrics(rawParentAttempts, rawQuestionAttempts, options = {}) 
     const latestOutcome = latestStats && latestStats.total > 0
       ? (latestAnswered === 0 ? "unanswered" : latestStats.wrong > 0 ? "incorrect" : "correct")
       : null;
+    const distinctTopicCount = distinctByTopicAnswered.get(compositeKey)?.size || distinctByTopic.get(compositeKey)?.size || t.attempts;
+    const failedQIds = Array.from(failedQuestionsByTopic.get(compositeKey) || []);
     return {
       ...t,
       topicTitle: formatTopicLabel(t.topicId),
-      distinctQuestions: distinctByTopic.get(compositeKey)?.size || t.attempts,
+      distinctQuestions: distinctTopicCount,
+      failedQuestionIds: failedQIds,
+      repeatedSameQuestion: Boolean(t.wrong >= 2 && distinctTopicCount <= 1),
       latestAttemptTotal: latestTotal,
       latestAttemptCorrect: latestCorrect,
       latestAttemptWrong: latestWrong,
