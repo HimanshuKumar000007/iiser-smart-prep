@@ -20,8 +20,8 @@ ALTER TABLE public.mock_question_attempts
 CREATE TABLE IF NOT EXISTS public.mock_reconciliation_audit_log (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   batch_id TEXT NOT NULL,
-  user_id UUID REFERENCES public.users(id) ON DELETE CASCADE,
-  mock_result_id UUID REFERENCES public.mock_results(id) ON DELETE CASCADE,
+  user_id UUID,
+  mock_result_id UUID,
   question_id TEXT,
   classification TEXT NOT NULL,
   old_values JSONB NOT NULL DEFAULT '{}'::jsonb,
