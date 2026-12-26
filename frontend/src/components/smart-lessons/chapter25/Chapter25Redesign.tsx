@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useLessonViewState } from '../shared/useLessonViewState';
+import { getLessonUserScope, getScopedModuleStorageKey } from '../shared/lessonResumeState';
 import {
   ChevronRight,
   Menu,
@@ -29,39 +31,23 @@ type TabType = 'read' | 'notes' | 'formulas' | 'concept_map' | 'practice';
 
 export const Chapter25Redesign: React.FC<Chapter25RedesignProps> = ({
   onNavigate,
+  isCompleted = false,
 }) => {
-  const [activeTab, setActiveTab] = useState<TabType>(() => {
-    try {
-      const saved = localStorage.getItem('chapter25_active_tab');
-      const validTabs: TabType[] = ['read', 'notes', 'formulas', 'concept_map', 'practice'];
-      if (saved && validTabs.includes(saved as TabType)) {
-        return saved as TabType;
-      }
-      return 'read';
-    } catch {
-      return 'read';
-    }
+    const {
+    currentConceptIndex,
+    setCurrentConceptIndex,
+    activeTab,
+    setActiveTab,
+  } = useLessonViewState<TabType>({
+    chapterId: 'phy_dual_nature',
+    totalModules: CONCEPTS.length,
+    validTabs: ['read', 'notes', 'formulas', 'concept_map', 'practice'] as const,
+    defaultTab: 'read',
+    isCompleted,
+    legacyKeysToClear: ['chapter25_active_tab', 'chapter25_current_concept'],
   });
 
-  const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        const urlParams = new URLSearchParams(window.location.search);
-        const conceptParam = urlParams.get('concept');
-        if (conceptParam) {
-          const parsed = parseInt(conceptParam, 10);
-          if (parsed >= 1 && parsed <= CONCEPTS.length) {
-            return parsed - 1;
-          }
-        }
-      }
-      const saved = localStorage.getItem('chapter25_current_concept');
-      return saved !== null ? parseInt(saved, 10) : 0;
-    } catch {
-      return 0;
-    }
-  });
-
+  
   const [isMobileOutlineOpen, setIsMobileOutlineOpen] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const modulePillsRef = useRef<HTMLDivElement>(null);
@@ -70,7 +56,7 @@ export const Chapter25Redesign: React.FC<Chapter25RedesignProps> = ({
   // Persistence of completed concepts in localStorage
   const [completedConcepts, setCompletedConcepts] = useState<boolean[]>(() => {
     try {
-      const saved = localStorage.getItem('chapter25_completed_concepts');
+      const saved = localStorage.getItem(getScopedModuleStorageKey('chapter25_completed_concepts', getLessonUserScope()));
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length === CONCEPTS.length) {
@@ -108,21 +94,11 @@ export const Chapter25Redesign: React.FC<Chapter25RedesignProps> = ({
   }, []);
 
   // Sync to LocalStorage
+  
+  
   useEffect(() => {
     try {
-      localStorage.setItem('chapter25_current_concept', currentConceptIndex.toString());
-    } catch {}
-  }, [currentConceptIndex]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('chapter25_active_tab', activeTab);
-    } catch {}
-  }, [activeTab]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('chapter25_completed_concepts', JSON.stringify(completedConcepts));
+      localStorage.setItem(getScopedModuleStorageKey('chapter25_completed_concepts', getLessonUserScope()), JSON.stringify(completedConcepts));
     } catch {}
   }, [completedConcepts]);
 

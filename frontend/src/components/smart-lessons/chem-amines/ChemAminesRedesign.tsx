@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useLessonViewState } from '../shared/useLessonViewState';
+import { getLessonUserScope, getScopedModuleStorageKey } from '../shared/lessonResumeState';
 import {
   ChevronRight,
   Menu,
@@ -35,44 +37,26 @@ const STORAGE_COMPLETED_KEY = 'chem_ch18_completed_concepts';
 export const ChemAminesRedesign: React.FC<ChemAminesRedesignProps> = ({
   onNavigate,
   onBack,
+  isCompleted = false,
 }) => {
-  const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        const urlParams = new URLSearchParams(window.location.search);
-        const conceptParam = urlParams.get('concept');
-        if (conceptParam) {
-          const parsed = parseInt(conceptParam, 10);
-          if (parsed >= 1 && parsed <= CHEM_CH18_MODULES.length) return parsed - 1;
-        }
-      }
-      const saved = localStorage.getItem(STORAGE_CONCEPT_KEY);
-      if (saved !== null) {
-        const idx = parseInt(saved, 10);
-        if (!Number.isNaN(idx) && idx >= 0 && idx < CHEM_CH18_MODULES.length) return idx;
-      }
-      return 0;
-    } catch {
-      return 0;
-    }
+    const {
+    currentConceptIndex,
+    setCurrentConceptIndex,
+    activeTab,
+    setActiveTab,
+  } = useLessonViewState<ChemCh18TabType>({
+    chapterId: 'chem_amines',
+    totalModules: CHEM_CH18_MODULES.length,
+    validTabs: ['read', 'notes', 'formulas', 'concept_map', 'practice'] as const,
+    defaultTab: 'read',
+    isCompleted,
+    legacyKeysToClear: [STORAGE_CONCEPT_KEY, STORAGE_TAB_KEY],
   });
 
-  const [activeTab, setActiveTab] = useState<ChemCh18TabType>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_TAB_KEY);
-      const validTabs: ChemCh18TabType[] = ['read', 'notes', 'formulas', 'concept_map', 'practice'];
-      if (saved && validTabs.includes(saved as ChemCh18TabType)) {
-        return saved as ChemCh18TabType;
-      }
-      return 'read';
-    } catch {
-      return 'read';
-    }
-  });
-
+  
   const [completedConcepts, setCompletedConcepts] = useState<boolean[]>(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_COMPLETED_KEY);
+      const saved = localStorage.getItem(getScopedModuleStorageKey(STORAGE_COMPLETED_KEY, getLessonUserScope()));
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
@@ -132,25 +116,11 @@ export const ChemAminesRedesign: React.FC<ChemAminesRedesignProps> = ({
     });
   };
 
+  
+  
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_CONCEPT_KEY, String(currentConceptIndex));
-    } catch {
-      // ignore
-    }
-  }, [currentConceptIndex]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_TAB_KEY, activeTab);
-    } catch {
-      // ignore
-    }
-  }, [activeTab]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_COMPLETED_KEY, JSON.stringify(completedConcepts));
+      localStorage.setItem(getScopedModuleStorageKey(STORAGE_COMPLETED_KEY, getLessonUserScope()), JSON.stringify(completedConcepts));
     } catch {
       // ignore
     }

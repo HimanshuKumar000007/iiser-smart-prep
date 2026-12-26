@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useLessonViewState } from '../shared/useLessonViewState';
+import { getLessonUserScope, getScopedModuleStorageKey } from '../shared/lessonResumeState';
 import {
   BookOpen,
   FileText,
@@ -20,38 +22,26 @@ import { PracticeTab } from './PracticeTab';
 
 export type VectorsTabType = 'detailed_read' | 'notes' | 'formulas' | 'concept_map' | 'practice';
 
-export function MathVectorsRedesign() {
+export function MathVectorsRedesign({ isCompleted = false }: { isCompleted?: boolean } = {}) {
   // Persistence state
-  const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
-    try {
-      const saved = localStorage.getItem('math_vectors_current_concept');
-      if (saved !== null) {
-        const parsed = parseInt(saved, 10);
-        if (!isNaN(parsed) && parsed >= 0 && parsed < MATH_VECTORS_MODULES.length) {
-          return parsed;
-        }
-      }
-    } catch (e) {
-      console.warn('Failed to read math_vectors_current_concept from localStorage', e);
-    }
-    return 0;
+    const {
+    currentConceptIndex,
+    setCurrentConceptIndex,
+    activeTab,
+    setActiveTab,
+  } = useLessonViewState<VectorsTabType>({
+    chapterId: 'math_vec',
+    totalModules: MATH_VECTORS_MODULES.length,
+    validTabs: ['detailed_read', 'notes', 'formulas', 'concept_map', 'practice'] as const,
+    defaultTab: 'detailed_read',
+    isCompleted,
+    legacyKeysToClear: ['math_vectors_current_concept', 'math_vectors_active_tab'],
   });
 
-  const [activeTab, setActiveTab] = useState<VectorsTabType>(() => {
-    try {
-      const saved = localStorage.getItem('math_vectors_active_tab');
-      if (saved && ['detailed_read', 'notes', 'formulas', 'concept_map', 'practice'].includes(saved)) {
-        return saved as VectorsTabType;
-      }
-    } catch (e) {
-      console.warn('Failed to read math_vectors_active_tab from localStorage', e);
-    }
-    return 'detailed_read';
-  });
-
+  
   const [completedConcepts, setCompletedConcepts] = useState<{ [key: number]: boolean }>(() => {
     try {
-      const saved = localStorage.getItem('math_vectors_completed_concepts');
+      const saved = localStorage.getItem(getScopedModuleStorageKey('math_vectors_completed_concepts', getLessonUserScope()));
       if (saved) {
         return JSON.parse(saved);
       }
@@ -66,25 +56,11 @@ export function MathVectorsRedesign() {
   const tabsRowRef = useRef<HTMLDivElement>(null);
 
   // Sync to localStorage
+  
+  
   useEffect(() => {
     try {
-      localStorage.setItem('math_vectors_current_concept', currentConceptIndex.toString());
-    } catch (e) {
-      console.warn(e);
-    }
-  }, [currentConceptIndex]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('math_vectors_active_tab', activeTab);
-    } catch (e) {
-      console.warn(e);
-    }
-  }, [activeTab]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('math_vectors_completed_concepts', JSON.stringify(completedConcepts));
+      localStorage.setItem(getScopedModuleStorageKey('math_vectors_completed_concepts', getLessonUserScope()), JSON.stringify(completedConcepts));
     } catch (e) {
       console.warn(e);
     }

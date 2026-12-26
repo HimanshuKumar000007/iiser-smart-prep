@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useLessonViewState } from '../shared/useLessonViewState';
+import { getLessonUserScope, getScopedModuleStorageKey } from '../shared/lessonResumeState';
 import {
   ChevronRight,
   Menu,
@@ -27,46 +29,27 @@ interface MathMatricesRedesignProps {
   isCompleted?: boolean;
 }
 
-export function MathMatricesRedesign({ onNavigate }: MathMatricesRedesignProps) {
-  const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        const urlParams = new URLSearchParams(window.location.search);
-        const conceptParam = urlParams.get('concept');
-        if (conceptParam) {
-          const parsed = parseInt(conceptParam, 10);
-          if (parsed >= 1 && parsed <= 12) return parsed - 1;
-        }
-      }
-      const saved = localStorage.getItem('math_matrices_current_concept');
-      if (saved !== null) {
-        const parsed = parseInt(saved, 10);
-        if (!isNaN(parsed) && parsed >= 0 && parsed < MATH_MATRICES_MODULES.length) {
-          return parsed;
-        }
-      }
-    } catch {
-      return 0;
-    }
-    return 0;
+export function MathMatricesRedesign({ onNavigate,
+  isCompleted = false,
+}: MathMatricesRedesignProps) {
+    const {
+    currentConceptIndex,
+    setCurrentConceptIndex,
+    activeTab,
+    setActiveTab,
+  } = useLessonViewState<MathMatricesTabType>({
+    chapterId: 'math_matrices',
+    totalModules: MATH_MATRICES_MODULES.length,
+    validTabs: ['read', 'notes', 'formulas', 'concept_map', 'practice'] as const,
+    defaultTab: 'read',
+    isCompleted,
+    legacyKeysToClear: ['math_matrices_current_concept', 'math_matrices_active_tab'],
   });
 
-  const [activeTab, setActiveTab] = useState<MathMatricesTabType>(() => {
-    try {
-      const saved = localStorage.getItem('math_matrices_active_tab');
-      const validTabs: MathMatricesTabType[] = ['read', 'notes', 'formulas', 'concept_map', 'practice'];
-      if (saved && validTabs.includes(saved as MathMatricesTabType)) {
-        return saved as MathMatricesTabType;
-      }
-    } catch {
-      return 'read';
-    }
-    return 'read';
-  });
-
+  
   const [completedConcepts, setCompletedConcepts] = useState<boolean[]>(() => {
     try {
-      const saved = localStorage.getItem('math_matrices_completed_concepts');
+      const saved = localStorage.getItem(getScopedModuleStorageKey('math_matrices_completed_concepts', getLessonUserScope()));
       if (saved) return JSON.parse(saved);
     } catch {
       return new Array(12).fill(false);
@@ -129,25 +112,11 @@ export function MathMatricesRedesign({ onNavigate }: MathMatricesRedesignProps) 
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [currentConceptIndex]);
 
+  
+  
   useEffect(() => {
     try {
-      localStorage.setItem('math_matrices_current_concept', currentConceptIndex.toString());
-    } catch {
-      // ignore storage quota errors
-    }
-  }, [currentConceptIndex]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('math_matrices_active_tab', activeTab);
-    } catch {
-      // ignore storage quota errors
-    }
-  }, [activeTab]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('math_matrices_completed_concepts', JSON.stringify(completedConcepts));
+      localStorage.setItem(getScopedModuleStorageKey('math_matrices_completed_concepts', getLessonUserScope()), JSON.stringify(completedConcepts));
     } catch {
       // ignore storage quota errors
     }

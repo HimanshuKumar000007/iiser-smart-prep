@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useLessonViewState } from '../shared/useLessonViewState';
+import { getLessonUserScope, getScopedModuleStorageKey } from '../shared/lessonResumeState';
 import {
   ChevronRight,
   Menu,
@@ -25,51 +27,28 @@ interface Chapter16RedesignProps {
   isCompleted?: boolean;
 }
 
-export const Chapter16Redesign: React.FC<Chapter16RedesignProps> = ({ onNavigate }) => {
+export const Chapter16Redesign: React.FC<Chapter16RedesignProps> = ({ onNavigate,
+  isCompleted = false,
+}) => {
   // ── State Persistence ───────────────────────────────────────────────────
-  const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        const urlParams = new URLSearchParams(window.location.search);
-        const conceptParam = urlParams.get('concept');
-        if (conceptParam) {
-          const parsed = parseInt(conceptParam, 10);
-          if (parsed >= 1 && parsed <= CONCEPTS.length) {
-            return parsed - 1;
-          }
-        }
-      }
-      const saved = localStorage.getItem('chapter16_current_concept');
-      return saved !== null ? parseInt(saved, 10) : 0;
-    } catch {
-      return 0;
-    }
+    const {
+    currentConceptIndex,
+    setCurrentConceptIndex,
+    activeTab,
+    setActiveTab,
+  } = useLessonViewState<Chapter16TabType>({
+    chapterId: 'phy_potential_cap',
+    totalModules: CONCEPTS.length,
+    validTabs: ['read', 'notes', 'formulas', 'concept_map', 'practice'] as const,
+    defaultTab: 'read',
+    isCompleted,
+    legacyKeysToClear: ['chapter16_current_concept', 'chapter16_active_tab'],
   });
 
-  const [activeTab, setActiveTab] = useState<Chapter16TabType>(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        const urlParams = new URLSearchParams(window.location.search);
-        const tabParam = urlParams.get('tab');
-        const validTabs: Chapter16TabType[] = ['read', 'notes', 'formulas', 'concept_map', 'practice'];
-        if (tabParam && validTabs.includes(tabParam as Chapter16TabType)) {
-          return tabParam as Chapter16TabType;
-        }
-      }
-      const saved = localStorage.getItem('chapter16_active_tab');
-      const validTabs: Chapter16TabType[] = ['read', 'notes', 'formulas', 'concept_map', 'practice'];
-      if (saved && validTabs.includes(saved as Chapter16TabType)) {
-        return saved as Chapter16TabType;
-      }
-      return 'formulas'; // Default to formulas as requested by user
-    } catch {
-      return 'formulas';
-    }
-  });
-
+  
   const [completedConcepts, setCompletedConcepts] = useState<boolean[]>(() => {
     try {
-      const saved = localStorage.getItem('chapter16_completed_concepts');
+      const saved = localStorage.getItem(getScopedModuleStorageKey('chapter16_completed_concepts', getLessonUserScope()));
       if (saved) return JSON.parse(saved);
       return Array(CONCEPTS.length).fill(false);
     } catch {
@@ -82,31 +61,11 @@ export const Chapter16Redesign: React.FC<Chapter16RedesignProps> = ({ onNavigate
   const modulePillsRef = useRef<HTMLDivElement>(null);
   const tabsRowRef = useRef<HTMLDivElement>(null);
 
+  
+  
   useEffect(() => {
     try {
-      localStorage.setItem('chapter16_current_concept', currentConceptIndex.toString());
-      const url = new URL(window.location.href);
-      url.searchParams.set('concept', (currentConceptIndex + 1).toString());
-      window.history.replaceState({}, '', url.toString());
-    } catch (e) {
-      console.error(e);
-    }
-  }, [currentConceptIndex]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('chapter16_active_tab', activeTab);
-      const url = new URL(window.location.href);
-      url.searchParams.set('tab', activeTab);
-      window.history.replaceState({}, '', url.toString());
-    } catch (e) {
-      console.error(e);
-    }
-  }, [activeTab]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('chapter16_completed_concepts', JSON.stringify(completedConcepts));
+      localStorage.setItem(getScopedModuleStorageKey('chapter16_completed_concepts', getLessonUserScope()), JSON.stringify(completedConcepts));
     } catch (e) {
       console.error(e);
     }

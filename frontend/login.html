@@ -786,7 +786,16 @@
       });
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && (k.startsWith('smartprep_feedback_shown_v2') || k.startsWith('smartprep_feedback_dismissed'))) {
+        if (
+          k &&
+          (k.startsWith('smartprep_feedback_shown_v2') ||
+            k.startsWith('smartprep_feedback_dismissed') ||
+            ((k.startsWith('smartprep_lesson_resume:') ||
+              k.startsWith('smartprep_active_quiz:') ||
+              k.startsWith('pending_quiz_submit:') ||
+              k.includes('_completed_concepts::')) &&
+              !k.includes(':anonymous')))
+        ) {
           savedOnboarding[k] = localStorage.getItem(k);
         }
       }

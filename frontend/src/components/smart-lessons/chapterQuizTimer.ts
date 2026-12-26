@@ -150,6 +150,19 @@ export class ChapterQuizActiveTimer {
     };
   }
 
+  public restoreQuestionTimes(questionTimesSeconds: number[], currentIndex: number, nowMs = Date.now()): void {
+    if (this.finalized) return;
+    if (Array.isArray(questionTimesSeconds)) {
+      for (let i = 0; i < Math.min(questionTimesSeconds.length, this.activeMsByQuestion.length); i += 1) {
+        const sec = Number(questionTimesSeconds[i]);
+        if (Number.isFinite(sec) && sec >= 0) {
+          this.activeMsByQuestion[i] = Math.round(sec * 1000);
+        }
+      }
+    }
+    this.startQuestion(Math.max(0, currentIndex), nowMs);
+  }
+
   public finalize(nowMs = Date.now(), totalEstimatedSeconds = 0): {
     snapshot: ChapterQuizTimerSnapshot;
     reliabilityReport: TimingReliabilityReport;

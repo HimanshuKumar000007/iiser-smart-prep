@@ -64,6 +64,8 @@ interface QuizAttemptData {
   timingReport?: TimingReliabilityReport | null;
   /** Optional authoritative submitted attempt ID */
   attemptId?: string | null;
+  /** Optional per-question canonical option display order for this attempt */
+  optionOrders?: Record<string, number[]>;
 }
 
 interface TopicRow {
@@ -1450,6 +1452,7 @@ export function QuizResultsScreen({ attempt, isPro = false, studyPlanContext = n
           questions={questions}
           selectedAnswers={selectedAnswers}
           questionTimes={questionTimes}
+          optionOrders={attempt.optionOrders}
           accuracyPct={metrics.accuracy}
           correctCount={metrics.correct}
           masteryScore={effectiveChapterSummary?.masteryScore}

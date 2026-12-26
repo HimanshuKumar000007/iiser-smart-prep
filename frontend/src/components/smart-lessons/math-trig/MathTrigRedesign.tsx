@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
+import { useLessonViewState } from '../shared/useLessonViewState';
+import { getLessonUserScope, getScopedModuleStorageKey } from '../shared/lessonResumeState';
 import {
   ChevronRight,
   Menu,
@@ -24,41 +26,28 @@ interface MathTrigRedesignProps {
   isCompleted?: boolean;
 }
 
-export function MathTrigRedesign({ onNavigate }: MathTrigRedesignProps) {
+export function MathTrigRedesign({ onNavigate,
+  isCompleted = false,
+}: MathTrigRedesignProps) {
   // ── State Persistence ─────────────────────────────────────────────────────────────
-  const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        const urlParams = new URLSearchParams(window.location.search);
-        const conceptParam = urlParams.get('concept');
-        if (conceptParam) {
-          const parsed = parseInt(conceptParam, 10);
-          if (parsed >= 1 && parsed <= 12) return parsed - 1;
-        }
-      }
-      const saved = localStorage.getItem('math_trig_current_concept');
-      return saved !== null ? parseInt(saved, 10) : 0;
-    } catch {
-      return 0;
-    }
+    const {
+    currentConceptIndex,
+    setCurrentConceptIndex,
+    activeTab,
+    setActiveTab,
+  } = useLessonViewState<MathTrigTabType>({
+    chapterId: 'math_trig',
+    totalModules: MATH_TRIG_MODULES.length,
+    validTabs: ['read', 'notes', 'formulas', 'concept_map', 'practice'] as const,
+    defaultTab: 'read',
+    isCompleted,
+    legacyKeysToClear: ['math_trig_current_concept', 'math_trig_active_tab'],
   });
 
-  const [activeTab, setActiveTab] = useState<MathTrigTabType>(() => {
-    try {
-      const saved = localStorage.getItem('math_trig_active_tab');
-      const validTabs: MathTrigTabType[] = ['read', 'notes', 'formulas', 'concept_map', 'practice'];
-      if (saved && validTabs.includes(saved as MathTrigTabType)) {
-        return saved as MathTrigTabType;
-      }
-      return 'read';
-    } catch {
-      return 'read';
-    }
-  });
-
+  
   const [completedConcepts, setCompletedConcepts] = useState<boolean[]>(() => {
     try {
-      const saved = localStorage.getItem('math_trig_completed_concepts');
+      const saved = localStorage.getItem(getScopedModuleStorageKey('math_trig_completed_concepts', getLessonUserScope()));
       if (saved) return JSON.parse(saved);
       return new Array(12).fill(false);
     } catch {
@@ -95,27 +84,13 @@ export function MathTrigRedesign({ onNavigate }: MathTrigRedesignProps) {
   }, []);
 
   // Save current concept
-  useEffect(() => {
-    try {
-      localStorage.setItem('math_trig_current_concept', currentConceptIndex.toString());
-    } catch {
-      // Ignore write errors
-    }
-  }, [currentConceptIndex]);
-
+  
   // Save active tab
-  useEffect(() => {
-    try {
-      localStorage.setItem('math_trig_active_tab', activeTab);
-    } catch {
-      // Ignore write errors
-    }
-  }, [activeTab]);
-
+  
   // Save completion state
   useEffect(() => {
     try {
-      localStorage.setItem('math_trig_completed_concepts', JSON.stringify(completedConcepts));
+      localStorage.setItem(getScopedModuleStorageKey('math_trig_completed_concepts', getLessonUserScope()), JSON.stringify(completedConcepts));
     } catch {
       // Ignore write errors
     }

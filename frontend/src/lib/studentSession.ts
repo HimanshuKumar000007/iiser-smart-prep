@@ -1,3 +1,6 @@
+import { clearAllUserLessonStorage } from '../components/smart-lessons/shared/lessonResumeState';
+import { clearPendingAssessmentSync, invalidateStudentResources } from '../hooks/useStudentResource';
+
 export function getStoredStudentEmail(): string {
   const cached = (localStorage.getItem('currentUserEmail') || localStorage.getItem('currentUser_email') || '').trim();
   if (cached) return cached;
@@ -12,12 +15,15 @@ export function getStoredStudentEmail(): string {
 }
 
 // Sign out consistently from the sidebar, Settings and an expired session.
-// Leave student-scoped drafts and the device theme intact.
+// Clear student-specific lesson resume, pending quiz submissions, and active session keys.
 export function clearStudentSession() {
   for (const key of [
     'currentUser', 'currentUserEmail', 'currentUser_email', 'IAT_USER',
     'IAT_PLAN', 'IAT_PLAN_SYNCED_AT', 'onboarding_completed', 'dashboard_current_view',
   ]) localStorage.removeItem(key);
+  clearAllUserLessonStorage();
+  clearPendingAssessmentSync();
+  invalidateStudentResources();
   sessionStorage.removeItem('smartprep_active_chat');
   localStorage.removeItem('IAT_TOKEN');
 }

@@ -52,10 +52,21 @@ function gradeChapterQuizQuestions({
       mismatchCount += 1;
     }
 
-    const sel =
+    const rawSelected =
       q?.selectedOption !== undefined && q?.selectedOption !== null
         ? q.selectedOption
         : null;
+    let resolvedSelectedIdIdx = null;
+    if (typeof q?.selectedOptionId === "string" && q.question_id) {
+      const prefix = `${q.question_id}::opt_`;
+      if (q.selectedOptionId.startsWith(prefix)) {
+        const parsed = Number.parseInt(q.selectedOptionId.slice(prefix.length), 10);
+        if (Number.isInteger(parsed) && parsed >= 0 && parsed <= 3) {
+          resolvedSelectedIdIdx = parsed;
+        }
+      }
+    }
+    const sel = rawSelected !== null ? rawSelected : resolvedSelectedIdIdx;
     let isCorrect = false;
     if (sel === null) {
       unansweredCount += 1;

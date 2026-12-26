@@ -66,7 +66,7 @@ export const Module07VirusesLichens: React.FC = () => {
             <strong>Prions (Optional Enrichment):</strong> Abnormally folded infectious <strong>proteins</strong> devoid of nucleic acid (causing neurological spongiform encephalopathies like BSE / mad-cow disease and CJD).
           </li>
           <li>
-            <strong>Lichens (Not a Single Organism):</strong> Mutually beneficial symbiosis between a fungal partner (<strong>mycobiont</strong>, absorbs water/minerals and provides shelter) and an algal/cyanobacterial partner (<strong>photobiont</strong>, fixes carbohydrates). Highly sensitive species fail where <span className="font-mono text-amber-300">SO₂</span> air pollution is elevated, serving as ecological <strong>pollution bioindicators</strong>.
+            <strong>Lichens (Not a Single Organism):</strong> Mutually beneficial symbiosis between a fungal partner (<strong>mycobiont</strong>, absorbs water/minerals and provides shelter) and an algal/cyanobacterial partner (<strong>photobiont</strong>, fixes carbohydrates). Many lichen species are sensitive to atmospheric pollution, particularly <span className="font-mono text-amber-300">SO₂</span>, though tolerance varies among species—making lichens valuable ecological <strong>pollution bioindicators</strong>.
           </li>
         </ul>
       </section>

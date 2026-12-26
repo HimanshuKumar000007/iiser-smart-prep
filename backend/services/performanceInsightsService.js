@@ -10,6 +10,7 @@ const mockLearningActions = require("./mockLearningActions");
 const mockRecommendations = require("./mockRecommendations");
 const studentActionOrchestrator = require("./studentActionOrchestrator");
 const { calculateStudyStreak } = require("./studyStreakEngine");
+const { isModuleMetaSession } = require("./lessonModuleProgress");
 
 const HERO_SUBJECTS = ['Physics', 'Chemistry', 'Biology', 'Mathematics'];
 
@@ -146,6 +147,7 @@ function calculatePerformanceInsights({
   // 6. Lesson completions map (normalize away any 'lesson_' prefix so it matches learningCatalog chapterId)
   const completedSet = new Set();
   lessonSessions.forEach(l => {
+    if (!l || isModuleMetaSession(l)) return;
     if (l.status === 'completed' || l.status === undefined) {
       const id = String(l.chapter_id || l.id || '').replace(/^lesson_/, '');
       if (id) completedSet.add(id);

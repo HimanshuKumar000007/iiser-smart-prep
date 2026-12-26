@@ -46,6 +46,20 @@ import type { SlsDashboardData } from '../../types/sls';
 import type { StudentActionPlan } from '../../hooks/useStudentActionPlan';
 import type { PlannedSessionSummary } from '../dashboard/learningState';
 import { invalidateStudentResources } from '../../hooks/useStudentResource';
+import {
+  buildAttemptOptionPlan,
+  createAttemptSeed,
+  getOptionId,
+  getQuestionDisplayEntries,
+  toCanonicalIndex,
+  toDisplayIndex,
+  type AttemptOptionPlan,
+} from './chapterQuizOptions';
+import {
+  getActiveQuizStorageKey,
+  getLessonUserScope,
+  getPendingQuizSubmitStorageKey,
+} from './shared/lessonResumeState';
 
 // ── Lazy-loaded lesson detail components (one chunk per chapter) ──────────────
 const UnitsLessonDetail            = lazy(() => import('./UnitsLessonDetail').then(m => ({ default: m.UnitsLessonDetail })));
@@ -191,7 +205,9 @@ export function LessonReader({
     questionTimes: number[];
     timingReport?: TimingReliabilityReport | null;
     attemptId?: string | null;
+    optionOrders?: Record<string, number[]>;
   } | null>(null);
+  const [attemptOptionPlan, setAttemptOptionPlan] = useState<AttemptOptionPlan | null>(null);
 
   // SLS Step 4 Timing & Offline Persistence States
   const [submissionId, setSubmissionId] = useState<string>('');
@@ -231,6 +247,8 @@ export function LessonReader({
   const questionStartTimeRef = useRef<number | null>(null);
   const questionTimesRef = useRef<number[]>([]);
   const selectedAnswersRef = useRef<(number | null)[]>([]);
+  const selectedDisplayAnswersRef = useRef<(number | null)[]>([]);
+  const attemptOptionPlanRef = useRef<AttemptOptionPlan | null>(null);
   const activeTimerRef = useRef<ChapterQuizActiveTimer | null>(null);
   const timingReportRef = useRef<TimingReliabilityReport | null>(null);
   const [quizPaused, setQuizPaused] = useState(false);
@@ -298,6 +316,10 @@ export function LessonReader({
       chapterId: lesson.id,
       topicId: targetTopicId,
     });
+    // Never allow foreign/unmatched targetModule or anchor overrides to hijack the chapter's starting module.
+    if (!base.exactMatch && targetTopicId) {
+      return base;
+    }
     if (targetModule || targetAnchorId) {
       return {
         ...base,
@@ -517,36 +539,124 @@ export function LessonReader({
     const token = localStorage.getItem('IAT_TOKEN');
     const apiBase = getApiBase();
 
-    // 1. Check for pending payload in localStorage
-    const pendingKey = `pending_quiz_submit_${lesson.id}`;
+    const userScope = getLessonUserScope();
+    const pendingKey = getPendingQuizSubmitStorageKey(userScope, lesson.id);
+    const activeQuizKey = getActiveQuizStorageKey(userScope, lesson.id);
+
+    const buildScoresFromSelected = (answers: (number | null)[]) =>
+      questions
+        .map((q, idx) => (answers[idx] !== null && answers[idx] !== undefined ? answers[idx] === q.correctAnswerIndex : null))
+        .filter((v): v is boolean => v !== null);
+
+    // 1. Check for failed final submission payload in user+chapter-scoped storage
     const savedPending = localStorage.getItem(pendingKey);
     if (savedPending) {
       try {
-        const parsed = JSON.parse(savedPending);
-        setPendingPayload(parsed);
-        setSubmissionId(parsed.submission_id);
-        
-        // Reconstruct timing and answer refs
-        quizStartedAtRef.current = parsed.started_at;
+        const rawParsed = JSON.parse(savedPending);
+        const payload = rawParsed?.payload ? rawParsed.payload : rawParsed;
+        const savedOrders = rawParsed?.ordersByQuestionId || null;
+        const savedSeed = rawParsed?.attemptSeed || payload?.submission_id || `pending:${lesson.id}`;
+        const restoredPlan = buildAttemptOptionPlan(questions, String(savedSeed), savedOrders);
+        attemptOptionPlanRef.current = restoredPlan;
+        setAttemptOptionPlan(restoredPlan);
+
+        setPendingPayload(payload);
+        setSubmissionId(payload.submission_id);
+
+        quizStartedAtRef.current = payload.started_at;
         questionStartTimeRef.current = null; // Freeze active timing
-        
-        const parsedQuestions = parsed.questions || [];
+
+        const parsedQuestions = payload.questions || [];
         questionTimesRef.current = parsedQuestions.map((q: any) => q.time_taken_seconds);
-        selectedAnswersRef.current = parsedQuestions.map((q: any) => q.selectedOption);
-        
-        // Reconstruct scores
-        const reconstructedScores = parsedQuestions.map((q: any) => q.selectedOption === q.correctAnswerIndex);
+        selectedAnswersRef.current = parsedQuestions.map((q: any) => q.selectedOption ?? null);
+        selectedDisplayAnswersRef.current = parsedQuestions.map((q: any, idx: number) =>
+          typeof q.selectedDisplayOption === 'number'
+            ? q.selectedDisplayOption
+            : toDisplayIndex(restoredPlan.ordersByQuestionId[questions[idx]?.id], q.selectedOption, questions[idx]?.options?.length || 4)
+        );
+
+        const reconstructedScores = parsedQuestions.map(
+          (q: any, idx: number) => q.selectedOption === (questions[idx]?.correctAnswerIndex ?? q.correctAnswerIndex)
+        );
         setQuizScores(reconstructedScores);
-        
-        // Force player UI to final question
+
         setQuizStarted(true);
-        setCurrentQuestionIndex(questions.length - 1);
+        setShowChapterQuiz(true);
+        setCurrentQuestionIndex(Math.max(0, questions.length - 1));
         setSelectedOption(parsedQuestions[questions.length - 1]?.selectedOption ?? null);
         setQuizFinished(false);
         setScrollProgress(100);
         return;
       } catch (err) {
         console.error("Failed to restore pending quiz payload:", err);
+      }
+    }
+
+    // 2. Check for in-progress mid-quiz attempt (preserves per-question option ordering across F5)
+    const savedActiveQuiz = localStorage.getItem(activeQuizKey);
+    if (savedActiveQuiz) {
+      try {
+        const parsedActive = JSON.parse(savedActiveQuiz);
+        if (
+          parsedActive &&
+          parsedActive.userScope === userScope &&
+          parsedActive.chapterId === lesson.id &&
+          parsedActive.questionsCount === questions.length &&
+          typeof parsedActive.attemptSeed === 'string' &&
+          parsedActive.ordersByQuestionId
+        ) {
+          const restoredPlan = buildAttemptOptionPlan(
+            questions,
+            parsedActive.attemptSeed,
+            parsedActive.ordersByQuestionId,
+          );
+          attemptOptionPlanRef.current = restoredPlan;
+          setAttemptOptionPlan(restoredPlan);
+
+          const restoredSelected = Array.isArray(parsedActive.selectedAnswers)
+            ? questions.map((_, i) => (parsedActive.selectedAnswers[i] ?? null))
+            : new Array(questions.length).fill(null);
+          const restoredDisplaySelected = Array.isArray(parsedActive.selectedDisplayAnswers)
+            ? questions.map((_, i) => (parsedActive.selectedDisplayAnswers[i] ?? null))
+            : new Array(questions.length).fill(null);
+          const restoredTimes = Array.isArray(parsedActive.questionTimes)
+            ? questions.map((_, i) => Number(parsedActive.questionTimes[i]) || 0)
+            : new Array(questions.length).fill(0);
+          const restoredIndex = Math.max(
+            0,
+            Math.min(questions.length - 1, Number(parsedActive.currentQuestionIndex) || 0),
+          );
+
+          selectedAnswersRef.current = restoredSelected;
+          selectedDisplayAnswersRef.current = restoredDisplaySelected;
+          questionTimesRef.current = restoredTimes;
+          quizStartedAtRef.current = parsedActive.startedAt || new Date().toISOString();
+          setSubmissionId(parsedActive.submissionId || generateUUID());
+          setPendingPayload(null);
+          setSubmitError(null);
+          setFrozenAttempt(null);
+
+          const nowMs = Date.now();
+          const isInitiallyHidden = typeof document !== 'undefined' ? document.hidden : false;
+          const activeTimer = new ChapterQuizActiveTimer(questions.length, nowMs, isInitiallyHidden);
+          activeTimer.restoreQuestionTimes(restoredTimes, restoredIndex, nowMs);
+          activeTimerRef.current = activeTimer;
+          timingReportRef.current = null;
+          setQuizPaused(false);
+          setActiveQuizElapsedSec(activeTimer.snapshot(nowMs).activeTimeSeconds);
+          setExcludedBackgroundSec(0);
+
+          setQuizScores(buildScoresFromSelected(restoredSelected));
+          setCurrentQuestionIndex(restoredIndex);
+          setSelectedOption(restoredSelected[restoredIndex] ?? null);
+          setQuizStarted(true);
+          setShowChapterQuiz(true);
+          setQuizFinished(false);
+          setScrollProgress(100);
+          return;
+        }
+      } catch (err) {
+        console.error("Failed to restore active quiz state:", err);
       }
     }
 
@@ -564,6 +674,8 @@ export function LessonReader({
     setQuizScores([]);
     setQuizFinished(false);
     setFrozenAttempt(null);          // clear stale results from previous chapter
+    setAttemptOptionPlan(null);
+    attemptOptionPlanRef.current = null;
     const savedLessonStatus = localStorage.getItem(`lesson_${lesson.id}`);
     const isAlreadyCompleted = savedLessonStatus === 'completed';
     const savedProg = parseInt(localStorage.getItem(`lesson_progress_${lesson.id}`) || '0', 10);
@@ -577,6 +689,7 @@ export function LessonReader({
     questionStartTimeRef.current = null;
     questionTimesRef.current = [];
     selectedAnswersRef.current = [];
+    selectedDisplayAnswersRef.current = [];
     activeTimerRef.current = null;
     timingReportRef.current = null;
     setQuizPaused(false);
@@ -800,12 +913,50 @@ export function LessonReader({
     });
   };
 
+  const persistActiveQuizState = useCallback((overrides?: {
+    currentIndex?: number;
+    submissionId?: string;
+    plan?: AttemptOptionPlan | null;
+  }) => {
+    try {
+      const userScope = getLessonUserScope();
+      const plan = overrides?.plan ?? attemptOptionPlanRef.current;
+      if (!plan) return;
+      const timesSnapshot = activeTimerRef.current
+        ? activeTimerRef.current.snapshot(Date.now()).questionTimesSeconds
+        : questionTimesRef.current;
+      const record = {
+        userScope,
+        chapterId: lesson.id,
+        submissionId: overrides?.submissionId ?? submissionId,
+        startedAt: quizStartedAtRef.current,
+        attemptSeed: plan.attemptSeed,
+        ordersByQuestionId: plan.ordersByQuestionId,
+        currentQuestionIndex: overrides?.currentIndex ?? currentQuestionIndex,
+        selectedAnswers: selectedAnswersRef.current,
+        selectedDisplayAnswers: selectedDisplayAnswersRef.current,
+        questionTimes: timesSnapshot,
+        questionsCount: questions.length,
+        updatedAt: Date.now(),
+      };
+      localStorage.setItem(getActiveQuizStorageKey(userScope, lesson.id), JSON.stringify(record));
+    } catch {
+      // Ignore storage quota / private browsing errors
+    }
+  }, [lesson.id, submissionId, currentQuestionIndex, questions.length]);
+
   const handleStartQuiz = () => {
+    const userScope = getLessonUserScope();
     const newSubId = generateUUID();
+    const newSeed = createAttemptSeed(userScope, lesson.id, newSubId);
+    const freshPlan = buildAttemptOptionPlan(questions, newSeed);
+
+    attemptOptionPlanRef.current = freshPlan;
+    setAttemptOptionPlan(freshPlan);
     setSubmissionId(newSubId);
     setPendingPayload(null);
-    const pendingKey = `pending_quiz_submit_${lesson.id}`;
-    localStorage.removeItem(pendingKey);
+    localStorage.removeItem(getPendingQuizSubmitStorageKey(userScope, lesson.id));
+    localStorage.removeItem(getActiveQuizStorageKey(userScope, lesson.id));
     
     setSubmitError(null);
     setIsSubmitting(false);
@@ -816,6 +967,7 @@ export function LessonReader({
     questionStartTimeRef.current = nowMs;
     questionTimesRef.current = new Array(questions.length).fill(0);
     selectedAnswersRef.current = new Array(questions.length).fill(null);
+    selectedDisplayAnswersRef.current = new Array(questions.length).fill(null);
 
     const isInitiallyHidden = typeof document !== 'undefined' ? document.hidden : false;
     const activeTimer = new ChapterQuizActiveTimer(questions.length, nowMs, isInitiallyHidden);
@@ -831,6 +983,8 @@ export function LessonReader({
     setSelectedOption(null);
     setQuizScores([]);
     setQuizFinished(false);
+
+    persistActiveQuizState({ currentIndex: 0, submissionId: newSubId, plan: freshPlan });
   };
 
   const handleToggleQuizPause = () => {
@@ -882,15 +1036,24 @@ export function LessonReader({
     }
   };
 
-  const handleSelectOption = (optIdx: number) => {
+  const handleSelectOption = (displayIdx: number) => {
     if (selectedOption !== null) return; // Answer locked
-    setSelectedOption(optIdx);
-    
-    // Save in Ref to avoid duplicates in React state
-    selectedAnswersRef.current[currentQuestionIndex] = optIdx;
+    const activeOrder = attemptOptionPlanRef.current?.ordersByQuestionId[currentQuestion.id];
+    const canonicalIdx = toCanonicalIndex(activeOrder, displayIdx, currentQuestion.options.length);
+    if (canonicalIdx === null) return;
 
-    const isCorrect = optIdx === currentQuestion.correctAnswerIndex;
-    setQuizScores(prev => [...prev, isCorrect]);
+    setSelectedOption(canonicalIdx);
+
+    // Save canonical + display indices in Refs to avoid duplicates across reloads
+    selectedAnswersRef.current[currentQuestionIndex] = canonicalIdx;
+    selectedDisplayAnswersRef.current[currentQuestionIndex] = displayIdx;
+
+    const updatedScores = questions
+      .slice(0, currentQuestionIndex + 1)
+      .map((q, idx) => selectedAnswersRef.current[idx] === q.correctAnswerIndex);
+    setQuizScores(updatedScores);
+
+    persistActiveQuizState({ currentIndex: currentQuestionIndex });
   };
 
   const recordQuestionTime = (index: number) => {
@@ -933,20 +1096,23 @@ export function LessonReader({
         const data = await res.json();
         console.log('Saved lesson completion to Supabase:', data);
         
-        // Remove pending payload from localStorage after success
-        const pendingKey = `pending_quiz_submit_${lesson.id}`;
-        localStorage.removeItem(pendingKey);
+        // Remove pending & in-progress quiz state from user+chapter storage after success
+        const userScope = getLessonUserScope();
+        localStorage.removeItem(getPendingQuizSubmitStorageKey(userScope, lesson.id));
+        localStorage.removeItem(getActiveQuizStorageKey(userScope, lesson.id));
         setPendingPayload(null);
 
         // Freeze a deep copy of the mutable refs into React state BEFORE
         // setting quizFinished. This guarantees QuizResultsScreen always
-        // reads the exact answers and times from this submission, even if
-        // something later touches the refs (retake reset, lesson change).
+        // reads the exact answers, display orders, and times from this submission.
         setFrozenAttempt({
           selectedAnswers: [...selectedAnswersRef.current],
           questionTimes:   [...questionTimesRef.current],
           timingReport:    timingReportRef.current ?? (pendingPayload?.timingReport || null),
           attemptId:       data?.attempt_id ? String(data.attempt_id) : null,
+          optionOrders:    attemptOptionPlanRef.current
+            ? { ...attemptOptionPlanRef.current.ordersByQuestionId }
+            : undefined,
         });
 
         // Ensure chapter lesson completion also persists cleanly before triggering dashboard refresh,
@@ -1007,14 +1173,21 @@ export function LessonReader({
         const completedAt = new Date(completedMs).toISOString();
         const questionAttempts = questions.map((q, idx) => {
           const selected = selectedAnswersRef.current[idx];
-          const selectedOption = selected !== undefined ? selected : null;
+          const selectedOptionCanonical = selected !== undefined ? selected : null;
+          const displaySelected = selectedDisplayAnswersRef.current[idx] ?? null;
           return {
             question_id: q.id,
             topic_id: q.topicId,
             difficulty: q.difficulty,
             estimated_time_seconds: q.estimatedTimeSeconds,
-            selectedOption,
-            selectedOptionText: selectedOption !== null && Array.isArray(q.options) ? q.options[selectedOption] ?? null : null,
+            selectedOption: selectedOptionCanonical,
+            selectedOptionId:
+              selectedOptionCanonical !== null ? getOptionId(q.id, selectedOptionCanonical) : null,
+            selectedOptionText:
+              selectedOptionCanonical !== null && Array.isArray(q.options)
+                ? q.options[selectedOptionCanonical] ?? null
+                : null,
+            selectedDisplayOption: displaySelected,
             correctAnswerIndex: q.correctAnswerIndex,
             time_taken_seconds: questionTimesRef.current[idx] || 0,
             question_order: idx
@@ -1041,9 +1214,17 @@ export function LessonReader({
         // Freeze in state
         setPendingPayload(payload);
         
-        // Persist to localStorage before fetching
-        const pendingKey = `pending_quiz_submit_${lesson.id}`;
-        localStorage.setItem(pendingKey, JSON.stringify(payload));
+        // Persist to user+chapter-scoped localStorage before fetching
+        const userScope = getLessonUserScope();
+        const pendingKey = getPendingQuizSubmitStorageKey(userScope, lesson.id);
+        localStorage.setItem(
+          pendingKey,
+          JSON.stringify({
+            payload,
+            attemptSeed: attemptOptionPlanRef.current?.attemptSeed ?? submissionId,
+            ordersByQuestionId: attemptOptionPlanRef.current?.ordersByQuestionId ?? null,
+          }),
+        );
       }
 
       await submitPayload(payload);
@@ -1060,6 +1241,7 @@ export function LessonReader({
       }
       setSelectedOption(null);
       setCurrentQuestionIndex(nextIdx);
+      persistActiveQuizState({ currentIndex: nextIdx });
       requestAnimationFrame(() => {
         questionHeadingRef.current?.focus({ preventScroll: true });
       });
@@ -1221,9 +1403,9 @@ export function LessonReader({
     if (isAminesLesson)             return <AminesDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isBiomoleculesLesson)       return <BiomoleculesDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isDiversityLesson)          return <DiversityDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} onCompletionChange={(done) => { if (done && !manualCompleted) void handleToggleChapterCompletion(true); }} onModuleProgressChange={handleModuleProgressChange} conceptTarget={conceptTarget} onOpenQuizExplanation={handleOpenQuizExplanation} onDismissConceptTarget={handleDismissConceptTarget} />;
-    if (isStructuralLesson)         return <StructuralOrganisationDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
-    if (isCellLesson)               return <CellDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
-    if (isPlantPhysioLesson)        return <PlantPhysiologyDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
+    if (isStructuralLesson)         return <StructuralOrganisationDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} onCompletionChange={(done) => { if (done && !manualCompleted) void handleToggleChapterCompletion(true); }} onModuleProgressChange={handleModuleProgressChange} conceptTarget={conceptTarget} />;
+    if (isCellLesson)               return <CellDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} onCompletionChange={(done) => { if (done && !manualCompleted) void handleToggleChapterCompletion(true); }} onModuleProgressChange={handleModuleProgressChange} conceptTarget={conceptTarget} />;
+    if (isPlantPhysioLesson)        return <PlantPhysiologyDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} onCompletionChange={(done) => { if (done && !manualCompleted) void handleToggleChapterCompletion(true); }} onModuleProgressChange={handleModuleProgressChange} conceptTarget={conceptTarget} />;
     if (isHumanPhysioLesson)        return <HumanPhysiologyDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isReproductionLesson)       return <ReproductionDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
     if (isGeneticsLesson)           return <GeneticsDetail progress={progress} isCompleted={isCompleted} onNavigate={onNavigate} />;
@@ -1250,6 +1432,7 @@ export function LessonReader({
           subject:         lesson.subject,
           timingReport:    frozenAttempt.timingReport ?? null,
           attemptId:       frozenAttempt.attemptId ?? null,
+          optionOrders:    frozenAttempt.optionOrders,
         }}
         isPro={isPro}
         studyPlanContext={studyPlanContext}
@@ -1257,8 +1440,11 @@ export function LessonReader({
         onRetakeQuiz={() => {
           // Reset only quiz-attempt state. Keep scrollProgress=100 and
           // isQuizUnlocked=true so the student can start without re-reading.
+          const userScope = getLessonUserScope();
           setQuizFinished(false);
           setFrozenAttempt(null);
+          setAttemptOptionPlan(null);
+          attemptOptionPlanRef.current = null;
           setQuizStarted(false);
           setCurrentQuestionIndex(0);
           setSelectedOption(null);
@@ -1269,13 +1455,14 @@ export function LessonReader({
           setSubmissionId('');
           questionTimesRef.current = new Array(questions.length).fill(0);
           selectedAnswersRef.current = new Array(questions.length).fill(null);
+          selectedDisplayAnswersRef.current = new Array(questions.length).fill(null);
           activeTimerRef.current = null;
           timingReportRef.current = null;
           setQuizPaused(false);
           setActiveQuizElapsedSec(0);
           setExcludedBackgroundSec(0);
-          const pendingKey = `pending_quiz_submit_${lesson.id}`;
-          localStorage.removeItem(pendingKey);
+          localStorage.removeItem(getPendingQuizSubmitStorageKey(userScope, lesson.id));
+          localStorage.removeItem(getActiveQuizStorageKey(userScope, lesson.id));
           // Scroll to quiz section after state settles
           setTimeout(() => {
             const quizSection = document.getElementById('sls-quiz-section');
@@ -1847,19 +2034,26 @@ export function LessonReader({
               <QuizMathText text={currentQuestion.question} />
             </h4>
 
-            {/* 4 Clickable Options — bigger touch targets */}
+            {/* 4 Clickable Options — bigger touch targets (per-attempt shuffled display order with stable option IDs) */}
             <div className="grid grid-cols-1 gap-2.5">
-              {currentQuestion.options.map((option, idx) => {
-                const isSelected = selectedOption === idx;
-                const isCorrect = idx === currentQuestion.correctAnswerIndex;
+              {getQuestionDisplayEntries(
+                currentQuestion,
+                attemptOptionPlan?.ordersByQuestionId[currentQuestion.id] ??
+                  attemptOptionPlanRef.current?.ordersByQuestionId[currentQuestion.id],
+              ).map((entry) => {
+                const isSelected = selectedOption === entry.canonicalIndex;
+                const isCorrect = entry.canonicalIndex === currentQuestion.correctAnswerIndex;
                 const showCorrectColor = selectedOption !== null && isCorrect;
                 const showWrongColor = isSelected && !isCorrect;
 
                 return (
                   <button
-                    key={idx}
+                    key={entry.optionId}
+                    type="button"
+                    data-option-id={entry.optionId}
+                    data-canonical-index={entry.canonicalIndex}
                     disabled={selectedOption !== null}
-                    onClick={() => handleSelectOption(idx)}
+                    onClick={() => handleSelectOption(entry.displayIndex)}
                     className={cn(
                       'quiz-option focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400',
                       selectedOption === null
@@ -1883,9 +2077,9 @@ export function LessonReader({
                           ? 'bg-rose-500/20 border-rose-500/40 text-rose-400'
                           : 'bg-white/[0.02] border-white/5 text-white/20'
                       )}>
-                        {['A','B','C','D'][idx]}
+                        {entry.label}
                       </span>
-                      <span className="leading-snug"><QuizMathText text={option} /></span>
+                      <span className="leading-snug"><QuizMathText text={entry.text} /></span>
                     </div>
                     {selectedOption !== null && (
                       <span className="shrink-0">

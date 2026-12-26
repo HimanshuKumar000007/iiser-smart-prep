@@ -21,6 +21,7 @@ import { ConceptMapTab } from './ConceptMapTab';
 import { PracticeTab } from './PracticeTab';
 import { ConceptNavigator } from './ConceptNavigator';
 import { useModuleCompletion, type ModuleCompletionReport } from '../shared/useModuleCompletion';
+import { useLessonViewState } from '../shared/useLessonViewState';
 import type { ConceptNavigationTarget } from '../../../data/conceptNavigationMap';
 import { useConceptTargetScroll } from '../shared/useConceptTargetScroll';
 import { ConceptTargetBanner } from '../shared/ConceptTargetBanner';
@@ -37,6 +38,8 @@ interface Chapter1RedesignProps {
   onDismissConceptTarget?: () => void;
 }
 
+const CHAPTER1_TABS: readonly Chapter1TabType[] = ['read', 'notes', 'formulas', 'concept_map', 'practice'];
+
 export function Chapter1Redesign({
   onNavigate,
   isCompleted = false,
@@ -46,53 +49,6 @@ export function Chapter1Redesign({
   onOpenQuizExplanation,
   onDismissConceptTarget,
 }: Chapter1RedesignProps) {
-  // ── State Persistence ──────────────────────────────────────────────────────
-  const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
-    try {
-      if (conceptTarget?.moduleNumber && conceptTarget.moduleNumber >= 1 && conceptTarget.moduleNumber <= CONCEPTS.length) {
-        return conceptTarget.moduleNumber - 1;
-      }
-      if (conceptTarget && !conceptTarget.exactMatch) {
-        return 0;
-      }
-      if (typeof window !== 'undefined') {
-        const urlParams = new URLSearchParams(window.location.search);
-        const conceptParam = urlParams.get('concept');
-        if (conceptParam) {
-          const parsed = parseInt(conceptParam, 10);
-          if (parsed >= 1 && parsed <= CONCEPTS.length) {
-            return parsed - 1;
-          }
-        }
-      }
-      const saved = localStorage.getItem('chapter1_current_concept');
-      return saved !== null ? Math.min(CONCEPTS.length - 1, Math.max(0, parseInt(saved, 10) || 0)) : 0;
-    } catch {
-      return 0;
-    }
-  });
-
-  const [activeTab, setActiveTab] = useState<Chapter1TabType>(() => {
-    if (conceptTarget?.topicId) return 'read';
-    try {
-      if (typeof window !== 'undefined') {
-        const urlParams = new URLSearchParams(window.location.search);
-        const tabParam = urlParams.get('tab');
-        if (tabParam && ['read', 'notes', 'formulas', 'concept_map', 'practice'].includes(tabParam)) {
-          return tabParam as Chapter1TabType;
-        }
-      }
-      const saved = localStorage.getItem('chapter1_active_tab');
-      const validTabs: Chapter1TabType[] = ['read', 'notes', 'formulas', 'concept_map', 'practice'];
-      if (saved && validTabs.includes(saved as Chapter1TabType)) {
-        return saved as Chapter1TabType;
-      }
-      return 'read';
-    } catch {
-      return 'read';
-    }
-  });
-
   const {
     completedConcepts,
     completedCount,
@@ -114,15 +70,21 @@ export function Chapter1Redesign({
     onModuleProgressChange,
   });
 
-  useEffect(() => {
-    if (!conceptTarget?.topicId) return;
-    setActiveTab('read');
-    if (conceptTarget.moduleNumber && conceptTarget.moduleNumber >= 1 && conceptTarget.moduleNumber <= CONCEPTS.length) {
-      setCurrentConceptIndex(conceptTarget.moduleNumber - 1);
-    } else if (!conceptTarget.exactMatch) {
-      setCurrentConceptIndex(0);
-    }
-  }, [conceptTarget?.topicId, conceptTarget?.moduleNumber, conceptTarget?.anchorId, conceptTarget?.exactMatch]);
+  const {
+    currentConceptIndex,
+    setCurrentConceptIndex,
+    activeTab,
+    setActiveTab,
+  } = useLessonViewState<Chapter1TabType>({
+    chapterId: 'phy_units',
+    totalModules: CONCEPTS.length,
+    validTabs: CHAPTER1_TABS,
+    defaultTab: 'read',
+    isCompleted,
+    conceptTarget,
+    completedConcepts,
+    legacyKeysToClear: ['chapter1_current_concept', 'chapter1_active_tab'],
+  });
 
   useConceptTargetScroll({
     anchorId: conceptTarget?.anchorId,
@@ -189,16 +151,6 @@ export function Chapter1Redesign({
   const handleSelectConcept = (index: number) => {
     if (index >= 0 && index < CONCEPTS.length) {
       setCurrentConceptIndex(index);
-      try {
-        localStorage.setItem('chapter1_current_concept', index.toString());
-        if (typeof window !== 'undefined') {
-          const url = new URL(window.location.href);
-          url.searchParams.set('concept', (index + 1).toString());
-          window.history.replaceState({}, '', url.toString());
-        }
-      } catch (err) {
-        console.error(err);
-      }
       window.scrollTo({ top: 120, behavior: 'smooth' });
       setIsMobileOutlineOpen(false);
     }
@@ -210,16 +162,6 @@ export function Chapter1Redesign({
 
   const handleTabChange = (tab: Chapter1TabType) => {
     setActiveTab(tab);
-    try {
-      localStorage.setItem('chapter1_active_tab', tab);
-      if (typeof window !== 'undefined') {
-        const url = new URL(window.location.href);
-        url.searchParams.set('tab', tab);
-        window.history.replaceState({}, '', url.toString());
-      }
-    } catch (err) {
-      console.error(err);
-    }
   };
 
   const currentConcept = CONCEPTS[currentConceptIndex] || CONCEPTS[0];

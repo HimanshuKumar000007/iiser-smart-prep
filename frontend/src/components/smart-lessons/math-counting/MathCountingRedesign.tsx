@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useLessonViewState } from '../shared/useLessonViewState';
+import { getLessonUserScope, getScopedModuleStorageKey } from '../shared/lessonResumeState';
 import {
   ChevronRight,
   Menu,
@@ -31,41 +33,28 @@ interface MathCountingRedesignProps {
   isCompleted?: boolean;
 }
 
-export function MathCountingRedesign({ onNavigate }: MathCountingRedesignProps) {
+export function MathCountingRedesign({ onNavigate,
+  isCompleted = false,
+}: MathCountingRedesignProps) {
   // ─── State Persistence ──────────────────────────────────────────────
-  const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        const urlParams = new URLSearchParams(window.location.search);
-        const conceptParam = urlParams.get('concept');
-        if (conceptParam) {
-          const parsed = parseInt(conceptParam, 10);
-          if (parsed >= 1 && parsed <= 10) return parsed - 1;
-        }
-      }
-      const saved = localStorage.getItem('smartprep_math_perm_comb_current_concept');
-      return saved !== null ? parseInt(saved, 10) : 0;
-    } catch {
-      return 0;
-    }
+    const {
+    currentConceptIndex,
+    setCurrentConceptIndex,
+    activeTab,
+    setActiveTab,
+  } = useLessonViewState<MathCountingTabType>({
+    chapterId: 'math_perm_comb',
+    totalModules: MATH_COUNTING_MODULES.length,
+    validTabs: ['read', 'notes', 'formulas', 'concept_map', 'practice'] as const,
+    defaultTab: 'read',
+    isCompleted,
+    legacyKeysToClear: ['smartprep_math_perm_comb_current_concept', 'smartprep_math_perm_comb_active_tab'],
   });
 
-  const [activeTab, setActiveTab] = useState<MathCountingTabType>(() => {
-    try {
-      const saved = localStorage.getItem('smartprep_math_perm_comb_active_tab');
-      const validTabs: MathCountingTabType[] = ['read', 'notes', 'formulas', 'concept_map', 'practice'];
-      if (saved && validTabs.includes(saved as MathCountingTabType)) {
-        return saved as MathCountingTabType;
-      }
-      return 'read';
-    } catch {
-      return 'read';
-    }
-  });
-
+  
   const [completedConcepts, setCompletedConcepts] = useState<boolean[]>(() => {
     try {
-      const saved = localStorage.getItem('smartprep_math_perm_comb_completed_modules');
+      const saved = localStorage.getItem(getScopedModuleStorageKey('smartprep_math_perm_comb_completed_modules', getLessonUserScope()));
       if (saved) return JSON.parse(saved);
       return new Array(10).fill(false);
     } catch {
@@ -135,16 +124,10 @@ export function MathCountingRedesign({ onNavigate }: MathCountingRedesignProps) 
   }, [currentConceptIndex]);
 
   // Sync to LocalStorage
+  
+  
   useEffect(() => {
-    localStorage.setItem('smartprep_math_perm_comb_current_concept', currentConceptIndex.toString());
-  }, [currentConceptIndex]);
-
-  useEffect(() => {
-    localStorage.setItem('smartprep_math_perm_comb_active_tab', activeTab);
-  }, [activeTab]);
-
-  useEffect(() => {
-    localStorage.setItem('smartprep_math_perm_comb_completed_modules', JSON.stringify(completedConcepts));
+    localStorage.setItem(getScopedModuleStorageKey('smartprep_math_perm_comb_completed_modules', getLessonUserScope()), JSON.stringify(completedConcepts));
   }, [completedConcepts]);
 
   const handleToggleComplete = (conceptIdx = currentConceptIndex) => {

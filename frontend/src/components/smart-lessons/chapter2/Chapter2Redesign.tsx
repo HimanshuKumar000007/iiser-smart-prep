@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
+import { useLessonViewState } from '../shared/useLessonViewState';
+import { getLessonUserScope, getScopedModuleStorageKey } from '../shared/lessonResumeState';
 import {
   ChevronRight,
   Menu,
@@ -43,47 +45,28 @@ export function Chapter2Redesign({
   conceptTarget = null,
   onOpenQuizExplanation,
   onDismissConceptTarget,
+  isCompleted = false,
 }: Chapter2RedesignProps) {
   // ── State Persistence ──────────────────────────────────────────────────────
-  const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
-    try {
-      if (conceptTarget?.moduleNumber && conceptTarget.moduleNumber >= 1 && conceptTarget.moduleNumber <= CONCEPTS.length) {
-        return conceptTarget.moduleNumber - 1;
-      }
-      if (conceptTarget && !conceptTarget.exactMatch) {
-        return 0;
-      }
-      if (typeof window !== 'undefined') {
-        const urlParams = new URLSearchParams(window.location.search);
-        const conceptParam = urlParams.get('concept');
-        if (conceptParam === '1') return 0;
-        if (conceptParam === '2') return 1;
-        if (conceptParam === '3') return 2;
-      }
-      const saved = localStorage.getItem('chapter2_current_concept');
-      return saved !== null ? parseInt(saved, 10) : 0;
-    } catch {
-      return 0;
-    }
+    const {
+    currentConceptIndex,
+    setCurrentConceptIndex,
+    activeTab,
+    setActiveTab,
+  } = useLessonViewState<Chapter2TabType>({
+    chapterId: 'phy_motion_straight',
+    totalModules: CONCEPTS.length,
+    validTabs: ['read', 'notes', 'formulas', 'concept_map', 'practice'] as const,
+    defaultTab: 'read',
+    isCompleted,
+    conceptTarget,
+    legacyKeysToClear: ['chapter2_current_concept', 'chapter2_active_tab'],
   });
 
-  const [activeTab, setActiveTab] = useState<Chapter2TabType>(() => {
-    if (conceptTarget?.topicId) return 'read';
-    try {
-      const saved = localStorage.getItem('chapter2_active_tab');
-      const validTabs: Chapter2TabType[] = ['read', 'notes', 'formulas', 'concept_map', 'practice'];
-      if (saved && validTabs.includes(saved as Chapter2TabType)) {
-        return saved as Chapter2TabType;
-      }
-      return 'read';
-    } catch {
-      return 'read';
-    }
-  });
-
+  
   const [completedConcepts, setCompletedConcepts] = useState<boolean[]>(() => {
     try {
-      const saved = localStorage.getItem('chapter2_completed_concepts');
+      const saved = localStorage.getItem(getScopedModuleStorageKey('chapter2_completed_concepts', getLessonUserScope()));
       if (saved) return JSON.parse(saved);
       return [false, false, false];
     } catch {
@@ -153,16 +136,10 @@ export function Chapter2Redesign({
   }, [currentConceptIndex]);
 
   // Sync to LocalStorage
+  
+  
   useEffect(() => {
-    localStorage.setItem('chapter2_current_concept', currentConceptIndex.toString());
-  }, [currentConceptIndex]);
-
-  useEffect(() => {
-    localStorage.setItem('chapter2_active_tab', activeTab);
-  }, [activeTab]);
-
-  useEffect(() => {
-    localStorage.setItem('chapter2_completed_concepts', JSON.stringify(completedConcepts));
+    localStorage.setItem(getScopedModuleStorageKey('chapter2_completed_concepts', getLessonUserScope()), JSON.stringify(completedConcepts));
   }, [completedConcepts]);
 
   const handleToggleComplete = (conceptIdx = currentConceptIndex) => {
@@ -186,16 +163,7 @@ export function Chapter2Redesign({
   const currentConcept = CONCEPTS[currentConceptIndex] || CONCEPTS[0];
   const allModulesCompleted = completedCount === CONCEPTS.length;
 
-  useEffect(() => {
-    if (!conceptTarget?.topicId) return;
-    setActiveTab('read');
-    if (conceptTarget.moduleNumber && conceptTarget.moduleNumber >= 1 && conceptTarget.moduleNumber <= CONCEPTS.length) {
-      setCurrentConceptIndex(conceptTarget.moduleNumber - 1);
-    } else if (!conceptTarget.exactMatch) {
-      setCurrentConceptIndex(0);
-    }
-  }, [conceptTarget?.topicId, conceptTarget?.moduleNumber, conceptTarget?.anchorId, conceptTarget?.exactMatch]);
-
+  
   useConceptTargetScroll({
     anchorId: conceptTarget?.anchorId,
     topicId: conceptTarget?.topicId,

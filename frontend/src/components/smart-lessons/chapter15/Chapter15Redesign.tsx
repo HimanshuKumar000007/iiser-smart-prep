@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useLessonViewState } from '../shared/useLessonViewState';
+import { getLessonUserScope, getScopedModuleStorageKey } from '../shared/lessonResumeState';
 import {
   ChevronRight,
   Menu,
@@ -25,43 +27,28 @@ interface Chapter15RedesignProps {
   isCompleted?: boolean;
 }
 
-export const Chapter15Redesign: React.FC<Chapter15RedesignProps> = ({ onNavigate }) => {
+export const Chapter15Redesign: React.FC<Chapter15RedesignProps> = ({ onNavigate,
+  isCompleted = false,
+}) => {
   // ── State Persistence ───────────────────────────────────────────────────
-  const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        const urlParams = new URLSearchParams(window.location.search);
-        const conceptParam = urlParams.get('concept');
-        if (conceptParam) {
-          const parsed = parseInt(conceptParam, 10);
-          if (parsed >= 1 && parsed <= CONCEPTS.length) {
-            return parsed - 1;
-          }
-        }
-      }
-      const saved = localStorage.getItem('chapter15_current_concept');
-      return saved !== null ? parseInt(saved, 10) : 0;
-    } catch {
-      return 0;
-    }
+    const {
+    currentConceptIndex,
+    setCurrentConceptIndex,
+    activeTab,
+    setActiveTab,
+  } = useLessonViewState<Chapter15TabType>({
+    chapterId: 'phy_electrostatics',
+    totalModules: CONCEPTS.length,
+    validTabs: ['read', 'notes', 'formulas', 'concept_map', 'practice'] as const,
+    defaultTab: 'read',
+    isCompleted,
+    legacyKeysToClear: ['chapter15_current_concept', 'chapter15_active_tab'],
   });
 
-  const [activeTab, setActiveTab] = useState<Chapter15TabType>(() => {
-    try {
-      const saved = localStorage.getItem('chapter15_active_tab');
-      const validTabs: Chapter15TabType[] = ['read', 'notes', 'formulas', 'concept_map', 'practice'];
-      if (saved && validTabs.includes(saved as Chapter15TabType)) {
-        return saved as Chapter15TabType;
-      }
-      return 'read';
-    } catch {
-      return 'read';
-    }
-  });
-
+  
   const [completedConcepts, setCompletedConcepts] = useState<boolean[]>(() => {
     try {
-      const saved = localStorage.getItem('chapter15_completed_concepts');
+      const saved = localStorage.getItem(getScopedModuleStorageKey('chapter15_completed_concepts', getLessonUserScope()));
       if (saved) return JSON.parse(saved);
       return Array(CONCEPTS.length).fill(false);
     } catch {
@@ -127,16 +114,6 @@ export const Chapter15Redesign: React.FC<Chapter15RedesignProps> = ({ onNavigate
   const handleSelectConcept = (index: number) => {
     if (index >= 0 && index < CONCEPTS.length) {
       setCurrentConceptIndex(index);
-      try {
-        localStorage.setItem('chapter15_current_concept', index.toString());
-        if (typeof window !== 'undefined') {
-          const url = new URL(window.location.href);
-          url.searchParams.set('concept', (index + 1).toString());
-          window.history.replaceState({}, '', url.toString());
-        }
-      } catch (err) {
-        console.error(err);
-      }
       window.scrollTo({ top: 120, behavior: 'smooth' });
       setIsMobileOutlineOpen(false);
     }
@@ -147,7 +124,7 @@ export const Chapter15Redesign: React.FC<Chapter15RedesignProps> = ({ onNavigate
       const next = [...prev];
       next[index] = !next[index];
       try {
-        localStorage.setItem('chapter15_completed_concepts', JSON.stringify(next));
+        localStorage.setItem(getScopedModuleStorageKey('chapter15_completed_concepts', getLessonUserScope()), JSON.stringify(next));
       } catch (err) {
         console.error(err);
       }
@@ -157,11 +134,6 @@ export const Chapter15Redesign: React.FC<Chapter15RedesignProps> = ({ onNavigate
 
   const handleTabChange = (tab: Chapter15TabType) => {
     setActiveTab(tab);
-    try {
-      localStorage.setItem('chapter15_active_tab', tab);
-    } catch (err) {
-      console.error(err);
-    }
   };
 
   const completedCount = completedConcepts.filter(Boolean).length;

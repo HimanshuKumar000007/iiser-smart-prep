@@ -24,6 +24,7 @@ import { FormulasTab } from './FormulasTab';
 import { ConceptMapTab } from './ConceptMapTab';
 import { PracticeTab } from './PracticeTab';
 import { useModuleCompletion, type ModuleCompletionReport } from '../shared/useModuleCompletion';
+import { useLessonViewState } from '../shared/useLessonViewState';
 import type { ConceptNavigationTarget } from '../../../data/conceptNavigationMap';
 import { useConceptTargetScroll } from '../shared/useConceptTargetScroll';
 import { ConceptTargetBanner } from '../shared/ConceptTargetBanner';
@@ -40,6 +41,8 @@ interface MathSetsRedesignProps {
   onDismissConceptTarget?: () => void;
 }
 
+const MATH_SETS_TABS: readonly MathSetsTabType[] = ['read', 'notes', 'formulas', 'concept_map', 'practice'];
+
 export function MathSetsRedesign({
   onNavigate,
   isCompleted = false,
@@ -49,44 +52,6 @@ export function MathSetsRedesign({
   onOpenQuizExplanation,
   onDismissConceptTarget,
 }: MathSetsRedesignProps) {
-  // ── State Persistence ──────────────────────────────────────────────────────
-  const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
-    try {
-      if (conceptTarget?.moduleNumber && conceptTarget.moduleNumber >= 1 && conceptTarget.moduleNumber <= MATH_SETS_MODULES.length) {
-        return conceptTarget.moduleNumber - 1;
-      }
-      if (conceptTarget && !conceptTarget.exactMatch) {
-        return 0;
-      }
-      if (typeof window !== 'undefined') {
-        const urlParams = new URLSearchParams(window.location.search);
-        const conceptParam = urlParams.get('concept');
-        if (conceptParam) {
-          const parsed = parseInt(conceptParam, 10);
-          if (parsed >= 1 && parsed <= 12) return parsed - 1;
-        }
-      }
-      const saved = localStorage.getItem('math_sets_current_concept');
-      return saved !== null ? parseInt(saved, 10) : 0;
-    } catch {
-      return 0;
-    }
-  });
-
-  const [activeTab, setActiveTab] = useState<MathSetsTabType>(() => {
-    if (conceptTarget?.topicId) return 'read';
-    try {
-      const saved = localStorage.getItem('math_sets_active_tab');
-      const validTabs: MathSetsTabType[] = ['read', 'notes', 'formulas', 'concept_map', 'practice'];
-      if (saved && validTabs.includes(saved as MathSetsTabType)) {
-        return saved as MathSetsTabType;
-      }
-      return 'read';
-    } catch {
-      return 'read';
-    }
-  });
-
   const {
     completedConcepts,
     completedCount,
@@ -94,6 +59,8 @@ export function MathSetsRedesign({
     progressPercentage,
     toggleModuleComplete,
   } = useModuleCompletion({
+    chapterId: 'math_sets',
+    subject: 'Mathematics',
     totalModules: MATH_SETS_MODULES.length,
     completedStorageKey: 'math_sets_completed_concepts',
     conceptStorageKey: 'math_sets_current_concept',
@@ -101,6 +68,22 @@ export function MathSetsRedesign({
     isCompleted,
     onCompletionChange,
     onModuleProgressChange,
+  });
+
+  const {
+    currentConceptIndex,
+    setCurrentConceptIndex,
+    activeTab,
+    setActiveTab,
+  } = useLessonViewState<MathSetsTabType>({
+    chapterId: 'math_sets',
+    totalModules: MATH_SETS_MODULES.length,
+    validTabs: MATH_SETS_TABS,
+    defaultTab: 'read',
+    isCompleted,
+    conceptTarget,
+    completedConcepts,
+    legacyKeysToClear: ['math_sets_current_concept', 'math_sets_active_tab'],
   });
 
   const [isMobileOutlineOpen, setIsMobileOutlineOpen] = useState(false);
@@ -164,15 +147,6 @@ export function MathSetsRedesign({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [currentConceptIndex]);
 
-  // Sync to LocalStorage
-  useEffect(() => {
-    localStorage.setItem('math_sets_current_concept', currentConceptIndex.toString());
-  }, [currentConceptIndex]);
-
-  useEffect(() => {
-    localStorage.setItem('math_sets_active_tab', activeTab);
-  }, [activeTab]);
-
   const handleToggleComplete = (conceptIdx = currentConceptIndex) => {
     toggleModuleComplete(conceptIdx);
   };
@@ -184,16 +158,6 @@ export function MathSetsRedesign({
       window.scrollTo({ top: 120, behavior: 'smooth' });
     }
   };
-
-  useEffect(() => {
-    if (!conceptTarget?.topicId) return;
-    setActiveTab('read');
-    if (conceptTarget.moduleNumber && conceptTarget.moduleNumber >= 1 && conceptTarget.moduleNumber <= MATH_SETS_MODULES.length) {
-      setCurrentConceptIndex(conceptTarget.moduleNumber - 1);
-    } else if (!conceptTarget.exactMatch) {
-      setCurrentConceptIndex(0);
-    }
-  }, [conceptTarget?.topicId, conceptTarget?.moduleNumber, conceptTarget?.anchorId, conceptTarget?.exactMatch]);
 
   useConceptTargetScroll({
     anchorId: conceptTarget?.anchorId,

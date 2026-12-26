@@ -184,7 +184,7 @@ export const EchinodermWvsSvg: React.FC<{
 );
 
 export const CHORDATE_HOTSPOTS: AnatomyHotspot[] = [
-  { id: 'nerve_cord', label: 'Dorsal Hollow Nerve Cord', xPercent: 48, yPercent: 28, role: 'Single hollow tubular ectodermal neural tube lying dorsal to the notochord (non-chordate nerve cords are ventral, solid & double).' },
+  { id: 'nerve_cord', label: 'Dorsal Hollow Nerve Cord', xPercent: 48, yPercent: 28, role: 'Single hollow tubular ectodermal neural tube lying dorsal to the notochord (unlike protostome non-chordates like annelids and arthropods with ventral, solid, double nerve cords; sponges lack a nervous system).' },
   { id: 'notochord', label: 'Notochord', xPercent: 52, yPercent: 46, role: 'Flexible mesodermal supporting rod present at least in embryo (Branchiostoma keeps it head-to-tail for life; vertebrates modify it into vertebral column).' },
   { id: 'gill_slits', label: 'Pharyngeal Gill Slits', xPercent: 28, yPercent: 64, role: 'Paired lateral perforations of the pharynx serving filter feeding or aquatic respiration (embryonic in amniotes).' },
   { id: 'post_anal', label: 'Post-Anal Tail', xPercent: 85, yPercent: 54, role: 'Muscular extension of body axis posterior to the anus aiding propulsion or balance.' },

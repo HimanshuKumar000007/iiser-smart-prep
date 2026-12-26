@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useLessonViewState } from '../shared/useLessonViewState';
+import { getLessonUserScope, getScopedModuleStorageKey } from '../shared/lessonResumeState';
 import {
   ChevronRight,
   Menu,
@@ -34,45 +36,27 @@ const STORAGE_COMPLETED_KEY = 'math_diff_completed_concepts';
 export const MathDiffRedesign: React.FC<MathDiffRedesignProps> = ({
   onNavigate,
   onBack,
+  isCompleted = false,
 }) => {
-  const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        const urlParams = new URLSearchParams(window.location.search);
-        const conceptParam = urlParams.get('concept');
-        if (conceptParam) {
-          const parsed = parseInt(conceptParam, 10);
-          if (parsed >= 1 && parsed <= MATH_DIFF_MODULES.length) return parsed - 1;
-        }
-      }
-      const saved = localStorage.getItem(STORAGE_CONCEPT_KEY);
-      if (saved !== null) {
-        const idx = parseInt(saved, 10);
-        if (!Number.isNaN(idx) && idx >= 0 && idx < MATH_DIFF_MODULES.length) return idx;
-      }
-      return 0;
-    } catch {
-      return 0;
-    }
+    const {
+    currentConceptIndex,
+    setCurrentConceptIndex,
+    activeTab,
+    setActiveTab,
+  } = useLessonViewState<MathDiffTabType>({
+    chapterId: 'math_diff',
+    totalModules: MATH_DIFF_MODULES.length,
+    validTabs: ['read', 'notes', 'formulas', 'concept_map', 'practice'] as const,
+    defaultTab: 'read',
+    isCompleted,
+    legacyKeysToClear: [STORAGE_CONCEPT_KEY, STORAGE_TAB_KEY],
   });
 
-  const [activeTab, setActiveTab] = useState<MathDiffTabType>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_TAB_KEY);
-      const validTabs: MathDiffTabType[] = ['read', 'notes', 'formulas', 'concept_map', 'practice'];
-      if (saved && validTabs.includes(saved as MathDiffTabType)) {
-        return saved as MathDiffTabType;
-      }
-      return 'read';
-    } catch {
-      return 'read';
-    }
-  });
-
+  
   // Preserve previous 12-module boolean completions if migrating to 18 modules
   const [completedConcepts, setCompletedConcepts] = useState<boolean[]>(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_COMPLETED_KEY);
+      const saved = localStorage.getItem(getScopedModuleStorageKey(STORAGE_COMPLETED_KEY, getLessonUserScope()));
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
@@ -153,25 +137,11 @@ export const MathDiffRedesign: React.FC<MathDiffRedesignProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [currentConceptIndex]);
 
+  
+  
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_CONCEPT_KEY, String(currentConceptIndex));
-    } catch {
-      // ignore
-    }
-  }, [currentConceptIndex]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_TAB_KEY, activeTab);
-    } catch {
-      // ignore
-    }
-  }, [activeTab]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_COMPLETED_KEY, JSON.stringify(completedConcepts));
+      localStorage.setItem(getScopedModuleStorageKey(STORAGE_COMPLETED_KEY, getLessonUserScope()), JSON.stringify(completedConcepts));
     } catch {
       // ignore
     }

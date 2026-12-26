@@ -57,7 +57,7 @@ export const Module18Chordates: React.FC = () => {
         headers={['Character', 'Chordates', 'Non-Chordates']}
         rows={[
           ['Notochord', 'Present (embryonic, larval, or lifelong)', 'Absent'],
-          ['Central Nervous System', 'Dorsal, hollow, single tubular', 'Ventral, solid, and double'],
+          ['Central Nervous System', 'Dorsal, hollow, single tubular', 'Absent in sponges; nerve net in cnidarians; ventral, solid, double in annelids & arthropods'],
           ['Pharyngeal Gill Slits', 'Perforated pharynx at least in development', 'Absent (except hemichordates as non-chordate slits)'],
           ['Heart Position', 'Ventral heart (when present)', 'Dorsal (if present)'],
           ['Post-anal Tail', 'Present', 'Absent'],

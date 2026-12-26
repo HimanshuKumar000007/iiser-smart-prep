@@ -870,14 +870,22 @@ export function parseSmartLessonRoute(rawView: string): ParsedSmartLessonRoute {
     ? resolveConceptNavigationTarget({ chapterId: lessonId, topicId: rawTopic })
     : null;
 
+  const hasValidTopicTarget = Boolean(!rawTopic || resolved?.moduleNumber);
+  const validatedModule = hasValidTopicTarget
+    ? (Number.isFinite(explicitModule) && explicitModule > 0
+        ? explicitModule
+        : resolved?.moduleNumber ?? null)
+    : null;
+  const validatedAnchor = hasValidTopicTarget
+    ? (explicitAnchor || resolved?.anchorId || null)
+    : null;
+
   return {
     lessonId,
     startAtQuiz,
     targetTopicId: rawTopic,
-    targetModule: Number.isFinite(explicitModule) && explicitModule > 0
-      ? explicitModule
-      : resolved?.moduleNumber ?? null,
-    targetAnchorId: explicitAnchor || resolved?.anchorId || null,
+    targetModule: validatedModule,
+    targetAnchorId: validatedAnchor,
     targetQuestionId: rawQuestion,
   };
 }

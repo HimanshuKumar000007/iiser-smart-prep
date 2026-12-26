@@ -121,7 +121,7 @@ export const Module12Gymnosperms: React.FC = () => {
             <>
               <div className="font-bold text-amber-300">Pinus — Branched Conifer, Mycorrhizae &amp; Compact Male/Female Cones</div>
               <p className="text-slate-300">
-                <ScientificName genus="Pinus" /> roots depend obligatorily on ectomycorrhizal fungi to absorb mineral nutrients. Both pollen-bearing male cones and woody ovulate female cones develop on the same branched sporophyte, releasing winged pollen grains dispersed by wind.
+                <ScientificName genus="Pinus" /> roots form mutualistic ectomycorrhizal fungal associations that greatly enhance mineral nutrient absorption, water uptake, and seedling establishment. Both pollen-bearing male cones and woody ovulate female cones develop on the same branched sporophyte, releasing winged pollen grains dispersed by wind.
               </p>
             </>
           )}

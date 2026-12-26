@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
+import { useLessonViewState } from '../shared/useLessonViewState';
+import { getLessonUserScope, getScopedModuleStorageKey } from '../shared/lessonResumeState';
 import {
   ChevronRight,
   Menu,
@@ -32,43 +34,28 @@ interface Chapter4RedesignProps {
   isCompleted?: boolean;
 }
 
-export function Chapter4Redesign({ onNavigate }: Chapter4RedesignProps) {
+export function Chapter4Redesign({ onNavigate,
+  isCompleted = false,
+}: Chapter4RedesignProps) {
   // ── State Persistence ──────────────────────────────────────────────────────
-  const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        const urlParams = new URLSearchParams(window.location.search);
-        const conceptParam = urlParams.get('concept');
-        if (conceptParam) {
-          const parsed = parseInt(conceptParam, 10);
-          if (parsed >= 1 && parsed <= CONCEPTS.length) {
-            return parsed - 1;
-          }
-        }
-      }
-      const saved = localStorage.getItem('chapter4_current_concept');
-      return saved !== null ? parseInt(saved, 10) : 0;
-    } catch {
-      return 0;
-    }
+    const {
+    currentConceptIndex,
+    setCurrentConceptIndex,
+    activeTab,
+    setActiveTab,
+  } = useLessonViewState<Chapter4TabType>({
+    chapterId: 'phy_mechanics',
+    totalModules: CONCEPTS.length,
+    validTabs: ['read', 'notes', 'formulas', 'concept_map', 'practice'] as const,
+    defaultTab: 'read',
+    isCompleted,
+    legacyKeysToClear: ['chapter4_current_concept', 'chapter4_active_tab'],
   });
 
-  const [activeTab, setActiveTab] = useState<Chapter4TabType>(() => {
-    try {
-      const saved = localStorage.getItem('chapter4_active_tab');
-      const validTabs: Chapter4TabType[] = ['read', 'notes', 'formulas', 'concept_map', 'practice'];
-      if (saved && validTabs.includes(saved as Chapter4TabType)) {
-        return saved as Chapter4TabType;
-      }
-      return 'read';
-    } catch {
-      return 'read';
-    }
-  });
-
+  
   const [completedConcepts, setCompletedConcepts] = useState<boolean[]>(() => {
     try {
-      const saved = localStorage.getItem('chapter4_completed_concepts');
+      const saved = localStorage.getItem(getScopedModuleStorageKey('chapter4_completed_concepts', getLessonUserScope()));
       if (saved) return JSON.parse(saved);
       return Array(CONCEPTS.length).fill(false);
     } catch {
@@ -131,9 +118,7 @@ export function Chapter4Redesign({ onNavigate }: Chapter4RedesignProps) {
   // Save to localStorage
   useEffect(() => {
     try {
-      localStorage.setItem('chapter4_current_concept', currentConceptIndex.toString());
-      localStorage.setItem('chapter4_active_tab', activeTab);
-      localStorage.setItem('chapter4_completed_concepts', JSON.stringify(completedConcepts));
+      localStorage.setItem(getScopedModuleStorageKey('chapter4_completed_concepts', getLessonUserScope()), JSON.stringify(completedConcepts));
     } catch (e) {
       console.error('Error saving chapter4 state to localStorage:', e);
     }

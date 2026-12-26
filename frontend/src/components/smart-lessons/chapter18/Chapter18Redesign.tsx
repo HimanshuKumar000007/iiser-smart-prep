@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useLessonViewState } from '../shared/useLessonViewState';
+import { getLessonUserScope, getScopedModuleStorageKey } from '../shared/lessonResumeState';
 import {
   ChevronRight,
   Menu,
@@ -25,43 +27,28 @@ interface Chapter18RedesignProps {
   isCompleted?: boolean;
 }
 
-export const Chapter18Redesign: React.FC<Chapter18RedesignProps> = ({ onNavigate }) => {
+export const Chapter18Redesign: React.FC<Chapter18RedesignProps> = ({ onNavigate,
+  isCompleted = false,
+}) => {
   // ── State Persistence ───────────────────────────────────────────────────
-  const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        const urlParams = new URLSearchParams(window.location.search);
-        const conceptParam = urlParams.get('concept');
-        if (conceptParam) {
-          const parsed = parseInt(conceptParam, 10);
-          if (parsed >= 1 && parsed <= CONCEPTS.length) {
-            return parsed - 1;
-          }
-        }
-      }
-      const saved = localStorage.getItem('chapter18_current_concept');
-      return saved !== null ? parseInt(saved, 10) : 0;
-    } catch {
-      return 0;
-    }
+    const {
+    currentConceptIndex,
+    setCurrentConceptIndex,
+    activeTab,
+    setActiveTab,
+  } = useLessonViewState<Chapter18TabType>({
+    chapterId: 'phy_moving_charges',
+    totalModules: CONCEPTS.length,
+    validTabs: ['read', 'notes', 'formulas', 'concept_map', 'practice'] as const,
+    defaultTab: 'read',
+    isCompleted,
+    legacyKeysToClear: ['chapter18_current_concept', 'chapter18_active_tab'],
   });
 
-  const [activeTab, setActiveTab] = useState<Chapter18TabType>(() => {
-    try {
-      const saved = localStorage.getItem('chapter18_active_tab');
-      const validTabs: Chapter18TabType[] = ['read', 'notes', 'formulas', 'concept_map', 'practice'];
-      if (saved && validTabs.includes(saved as Chapter18TabType)) {
-        return saved as Chapter18TabType;
-      }
-      return 'read';
-    } catch {
-      return 'read';
-    }
-  });
-
+  
   const [completedConcepts, setCompletedConcepts] = useState<boolean[]>(() => {
     try {
-      const saved = localStorage.getItem('chapter18_completed_concepts');
+      const saved = localStorage.getItem(getScopedModuleStorageKey('chapter18_completed_concepts', getLessonUserScope()));
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length === CONCEPTS.length) {
@@ -99,17 +86,7 @@ export const Chapter18Redesign: React.FC<Chapter18RedesignProps> = ({ onNavigate
   };
 
   // Sync currentConceptIndex with URL query parameter
-  useEffect(() => {
-    try {
-      const url = new URL(window.location.href);
-      url.searchParams.set('concept', (currentConceptIndex + 1).toString());
-      window.history.replaceState({}, '', url.toString());
-      localStorage.setItem('chapter18_current_concept', currentConceptIndex.toString());
-    } catch (err) {
-      console.error(err);
-    }
-  }, [currentConceptIndex]);
-
+  
   // Track scroll percentage
   useEffect(() => {
     const handleScroll = () => {
@@ -161,7 +138,7 @@ export const Chapter18Redesign: React.FC<Chapter18RedesignProps> = ({ onNavigate
       const next = [...prev];
       next[index] = !next[index];
       try {
-        localStorage.setItem('chapter18_completed_concepts', JSON.stringify(next));
+        localStorage.setItem(getScopedModuleStorageKey('chapter18_completed_concepts', getLessonUserScope()), JSON.stringify(next));
       } catch (err) {
         console.error(err);
       }
@@ -171,11 +148,6 @@ export const Chapter18Redesign: React.FC<Chapter18RedesignProps> = ({ onNavigate
 
   const handleTabChange = (tab: Chapter18TabType) => {
     setActiveTab(tab);
-    try {
-      localStorage.setItem('chapter18_active_tab', tab);
-    } catch (err) {
-      console.error(err);
-    }
   };
 
   const completedCount = completedConcepts.filter(Boolean).length;

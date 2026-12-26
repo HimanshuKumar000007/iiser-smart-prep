@@ -329,24 +329,43 @@ function DashboardApp() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const returnToParam = params.get('returnTo');
+    let urlChanged = false;
+    const url = new URL(window.location.href);
+    for (const staleKey of ['concept', 'topic', 'module', 'anchor', 'question', 'tab', 'chapter']) {
+      if (url.searchParams.has(staleKey)) {
+        url.searchParams.delete(staleKey);
+        urlChanged = true;
+      }
+    }
+
     if (returnToParam && !entitlement.loading) {
       const allowedViews = ['dashboard', 'path', 'smart_lessons', 'mock_tests', 'pyqs', 'analytics', 'subscription', 'settings', 'support', 'feedback', 'feedback_full', 'contact', 'terms', 'privacy'];
-      const isValid = returnToParam === 'weak_areas' || returnToParam === 'ai_doubt_solver' || returnToParam === 'ai_tutor' ||
-        allowedViews.some(v => returnToParam === v || returnToParam.startsWith(v + ':') || returnToParam.startsWith(v + '/'));
-      
-      if (isValid) {
-        const url = new URL(window.location.href);
-        url.searchParams.delete('returnTo');
-        window.history.replaceState({}, '', url.toString());
+      const cleanReturn = returnToParam.startsWith('/') ? returnToParam.slice(1) : returnToParam;
+      const isValid =
+        cleanReturn === 'weak_areas' ||
+        cleanReturn === 'ai_doubt_solver' ||
+        cleanReturn === 'ai_tutor' ||
+        cleanReturn.startsWith('smart-lessons/') ||
+        cleanReturn.startsWith('lesson_reader:') ||
+        allowedViews.some(v => cleanReturn === v || cleanReturn.startsWith(v + ':') || cleanReturn.startsWith(v + '/'));
 
-        if (returnToParam === 'weak_areas' || returnToParam === 'dashboard' || returnToParam === 'path' || returnToParam === 'analytics' || returnToParam.split(':')[0] === 'pyqs') {
-          localStorage.setItem('dashboard_current_view', returnToParam);
-        } else if (returnToParam.split(':')[0] === 'mock_tests') {
+      if (isValid) {
+        url.searchParams.delete('returnTo');
+        urlChanged = true;
+        const normalizedTarget = returnToParam.startsWith('/smart-lessons/') ? returnToParam : cleanReturn;
+
+        if (normalizedTarget === 'weak_areas' || normalizedTarget === 'dashboard' || normalizedTarget === 'path' || normalizedTarget === 'analytics' || normalizedTarget.split(':')[0] === 'pyqs') {
+          localStorage.setItem('dashboard_current_view', normalizedTarget);
+        } else if (normalizedTarget.split(':')[0] === 'mock_tests') {
           // Reload in the library so a saved attempt can be resumed without reopening a dialog.
           localStorage.setItem('dashboard_current_view', 'mock_tests');
         }
-        setCurrentView(returnToParam);
+        setCurrentView(normalizedTarget);
       }
+    }
+
+    if (urlChanged) {
+      window.history.replaceState({}, '', url.toString());
     }
   }, [entitlement.isPro, entitlement.loading]);
 
@@ -411,6 +430,24 @@ function DashboardApp() {
     setCurrentView(view);
     localStorage.setItem('dashboard_current_view', view);
     Analytics.trackViewChanged(view);
+
+    // Strip stale lesson query parameters (concept, topic, module, anchor, question, tab, chapter)
+    // from window.location.search on view transitions so switching chapters never inherits stale params.
+    if (typeof window !== 'undefined' && window.location.search) {
+      const currentParams = new URLSearchParams(window.location.search);
+      let stripped = false;
+      for (const staleKey of ['concept', 'topic', 'module', 'anchor', 'question', 'tab', 'chapter']) {
+        if (currentParams.has(staleKey)) {
+          currentParams.delete(staleKey);
+          stripped = true;
+        }
+      }
+      if (stripped) {
+        const nextQuery = currentParams.toString();
+        const cleanedUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ''}${window.location.hash || ''}`;
+        window.history.replaceState(null, '', cleanedUrl);
+      }
+    }
 
     // A completed lesson or test can change the plan. Local panel switches cannot.
     const backToLessons = view.startsWith('smart_lessons') &&
@@ -508,6 +545,7 @@ function DashboardApp() {
               )}
             >
               <SmartLesson
+                key={lessonId}
                 entitlement={entitlement}
                 onNavigate={handleNavigate}
                 lessonId={lessonId}

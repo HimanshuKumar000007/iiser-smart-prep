@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
+import { useLessonViewState } from '../shared/useLessonViewState';
+import { getLessonUserScope, getScopedModuleStorageKey } from '../shared/lessonResumeState';
 import {
   ChevronRight,
   Menu,
@@ -31,41 +33,28 @@ interface MathComplexRedesignProps {
   isCompleted?: boolean;
 }
 
-export function MathComplexRedesign({ onNavigate }: MathComplexRedesignProps) {
+export function MathComplexRedesign({ onNavigate,
+  isCompleted = false,
+}: MathComplexRedesignProps) {
   // ── State Persistence ─────────────────────────────────────────────────────────────
-  const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        const urlParams = new URLSearchParams(window.location.search);
-        const conceptParam = urlParams.get('concept');
-        if (conceptParam) {
-          const parsed = parseInt(conceptParam, 10);
-          if (parsed >= 1 && parsed <= 12) return parsed - 1;
-        }
-      }
-      const saved = localStorage.getItem('math_complex_current_concept');
-      return saved !== null ? parseInt(saved, 10) : 0;
-    } catch {
-      return 0;
-    }
+    const {
+    currentConceptIndex,
+    setCurrentConceptIndex,
+    activeTab,
+    setActiveTab,
+  } = useLessonViewState<MathComplexTabType>({
+    chapterId: 'math_complex',
+    totalModules: MATH_COMPLEX_MODULES.length,
+    validTabs: ['read', 'notes', 'formulas', 'concept_map', 'practice'] as const,
+    defaultTab: 'read',
+    isCompleted,
+    legacyKeysToClear: ['math_complex_current_concept', 'math_complex_active_tab'],
   });
 
-  const [activeTab, setActiveTab] = useState<MathComplexTabType>(() => {
-    try {
-      const saved = localStorage.getItem('math_complex_active_tab');
-      const validTabs: MathComplexTabType[] = ['read', 'notes', 'formulas', 'concept_map', 'practice'];
-      if (saved && validTabs.includes(saved as MathComplexTabType)) {
-        return saved as MathComplexTabType;
-      }
-      return 'read';
-    } catch {
-      return 'read';
-    }
-  });
-
+  
   const [completedConcepts, setCompletedConcepts] = useState<boolean[]>(() => {
     try {
-      const saved = localStorage.getItem('math_complex_completed_concepts');
+      const saved = localStorage.getItem(getScopedModuleStorageKey('math_complex_completed_concepts', getLessonUserScope()));
       if (saved) return JSON.parse(saved);
       return new Array(12).fill(false);
     } catch {
@@ -135,16 +124,10 @@ export function MathComplexRedesign({ onNavigate }: MathComplexRedesignProps) {
   }, [currentConceptIndex]);
 
   // Sync to LocalStorage
+  
+  
   useEffect(() => {
-    localStorage.setItem('math_complex_current_concept', currentConceptIndex.toString());
-  }, [currentConceptIndex]);
-
-  useEffect(() => {
-    localStorage.setItem('math_complex_active_tab', activeTab);
-  }, [activeTab]);
-
-  useEffect(() => {
-    localStorage.setItem('math_complex_completed_concepts', JSON.stringify(completedConcepts));
+    localStorage.setItem(getScopedModuleStorageKey('math_complex_completed_concepts', getLessonUserScope()), JSON.stringify(completedConcepts));
   }, [completedConcepts]);
 
   const handleToggleComplete = (conceptIdx = currentConceptIndex) => {

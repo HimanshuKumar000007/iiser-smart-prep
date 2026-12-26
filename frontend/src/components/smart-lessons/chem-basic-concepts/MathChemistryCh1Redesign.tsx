@@ -19,6 +19,7 @@ import { FormulasTab } from './FormulasTab';
 import { ConceptMapTab } from './ConceptMapTab';
 import { PracticeTab } from './PracticeTab';
 import { useModuleCompletion, type ModuleCompletionReport } from '../shared/useModuleCompletion';
+import { useLessonViewState } from '../shared/useLessonViewState';
 import type { ConceptNavigationTarget } from '../../../data/conceptNavigationMap';
 import { useConceptTargetScroll } from '../shared/useConceptTargetScroll';
 import { ConceptTargetBanner } from '../shared/ConceptTargetBanner';
@@ -41,6 +42,8 @@ const STORAGE_CONCEPT_KEY = 'chem_ch1_current_concept';
 const STORAGE_TAB_KEY = 'chem_ch1_active_tab';
 const STORAGE_COMPLETED_KEY = 'chem_ch1_completed_concepts';
 
+const CHEM_CH1_TABS: readonly ChemCh1TabType[] = ['read', 'notes', 'formulas', 'concept_map', 'practice'];
+
 export const MathChemistryCh1Redesign: React.FC<MathChemistryCh1RedesignProps> = ({
   onNavigate,
   onBack,
@@ -51,53 +54,14 @@ export const MathChemistryCh1Redesign: React.FC<MathChemistryCh1RedesignProps> =
   onOpenQuizExplanation,
   onDismissConceptTarget,
 }) => {
-  const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
-    try {
-      if (conceptTarget?.moduleNumber && conceptTarget.moduleNumber >= 1 && conceptTarget.moduleNumber <= CHEM_CH1_MODULES.length) {
-        return conceptTarget.moduleNumber - 1;
-      }
-      if (conceptTarget && !conceptTarget.exactMatch) {
-        return 0;
-      }
-      if (typeof window !== 'undefined') {
-        const urlParams = new URLSearchParams(window.location.search);
-        const conceptParam = urlParams.get('concept');
-        if (conceptParam) {
-          const parsed = parseInt(conceptParam, 10);
-          if (parsed >= 1 && parsed <= CHEM_CH1_MODULES.length) return parsed - 1;
-        }
-      }
-      const saved = localStorage.getItem(STORAGE_CONCEPT_KEY);
-      if (saved !== null) {
-        const idx = parseInt(saved, 10);
-        if (!Number.isNaN(idx) && idx >= 0 && idx < CHEM_CH1_MODULES.length) return idx;
-      }
-      return 0;
-    } catch {
-      return 0;
-    }
-  });
-
-  const [activeTab, setActiveTab] = useState<ChemCh1TabType>(() => {
-    if (conceptTarget?.topicId) return 'read';
-    try {
-      const saved = localStorage.getItem(STORAGE_TAB_KEY);
-      const validTabs: ChemCh1TabType[] = ['read', 'notes', 'formulas', 'concept_map', 'practice'];
-      if (saved && validTabs.includes(saved as ChemCh1TabType)) {
-        return saved as ChemCh1TabType;
-      }
-      return 'read';
-    } catch {
-      return 'read';
-    }
-  });
-
   const {
     completedConcepts,
     completedCount,
     progressPercentage,
     toggleModuleComplete,
   } = useModuleCompletion({
+    chapterId: 'chem_basic_concepts',
+    subject: 'Chemistry',
     totalModules: CHEM_CH1_MODULES.length,
     completedStorageKey: STORAGE_COMPLETED_KEY,
     conceptStorageKey: STORAGE_CONCEPT_KEY,
@@ -105,6 +69,22 @@ export const MathChemistryCh1Redesign: React.FC<MathChemistryCh1RedesignProps> =
     isCompleted,
     onCompletionChange,
     onModuleProgressChange,
+  });
+
+  const {
+    currentConceptIndex,
+    setCurrentConceptIndex,
+    activeTab,
+    setActiveTab,
+  } = useLessonViewState<ChemCh1TabType>({
+    chapterId: 'chem_basic_concepts',
+    totalModules: CHEM_CH1_MODULES.length,
+    validTabs: CHEM_CH1_TABS,
+    defaultTab: 'read',
+    isCompleted,
+    conceptTarget,
+    completedConcepts,
+    legacyKeysToClear: [STORAGE_CONCEPT_KEY, STORAGE_TAB_KEY],
   });
 
   const [isMobileOutlineOpen, setIsMobileOutlineOpen] = useState(false);
@@ -177,32 +157,6 @@ export const MathChemistryCh1Redesign: React.FC<MathChemistryCh1RedesignProps> =
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [currentConceptIndex]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_CONCEPT_KEY, String(currentConceptIndex));
-    } catch {
-      // ignore
-    }
-  }, [currentConceptIndex]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_TAB_KEY, activeTab);
-    } catch {
-      // ignore
-    }
-  }, [activeTab]);
-
-  useEffect(() => {
-    if (!conceptTarget?.topicId) return;
-    setActiveTab('read');
-    if (conceptTarget.moduleNumber && conceptTarget.moduleNumber >= 1 && conceptTarget.moduleNumber <= CHEM_CH1_MODULES.length) {
-      setCurrentConceptIndex(conceptTarget.moduleNumber - 1);
-    } else if (!conceptTarget.exactMatch) {
-      setCurrentConceptIndex(0);
-    }
-  }, [conceptTarget?.topicId, conceptTarget?.moduleNumber, conceptTarget?.anchorId, conceptTarget?.exactMatch]);
 
   useConceptTargetScroll({
     anchorId: conceptTarget?.anchorId,

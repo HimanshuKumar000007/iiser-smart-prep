@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useLessonViewState } from '../shared/useLessonViewState';
+import { getLessonUserScope, getScopedModuleStorageKey } from '../shared/lessonResumeState';
 import {
   BookOpen,
   FileText,
@@ -41,31 +43,24 @@ export const Chapter28Redesign: React.FC<Chapter28RedesignProps> = ({
   isCompleted: initialCompleted,
   onNavigate,
 }) => {
-  const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
-    try {
-      const saved = localStorage.getItem('chapter28_current_concept');
-      const parsed = saved ? parseInt(saved, 10) : 0;
-      return parsed >= 0 && parsed < CONCEPTS.length ? parsed : 0;
-    } catch {
-      return 0;
-    }
+    const {
+    currentConceptIndex,
+    setCurrentConceptIndex,
+    activeTab,
+    setActiveTab,
+  } = useLessonViewState<Chapter28TabType>({
+    chapterId: 'phy_semiconductor',
+    totalModules: CONCEPTS.length,
+    validTabs: ['read', 'notes', 'formulas', 'concept_map', 'practice'] as const,
+    defaultTab: 'read',
+    isCompleted: Boolean(initialCompleted),
+    legacyKeysToClear: ['chapter28_current_concept', 'chapter28_active_tab'],
   });
 
-  const [activeTab, setActiveTab] = useState<Chapter28TabType>(() => {
-    try {
-      const saved = localStorage.getItem('chapter28_active_tab') as Chapter28TabType;
-      if (['read', 'notes', 'formulas', 'concept_map', 'practice'].includes(saved)) {
-        return saved;
-      }
-      return 'read';
-    } catch {
-      return 'read';
-    }
-  });
-
+  
   const [completedConcepts, setCompletedConcepts] = useState<boolean[]>(() => {
     try {
-      const saved = localStorage.getItem('chapter28_completed_concepts');
+      const saved = localStorage.getItem(getScopedModuleStorageKey('chapter28_completed_concepts', getLessonUserScope()));
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length === CONCEPTS.length) {
@@ -138,16 +133,10 @@ export const Chapter28Redesign: React.FC<Chapter28RedesignProps> = ({
   }, [currentConceptIndex]);
 
   // Sync state to LocalStorage
+  
+  
   useEffect(() => {
-    localStorage.setItem('chapter28_current_concept', currentConceptIndex.toString());
-  }, [currentConceptIndex]);
-
-  useEffect(() => {
-    localStorage.setItem('chapter28_active_tab', activeTab);
-  }, [activeTab]);
-
-  useEffect(() => {
-    localStorage.setItem('chapter28_completed_concepts', JSON.stringify(completedConcepts));
+    localStorage.setItem(getScopedModuleStorageKey('chapter28_completed_concepts', getLessonUserScope()), JSON.stringify(completedConcepts));
   }, [completedConcepts]);
 
   const toggleConceptCompleted = (idx = currentConceptIndex) => {

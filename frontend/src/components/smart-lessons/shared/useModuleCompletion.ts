@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { getApiBase } from '../../../lib/utils';
+import {
+  clearLegacyLessonStorage,
+  getLessonUserScope,
+  getScopedModuleStorageKey,
+} from './lessonResumeState';
 
 const OWNER_KEY = 'smartprep_lesson_storage_owner';
 
@@ -20,9 +25,7 @@ export function ensureLessonStorageOwner(keysToClear: string[]): void {
     const current = activeOwnerToken();
     const stored = localStorage.getItem(OWNER_KEY);
     if (stored && stored !== current) {
-      for (const k of keysToClear) {
-        localStorage.removeItem(k);
-      }
+      clearLegacyLessonStorage(keysToClear);
     }
     if (current !== 'anonymous') {
       localStorage.setItem(OWNER_KEY, current);
@@ -196,10 +199,12 @@ export function useModuleCompletion({
   onModuleProgressChange,
 }: UseModuleCompletionOptions) {
   const effectiveLegacyCount = Math.min(totalModules, Math.max(0, legacyModuleCount));
+  const userScope = getLessonUserScope();
+  const scopedCompletedStorageKey = getScopedModuleStorageKey(completedStorageKey, userScope);
 
   const [completedConcepts, setCompletedConcepts] = useState<boolean[]>(() => {
-    ensureLessonStorageOwner([completedStorageKey, conceptStorageKey, tabStorageKey]);
-    const localStates = readStoredCompletedModules(completedStorageKey, totalModules);
+    ensureLessonStorageOwner([completedStorageKey, scopedCompletedStorageKey, conceptStorageKey, tabStorageKey]);
+    const localStates = readStoredCompletedModules(scopedCompletedStorageKey, totalModules);
     return mergeModuleStates({
       totalModules,
       legacyModuleCount: effectiveLegacyCount,
@@ -264,7 +269,7 @@ export function useModuleCompletion({
               next.length === prev.length && next.every((val, idx) => val === prev[idx]);
             if (same) return prev;
             try {
-              localStorage.setItem(completedStorageKey, JSON.stringify(next));
+              localStorage.setItem(scopedCompletedStorageKey, JSON.stringify(next));
             } catch {
               // Ignore storage errors
             }
@@ -280,7 +285,7 @@ export function useModuleCompletion({
     return () => {
       cancelled = true;
     };
-  }, [chapterId, totalModules, effectiveLegacyCount, isCompleted, completedStorageKey]);
+  }, [chapterId, totalModules, effectiveLegacyCount, isCompleted, scopedCompletedStorageKey]);
 
   // Sync only when backend completion flips true (or flips from true -> false).
   useEffect(() => {
@@ -297,7 +302,7 @@ export function useModuleCompletion({
         const same = next.length === prev.length && next.every((val, i) => val === prev[i]);
         if (same) return prev;
         try {
-          localStorage.setItem(completedStorageKey, JSON.stringify(next));
+          localStorage.setItem(scopedCompletedStorageKey, JSON.stringify(next));
         } catch {
           // Ignore storage write failures.
         }
@@ -308,13 +313,13 @@ export function useModuleCompletion({
       const next = new Array(totalModules).fill(false);
       setCompletedConcepts(next);
       try {
-        localStorage.setItem(completedStorageKey, JSON.stringify(next));
+        localStorage.setItem(scopedCompletedStorageKey, JSON.stringify(next));
       } catch {
         // Ignore storage write failures.
       }
     }
     prevIsCompletedRef.current = isCompleted;
-  }, [isCompleted, totalModules, effectiveLegacyCount, completedStorageKey, initialServerIndices]);
+  }, [isCompleted, totalModules, effectiveLegacyCount, scopedCompletedStorageKey, initialServerIndices]);
 
   const completedCount = completedConcepts.filter(Boolean).length;
   const allModulesCompleted = totalModules > 0 && completedCount === totalModules;
@@ -366,7 +371,7 @@ export function useModuleCompletion({
       const next = normalizeBoolArray(prev, totalModules);
       next[index] = !next[index];
       try {
-        localStorage.setItem(completedStorageKey, JSON.stringify(next));
+        localStorage.setItem(scopedCompletedStorageKey, JSON.stringify(next));
       } catch {
         // Ignore storage write failures.
       }
@@ -382,7 +387,7 @@ export function useModuleCompletion({
       if (next[index] === value) return prev;
       next[index] = value;
       try {
-        localStorage.setItem(completedStorageKey, JSON.stringify(next));
+        localStorage.setItem(scopedCompletedStorageKey, JSON.stringify(next));
       } catch {
         // Ignore storage write failures.
       }

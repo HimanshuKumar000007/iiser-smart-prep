@@ -7,12 +7,14 @@ import {
   resolveConceptNavigationTarget,
 } from '../../data/conceptNavigationMap';
 import { QuizMathText } from './shared/QuizMathText';
+import { getOptionLabel, toDisplayIndex } from './chapterQuizOptions';
 import { cn } from '../../lib/utils';
 
 interface QuizAnswerReviewProps {
   questions: QuizQuestion[];
   selectedAnswers: (number | null)[];
   questionTimes: number[];
+  optionOrders?: Record<string, number[]>;
   accuracyPct: number;
   correctCount?: number;
   masteryScore?: number;
@@ -28,6 +30,7 @@ export const QuizAnswerReview: React.FC<QuizAnswerReviewProps> = ({
   questions,
   selectedAnswers,
   questionTimes,
+  optionOrders,
   accuracyPct,
   correctCount,
   masteryScore,
@@ -236,30 +239,42 @@ export const QuizAnswerReview: React.FC<QuizAnswerReviewProps> = ({
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                    {!isCorrect && (
-                      <div className="rounded-lg bg-rose-500/10 border border-rose-500/20 px-3 py-2 text-rose-200">
-                        <span className="block text-[10px] uppercase font-bold text-rose-300/80 mb-0.5">
-                          Your answer
-                        </span>
-                        {isSkipped || selected === null ? (
-                          <span className="italic text-white/60">Skipped</span>
-                        ) : (
-                          <span>
-                            {['A', 'B', 'C', 'D'][selected]}.{' '}
-                            <QuizMathText text={question.options[selected] || ''} />
-                          </span>
-                        )}
-                      </div>
-                    )}
-                    <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 text-emerald-200">
-                      <span className="block text-[10px] uppercase font-bold text-emerald-300/80 mb-0.5">
-                        Correct answer
-                      </span>
-                      <span>
-                        {['A', 'B', 'C', 'D'][question.correctAnswerIndex]}.{' '}
-                        <QuizMathText text={question.options[question.correctAnswerIndex] || ''} />
-                      </span>
-                    </div>
+                    {(() => {
+                      const order = optionOrders?.[question.id];
+                      const optCount = question.options.length;
+                      const selectedDisplayIdx =
+                        selected !== null ? (toDisplayIndex(order, selected, optCount) ?? selected) : null;
+                      const correctDisplayIdx =
+                        toDisplayIndex(order, question.correctAnswerIndex, optCount) ?? question.correctAnswerIndex;
+                      return (
+                        <>
+                          {!isCorrect && (
+                            <div className="rounded-lg bg-rose-500/10 border border-rose-500/20 px-3 py-2 text-rose-200">
+                              <span className="block text-[10px] uppercase font-bold text-rose-300/80 mb-0.5">
+                                Your answer
+                              </span>
+                              {isSkipped || selected === null || selectedDisplayIdx === null ? (
+                                <span className="italic text-white/60">Skipped</span>
+                              ) : (
+                                <span>
+                                  {getOptionLabel(selectedDisplayIdx)}.{' '}
+                                  <QuizMathText text={question.options[selected] || ''} />
+                                </span>
+                              )}
+                            </div>
+                          )}
+                          <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 text-emerald-200">
+                            <span className="block text-[10px] uppercase font-bold text-emerald-300/80 mb-0.5">
+                              Correct answer
+                            </span>
+                            <span>
+                              {getOptionLabel(correctDisplayIdx)}.{' '}
+                              <QuizMathText text={question.options[question.correctAnswerIndex] || ''} />
+                            </span>
+                          </div>
+                        </>
+                      );
+                    })()}
                   </div>
 
                   <div className="text-xs text-white/65 leading-relaxed bg-white/[0.02] rounded-lg px-3 py-2 border border-white/5 space-y-1.5">

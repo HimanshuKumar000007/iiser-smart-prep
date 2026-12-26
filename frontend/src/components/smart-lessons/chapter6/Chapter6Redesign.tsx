@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
+import { useLessonViewState } from '../shared/useLessonViewState';
+import { getLessonUserScope, getScopedModuleStorageKey } from '../shared/lessonResumeState';
 import {
   ChevronRight,
   Menu,
@@ -32,43 +34,28 @@ interface Chapter6RedesignProps {
   isCompleted?: boolean;
 }
 
-export function Chapter6Redesign({ onNavigate }: Chapter6RedesignProps) {
+export function Chapter6Redesign({ onNavigate,
+  isCompleted = false,
+}: Chapter6RedesignProps) {
   // ── State Persistence ──────────────────────────────────────────────────────
-  const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        const urlParams = new URLSearchParams(window.location.search);
-        const conceptParam = urlParams.get('concept');
-        if (conceptParam) {
-          const parsed = parseInt(conceptParam, 10);
-          if (parsed >= 1 && parsed <= CONCEPTS.length) {
-            return parsed - 1;
-          }
-        }
-      }
-      const saved = localStorage.getItem('chapter6_current_concept');
-      return saved !== null ? parseInt(saved, 10) : 0;
-    } catch {
-      return 0;
-    }
+    const {
+    currentConceptIndex,
+    setCurrentConceptIndex,
+    activeTab,
+    setActiveTab,
+  } = useLessonViewState<Chapter6TabType>({
+    chapterId: 'phy_rotation',
+    totalModules: CONCEPTS.length,
+    validTabs: ['read', 'notes', 'formulas', 'concept_map', 'practice'] as const,
+    defaultTab: 'read',
+    isCompleted,
+    legacyKeysToClear: ['chapter6_current_concept', 'chapter6_active_tab'],
   });
 
-  const [activeTab, setActiveTab] = useState<Chapter6TabType>(() => {
-    try {
-      const saved = localStorage.getItem('chapter6_active_tab');
-      const validTabs: Chapter6TabType[] = ['read', 'notes', 'formulas', 'concept_map', 'practice'];
-      if (saved && validTabs.includes(saved as Chapter6TabType)) {
-        return saved as Chapter6TabType;
-      }
-      return 'read';
-    } catch {
-      return 'read';
-    }
-  });
-
+  
   const [completedConcepts, setCompletedConcepts] = useState<boolean[]>(() => {
     try {
-      const saved = localStorage.getItem('chapter6_completed_concepts');
+      const saved = localStorage.getItem(getScopedModuleStorageKey('chapter6_completed_concepts', getLessonUserScope()));
       if (saved) return JSON.parse(saved);
       return Array(CONCEPTS.length).fill(false);
     } catch {
@@ -136,16 +123,6 @@ export function Chapter6Redesign({ onNavigate }: Chapter6RedesignProps) {
   const handleSelectConcept = (index: number) => {
     if (index >= 0 && index < CONCEPTS.length) {
       setCurrentConceptIndex(index);
-      try {
-        localStorage.setItem('chapter6_current_concept', index.toString());
-        if (typeof window !== 'undefined') {
-          const url = new URL(window.location.href);
-          url.searchParams.set('concept', (index + 1).toString());
-          window.history.replaceState({}, '', url.toString());
-        }
-      } catch (err) {
-        console.error(err);
-      }
       window.scrollTo({ top: 120, behavior: 'smooth' });
       setIsMobileOutlineOpen(false);
     }
@@ -156,7 +133,7 @@ export function Chapter6Redesign({ onNavigate }: Chapter6RedesignProps) {
       const next = [...prev];
       next[index] = !next[index];
       try {
-        localStorage.setItem('chapter6_completed_concepts', JSON.stringify(next));
+        localStorage.setItem(getScopedModuleStorageKey('chapter6_completed_concepts', getLessonUserScope()), JSON.stringify(next));
       } catch (err) {
         console.error(err);
       }
@@ -166,11 +143,6 @@ export function Chapter6Redesign({ onNavigate }: Chapter6RedesignProps) {
 
   const handleTabChange = (tab: Chapter6TabType) => {
     setActiveTab(tab);
-    try {
-      localStorage.setItem('chapter6_active_tab', tab);
-    } catch (err) {
-      console.error(err);
-    }
   };
 
   const completedCount = completedConcepts.filter(Boolean).length;

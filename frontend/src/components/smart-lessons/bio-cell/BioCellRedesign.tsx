@@ -18,6 +18,9 @@ import { NotesTab } from './NotesTab';
 import { FormulasTab } from './FormulasTab';
 import { ConceptMapTab } from './ConceptMapTab';
 import { PracticeTab } from './PracticeTab';
+import { useModuleCompletion, type ModuleCompletionReport } from '../shared/useModuleCompletion';
+import { useLessonViewState } from '../shared/useLessonViewState';
+import type { ConceptNavigationTarget } from '../../../data/conceptNavigationMap';
 
 export type BioCh03TabType = 'read' | 'notes' | 'formulas' | 'concept_map' | 'practice';
 
@@ -26,67 +29,55 @@ export interface BioCellRedesignProps {
   onNavigate?: (view: string) => void;
   onBack?: () => void;
   isCompleted?: boolean;
+  onCompletionChange?: (completed: boolean) => void;
+  onModuleProgressChange?: (progress: ModuleCompletionReport) => void;
+  conceptTarget?: ConceptNavigationTarget | null;
 }
 
 const STORAGE_CONCEPT_KEY = 'bio_ch03_current_concept';
 const STORAGE_TAB_KEY = 'bio_ch03_active_tab';
 const STORAGE_COMPLETED_KEY = 'bio_ch03_completed_concepts';
+const BIO_CH03_TABS: readonly BioCh03TabType[] = ['read', 'notes', 'formulas', 'concept_map', 'practice'];
 
 export const BioCellRedesign: React.FC<BioCellRedesignProps> = ({
   onNavigate,
   onBack,
+  isCompleted = false,
+  onCompletionChange,
+  onModuleProgressChange,
+  conceptTarget = null,
 }) => {
-  const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        const urlParams = new URLSearchParams(window.location.search);
-        const conceptParam = urlParams.get('concept');
-        if (conceptParam) {
-          const parsed = parseInt(conceptParam, 10);
-          if (parsed >= 1 && parsed <= BIO_CH03_MODULES.length) return parsed - 1;
-        }
-      }
-      const saved = localStorage.getItem(STORAGE_CONCEPT_KEY);
-      if (saved !== null) {
-        const idx = parseInt(saved, 10);
-        if (!Number.isNaN(idx) && idx >= 0 && idx < BIO_CH03_MODULES.length) return idx;
-      }
-      return 0;
-    } catch {
-      return 0;
-    }
+  const {
+    completedConcepts,
+    completedCount,
+    progressPercentage,
+    toggleModuleComplete,
+  } = useModuleCompletion({
+    chapterId: 'bio_cell',
+    subject: 'Biology',
+    totalModules: BIO_CH03_MODULES.length,
+    completedStorageKey: STORAGE_COMPLETED_KEY,
+    conceptStorageKey: STORAGE_CONCEPT_KEY,
+    tabStorageKey: STORAGE_TAB_KEY,
+    isCompleted,
+    onCompletionChange,
+    onModuleProgressChange,
   });
 
-  const [activeTab, setActiveTab] = useState<BioCh03TabType>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_TAB_KEY);
-      const validTabs: BioCh03TabType[] = ['read', 'notes', 'formulas', 'concept_map', 'practice'];
-      if (saved && validTabs.includes(saved as BioCh03TabType)) {
-        return saved as BioCh03TabType;
-      }
-      return 'read';
-    } catch {
-      return 'read';
-    }
-  });
-
-  const [completedConcepts, setCompletedConcepts] = useState<boolean[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_COMPLETED_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          const padded = new Array(BIO_CH03_MODULES.length).fill(false);
-          for (let i = 0; i < Math.min(parsed.length, padded.length); i++) {
-            padded[i] = Boolean(parsed[i]);
-          }
-          return padded;
-        }
-      }
-      return new Array(BIO_CH03_MODULES.length).fill(false);
-    } catch {
-      return new Array(BIO_CH03_MODULES.length).fill(false);
-    }
+  const {
+    currentConceptIndex,
+    setCurrentConceptIndex,
+    activeTab,
+    setActiveTab,
+  } = useLessonViewState<BioCh03TabType>({
+    chapterId: 'bio_cell',
+    totalModules: BIO_CH03_MODULES.length,
+    validTabs: BIO_CH03_TABS,
+    defaultTab: 'read',
+    isCompleted,
+    conceptTarget,
+    completedConcepts,
+    legacyKeysToClear: [STORAGE_CONCEPT_KEY, STORAGE_TAB_KEY],
   });
 
   const [isMobileOutlineOpen, setIsMobileOutlineOpen] = useState(false);
@@ -125,39 +116,8 @@ export const BioCellRedesign: React.FC<BioCellRedesignProps> = ({
   };
 
   const handleToggleComplete = (index: number) => {
-    setCompletedConcepts((prev) => {
-      const next = [...prev];
-      next[index] = !next[index];
-      return next;
-    });
+    toggleModuleComplete(index);
   };
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_CONCEPT_KEY, String(currentConceptIndex));
-    } catch {
-      // ignore
-    }
-  }, [currentConceptIndex]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_TAB_KEY, activeTab);
-    } catch {
-      // ignore
-    }
-  }, [activeTab]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_COMPLETED_KEY, JSON.stringify(completedConcepts));
-    } catch {
-      // ignore
-    }
-  }, [completedConcepts]);
-
-  const completedCount = completedConcepts.filter(Boolean).length;
-  const progressPercentage = Math.round((completedCount / BIO_CH03_MODULES.length) * 100);
 
   const tabItems: {
     id: BioCh03TabType;

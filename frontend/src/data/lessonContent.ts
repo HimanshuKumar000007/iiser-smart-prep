@@ -16123,7 +16123,7 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
     examTraps: [
       {
         trap: 'Lichens Composition',
-        warning: 'Lichens are symbiotic associations between alga (phycobiont - provides food) and fungus (mycobiont - provides shelter/absorption). They are highly sensitive to SO2 pollution and act as pollution indicators.'
+        warning: 'Lichens are mutualistic associations between an algal/cyanobacterial photobiont (fixes food) and a fungal mycobiont (provides water, minerals, and shelter). Many lichen species are sensitive to atmospheric pollution—particularly sulphur dioxide (SO₂)—though tolerance varies among species.'
       }
     ],
     questionPattern: [
@@ -16137,180 +16137,180 @@ export const DETAILED_LESSONS: Record<string, DetailedLessonContent> = {
         topicId: 'binomial-nomenclature-rules',
         difficulty: 'easy' as const,
         estimatedTimeSeconds: 45,
-        question: 'Which of the following is written correctly according to the rules of binomial nomenclature?',
-        options: ['Homo sapiens (italicized, Genus capitalized, species lowercase)', 'Homo Sapiens', 'homo Sapiens', 'homo sapiens'],
+        question: 'Which of the following scientific names follows the standard rules of binomial nomenclature when printed in italics?',
+        options: ['Homo sapiens', 'Homo Sapiens', 'homo Sapiens', 'homo sapiens'],
         correctAnswerIndex: 0,
-        explanation: 'According to binomial nomenclature: scientific names are in italics (or underlined if handwritten). The first word (Genus) starts with a capital letter, and the second word (specific epithet/species) starts with a small letter.'
+        explanation: 'According to binomial nomenclature: biological names are Latinised and printed in italics (or underlined separately when handwritten). The genus name starts with a capital letter and the specific epithet starts with a lowercase letter.'
       },
       {
         id: 'bio_diversity-q2',
         topicId: 'whittaker-five-kingdom-criteria',
         difficulty: 'easy' as const,
         estimatedTimeSeconds: 45,
-        question: 'Which of the following organisms is NOT included in Whittaker\'s five-kingdom classification?',
+        question: 'Which of the following is NOT placed under any kingdom in Whittaker\'s five-kingdom classification?',
         options: ['Viruses', 'Bacteria', 'Blue-green algae', 'Mucor'],
         correctAnswerIndex: 0,
-        explanation: 'Acellular organisms like viruses, viroids, prions, and symbiotic associations like lichens are not classified under Whittaker\'s five-kingdom classification system.'
+        explanation: 'Acellular entities such as viruses, viroids, and prions—as well as symbiotic lichens—are excluded from Whittaker\'s five-kingdom classification. Bacteria and blue-green algae (cyanobacteria) belong to Monera, while Mucor belongs to Fungi.'
       },
       {
         id: 'bio_diversity-q3',
         topicId: 'lichen-pollution-indicator',
         difficulty: 'easy' as const,
         estimatedTimeSeconds: 45,
-        question: 'Lichens are well known as sensitive indicators of air pollution, especially for the presence of:',
-        options: ['Sulfur dioxide (SO₂)', 'Carbon monoxide (CO)', 'Carbon dioxide (CO₂)', 'Nitrous oxide (N₂O)'],
+        question: 'Many lichen species fail to survive in polluted urban air and act as biological air-quality indicators especially for atmospheric:',
+        options: ['Sulphur dioxide (SO₂)', 'Carbon monoxide (CO)', 'Carbon dioxide (CO₂)', 'Nitrous oxide (N₂O)'],
         correctAnswerIndex: 0,
-        explanation: 'Lichens do not grow in polluted areas because they are highly sensitive to sulfur dioxide (SO2) in the air. Thus, they serve as excellent natural air quality indicators.'
+        explanation: 'Many lichen species are sensitive to atmospheric pollution, particularly sulphur dioxide (SO₂), which damages chlorophyll and metabolism in the algal partner. Sensitivity varies between species (crustose lichens often tolerate higher levels than fruticose lichens), making lichen diversity useful for biomonitoring.'
       },
       {
         id: 'bio_diversity-q4',
         topicId: 'monera-cell-wall-chitin',
         difficulty: 'medium' as const,
         estimatedTimeSeconds: 90,
-        question: 'An organism is unicellular, eukaryotic, has a cell wall containing cellulose, and is autotrophic. In which kingdom should it be placed according to Whittaker\'s system?',
+        question: 'An organism is unicellular, eukaryotic, possesses a cellulose cell wall, and is autotrophic. In which kingdom is it placed under Whittaker\'s system?',
         options: ['Protista', 'Plantae', 'Monera', 'Fungi'],
         correctAnswerIndex: 0,
-        explanation: 'Whittaker placed all unicellular eukaryotic organisms in the kingdom Protista. Algae like Chlamydomonas and Chlorella, although plant-like, are classified under Protista if unicellular. Hence, unicellular + eukaryotic = Protista.'
+        explanation: 'Whittaker placed all single-celled eukaryotes under kingdom Protista. Unicellular photosynthetic eukaryotes such as Chlamydomonas and Chlorella were therefore brought into Protista regardless of cell wall composition.'
       },
       {
         id: 'bio_diversity-q5',
         topicId: 'bryophyte-amphibians-plant',
         difficulty: 'medium' as const,
         estimatedTimeSeconds: 75,
-        question: 'Why are bryophytes called the \'amphibians of the plant kingdom\'?',
-        options: ['They live in soil but depend on water for sexual reproduction (sperm motility).', 'They can live both on land and in water easily.', 'They look like amphibians.', 'They undergo metamorphosis.'],
+        question: 'Why are bryophytes often called the \'amphibians of the plant kingdom\'?',
+        options: ['They grow in moist soil habitats yet depend on external water for flagellated sperm transfer during sexual reproduction.', 'They spend equal juvenile and adult stages submerged in marine water.', 'They possess vascular xylem tracheids specialised exclusively for marshlands.', 'They lack chlorophyll and switch between aquatic and terrestrial animal hosts.'],
         correctAnswerIndex: 0,
-        explanation: 'Bryophytes are terrestrial plants that live in damp, shady habitats. However, they require water for sexual reproduction because their male gametes (antherozooids) are flagellated and must swim through water to reach the female gametophyte.'
+        explanation: 'Bryophytes live on moist soil, rocks, or bark, but require an external film of water for fertilisation because their antherozoids (male gametes) are biflagellate and must swim to the archegonium.'
       },
       {
         id: 'bio_diversity-q6',
         topicId: 'pteridophyte-vascular-cryptogams',
         difficulty: 'medium' as const,
         estimatedTimeSeconds: 90,
-        question: 'The first terrestrial plants to possess vascular tissues (xylem and phloem) are:',
+        question: 'The earliest terrestrial plants to possess true vascular tissues (xylem and phloem) are:',
         options: ['Pteridophytes', 'Bryophytes', 'Gymnosperms', 'Angiosperms'],
         correctAnswerIndex: 0,
-        explanation: 'Pteridophytes (ferns, horsetails) are the first terrestrial plants to possess vascular tissues (xylem and phloem). Bryophytes lack vascular tissues. Gymnosperms and Angiosperms evolved vascular tissues later.'
+        explanation: 'Pteridophytes (ferns and horsetails) are the earliest terrestrial plants (tracheophytes) to possess xylem and phloem. Bryophytes lack true vascular tissues, while gymnosperms and angiosperms inherited and elaborated vascular tissues through ancestral vascular plant evolution.'
       },
       {
         id: 'bio_diversity-q7',
         topicId: 'gymnosperm-mycorrhiza-pinus',
         difficulty: 'medium' as const,
         estimatedTimeSeconds: 90,
-        question: 'Pinus seeds cannot germinate and establish without the presence of mycorrhizae. This is because of:',
-        options: ['An obligate symbiotic association between Pinus roots and fungi.', 'Fungi providing nitrogen fixation directly.', 'Seed coat being too hard.', 'Chemical inhibition by the soil.'],
+        question: 'How do ectomycorrhizal fungal associations support Pinus in forest ecosystems?',
+        options: ['Fungal hyphae enlarge the root absorptive zone for mineral nutrient absorption, water uptake, and seedling establishment.', 'Fungal mycelia supply all organic carbon by replacing needle photosynthesis in mature trees.', 'Fungal spores replace ovules and carry out double fertilisation inside pine cones.', 'Fungal filaments prevent nitrogen fixation while blocking water entry across root hairs.'],
         correctAnswerIndex: 0,
-        explanation: 'Pinus roots have an obligate association with mycorrhizal fungi. The fungus assists in water and mineral absorption from the soil. Without this association, Pinus seeds fail to germinate and establish.'
+        explanation: 'Pinus forms mutualistic ectomycorrhizal associations between its roots and fungal hyphae. Although Pinus seeds germinate under suitable moisture and temperature, mycorrhizae substantially enhance phosphate and mineral nutrient absorption, water uptake, and successful seedling establishment.'
       },
       {
         id: 'bio_diversity-q8',
         topicId: 'animal-chordates-notochord',
         difficulty: 'medium' as const,
         estimatedTimeSeconds: 90,
-        question: 'Which of the following is a primary characteristic feature of all chordates?',
-        options: ['Presence of a dorsal hollow nerve cord, notochord, and paired pharyngeal gill slits.', 'Presence of a ventral nerve cord.', 'Presence of a three-chambered heart.', 'Warm-blooded nature (homeothermy).'],
+        question: 'Which combination of characters is diagnostic of phylum Chordata at some stage of the life cycle?',
+        options: ['Dorsal hollow nerve cord, notochord, paired pharyngeal gill slits, and post-anal tail.', 'Ventral solid double nerve cord, jointed chitinous appendages, and open haemocoel.', 'Calcareous dermal ossicles, water vascular system, and pentamerous adult symmetry.', 'Cellular-level body plan, flagellated choanocytes, and silica or spongin skeleton.'],
         correctAnswerIndex: 0,
-        explanation: 'Chordates are characterized by three diagnostic features: a dorsal hollow nerve cord, a notochord, and paired pharyngeal gill slits. Non-chordates have a ventral, solid, double nerve cord and lack a notochord.'
+        explanation: 'Chordates are diagnosed by a dorsal hollow single nerve cord, a supporting notochord, paired pharyngeal gill slits, and a post-anal tail (with a ventral heart). Nervous systems vary greatly across non-chordates—from absent in sponges and a diffuse nerve net in cnidarians to a ventral, solid, double nerve cord in annelids and arthropods—and non-chordates always lack a notochord.'
       },
       {
         id: 'bio_diversity-q9',
         topicId: 'arthropoda-exoskeleton-chitin',
         difficulty: 'medium' as const,
         estimatedTimeSeconds: 75,
-        question: 'The chitinous exoskeleton is a characteristic feature of which animal phylum?',
+        question: 'A jointed chitinous exoskeleton secreted over an epidermal layer is a characteristic feature of which phylum?',
         options: ['Arthropoda', 'Mollusca', 'Annelida', 'Echinodermata'],
         correctAnswerIndex: 0,
-        explanation: 'Arthropods (insects, crustaceans) possess a hard, protective exoskeleton composed of chitin (a nitrogenous polysaccharide) that they shed periodically (ecdysis/molting) to grow.'
+        explanation: 'Arthropods possess a rigid, protective cuticle/exoskeleton rich in chitin (a nitrogenous polysaccharide) with jointed appendages, which must be periodically moulted (ecdysis) for growth—distinct from the calcareous shells of molluscs or dermal ossicles of echinoderms.'
       },
       {
         id: 'bio_diversity-q10',
         topicId: 'platyhelminthes-flame-cells',
         difficulty: 'medium' as const,
         estimatedTimeSeconds: 90,
-        question: 'Flame cells (protonephridia) are the specialized excretory structures found in:',
+        question: 'Flame cells (protonephridia) are specialised osmoregulatory and excretory structures found in:',
         options: ['Platyhelminthes (flatworms)', 'Aschelminthes (roundworms)', 'Annelida', 'Arthropoda'],
         correctAnswerIndex: 0,
-        explanation: 'Platyhelminthes (flatworms like Planaria, Tapeworm, Liver fluke) have specialized cells called flame cells (protonephridia) that help in osmoregulation and excretion.'
+        explanation: 'Platyhelminthes (such as Planaria, Taenia, and Fasciola) possess specialised protonephridial flame cells that maintain osmotic balance and remove metabolic wastes.'
       },
       {
         id: 'bio_diversity-q11',
         topicId: 'coelenterata-cnidocytes-stinger',
         difficulty: 'medium' as const,
         estimatedTimeSeconds: 90,
-        question: 'Cnidarians (Coelenterates) are named so due to the presence of:',
-        options: ['Cnidoblasts/cnidocytes containing stinging capsules (nematocysts) on tentacles.', 'Coelenteron cavity.', 'Metagenesis lifecycle.', 'Calcareous skeleton.'],
+        question: 'Coelenterates such as Hydra and Aurelia capture prey and defend against predators using specialised stinging cells on their tentacles called:',
+        options: ['Cnidoblasts (cnidocytes) containing nematocysts', 'Choanocytes (collar cells) with flagellar collars', 'Solenocytes (flame cells) with ciliary tufts', 'Colloblasts secreting non-venomous adhesive'],
         correctAnswerIndex: 0,
-        explanation: 'The name Cnidaria is derived from cnidocytes (which contain stinging capsules called nematocysts) present on the tentacles and the body, used for anchorage, defense, and capture of prey.'
+        explanation: 'Phylum Coelenterata (Cnidaria) derives its alternative name from cnidocytes/cnidoblasts containing venomous stinging capsules (nematocysts) on tentacles and body wall for prey capture, anchorage, and defence. Choanocytes characterise Porifera, flame cells characterise Platyhelminthes, and colloblasts characterise Ctenophora.'
       },
       {
         id: 'bio_diversity-q12',
         topicId: 'fungi-ascomycetes-yeast',
         difficulty: 'medium' as const,
         estimatedTimeSeconds: 90,
-        question: 'Which of the following fungi is unicellular and reproduces by budding?',
+        question: 'Which of the following ascomycete fungi is predominantly unicellular and commonly reproduces asexually by budding?',
         options: ['Saccharomyces (Yeast)', 'Penicillium', 'Albugo', 'Agaricus'],
         correctAnswerIndex: 0,
-        explanation: 'Yeast (Saccharomyces cerevisiae) is a unicellular fungus belonging to Ascomycetes. It reproduces non-sexually through budding, unlike most multicellular filamentous fungi.'
+        explanation: 'Saccharomyces cerevisiae (brewer\'s/baker\'s yeast) is a unicellular fungus classified under Ascomycetes that reproduces asexually primarily through budding, unlike filamentous mycelial forms such as Penicillium.'
       },
       {
         id: 'bio_diversity-q13',
         topicId: 'alternation-generations-haplodiplontic',
         difficulty: 'hard' as const,
         estimatedTimeSeconds: 120,
-        question: 'Which of the following algae shows a diplontic life cycle, which is an exception to the general haplontic life cycle of algae?',
+        question: 'Which of the following algae exhibits a diplontic life cycle, differing from the typical haplontic life cycle seen in most algae?',
         options: ['Fucus', 'Volvox', 'Spirogyra', 'Chlamydomonas'],
         correctAnswerIndex: 0,
-        explanation: 'Most algae have a haplontic life cycle (gametophyte dominant, zygotic meiosis). However, Fucus (a brown alga) exhibits a diplontic life cycle where the diploid sporophyte is the dominant, independent phase, and meiosis occurs during gametogenesis.'
+        explanation: 'Most algae (including Volvox, Spirogyra, and Chlamydomonas) follow a haplontic life cycle with zygotic meiosis. Fucus (a marine brown alga) follows a diplontic life cycle in which the diploid sporophyte is dominant and meiosis is gametic.'
       },
       {
         id: 'bio_diversity-q14',
         topicId: 'radial-bilateral-symmetry-larva',
         difficulty: 'hard' as const,
         estimatedTimeSeconds: 120,
-        question: 'Which animal phylum exhibits radial symmetry in adults but bilateral symmetry in their larval stages?',
+        question: 'Which animal phylum exhibits pentamerous radial symmetry in adults yet bilateral symmetry in free-swimming larvae?',
         options: ['Echinodermata', 'Coelenterata', 'Mollusca', 'Ctenophora'],
         correctAnswerIndex: 0,
-        explanation: 'Adult echinoderms (like starfish) show pentamerous radial symmetry, which is a secondary adaptation to a sessile or slow-moving benthic lifestyle. However, their larvae are free-swimming and exhibit bilateral symmetry, reflecting chordate/bilateral ancestry.'
+        explanation: 'Adult echinoderms (such as Asterias) display secondary pentamerous radial symmetry adapted to a benthic lifestyle, whereas their free-swimming larvae are bilaterally symmetrical—reflecting bilateral evolutionary ancestry and the common deuterostome ancestry shared by echinoderms and chordates.'
       },
       {
         id: 'bio_diversity-q15',
         topicId: 'coelom-types-pseudocoelom',
         difficulty: 'hard' as const,
         estimatedTimeSeconds: 120,
-        question: 'A pseudocoelom (body cavity not lined by mesoderm, instead mesoderm is present as scattered pouches) is characteristic of which phylum?',
+        question: 'A pseudocoelom (body cavity not lined continuously by mesoderm, with mesoderm occurring instead as scattered pouches) is characteristic of:',
         options: ['Aschelminthes (Nematoda)', 'Platyhelminthes', 'Annelida', 'Arthropoda'],
         correctAnswerIndex: 0,
-        explanation: 'In Aschelminthes (roundworms like Ascaris), the body cavity is not completely lined by mesoderm. Instead, the mesoderm is scattered as pouches between the ectoderm and endoderm. This is called a pseudocoelom.'
+        explanation: 'In Aschelminthes (roundworms like Ascaris), the blastocoel persists as a fluid-filled pseudocoelom where mesoderm occurs in scattered pouches between ectoderm and endoderm rather than forming a complete peritoneal lining.'
       },
       {
         id: 'bio_diversity-q16',
         topicId: 'metagenesis-obelia-lifecycle',
         difficulty: 'hard' as const,
         estimatedTimeSeconds: 120,
-        question: 'In Obelia (a cnidarian), metagenesis refers to alternation of generations between polyps and medusae. Which of the following is correct?',
-        options: ['Polyps produce medusae asexually, and medusae produce polyps sexually.', 'Polyps produce medusae sexually, and medusae produce polyps asexually.', 'Both phases are haploid.', 'Medusae are sessile and polyps are free-swimming.'],
+        question: 'In Obelia (a hydrozoan coelenterate), metagenesis describes alternation of generations between polyps and medusae. Which statement is accurate?',
+        options: ['Sessile polyps produce free-swimming medusae asexually by budding, whereas medusae produce polyps sexually via gametes.', 'Medusae produce sessile polyps asexually by budding, whereas polyps produce medusae sexually.', 'Both polyps and medusae are strictly haploid and divide solely by binary fission.', 'Polyps are free-swimming gamete producers whereas medusae remain permanently benthic.'],
         correctAnswerIndex: 0,
-        explanation: 'Metagenesis in Obelia involves: Polyps (sessile, asexual stage) produce medusae (free-swimming, sexual stage) asexually through budding. Medusae release gametes which fertilize to form a zygote, developing into a planula larva that settles to form a new polyp (sexual reproduction).'
+        explanation: 'In Obelia, diploid sessile polyps bud off free-swimming medusae asexually; mature medusae release haploid gametes whose fusion yields a zygote and ciliated planula larva that develops into a new polyp colony sexually.'
       },
       {
         id: 'bio_diversity-q17',
         topicId: 'fungi-dikaryophase-basidio',
         difficulty: 'hard' as const,
         estimatedTimeSeconds: 120,
-        question: 'A distinct dikaryotic phase (n + n, two nuclei per cell) during sexual reproduction is prominent in:',
-        options: ['Ascomycetes and Basidiodomycetes', 'Phycomycetes and Ascomycetes', 'Phycomycetes and Basidiodomycetes', 'Deuteromycetes'],
+        question: 'A distinct dikaryotic phase (n + n, two unfused genetically distinct haploid nuclei per hyphal cell) is characteristic of which fungal classes?',
+        options: ['Ascomycetes and Basidiomycetes', 'Phycomycetes and Ascomycetes', 'Phycomycetes and Basidiomycetes', 'Oomycetes and Deuteromycetes'],
         correctAnswerIndex: 0,
-        explanation: 'In Phycomycetes, plasmogamy is immediately followed by karyogamy to form a diploid zygote (2n). In Ascomycetes and Basidiomycetes, karyogamy is delayed, resulting in an intervening dikaryotic stage (n+n) where cells contain two haploid nuclei.'
+        explanation: 'While lower fungi (Phycomycetes) generally show immediate karyogamy following plasmogamy, Ascomycetes and Basidiomycetes exhibit a distinct intervening dikaryophase (n + n) prior to nuclear fusion.'
       },
       {
         id: 'bio_diversity-q18',
         topicId: 'taxonomic-key-couplet-lead',
         difficulty: 'hard' as const,
         estimatedTimeSeconds: 120,
-        question: 'In taxonomic keys, a pair of contrasting characters is called a __________, and each statement in the key is called a __________.',
-        options: ['couplet, lead', 'lead, couplet', 'taxa, category', 'genus, species'],
+        question: 'In dichotomous taxonomic keys, each pair of contrasting characters is called a __________, and each individual statement within the key is called a __________.',
+        options: ['couplet, lead', 'lead, couplet', 'taxon, category', 'genus, specific epithet'],
         correctAnswerIndex: 0,
-        explanation: 'A key is an analytical tool for identifying plants and animals based on similarities and differences. The keys are based on contrasting characters in a pair called a couplet. Each individual statement in a key is called a lead.'
+        explanation: 'Analytical taxonomic keys are organised into pairs of contrasting characters called couplets; selecting the matching option from each statement (known as a lead) progressively narrows identification.'
       }
     ]
   },

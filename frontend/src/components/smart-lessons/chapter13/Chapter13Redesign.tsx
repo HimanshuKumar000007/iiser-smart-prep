@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
+import { useLessonViewState } from '../shared/useLessonViewState';
+import { getLessonUserScope, getScopedModuleStorageKey } from '../shared/lessonResumeState';
 import {
   ChevronRight,
   Menu,
@@ -25,43 +27,28 @@ interface Chapter13RedesignProps {
   isCompleted?: boolean;
 }
 
-export function Chapter13Redesign({ onNavigate }: Chapter13RedesignProps) {
+export function Chapter13Redesign({ onNavigate,
+  isCompleted = false,
+}: Chapter13RedesignProps) {
   // ── State Persistence ───────────────────────────────────────────────────
-  const [currentConceptIndex, setCurrentConceptIndex] = useState<number>(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        const urlParams = new URLSearchParams(window.location.search);
-        const conceptParam = urlParams.get('concept');
-        if (conceptParam) {
-          const parsed = parseInt(conceptParam, 10);
-          if (parsed >= 1 && parsed <= CONCEPTS.length) {
-            return parsed - 1;
-          }
-        }
-      }
-      const saved = localStorage.getItem('chapter13_current_concept');
-      return saved !== null ? parseInt(saved, 10) : 0;
-    } catch {
-      return 0;
-    }
+    const {
+    currentConceptIndex,
+    setCurrentConceptIndex,
+    activeTab,
+    setActiveTab,
+  } = useLessonViewState<Chapter13TabType>({
+    chapterId: 'phy_oscillations',
+    totalModules: CONCEPTS.length,
+    validTabs: ['read', 'notes', 'formulas', 'concept_map', 'practice'] as const,
+    defaultTab: 'read',
+    isCompleted,
+    legacyKeysToClear: ['chapter13_current_concept', 'chapter13_active_tab'],
   });
 
-  const [activeTab, setActiveTab] = useState<Chapter13TabType>(() => {
-    try {
-      const saved = localStorage.getItem('chapter13_active_tab');
-      const validTabs: Chapter13TabType[] = ['read', 'notes', 'formulas', 'concept_map', 'practice'];
-      if (saved && validTabs.includes(saved as Chapter13TabType)) {
-        return saved as Chapter13TabType;
-      }
-      return 'read';
-    } catch {
-      return 'read';
-    }
-  });
-
+  
   const [completedConcepts, setCompletedConcepts] = useState<boolean[]>(() => {
     try {
-      const saved = localStorage.getItem('chapter13_completed_concepts');
+      const saved = localStorage.getItem(getScopedModuleStorageKey('chapter13_completed_concepts', getLessonUserScope()));
       if (saved) return JSON.parse(saved);
       return Array(CONCEPTS.length).fill(false);
     } catch {
@@ -127,16 +114,6 @@ export function Chapter13Redesign({ onNavigate }: Chapter13RedesignProps) {
   const handleSelectConcept = (index: number) => {
     if (index >= 0 && index < CONCEPTS.length) {
       setCurrentConceptIndex(index);
-      try {
-        localStorage.setItem('chapter13_current_concept', index.toString());
-        if (typeof window !== 'undefined') {
-          const url = new URL(window.location.href);
-          url.searchParams.set('concept', (index + 1).toString());
-          window.history.replaceState({}, '', url.toString());
-        }
-      } catch (err) {
-        console.error(err);
-      }
       window.scrollTo({ top: 120, behavior: 'smooth' });
       setIsMobileOutlineOpen(false);
     }
@@ -147,7 +124,7 @@ export function Chapter13Redesign({ onNavigate }: Chapter13RedesignProps) {
       const next = [...prev];
       next[index] = !next[index];
       try {
-        localStorage.setItem('chapter13_completed_concepts', JSON.stringify(next));
+        localStorage.setItem(getScopedModuleStorageKey('chapter13_completed_concepts', getLessonUserScope()), JSON.stringify(next));
       } catch (err) {
         console.error(err);
       }
@@ -157,11 +134,6 @@ export function Chapter13Redesign({ onNavigate }: Chapter13RedesignProps) {
 
   const handleTabChange = (tab: Chapter13TabType) => {
     setActiveTab(tab);
-    try {
-      localStorage.setItem('chapter13_active_tab', tab);
-    } catch (err) {
-      console.error(err);
-    }
   };
 
   const completedCount = completedConcepts.filter(Boolean).length;
