@@ -525,8 +525,7 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
   const hasHistoricalMiss = (w) => Boolean(
     w && (
       (w.incorrectCount ?? w.wrong ?? 0) > 0 ||
-      (w.skippedCount ?? w.unanswered ?? 0) > 0 ||
-      Number(w.accuracy ?? 100) < 100
+      (!w.isSkippedOnly && Number(w.unanswered ?? w.skippedCount ?? 0) === 0 && Number(w.accuracy ?? 100) < 100)
     )
   );
   const recentlyResolvedConcepts = chTopicsWeak
@@ -649,9 +648,9 @@ function evaluateChapterMastery(chapterId, catEntry, chAna, parentAttempts, weak
     latestAttemptWrong
   };
 
-  // Derive active (unresolved) weak concept count — resolved topics do NOT act as active gaps
+  // Derive active (unresolved) weak concept count — resolved or purely skipped topics NEVER act as active gaps
   const activeWeakConceptsForChapter = chTopicsWeak.filter(
-    t => !isTopicResolvedInLatest(t) && ((t.incorrectCount ?? t.wrong ?? 0) > 0 || t.accuracy < 100)
+    t => !t.isSkippedOnly && !isTopicResolvedInLatest(t) && ((t.incorrectCount ?? t.wrong ?? 0) > 0 || (Number(t.unanswered ?? t.skippedCount ?? 0) === 0 && t.accuracy < 100))
   ).length;
   const finalizeMastery = (payload) => {
     const canon = buildCanonicalMasteryView({

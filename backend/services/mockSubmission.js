@@ -1,9 +1,31 @@
 const { createClient } = require("@supabase/supabase-js");
+const { resolveAuthoritativeMockAnswer } = require("./mockPaperRegistry");
+const { computeIatMarks, ASSESSMENT_TYPES } = require("./assessmentClassifier");
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
   process.env.SUPABASE_SERVICE_ROLE_KEY
 );
+
+function isMissingColumnError(err) {
+  if (!err) return false;
+  const code = String(err.code || "");
+  const msg = String(err.message || err.details || err.hint || "").toLowerCase();
+  return code === "42703" || code === "PGRST204" || (msg.includes("column") && msg.includes("does not exist")) || msg.includes("schema cache");
+}
+
+async function insertWithOptionalMetadata(table, rows, optionalKeys) {
+  const { error } = await supabase.from(table).insert(rows);
+  if (!error) return null;
+  if (!isMissingColumnError(error)) return error;
+  const stripped = rows.map((row) => {
+    const copy = { ...row };
+    for (const k of optionalKeys) delete copy[k];
+    return copy;
+  });
+  const { error: retryErr } = await supabase.from(table).insert(stripped);
+  return retryErr || null;
+}
 
 async function submitMock(userId, payload) {
   const {
@@ -82,6 +104,9 @@ async function submitMock(userId, payload) {
       return {
         mockResultId: existingParent.id,
         score: existingParent.score,
+        marks: existingParent.marks ?? computeIatMarks(correct, wrong),
+        maxMarks: totalQuestions * 4,
+        assessmentType: existingParent.assessment_type || ASSESSMENT_TYPES.FULL_MOCK,
         totalQuestions,
         accuracy,
         correct,
@@ -94,44 +119,48 @@ async function submitMock(userId, payload) {
     }
   }
 
-  // 3. Calculate statistics
-  const totalQuestions = answers.length;
+  // 3. Authoritatively resolve & grade answers against server mock registry
+  const gradedAnswers = answers.map((ans, idx) => resolveAuthoritativeMockAnswer(mockId, ans, idx));
+
+  const totalQuestions = gradedAnswers.length;
   let correct = 0;
   let wrong = 0;
   let skipped = 0;
   let totalTimeSeconds = 0;
 
-  for (const ans of answers) {
-    const isAnswered = ans.selectedAnswer !== null && ans.selectedAnswer !== undefined && ans.selectedAnswer !== -1;
-    if (!isAnswered) {
+  for (const ans of gradedAnswers) {
+    if (ans.isSkipped) {
       skipped++;
-    } else if (ans.selectedAnswer === ans.correctAnswer) {
+    } else if (ans.isCorrect) {
       correct++;
     } else {
       wrong++;
     }
-    totalTimeSeconds += (ans.timeTakenSeconds || 0);
+    totalTimeSeconds += ans.timeTakenSeconds;
   }
 
   const score = correct;
+  const marks = computeIatMarks(correct, wrong);
   const answeredQuestions = correct + wrong;
   const accuracy = answeredQuestions > 0 ? Number(((correct / answeredQuestions) * 100).toFixed(1)) : null;
   const averageTimeSeconds = answeredQuestions > 0 ? Math.round(totalTimeSeconds / answeredQuestions) : 0;
 
   // Deriving subject and difficulty from first question
-  const firstAnswer = answers[0];
+  const firstAnswer = gradedAnswers[0];
   const subject = firstAnswer?.subject || "Mixed";
   const difficulty = firstAnswer?.difficulty || "Mixed";
 
-  // 4. Insert mock_results
-  const { error: insertParentErr } = await supabase
-    .from("mock_results")
-    .insert([{
+  // 4. Insert mock_results (with optional additive provenance columns if migrated)
+  const insertParentErr = await insertWithOptionalMetadata(
+    "mock_results",
+    [{
       id: parentId,
       user_id: userId,
       mock_id: mockId,
       mock_title: mockTitle || `Mock #${mockId}`,
       score,
+      marks,
+      assessment_type: ASSESSMENT_TYPES.FULL_MOCK,
       total_questions: totalQuestions,
       correct,
       wrong,
@@ -139,15 +168,17 @@ async function submitMock(userId, payload) {
       time_taken: totalTimeSeconds,
       subject,
       difficulty,
-      created_at: payload.completedAt || new Date().toISOString()
-    }]);
+      created_at: completedAt || new Date().toISOString()
+    }],
+    ["marks", "assessment_type"]
+  );
 
   if (insertParentErr) {
     throw insertParentErr;
   }
 
   // 5. Insert mock_question_attempts
-  const questionAttempts = answers.map(ans => ({
+  const questionAttempts = gradedAnswers.map(ans => ({
     mock_result_id: parentId,
     user_id: userId,
     mock_id: mockId,
@@ -156,17 +187,22 @@ async function submitMock(userId, payload) {
     topic_id: ans.topicId,
     subject: ans.subject,
     difficulty: ans.difficulty,
-    selected_answer: ans.selectedAnswer === -1 ? null : ans.selectedAnswer,
+    selected_answer: ans.isSkipped ? null : ans.selectedAnswer,
     correct_answer: ans.correctAnswer,
-    is_correct: ans.selectedAnswer === ans.correctAnswer,
-    time_taken_seconds: ans.timeTakenSeconds || 0,
-    estimated_time_seconds: ans.estimatedTimeSeconds || 0,
-    question_order: ans.questionOrder || 1
+    is_correct: ans.isSkipped ? false : ans.isCorrect,
+    response_state: ans.responseState,
+    question_version: ans.questionVersion,
+    answer_key_version: ans.answerKeyVersion,
+    time_taken_seconds: ans.timeTakenSeconds,
+    estimated_time_seconds: ans.estimatedTimeSeconds,
+    question_order: ans.questionOrder
   }));
 
-  const { error: insertChildrenErr } = await supabase
-    .from("mock_question_attempts")
-    .insert(questionAttempts);
+  const insertChildrenErr = await insertWithOptionalMetadata(
+    "mock_question_attempts",
+    questionAttempts,
+    ["response_state", "question_version", "answer_key_version"]
+  );
 
   if (insertChildrenErr) {
     // JS-level rollback: best-effort delete the parent record
@@ -180,6 +216,9 @@ async function submitMock(userId, payload) {
   return {
     mockResultId: parentId,
     score,
+    marks,
+    maxMarks: totalQuestions * 4,
+    assessmentType: ASSESSMENT_TYPES.FULL_MOCK,
     totalQuestions,
     accuracy,
     correct,

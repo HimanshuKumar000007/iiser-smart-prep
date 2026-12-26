@@ -1,5 +1,6 @@
 {
   "testId": "IAT_FULL_01",
+  "paperVersion": "2026-12-26-v2",
   "duration": 180,
   "totalMarks": 240,
   "questions": [
@@ -70,8 +71,8 @@
         "2kQ/a²",
         "kQ/(a²√2)"
       ],
-      "correct": 1,
-      "explanation": "Distance from each charge to (0, a) is r = √(a² + a²) = a√2<br>Electric field due to +Q at (a, 0): E₁ = kQ/(2a²) directed from (a, 0) to (0, a)<br>Electric field due to −Q at (−a, 0): E₂ = kQ/(2a²) directed from (0, a) to (−a, 0)<br>By symmetry, the x-components cancel and y-components add.<br>E₁ has components: E₁ₓ = −E₁ cos(45°) = −kQ/(2a²) × (1/√2), E₁ᵧ = E₁ sin(45°) = kQ/(2a²) × (1/√2)<br>E₂ has components: E₂ₓ = +kQ/(2a²) × (1/√2), E₂ᵧ = kQ/(2a²) × (1/√2)<br>Net E_y = 2 × kQ/(2a²) × (1/√2) = kQ/(a²√2) × √2 = kQ√2/a²<br>Options A and D have incorrect magnitudes. Option C is double the correct value.",
+      "correct": 3,
+      "explanation": "Distance from each charge to (0, a) is r = √(a² + a²) = a√2, so r² = 2a².<br>Electric field due to +Q at (a, 0): magnitude E₁ = kQ/(2a²), pointing away from +Q along (−1, +1)/√2.<br>Electric field due to −Q at (−a, 0): magnitude E₂ = kQ/(2a²), pointing toward −Q along (−1, −1)/√2.<br>By symmetry, the y-components cancel (E₁ᵧ + E₂ᵧ = +E₁/√2 − E₂/√2 = 0), while the x-components add in the −x direction.<br>Net E = |E₁ₓ + E₂ₓ| = 2 × [kQ/(2a²)] × (1/√2) = kQ/(a²√2).<br>Therefore Option D is correct.",
       "difficulty": "Medium",
       "imagePrompt": null
     },
@@ -99,7 +100,7 @@
       "section": "A",
       "chapterId": "phy_motion_straight",
       "topicId": "velocity-time-graph",
-      "question": "A particle moves such that its velocity varies linearly with time and becomes zero at t = T. Which of the following statements must be true?",
+      "question": "A particle moves along a straight line during 0 ≤ t ≤ T with constant nonzero acceleration such that its velocity becomes zero at t = T (with motion for t > T unspecified). Which of the following statements must be true?",
       "options": [
         "The particle changes direction at t = T",
         "The acceleration is zero at t = T",
@@ -107,7 +108,7 @@
         "The kinetic energy is zero at t = T"
       ],
       "correct": 3,
-      "explanation": "Velocity becomes zero at t = T, so kinetic energy (KE = 1/2 mv^2) is zero at that instant. A change in direction is not guaranteed because velocity may not change sign. Since velocity varies linearly, acceleration is constant (not zero). Also, displacement is not necessarily maximum at that point.",
+      "explanation": "Since velocity v(T) = 0 at t = T, instantaneous kinetic energy KE = (1/2)mv² must be zero at t = T (Option D). Direction reversal at t = T is not guaranteed because motion for t > T is unspecified, acceleration is constant and nonzero rather than zero, and the signed displacement at t = T could be a minimum rather than a maximum if velocity was negative before T.",
       "difficulty": "Medium",
       "imagePrompt": null
     },
@@ -117,15 +118,15 @@
       "section": "A",
       "chapterId": "phy_work_energy",
       "topicId": "mechanical-energy-conservation",
-      "question": "Which of the following always remains conserved?",
+      "question": "A block slides from rest down a fixed, frictionless curved track under gravity (no non-conservative forces). Which of the following quantities always remains conserved for the block during its motion?",
       "options": [
-        "Momentum",
-        "Energy",
+        "Linear momentum",
+        "Total mechanical energy",
         "Kinetic energy",
-        "Potential energy"
+        "Gravitational potential energy"
       ],
       "correct": 1,
-      "explanation": "Total energy is always conserved in an isolated system (law of conservation of energy). Momentum is conserved only in the absence of external forces. Kinetic and potential energies individually may change, but their sum (total energy) remains constant.",
+      "explanation": "The fixed track exerts an external normal constraint force whose direction changes along the curve, so the block's linear momentum is not conserved. Kinetic energy increases while gravitational potential energy decreases, and the normal force does zero work (perpendicular to displacement). Since only conservative gravity does work, Total mechanical energy (K + U) remains conserved.",
       "difficulty": "Medium",
       "imagePrompt": null
     },
@@ -369,7 +370,7 @@
       "section": "B",
       "chapterId": "chem_eq",
       "topicId": "ocean-acidification-equilibrium",
-      "question": "Increased CO₂ levels in oceans lead to decreased pH. Which equilibrium is directly affected?",
+      "question": "Increased atmospheric CO₂ dissolves in ocean water and lowers seawater pH. Which of the following coupled equilibria in the seawater carbonate system is shifted as a result?",
       "options": [
         "CO₂ + H₂O ⇌ H₂CO₃",
         "H₂CO₃ ⇌ H⁺ + HCO₃⁻",
@@ -377,7 +378,7 @@
         "All of the above"
       ],
       "correct": 3,
-      "explanation": "When CO₂ levels increase, more CO₂ dissolves in water forming carbonic acid (CO₂ + H₂O ⇌ H₂CO₃). This carbonic acid further dissociates into H⁺ and HCO₃⁻, and bicarbonate can further dissociate into H⁺ and CO₃²⁻. All these equilibria are interconnected and shift due to increased CO₂, leading to increased H⁺ concentration and decreased pH. Therefore, all equilibria are affected.",
+      "explanation": "Increased dissolved CO₂ shifts CO₂ + H₂O ⇌ H₂CO₃ forward, which increases [H₂CO₃] and shifts H₂CO₃ ⇌ H⁺ + HCO₃⁻ forward, raising [H⁺] (lowering pH). The higher [H⁺] then shifts HCO₃⁻ ⇌ H⁺ + CO₃²⁻ backward (consuming CO₃²⁻). Because all three equilibria are coupled, all three shift.",
       "difficulty": "Medium",
       "imagePrompt": null
     },
@@ -658,7 +659,7 @@
       "section": "C",
       "chapterId": "math_seq_series",
       "topicId": "telescoping-series-limit",
-      "question": "Let (a_n) be a sequence defined by a_1 = 1 and a_{n+1} = (1 + 2a_n) / a_n for n ≥ 1. If S_n = ∑(k=1 to n) a_k a_{k+1}, then lim(n→∞) S_n equals:",
+      "question": "Let (a_n) be a sequence defined by a_1 = 1 and a_{n+1} = a_n / (1 + 2a_n) for n ≥ 1. If S_n = ∑(k=1 to n) a_k a_{k+1}, then lim(n→∞) S_n equals:",
       "options": [
         "1/2",
         "1",
@@ -666,8 +667,9 @@
         "2"
       ],
       "correct": 0,
-      "explanation": "Let b_n = 1/a_n. Then the recurrence becomes b_{n+1} = b_n + 2. Thus b_n = 1 + 2(n-1) = 2n-1, so a_n = 1/(2n-1).\nThen a_n * a_{n+1} = 1 / ((2n-1)(2n+1)) = (1/2) * (1/(2n-1) - 1/(2n+1)).\nS_n = (1/2) * (1 - 1/(2n+1)). As n→∞, S_n → 1/2.",
+      "explanation": "Let b_n = 1/a_n. Taking reciprocals of a_{n+1} = a_n / (1 + 2a_n) gives b_{n+1} = (1 + 2a_n)/a_n = b_n + 2 with b_1 = 1.\nThus b_n = 1 + 2(n−1) = 2n−1, so a_n = 1/(2n−1).\nThen a_k a_{k+1} = 1 / ((2k−1)(2k+1)) = (1/2)[1/(2k−1) − 1/(2k+1)].\nSumming telescopes to S_n = (1/2)[1 − 1/(2n+1)], so as n → ∞, S_n → 1/2.",
       "difficulty": "Hard",
+      "questionVersion": "2026-12-26-v2",
       "imagePrompt": null
     },
     {
@@ -777,8 +779,8 @@
       "correct": 0,
       "explanation": "The region is outside the unit circle centered at the origin (|z| > 1) and inside the circle of radius 2 centered at 2i (|z-2i| < 2).",
       "difficulty": "Medium",
-      "image": "https://res.cloudinary.com/dhb8qmnxt/image/upload/v1775744420/c33c0f91-544c-4b82-b01e-f75c699ee5a8_xhaten.png",
-      "imagePrompt": "A shaded circular region in the complex plane that lies outside the circle |z| = 1 and inside the circle |z-2i| = 2."
+      "image": "/assets/diagrams/mock01_q43_complex.svg",
+      "imagePrompt": null
     },
     {
       "id": 44,
@@ -803,8 +805,8 @@
       "id": 45,
       "subject": "Mathematics",
       "section": "C",
-      "chapterId": "math_algebra",
-      "topicId": "quadratic-equations",
+      "chapterId": "math_complex",
+      "topicId": "quadratic-equations-roots",
       "question": "For the quadratic function f(x) = x^2 - 6x + 8, what are the x-intercepts?",
       "options": [
         "2 and 4",

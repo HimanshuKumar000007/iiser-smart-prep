@@ -19,6 +19,8 @@ export interface MockResultAnalysisData {
     wrong: number;
     skipped: number;
     score: number;
+    marks?: number;
+    maxMarks?: number;
     accuracy: number | null;
     coverage: number | null;
     totalTimeSeconds: number;
@@ -123,37 +125,62 @@ export interface MockResultAnalysisData {
   };
   historicalComparison: {
     hasComparison: boolean;
+    baselineEstablished?: boolean;
+    totalMocksCount?: number;
     currentMock: {
       score: number;
+      marks?: number;
+      maxMarks?: number;
       accuracy: number | null;
       coverage: number;
       totalTimeSeconds: number;
     };
     previousMock: {
       score: number;
+      marks?: number;
+      maxMarks?: number;
       accuracy: number | null;
       coverage: number;
       totalTimeSeconds: number;
     } | null;
     personalBest: {
       score: number;
+      marks?: number;
+      maxMarks?: number;
       accuracy: number | null;
       coverage: number;
       totalTimeSeconds: number;
     } | null;
     rollingAverage: {
       score: number;
+      marks?: number;
+      maxMarks?: number;
       accuracy: number | null;
       coverage: number;
       totalTimeSeconds: number;
     } | null;
+    deltas?: {
+      marksChange: number;
+      scoreChange: number;
+      accuracyChangePercentagePoints: number;
+      coverageChangePercentagePoints: number;
+      durationChangeSeconds: number;
+    } | null;
     trend: 'improving' | 'declining' | 'stable' | 'insufficient_history';
+    trendLabel?: string;
   };
   prepReadiness: string;
   iiserReadiness?: {
     readinessLevel: string;
     readinessScore: number | null;
-    confidence: 'NONE' | 'LIMITED' | 'MODERATE' | 'STRONG';
+    confidence: 'NONE' | 'LIMITED' | 'PROVISIONAL' | 'MODERATE' | 'STRONG';
+    confidenceLabel?: string;
+    isProvisional?: boolean;
+    totalMocksCount?: number;
+    marks?: number;
+    maxMarks?: number;
+    examMarksRate?: number;
+    coverage?: number;
     factors: Array<{
       factor: 'SCORE' | 'ACCURACY' | 'SUBJECT_BALANCE' | 'DIFFICULTY' | 'PACE' | 'TREND';
       status: 'STRONG' | 'DEVELOPING' | 'WEAK' | 'UNAVAILABLE';

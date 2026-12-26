@@ -5,6 +5,14 @@
 const RECENT_ATTEMPTS_LIMIT = 20;
 const { formatTopicLabel } = require("./topicLabels");
 const { computeCumulativeChapterAccuracy } = require("./assessmentMetrics");
+const {
+  ASSESSMENT_TYPES,
+  isChapterQuizAttempt,
+  resolveQuestionResponseState,
+  RESPONSE_STATES,
+  normalizeChapterId,
+  normalizeTopicId,
+} = require("./assessmentClassifier");
 
 // --- Defensive Data Normalization Helpers ---
 function finiteNum(val, def = 0) {
@@ -126,6 +134,7 @@ function filterValidDistinctAttempts(rawParentAttempts) {
   return rawParentAttempts.filter(a => {
     if (!a || typeof a !== "object") return false;
     if (a.practice_only === true) return false;
+    if (!isChapterQuizAttempt(a)) return false;
     if (typeof a.status === "string" && a.status.trim() && a.status.trim().toLowerCase() !== "completed") return false;
     const tot = Number(a.total_questions);
     const corr = Number(a.correct_answers);
@@ -156,7 +165,7 @@ function aggregateMetrics(rawParentAttempts, rawQuestionAttempts, options = {}) 
   const studyTimezone = resolveStudyTimezone(options?.studyTimezone);
   const studyDayFormatter = makeDayFormatter(studyTimezone);
 
-  if (parentAttempts.length === 0) {
+  if (parentAttempts.length === 0 && questionAttempts.length === 0) {
     return createEmptyAnalytics();
   }
 
@@ -318,10 +327,10 @@ function aggregateMetrics(rawParentAttempts, rawQuestionAttempts, options = {}) 
   const uniqueTopicsSet = new Set();
 
   questionAttempts.forEach(q => {
-    const ch = q.chapter_id;
-    const top = q.topic_id;
+    const ch = normalizeChapterId(q.chapter_id, q.mock_id);
+    const top = normalizeTopicId(q.topic_id, q.chapter_id, q.mock_id);
     if (!ch || !top) return;
-    
+
     const compositeKey = `${ch}::${top}`;
     uniqueTopicsSet.add(compositeKey);
 
@@ -330,77 +339,81 @@ function aggregateMetrics(rawParentAttempts, rawQuestionAttempts, options = {}) 
         chapterId: ch,
         topicId: top,
         attempts: 0,
+        answered: 0,
         correct: 0,
         wrong: 0,
         unanswered: 0,
         actualTimeSum: 0,
         estimatedTimeSum: 0,
-        validTimingCount: 0
+        validTimingCount: 0,
+        answeredTimeSum: 0,
+        answeredEstTimeSum: 0,
+        answeredValidTimingCount: 0,
+        sourceTypes: new Set(),
       });
     }
 
     const t = topicMap.get(compositeKey);
     t.attempts++;
-    
-    const isCorrect = q.is_correct === true;
-    const isUnanswered = q.selected_answer === null || q.selected_answer === undefined;
+    t.sourceTypes.add(q.source_type || ASSESSMENT_TYPES.CHAPTER_QUIZ);
 
-    if (isCorrect) {
+    const rState = resolveQuestionResponseState(q);
+    if (rState === RESPONSE_STATES.CORRECT) {
       t.correct++;
-    } else if (isUnanswered) {
+      t.answered++;
+    } else if (rState === RESPONSE_STATES.SKIPPED) {
       t.unanswered++;
     } else {
       t.wrong++;
+      t.answered++;
     }
 
     const actualTime = parseInt(q.time_taken_seconds, 10);
     const estimatedTime = parseInt(q.estimated_time_seconds, 10);
-    
+
     const isActualValid = Number.isInteger(actualTime) && actualTime >= 0;
     const isEstValid = Number.isInteger(estimatedTime) && estimatedTime > 0;
 
     if (isActualValid) {
       t.actualTimeSum += actualTime;
+      if (rState !== RESPONSE_STATES.SKIPPED) t.answeredTimeSum += actualTime;
     }
     if (isEstValid) {
       t.estimatedTimeSum += estimatedTime;
+      if (rState !== RESPONSE_STATES.SKIPPED) t.answeredEstTimeSum += estimatedTime;
     }
     if (isActualValid && isEstValid) {
       t.validTimingCount++;
+      if (rState !== RESPONSE_STATES.SKIPPED) t.answeredValidTimingCount++;
     }
   });
 
   const topics = Array.from(topicMap.values()).map(t => {
-    const accuracy = t.attempts > 0 ? safeFloat((t.correct / t.attempts) * 100) : 0.0;
-    const averageTimeSeconds = t.attempts > 0 ? safeFloat(t.actualTimeSum / t.attempts) : 0.0;
-    const averageEstimatedTimeSeconds = t.attempts > 0 ? safeFloat(t.estimatedTimeSum / t.attempts) : 0.0;
-    
+    const answered = t.correct + t.wrong;
+    const isSkippedOnly = answered === 0 && t.unanswered > 0;
+    const accuracy = answered > 0 ? safeFloat((t.correct / answered) * 100) : null;
+    const denom = answered > 0 ? answered : t.attempts;
+    const averageTimeSeconds = denom > 0 ? safeFloat((answered > 0 ? t.answeredTimeSum : t.actualTimeSum) / denom) : 0.0;
+    const averageEstimatedTimeSeconds = denom > 0 ? safeFloat((answered > 0 ? t.answeredEstTimeSum : t.estimatedTimeSum) / denom) : 0.0;
+
     let speedRatio = 0.0;
-    if (t.validTimingCount > 0) {
-      let overlappingActualSum = 0;
-      let overlappingEstSum = 0;
-      questionAttempts.forEach(q => {
-        if (q.chapter_id === t.chapterId && q.topic_id === t.topicId) {
-          const act = parseInt(q.time_taken_seconds, 10);
-          const est = parseInt(q.estimated_time_seconds, 10);
-          if (Number.isInteger(act) && act >= 0 && Number.isInteger(est) && est > 0) {
-            overlappingActualSum += act;
-            overlappingEstSum += est;
-          }
-        }
-      });
-      if (overlappingEstSum > 0) {
-        speedRatio = safeFloat(overlappingActualSum / overlappingEstSum);
-      }
+    const estSumForRatio = answered > 0 ? t.answeredEstTimeSum : t.estimatedTimeSum;
+    const actSumForRatio = answered > 0 ? t.answeredTimeSum : t.actualTimeSum;
+    if ((answered > 0 ? t.answeredValidTimingCount : t.validTimingCount) > 0 && estSumForRatio > 0) {
+      speedRatio = safeFloat(actSumForRatio / estSumForRatio);
     }
 
     return {
       chapterId: t.chapterId,
       topicId: t.topicId,
       attempts: t.attempts,
+      answered,
       correct: t.correct,
       wrong: t.wrong,
       unanswered: t.unanswered,
+      isSkippedOnly,
+      hasIncorrectEvidence: t.wrong > 0,
+      sourceTypes: Array.from(t.sourceTypes),
       accuracy,
       totalTimeSeconds: t.actualTimeSum,
       averageTimeSeconds,
@@ -409,12 +422,13 @@ function aggregateMetrics(rawParentAttempts, rawQuestionAttempts, options = {}) 
     };
   });
 
-  // 5. Difficulty Performance (Source of truth: questionAttempts)
+  // 5. Difficulty Performance (Source of truth: questionAttempts — skipped questions excluded from accuracy!)
   const diffMap = new Map();
   ["easy", "medium", "hard"].forEach(d => {
     diffMap.set(d, {
       difficulty: d,
       attempts: 0,
+      answered: 0,
       correct: 0,
       wrong: 0,
       unanswered: 0,
@@ -425,26 +439,26 @@ function aggregateMetrics(rawParentAttempts, rawQuestionAttempts, options = {}) 
   });
 
   questionAttempts.forEach(q => {
-    const diff = String(q.difficulty).toLowerCase();
+    const diff = String(q.difficulty || "").toLowerCase();
     if (!diffMap.has(diff)) return;
 
     const d = diffMap.get(diff);
     d.attempts++;
-    
-    const isCorrect = q.is_correct === true;
-    const isUnanswered = q.selected_answer === null || q.selected_answer === undefined;
 
-    if (isCorrect) {
+    const rState = resolveQuestionResponseState(q);
+    if (rState === RESPONSE_STATES.CORRECT) {
       d.correct++;
-    } else if (isUnanswered) {
+      d.answered++;
+    } else if (rState === RESPONSE_STATES.SKIPPED) {
       d.unanswered++;
     } else {
       d.wrong++;
+      d.answered++;
     }
 
     const actualTime = parseInt(q.time_taken_seconds, 10);
     const estimatedTime = parseInt(q.estimated_time_seconds, 10);
-    
+
     const isActualValid = Number.isInteger(actualTime) && actualTime >= 0;
     const isEstValid = Number.isInteger(estimatedTime) && estimatedTime > 0;
 
@@ -454,32 +468,20 @@ function aggregateMetrics(rawParentAttempts, rawQuestionAttempts, options = {}) 
   });
 
   const difficulties = Array.from(diffMap.values()).map(d => {
-    const accuracy = d.attempts > 0 ? safeFloat((d.correct / d.attempts) * 100) : 0.0;
+    const answered = d.correct + d.wrong;
+    const accuracy = answered > 0 ? safeFloat((d.correct / answered) * 100) : 0.0;
     const averageTimeSeconds = d.attempts > 0 ? safeFloat(d.actualTimeSum / d.attempts) : 0.0;
     const averageEstimatedTimeSeconds = d.attempts > 0 ? safeFloat(d.estimatedTimeSum / d.attempts) : 0.0;
 
     let speedRatio = 0.0;
-    if (d.validTimingCount > 0) {
-      let overlappingActualSum = 0;
-      let overlappingEstSum = 0;
-      questionAttempts.forEach(q => {
-        if (String(q.difficulty).toLowerCase() === d.difficulty) {
-          const act = parseInt(q.time_taken_seconds, 10);
-          const est = parseInt(q.estimated_time_seconds, 10);
-          if (Number.isInteger(act) && act >= 0 && Number.isInteger(est) && est > 0) {
-            overlappingActualSum += act;
-            overlappingEstSum += est;
-          }
-        }
-      });
-      if (overlappingEstSum > 0) {
-        speedRatio = safeFloat(overlappingActualSum / overlappingEstSum);
-      }
+    if (d.validTimingCount > 0 && d.estimatedTimeSum > 0) {
+      speedRatio = safeFloat(d.actualTimeSum / d.estimatedTimeSum);
     }
 
     return {
       difficulty: d.difficulty,
       attempts: d.attempts,
+      answered,
       correct: d.correct,
       wrong: d.wrong,
       unanswered: d.unanswered,
@@ -579,33 +581,55 @@ function aggregateMetrics(rawParentAttempts, rawQuestionAttempts, options = {}) 
     completedAt: a.completed_at || a.created_at || null
   }));
 
-  // 8. Latest-attempt topic resolution + distinct-question coverage enrichment (Phase 4.3)
+  // 8. Latest-attempt topic resolution + distinct-question coverage enrichment (Phase 4.3 + Phase 8 skip-aware across assessments)
   const latestAttemptByChapter = new Map();
   sortedParentAttempts.forEach(a => {
     if (!a || !a.chapter_id) return;
     latestAttemptByChapter.set(a.chapter_id, a);
   });
 
-  const latestTopicStatsMap = new Map();
+  const parentTimeById = new Map();
+  sortedParentAttempts.forEach(a => {
+    if (a && a.id) parentTimeById.set(String(a.id), Date.parse(a.completed_at || a.created_at || "") || 0);
+  });
+
+  // Track batches per topic (answered questions take precedence for resolving correctness; skipped stays non-evaluative)
+  const topicBatchesMap = new Map();
   questionAttempts.forEach(q => {
-    if (!q || !q.chapter_id || !q.topic_id) return;
-    const latestParent = latestAttemptByChapter.get(q.chapter_id);
-    if (!latestParent || !latestParent.id) return;
-    if (String(q.quiz_attempt_id || "") !== String(latestParent.id)) return;
-    const key = `${q.chapter_id}::${q.topic_id}`;
-    if (!latestTopicStatsMap.has(key)) {
-      latestTopicStatsMap.set(key, { total: 0, correct: 0, wrong: 0, unanswered: 0 });
+    if (!q) return;
+    const ch = normalizeChapterId(q.chapter_id, q.mock_id);
+    const top = normalizeTopicId(q.topic_id, q.chapter_id, q.mock_id);
+    if (!ch || !top) return;
+    const key = `${ch}::${top}`;
+    const attemptId = String(q.quiz_attempt_id || q.mock_result_id || "adhoc");
+    const ts = Date.parse(q.answered_at || q.created_at || "") || parentTimeById.get(attemptId) || 0;
+    if (!topicBatchesMap.has(key)) topicBatchesMap.set(key, new Map());
+    const batchById = topicBatchesMap.get(key);
+    if (!batchById.has(attemptId)) {
+      batchById.set(attemptId, { attemptId, ts, total: 0, answered: 0, correct: 0, wrong: 0, unanswered: 0 });
     }
-    const entry = latestTopicStatsMap.get(key);
-    entry.total += 1;
-    if (q.selected_answer === null || q.selected_answer === undefined || q.selected_answer === -1) {
-      entry.unanswered += 1;
-    } else if (q.is_correct) {
-      entry.correct += 1;
+    const batch = batchById.get(attemptId);
+    if (ts > batch.ts) batch.ts = ts;
+    batch.total += 1;
+    const rState = resolveQuestionResponseState(q);
+    if (rState === RESPONSE_STATES.SKIPPED) {
+      batch.unanswered += 1;
+    } else if (rState === RESPONSE_STATES.CORRECT) {
+      batch.correct += 1;
+      batch.answered += 1;
     } else {
-      entry.wrong += 1;
+      batch.wrong += 1;
+      batch.answered += 1;
     }
   });
+
+  const latestTopicStatsMap = new Map();
+  for (const [key, batchById] of topicBatchesMap.entries()) {
+    const sortedBatches = Array.from(batchById.values()).sort((a, b) => a.ts - b.ts || a.attemptId.localeCompare(b.attemptId));
+    const answeredBatches = sortedBatches.filter(b => b.answered > 0);
+    const chosen = answeredBatches.length > 0 ? answeredBatches[answeredBatches.length - 1] : sortedBatches[sortedBatches.length - 1];
+    latestTopicStatsMap.set(key, chosen);
+  }
 
   const toIstDayKey = (ts) => formatStudyDayKey(ts, studyDayFormatter);
 
@@ -615,15 +639,16 @@ function aggregateMetrics(rawParentAttempts, rawQuestionAttempts, options = {}) 
   const distinctByTopic = new Map();
   questionAttempts.forEach(q => {
     if (!q || !q.question_id) return;
-    const chKey = q.chapter_id || "unknown";
+    const chKey = normalizeChapterId(q.chapter_id, q.mock_id) || "unknown";
+    const normTop = normalizeTopicId(q.topic_id, q.chapter_id, q.mock_id);
     const key = `${chKey}::${q.question_id}`;
     distinctSeenKeys.add(key);
-    if (q.topic_id) {
-      const topKey = `${chKey}::${q.topic_id}`;
+    if (normTop) {
+      const topKey = `${chKey}::${normTop}`;
       if (!distinctByTopic.has(topKey)) distinctByTopic.set(topKey, new Set());
       distinctByTopic.get(topKey).add(q.question_id);
     }
-    if (q.selected_answer !== null && q.selected_answer !== undefined && q.selected_answer !== -1) {
+    if (resolveQuestionResponseState(q) !== RESPONSE_STATES.SKIPPED) {
       distinctAnsweredKeys.add(key);
       if (!distinctByChapter.has(chKey)) distinctByChapter.set(chKey, new Set());
       distinctByChapter.get(chKey).add(q.question_id);
@@ -755,17 +780,18 @@ function aggregateMetrics(rawParentAttempts, rawQuestionAttempts, options = {}) 
     const latestStats = latestTopicStatsMap.get(compositeKey);
     const latestParent = latestAttemptByChapter.get(t.chapterId) || null;
     const latestTotal = latestStats ? latestStats.total : null;
+    const latestAnswered = latestStats ? (latestStats.answered ?? (latestStats.correct + latestStats.wrong)) : 0;
     const latestCorrect = latestStats ? latestStats.correct : null;
     const latestWrong = latestStats ? latestStats.wrong : null;
     const latestUnanswered = latestStats ? latestStats.unanswered : null;
-    const latestAttemptAccuracy = latestTotal && latestTotal > 0
-      ? safeFloat((latestCorrect / latestTotal) * 100)
+    const latestAttemptAccuracy = latestAnswered > 0
+      ? safeFloat((latestCorrect / latestAnswered) * 100)
       : null;
     const resolvedInLatestAttempt = Boolean(
-      latestStats && latestStats.total > 0 && latestStats.wrong === 0 && latestStats.unanswered === 0
+      latestStats && latestAnswered > 0 && latestStats.wrong === 0
     );
     const latestOutcome = latestStats && latestStats.total > 0
-      ? (latestStats.wrong > 0 ? "incorrect" : latestStats.unanswered > 0 ? "unanswered" : "correct")
+      ? (latestAnswered === 0 ? "unanswered" : latestStats.wrong > 0 ? "incorrect" : "correct")
       : null;
     return {
       ...t,
@@ -777,7 +803,9 @@ function aggregateMetrics(rawParentAttempts, rawQuestionAttempts, options = {}) 
       latestAttemptUnanswered: latestUnanswered,
       latestAttemptAccuracy,
       latestOutcome,
-      latestAssessedAt: latestParent ? (latestParent.completed_at || latestParent.created_at || null) : null,
+      latestAssessedAt: latestStats?.ts
+        ? new Date(latestStats.ts).toISOString()
+        : (latestParent ? (latestParent.completed_at || latestParent.created_at || null) : null),
       resolvedInLatestAttempt
     };
   });
@@ -791,6 +819,13 @@ function aggregateMetrics(rawParentAttempts, rawQuestionAttempts, options = {}) 
   };
 
   // 9. Coverage Metadata (Source of truth: parentAttempts/questionAttempts)
+  const firstActivityAt = sortedParentAttempts.length > 0
+    ? (sortedParentAttempts[0].completed_at || sortedParentAttempts[0].created_at || null)
+    : (questionAttempts[0]?.answered_at || questionAttempts[0]?.created_at || null);
+  const lastActivityAt = sortedParentAttempts.length > 0
+    ? (sortedParentAttempts[sortedParentAttempts.length - 1].completed_at || sortedParentAttempts[sortedParentAttempts.length - 1].created_at || null)
+    : (questionAttempts[questionAttempts.length - 1]?.answered_at || questionAttempts[questionAttempts.length - 1]?.created_at || null);
+
   const coverage = {
     totalAttemptRecords: sortedParentAttempts.length,
     totalQuestionRecords: questionAttempts.length,
@@ -798,8 +833,8 @@ function aggregateMetrics(rawParentAttempts, rawQuestionAttempts, options = {}) 
     distinctQuestionsSeen: distinctSeenKeys.size,
     uniqueChaptersAttempted: uniqueChapters.size,
     uniqueTopicsAttempted: uniqueTopicsSet.size,
-    firstActivityAt: sortedParentAttempts[0].completed_at || sortedParentAttempts[0].created_at || null,
-    lastActivityAt: sortedParentAttempts[sortedParentAttempts.length - 1].completed_at || sortedParentAttempts[sortedParentAttempts.length - 1].created_at || null
+    firstActivityAt,
+    lastActivityAt
   };
 
   return {

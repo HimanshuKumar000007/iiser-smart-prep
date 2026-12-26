@@ -7,6 +7,12 @@
 import { LESSONS_DATA, freeLessonIds } from '../../data/lessons';
 import { formatTopicLabel } from '../../data/topicLabels';
 import { buildConceptRevisionRoute } from '../../data/conceptNavigationMap';
+import {
+  getWeakAreaCollections,
+  isPurelySkippedWeaknessTopic,
+  normalizeChapterAlias,
+  normalizeTopicAlias,
+} from './insightData';
 import type { DashboardData } from '../../hooks/useDashboardData';
 import type { StudentActionPlan } from '../../hooks/useStudentActionPlan';
 import type { SlsDashboardData, SlsMasteryChapter } from '../../types/sls';
@@ -98,7 +104,7 @@ const LESSON_MAP = new Map(LESSONS_DATA.map((l) => [l.id, l]));
 
 export function normalizeChapterId(rawId?: string | null): string {
   if (!rawId) return '';
-  return String(rawId).replace(/^lesson_/, '').replace(/::quiz$/, '').trim();
+  return normalizeChapterAlias(rawId);
 }
 
 export function buildCompletedChapterSet(completedLessons?: ReadonlyArray<string> | null): Set<string> {
@@ -1230,83 +1236,77 @@ export function resolveSmartCoachRecommendation(input: ResolveNextStudyActionInp
   const latestQuiz = recentAttemptsList.length > 0
     ? [...recentAttemptsList].sort((a, b) => Date.parse(b.completedAt || '') - Date.parse(a.completedAt || ''))[0]
     : null;
-  // Collect ALL active unresolved missed concepts (latest-attempt chapter misses prioritized over historical resolved)
-  const latestIsCleanSameChapter = (chapId: string) => Boolean(
-    latestQuiz &&
-    normalizeChapterId(latestQuiz.chapterId) === normalizeChapterId(chapId) &&
-    (latestQuiz.wrong ?? 0) === 0
-  );
-  const revisitMap = new Map<string, CoachRevisitConcept>();
-  const registerRevisit = (
-    chapterId: string,
-    chapterTitle: string | undefined,
-    topicId: string,
-    topicTitle: string | undefined,
-    missedCount: number,
-    historicalOnly: boolean
-  ) => {
-    const key = `${normalizeChapterId(chapterId)}::${topicId}`;
-    if (!topicId) return;
-    const item: CoachRevisitConcept = {
-      chapterId: normalizeChapterId(chapterId),
-      chapterTitle: canonicalChapterTitle(chapterId, chapterTitle || chapterId),
-      topicId,
-      topicLabel: topicTitle || formatTopicLabel(topicId),
-      missedCount: Math.max(1, missedCount),
-      historicalOnly,
-    };
-    const existing = revisitMap.get(key);
-    if (!existing || (existing.historicalOnly && !item.historicalOnly)) {
-      revisitMap.set(key, item);
-    }
-  };
-  const weaknessCandidates = [
-    ...(input.slsData?.weaknesses?.weaknessAnalysis?.weakTopics ?? []),
-    ...(input.slsData?.weaknesses?.weaknessAnalysis?.conceptsToRevisit ?? []),
-    ...(input.slsData?.weaknesses?.weaknessAnalysis?.insufficientEvidence?.topics ?? []),
-  ];
-  for (const t of weaknessCandidates) {
-    if (!t || t.accuracy >= 100) continue;
-    const outcome = (t as { latestOutcome?: string | null }).latestOutcome;
-    const isHist =
-      outcome === 'correct' ||
-      (outcome !== 'incorrect' && outcome !== 'unanswered' && Boolean(
-        t.historicalOnly || t.resolvedInLatestAttempt || latestIsCleanSameChapter(t.chapterId)
-      ));
-    registerRevisit(
-      t.chapterId,
-      t.chapterTitle,
-      t.topicId,
-      t.topicTitle,
-      t.incorrectCount ?? t.wrong ?? 1,
-      isHist
+  const latestIsCleanSameChapter = (chapterId: string) =>
+    Boolean(
+      latestQuiz &&
+      normalizeChapterId(latestQuiz.chapterId) === normalizeChapterId(chapterId) &&
+      (latestQuiz.accuracy >= 100 || (latestQuiz.wrong === 0 && latestQuiz.correct > 0))
     );
-  }
-  for (const t of input.slsData?.analytics?.analytics?.topics ?? []) {
-    if (!t || ((t.wrong ?? 0) <= 0 && (t.accuracy ?? 100) >= 100)) continue;
-    const outcome = (t as { latestOutcome?: string | null }).latestOutcome;
-    const isHist =
-      outcome === 'correct' ||
-      (outcome !== 'incorrect' && outcome !== 'unanswered' && Boolean(
-        t.resolvedInLatestAttempt || latestIsCleanSameChapter(t.chapterId)
-      ));
-    registerRevisit(
-      t.chapterId,
-      undefined,
-      t.topicId,
-      t.topicTitle,
-      t.wrong || 1,
-      isHist
-    );
-  }
-  const allRevisitSorted = Array.from(revisitMap.values()).sort((a, b) => {
+  // Use the single canonical Weak Areas / Dashboard concept engine so active & recovered counts NEVER drift across screens
+  const canonicalCollections = input.slsData
+    ? getWeakAreaCollections(input.slsData)
+    : { active: [], resolved: [] };
+  const allRevisitSorted: CoachRevisitConcept[] = [
+    ...canonicalCollections.active.map(item => ({
+      chapterId: normalizeChapterId(item.chapter),
+      chapterTitle: canonicalChapterTitle(item.chapter, item.chapterTitle),
+      topicId: item.topicId,
+      topicLabel: item.title || formatTopicLabel(item.topicId),
+      missedCount: Math.max(1, item.missedCount),
+      historicalOnly: false,
+    })),
+    ...canonicalCollections.resolved.map(item => ({
+      chapterId: normalizeChapterId(item.chapter),
+      chapterTitle: canonicalChapterTitle(item.chapter, item.chapterTitle),
+      topicId: item.topicId,
+      topicLabel: item.title || formatTopicLabel(item.topicId),
+      missedCount: Math.max(1, item.missedCount),
+      historicalOnly: true,
+    })),
+  ].sort((a, b) => {
     const histDiff = (a.historicalOnly ? 1 : 0) - (b.historicalOnly ? 1 : 0);
     if (histDiff !== 0) return histDiff;
     const sameLatestA = latestQuiz && normalizeChapterId(latestQuiz.chapterId) === a.chapterId ? 0 : 1;
     const sameLatestB = latestQuiz && normalizeChapterId(latestQuiz.chapterId) === b.chapterId ? 0 : 1;
     if (sameLatestA !== sameLatestB) return sameLatestA - sameLatestB;
+    const repA = a.missedCount >= 2 ? 0 : 1;
+    const repB = b.missedCount >= 2 ? 0 : 1;
+    if (repA !== repB) return repA - repB;
     return b.missedCount - a.missedCount || a.topicLabel.localeCompare(b.topicLabel);
   });
+  // Fallback defense for custom synthetic fixtures whose chapterId isn't in catalog/analytics.chapters
+  if (allRevisitSorted.length === 0 && input.slsData) {
+    const seenFb = new Set<string>();
+    const weaknessCandidates = [
+      ...(input.slsData?.weaknesses?.weaknessAnalysis?.weakTopics ?? []),
+      ...(input.slsData?.weaknesses?.weaknessAnalysis?.conceptsToRevisit ?? []),
+      ...(input.slsData?.weaknesses?.weaknessAnalysis?.insufficientEvidence?.topics ?? []),
+    ];
+    for (const t of weaknessCandidates) {
+      if (!t || isPurelySkippedWeaknessTopic(t)) continue;
+      if ((t.accuracy ?? 100) >= 100 && (t.incorrectCount ?? t.wrong ?? 0) <= 0) continue;
+      const chId = normalizeChapterId(t.chapterId);
+      const topId = normalizeTopicAlias(t.topicId, t.chapterId);
+      const key = `${chId}::${topId}`;
+      if (!chId || !topId || seenFb.has(key)) continue;
+      seenFb.add(key);
+      const outcome = (t as { latestOutcome?: string | null }).latestOutcome;
+      if (outcome === 'unanswered' && (t.incorrectCount ?? t.wrong ?? 0) <= 0) continue;
+      const isHist =
+        outcome === 'correct' ||
+        (outcome !== 'incorrect' && outcome !== 'unanswered' && Boolean(
+          t.historicalOnly || t.resolvedInLatestAttempt || latestIsCleanSameChapter(chId)
+        ));
+      allRevisitSorted.push({
+        chapterId: chId,
+        chapterTitle: canonicalChapterTitle(chId, t.chapterTitle || chId),
+        topicId: topId,
+        topicLabel: t.topicTitle || formatTopicLabel(topId),
+        missedCount: Math.max(1, t.incorrectCount ?? t.wrong ?? 1),
+        historicalOnly: isHist,
+      });
+    }
+  }
   const activeRevisit = allRevisitSorted.filter(c => !c.historicalOnly);
   const resolvedRevisit = allRevisitSorted.filter(c => c.historicalOnly);
   const latestChNorm = latestQuiz ? normalizeChapterId(latestQuiz.chapterId) : null;

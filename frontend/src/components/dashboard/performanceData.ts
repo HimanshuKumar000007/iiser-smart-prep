@@ -67,12 +67,21 @@ type Insights = {
     assessedChaptersCount?: number;
     assessedSubjectsCount?: number;
     quizAccuracy?: number | null;
+    confidenceLevel?: string;
+    confidenceLabel?: string;
+    breakdown?: {
+      examMarksRate: number | null;
+      attemptedAccuracy: number | null;
+      questionCoverage: number | null;
+      subjectCoverage: number;
+    } | null;
   };
   sourceAvailability: Record<string, string>;
   subjectPerformance: Subject[];
   weakTopics: Topic[];
   buildingConsistency?: BuildingConsistencyTopic[];
   weakConcepts?: Topic[];
+  activeWeakConcepts?: Topic[];
   strongTopics: Topic[];
 };
 export function parsePerformance(input: unknown) {
@@ -115,12 +124,15 @@ export function parsePerformance(input: unknown) {
     isProvisional,
     mocksCompleted: r.mocksCompleted ?? o.mocksCompleted,
     chapterQuizzesCompleted: r.chapterQuizzesCompleted ?? o.chapterQuizzesCompleted ?? 0,
+    distinctQuestionsAttempted: o.distinctQuestionsAttempted ?? 0,
+    totalResponses: o.totalResponses ?? 0,
+    aggregateQuizAccuracy: o.aggregateQuizAccuracy ?? r.quizAccuracy ?? o.quizAccuracy ?? null,
     assessedChaptersCount: r.assessedChaptersCount ?? 0,
     assessedSubjectsCount: r.assessedSubjectsCount ?? scores.length,
     quizAccuracy: r.quizAccuracy ?? o.quizAccuracy ?? null,
-    distinctQuestionsAttempted: o.distinctQuestionsAttempted ?? o.questionsSolved,
-    totalResponses: o.totalResponses ?? o.questionsSolved,
-    aggregateQuizAccuracy: o.aggregateQuizAccuracy ?? r.quizAccuracy ?? o.quizAccuracy ?? null,
+    confidenceLevel: r.confidenceLevel ?? (isProvisional ? 'PROVISIONAL' : undefined),
+    confidenceLabel: r.confidenceLabel ?? (isProvisional ? 'Provisional (1 full mock)' : undefined),
+    breakdown: r.breakdown ?? null,
     questions: complete ? o.questionsSolved : null,
     streak: complete ? (o.streak?.currentStreak ?? o.studyStreak) : null,
     streakInfo: complete ? (o.streak ?? null) : null,
@@ -129,7 +141,7 @@ export function parsePerformance(input: unknown) {
     buildingConsistency: complete && Array.isArray(result.buildingConsistency)
       ? result.buildingConsistency.filter(t => typeof t?.topic === 'string' && /^(100(?:\.0+)?|\d{1,2}(?:\.\d+)?)%$/.test(t.accuracy)).slice(0, 4)
       : [],
-    weakConcepts: topics(result.weakConcepts),
+    weakConcepts: topics(result.activeWeakConcepts?.length ? result.activeWeakConcepts : result.weakConcepts?.filter(t => !t.historicalOnly)),
     strong: topics(result.strongTopics),
   };
 }
@@ -154,7 +166,7 @@ export function usePreparation() {
 }
 
 export const readinessExplanation =
-  'Readiness requires evidence across subjects. Reading lessons tracks syllabus coverage, and chapter quizzes assess single chapters without inflating your overall score. Once you complete a full mock, latest mock accuracy counts for 50%, average mock accuracy for 30% and verified foundation progress for 20%.';
+  'Readiness requires multi-subject exam evidence: total mock marks (+4/−1), attempted question coverage, accuracy across Physics, Chemistry, Mathematics, and Biology, and verified foundation progress. A single full mock produces a provisional estimate and cannot unlock Strong status until confirmed across multiple mocks and wider syllabus coverage.';
 
 export function readinessTarget({ current, target, early }: ReturnType<typeof parsePerformance>) {
   if (current == null) return '';

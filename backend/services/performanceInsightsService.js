@@ -11,6 +11,14 @@ const mockRecommendations = require("./mockRecommendations");
 const studentActionOrchestrator = require("./studentActionOrchestrator");
 const { calculateStudyStreak } = require("./studyStreakEngine");
 const { isModuleMetaSession } = require("./lessonModuleProgress");
+const {
+  ASSESSMENT_TYPES,
+  isFullMockResult,
+  isChapterQuizAttempt,
+  normalizeChapterId,
+  normalizeTopicId,
+  computeIatMarks,
+} = require("./assessmentClassifier");
 
 const HERO_SUBJECTS = ['Physics', 'Chemistry', 'Biology', 'Mathematics'];
 
@@ -34,18 +42,70 @@ function calculatePerformanceInsights({
   sources = {},
   now = new Date()
 }) {
-  // 1. Calculate SLS indicators
+  // Separate real assessment mocks (Full Mocks ONLY) from Quick Mocks, Smart Lesson markers, and PYQs
+  const isQuickMockId = (id) => id === 'quick_mock' || String(id || '').startsWith('qm_');
+
+  const realMockResults = (mockResults || []).filter(isFullMockResult);
+  const mockDateById = new Map(
+    realMockResults.filter(r => r && r.id).map(r => [r.id, r.created_at])
+  );
+  const realMockQuestionAttempts = (mockQuestionAttempts || [])
+    .filter(mq =>
+      mq &&
+      !(mq.mock_id && String(mq.mock_id).startsWith('lesson_')) &&
+      !(mq.mock_id && String(mq.mock_id).startsWith('pyq_')) &&
+      !isQuickMockId(mq.mock_id)
+    )
+    .map(mq => ({
+      ...mq,
+      chapter_id: normalizeChapterId(mq.chapter_id, mq.mock_id),
+      topic_id: normalizeTopicId(mq.topic_id, mq.chapter_id, mq.mock_id),
+      source_type: ASSESSMENT_TYPES.FULL_MOCK,
+      answered_at: mq.answered_at || mq.created_at || mockDateById.get(mq.mock_result_id) || null,
+    }));
+
+  // Genuine CHAPTER_QUIZ attempts ONLY (Full Mocks NEVER increment chapterQuizzesCompleted or fake chapter mastery)
+  const genuineQuizParents = (Array.isArray(parentAttempts) ? parentAttempts : []).filter(isChapterQuizAttempt);
+  const topicEvidenceQuestions = [
+    ...(Array.isArray(questionAttempts) ? questionAttempts : []).map(q => ({
+      ...q,
+      chapter_id: normalizeChapterId(q.chapter_id),
+      topic_id: normalizeTopicId(q.topic_id, q.chapter_id),
+      source_type: q.source_type || ASSESSMENT_TYPES.CHAPTER_QUIZ,
+    })),
+    ...realMockQuestionAttempts.map(mq => ({
+      id: mq.id || `sim_q_${mq.question_id}_${mq.mock_result_id}`,
+      quiz_attempt_id: mq.mock_result_id,
+      mock_result_id: mq.mock_result_id,
+      mock_id: mq.mock_id,
+      chapter_id: mq.chapter_id,
+      topic_id: mq.topic_id,
+      subject: mq.subject,
+      question_id: mq.question_id,
+      difficulty: mq.difficulty,
+      selected_answer: mq.selected_answer,
+      correct_answer: mq.correct_answer,
+      is_correct: mq.is_correct,
+      time_taken_seconds: mq.time_taken_seconds || 0,
+      estimated_time_seconds: mq.estimated_time_seconds || 0,
+      question_order: mq.question_order || 1,
+      answered_at: mq.answered_at || mq.created_at || null,
+      source_type: ASSESSMENT_TYPES.FULL_MOCK,
+    })),
+  ];
+
+  // 1. Calculate SLS indicators (topics include chapter quizzes + answered Full Mock evidence; mastery uses genuineQuizParents)
   let slsAnalyticsRes = null;
   let weaknessRes = null;
   let masteryRes = null;
   let slsRecommendations = [];
   let revisionQueue = [];
-  
-  if (sources.sls === "available") {
+
+  if (sources.sls === "available" || realMockQuestionAttempts.length > 0) {
     try {
-      slsAnalyticsRes = slsAnalytics.aggregateMetrics(parentAttempts, questionAttempts);
+      slsAnalyticsRes = slsAnalytics.aggregateMetrics(genuineQuizParents, topicEvidenceQuestions);
       weaknessRes = slsWeaknessEngine.analyzeWeaknesses(slsAnalyticsRes);
-      masteryRes = slsMasteryEngine.generateMasteryStates(slsAnalyticsRes, weaknessRes, parentAttempts, learningCatalog);
+      masteryRes = slsMasteryEngine.generateMasteryStates(slsAnalyticsRes, weaknessRes, genuineQuizParents, learningCatalog);
       slsRecommendations = slsRecommendationEngine.generateRecommendations(slsAnalyticsRes, weaknessRes, learningCatalog)?.recommendations || [];
       const completedRevisionsByChapter = {};
       (Array.isArray(revisions) ? revisions : []).forEach(r => {
@@ -63,26 +123,9 @@ function calculatePerformanceInsights({
       );
     } catch (err) {
       console.error("[PerformanceInsightsService] SLS engine error:", err);
-      sources.sls = "error";
+      if (sources.sls === "available") sources.sls = "error";
     }
   }
-
-  // Separate real assessment mocks (full mocks + quick mocks) from lesson_* marker rows
-  const isQuickMockId = (id) => id === 'quick_mock' || String(id || '').startsWith('qm_');
-
-  const realMockResults = (mockResults || []).filter(r =>
-    r &&
-    r.mock_title !== 'SMART_LESSON' &&
-    !(r.mock_id && r.mock_id.startsWith('lesson_')) &&
-    !(r.mock_id && r.mock_id.startsWith('pyq_')) &&
-    !isQuickMockId(r.mock_id)
-  );
-  const realMockQuestionAttempts = (mockQuestionAttempts || []).filter(mq =>
-    mq &&
-    !(mq.mock_id && mq.mock_id.startsWith('lesson_')) &&
-    !(mq.mock_id && mq.mock_id.startsWith('pyq_')) &&
-    !isQuickMockId(mq.mock_id)
-  );
 
   // 2. Calculate Mock indicators
   let mockAnalyticsRes = null;
@@ -117,7 +160,7 @@ function calculatePerformanceInsights({
       activeLessons: lessonSessions,
       mockAttemptsCount: realMockResults.length,
       evidence: {
-        quizAttempts: parentAttempts,
+        quizAttempts: genuineQuizParents,
         mockResults: realMockResults,
         lessonSessions,
         revisions
@@ -181,13 +224,13 @@ function calculatePerformanceInsights({
     subjectMap[s] = Math.round((done / total) * 100);
   });
 
-  // 7. Readiness (Evidence-aware State Model A–E: never inflate overall IAT readiness from 1 chapter quiz)
+  // 7. Readiness (Evidence-aware State Model A–E: incorporates IAT marks, question coverage, 4-subject breadth & mock history)
   let totalCorrectQuizzes = 0;
   let totalAnsweredQuizzes = 0;
   const assessedQuizChapters = new Set();
   const assessedSubjectsSet = new Set();
 
-  parentAttempts.forEach(pa => {
+  genuineQuizParents.forEach(pa => {
     const corr = pa.correct_answers || pa.correct || 0;
     const wrong = pa.wrong_answers || pa.wrong || 0;
     const answered = corr + wrong;
@@ -205,7 +248,7 @@ function calculatePerformanceInsights({
   const lessonReadiness = HERO_SUBJECTS.reduce((sum, s) => sum + (subjectMap[s] ?? 0), 0) / HERO_SUBJECTS.length;
   const readinessMocks = realMockResults;
 
-  mockQuestionAttempts.forEach(mq => {
+  realMockQuestionAttempts.forEach(mq => {
     if (mq.selected_answer === null || mq.selected_answer === undefined || mq.selected_answer === -1) return;
     const subjRaw = String(mq.subject || '').trim().toLowerCase();
     const matched = HERO_SUBJECTS.find(s => s.toLowerCase() === subjRaw);
@@ -224,32 +267,56 @@ function calculatePerformanceInsights({
     readinessState = 'ESTABLISHED_ASSESSMENT_HISTORY';
   } else if (readinessMocks.length === 1) {
     readinessState = 'FIRST_FULL_MOCK';
-  } else if (parentAttempts.length > 0 || totalAnsweredQuizzes > 0) {
+  } else if (genuineQuizParents.length > 0 || totalAnsweredQuizzes > 0) {
     readinessState = 'LIMITED_ASSESSMENT_EVIDENCE';
   } else if (completedLessonsTotal > 0 || lessonReadiness > 0) {
     readinessState = 'LEARNING_STARTED';
   }
 
+  let latestMockMarksRate = null;
+  let latestMockAttemptedAccuracy = null;
+  let latestMockCoverage = null;
+  let avgMockCoverage = 0;
+
   if (readinessMocks.length > 0) {
-    const latestMock = readinessMocks[readinessMocks.length - 1];
-    const answered = (latestMock.correct || 0) + (latestMock.wrong || 0);
-    const latestMockAccuracy = answered > 0 ? (latestMock.correct / answered) * 100 : 0;
+    const evaluateMockSignal = (r) => {
+      const mTotal = Math.max(1, Number(r.total_questions) || 60);
+      const mCorr = Number(r.correct) || 0;
+      const mWrong = Number(r.wrong) || 0;
+      const mAns = mCorr + mWrong;
+      const mMarks = r.marks ?? computeIatMarks(mCorr, mWrong);
+      const mMaxMarks = mTotal * 4;
+      const marksRate = mMaxMarks > 0 ? Math.max(0, Math.min(100, (mMarks / mMaxMarks) * 100)) : 0;
+      const attemptedAcc = mAns > 0 ? (mCorr / mAns) * 100 : 0;
+      const covPct = Math.min(100, (mAns / mTotal) * 100);
+      // Combine IAT exam marks (+4/-1) with coverage-weighted precision
+      const signal = marksRate * 0.55 + (attemptedAcc * (covPct / 100)) * 0.45;
+      return { marksRate, attemptedAcc, covPct, signal };
+    };
 
-    const avgMockAccuracy = readinessMocks.reduce((sum, r) => {
-      const ans = (r.correct || 0) + (r.wrong || 0);
-      const acc = ans > 0 ? ((r.correct || 0) / ans) * 100 : 0;
-      return sum + acc;
-    }, 0) / readinessMocks.length;
+    const evaluatedMocks = readinessMocks.map(evaluateMockSignal);
+    const latestSig = evaluatedMocks[evaluatedMocks.length - 1];
+    latestMockMarksRate = Number(latestSig.marksRate.toFixed(1));
+    latestMockAttemptedAccuracy = Number(latestSig.attemptedAcc.toFixed(1));
+    latestMockCoverage = Number(latestSig.covPct.toFixed(1));
+    avgMockCoverage = evaluatedMocks.reduce((s, e) => s + e.covPct, 0) / evaluatedMocks.length;
+    const avgMockSignal = evaluatedMocks.reduce((s, e) => s + e.signal, 0) / evaluatedMocks.length;
 
-    const coverageWeightedQuiz = quizAccuracy !== null
-      ? quizAccuracy * syllabusCoverageWeight * Math.max(0.25, subjectBreadthFactor)
+    const effectiveQuizFoundation = quizAccuracy !== null
+      ? Math.max(lessonReadiness, quizAccuracy * syllabusCoverageWeight * Math.max(0.25, subjectBreadthFactor))
       : lessonReadiness;
-    const baselineFoundation = quizAccuracy !== null ? Math.max(lessonReadiness, coverageWeightedQuiz) : lessonReadiness;
+    const breadthMultiplier = readinessMocks.length >= 2 || assessedSubjectsSet.size > 0
+      ? 0.65 + 0.35 * (assessedSubjectsSet.size / HERO_SUBJECTS.length)
+      : 0.70;
 
-    // Composite readiness: 50% latest mock accuracy, 30% average mock accuracy, 20% foundation coverage
-    readinessScore = Math.round(latestMockAccuracy * 0.5 + avgMockAccuracy * 0.3 + baselineFoundation * 0.2);
+    const rawScore = Math.round(
+      (latestSig.signal * 0.50 + avgMockSignal * 0.30 + effectiveQuizFoundation * 0.20) * breadthMultiplier
+    );
+    // Single mock with partial paper coverage stays bounded well below "Strong"
+    readinessScore = readinessMocks.length === 1 && latestSig.covPct < 70
+      ? Math.min(55, rawScore)
+      : rawScore;
   } else if (readinessState === 'LIMITED_ASSESSMENT_EVIDENCE') {
-    // State C: Chapter quiz evidence only (0 full mocks) — keep bounded below 25 and never report single-quiz accuracy as overall IAT readiness
     const earlyQuizSignal = quizAccuracy !== null
       ? quizAccuracy * syllabusCoverageWeight * Math.max(0.25, subjectBreadthFactor) * 0.25
       : 0;
@@ -284,7 +351,7 @@ function calculatePerformanceInsights({
   const subjectPerformance = HERO_SUBJECTS.map(subj => {
     const subjectLessons = catalogArray.filter(l => l.subject === subj);
     const subjectLessonIds = new Set(subjectLessons.map(l => l.chapterId || l.id).filter(Boolean));
-    const subjAttempts = parentAttempts.filter(pa => pa && (pa.subject === subj || (pa.chapter_id && subjectLessonIds.has(pa.chapter_id))));
+    const subjAttempts = genuineQuizParents.filter(pa => pa && (pa.subject === subj || (pa.chapter_id && subjectLessonIds.has(pa.chapter_id))));
     const subjQuestionRows = combinedQuestionAttempts.filter(qa => {
       if (!qa) return false;
       const resolvedSubj = qa.subject || (qa.chapter_id && chapterSubjectLookup[qa.chapter_id]);
@@ -368,7 +435,15 @@ function calculatePerformanceInsights({
   const trendPoints = [];
   // Mock test points (excluding lesson_* marker rows)
   realMockResults.forEach((mr, idx) => {
-    const mrAnswered = (mr.correct || 0) + (mr.wrong || 0);
+    const effectiveWrong =
+      mr.wrong != null
+        ? mr.wrong
+        : mr.skipped != null && mr.total_questions != null
+          ? Math.max(0, mr.total_questions - (mr.correct || 0) - mr.skipped)
+          : mr.total_questions != null
+            ? Math.max(0, mr.total_questions - (mr.correct || 0))
+            : 0;
+    const mrAnswered = (mr.correct || 0) + effectiveWrong;
     trendPoints.push({
       name: mr.mock_title || `Mock #${idx + 1}`,
       accuracy: mrAnswered > 0 ? Math.round(((mr.correct || 0) / mrAnswered) * 100) : 0,
@@ -378,7 +453,7 @@ function calculatePerformanceInsights({
   });
   // Quiz points (only if mocks are few)
   if (realMockResults.length < 5) {
-    parentAttempts.forEach(pa => {
+    genuineQuizParents.forEach(pa => {
       if (!pa) return;
       const matched = catalogArray.find(c => (c.chapterId || c.id) === pa.chapter_id);
       const rawTitle = matched?.chapterTitle || matched?.title || pa.chapter_id || pa.subject || "Practice Quiz";
@@ -464,7 +539,7 @@ function calculatePerformanceInsights({
     });
 
   const weakConcepts = (weaknessRes?.weaknessAnalysis?.conceptsToRevisit || [])
-    .slice(0, 4)
+    .filter(t => !t.isSkippedOnly && ((t.incorrectCount ?? t.wrong ?? 0) > 0 || t.historicalOnly))
     .map(t => ({
       chapterId: t.chapterId,
       chapterTitle: t.chapterTitle || learningCatalog[t.chapterId]?.chapterTitle || t.chapterId,
@@ -473,7 +548,32 @@ function calculatePerformanceInsights({
       accuracy: `${Math.round(t.accuracy ?? 0)}%`,
       missedCount: t.incorrectCount ?? t.wrong ?? 1,
       questionCount: t.questionsAttempted ?? t.questionCount ?? 1,
-      historicalOnly: Boolean(t.historicalOnly || t.resolvedInLatestAttempt)
+      historicalOnly: Boolean(t.historicalOnly || t.resolvedInLatestAttempt),
+      sourceTypes: Array.isArray(t.sourceTypes) ? t.sourceTypes : []
+    }));
+
+  const activeWeakConcepts = (weaknessRes?.weaknessAnalysis?.activeWeaknesses || [])
+    .map(t => ({
+      chapterId: t.chapterId,
+      chapterTitle: t.chapterTitle || learningCatalog[t.chapterId]?.chapterTitle || t.chapterId,
+      topicId: t.topicId,
+      topic: t.topicTitle || formatTopicLabel(t.topicId),
+      accuracy: `${Math.round(t.accuracy ?? 0)}%`,
+      missedCount: t.incorrectCount ?? t.wrong ?? 1,
+      questionCount: t.questionsAttempted ?? t.questionCount ?? 1,
+      historicalOnly: false,
+      sourceTypes: Array.isArray(t.sourceTypes) ? t.sourceTypes : []
+    }));
+
+  const skippedCoverageGaps = (weaknessRes?.weaknessAnalysis?.skippedTopics || [])
+    .map(t => ({
+      chapterId: t.chapterId,
+      chapterTitle: t.chapterTitle || learningCatalog[t.chapterId]?.chapterTitle || t.chapterId,
+      topicId: t.topicId,
+      topic: t.topicTitle || formatTopicLabel(t.topicId),
+      skippedCount: t.skippedCount ?? 1,
+      sourceTypes: Array.isArray(t.sourceTypes) ? t.sourceTypes : [],
+      state: 'skipped',
     }));
     
   const strongTopics = (masteryRes?.mastery || [])
@@ -549,9 +649,29 @@ function calculatePerformanceInsights({
   const evidenceLevel =
     totalMocksCompleted >= 2
       ? 'SUFFICIENT'
-      : totalMocksCompleted === 1 && totalAnsweredQuizzes + mockQuestionAttempts.length >= 20
+      : totalMocksCompleted === 1
         ? 'PROVISIONAL'
         : 'BUILDING_EVIDENCE';
+
+  const confidenceLevel =
+    totalMocksCompleted >= 2 && avgMockCoverage >= 70 && assessedSubjectsSet.size === HERO_SUBJECTS.length
+      ? 'HIGH'
+      : totalMocksCompleted >= 2
+        ? 'MODERATE'
+        : totalMocksCompleted === 1
+          ? 'PROVISIONAL'
+          : 'BUILDING_EVIDENCE';
+
+  const readinessStatus =
+    totalMocksCompleted === 0
+      ? 'BUILDING_EVIDENCE'
+      : totalMocksCompleted === 1
+        ? 'PROVISIONAL'
+        : (readinessScore >= 75 && avgMockCoverage >= 70 && assessedSubjectsSet.size === HERO_SUBJECTS.length)
+          ? 'STRONG'
+          : readinessScore >= 50
+            ? 'ON_TRACK'
+            : 'BUILDING_EVIDENCE';
 
   return {
     overview: {
@@ -562,7 +682,7 @@ function calculatePerformanceInsights({
       totalResponses: slsAnalyticsRes?.analytics?.overall?.totalQuestionsAttempted ?? 0,
       aggregateQuizAccuracy: slsAnalyticsRes?.analytics?.overall?.overallAccuracy ?? null,
       mocksCompleted: totalMocksCompleted,
-      chapterQuizzesCompleted: parentAttempts.length,
+      chapterQuizzesCompleted: genuineQuizParents.length,
       quizAccuracy: quizAccuracy !== null ? Math.round(quizAccuracy) : null,
       studyStreak: streak_days,
       streak: {
@@ -576,18 +696,26 @@ function calculatePerformanceInsights({
     readiness: {
       current: readinessScore,
       target: 85,
-      status: readinessScore >= 75 ? 'STRONG' : readinessScore >= 50 ? 'ON_TRACK' : 'BUILDING_EVIDENCE',
+      status: readinessStatus,
       gap: Math.max(0, 85 - readinessScore),
       evidenceLevel,
+      confidenceLevel,
+      confidenceLabel: confidenceLevel === 'PROVISIONAL' ? 'Provisional (1 full mock)' : confidenceLevel === 'HIGH' ? 'Strong' : confidenceLevel === 'MODERATE' ? 'Moderate' : 'Building evidence',
       state: readinessState,
       label: readinessStateLabel,
       isEstimateAvailable,
       isProvisional,
       mocksCompleted: totalMocksCompleted,
-      chapterQuizzesCompleted: parentAttempts.length,
+      chapterQuizzesCompleted: genuineQuizParents.length,
       assessedChaptersCount: assessedQuizChapters.size,
       assessedSubjectsCount: assessedSubjectsSet.size,
-      quizAccuracy: quizAccuracy !== null ? Math.round(quizAccuracy) : null
+      quizAccuracy: quizAccuracy !== null ? Math.round(quizAccuracy) : null,
+      breakdown: totalMocksCompleted > 0 ? {
+        examMarksRate: latestMockMarksRate,
+        attemptedAccuracy: latestMockAttemptedAccuracy,
+        questionCoverage: latestMockCoverage,
+        subjectCoverage: Math.round((assessedSubjectsSet.size / HERO_SUBJECTS.length) * 100)
+      } : null
     },
     subjectPerformance,
     performanceTrend: {
@@ -596,10 +724,14 @@ function calculatePerformanceInsights({
     },
     latestMock: latestMockObj ? {
       id: latestMockObj.id,
+      mockId: latestMockObj.mock_id,
       title: latestMockObj.mock_title,
       score: latestMockObj.score,
+      marks: latestMockObj.marks ?? computeIatMarks(latestMockObj.correct, latestMockObj.wrong),
+      maxMarks: (latestMockObj.total_questions || 60) * 4,
       correct: latestMockObj.correct,
       wrong: latestMockObj.wrong,
+      skipped: latestMockObj.skipped,
       totalQuestions: latestMockObj.total_questions,
       created_at: latestMockObj.created_at
     } : null,
@@ -607,6 +739,8 @@ function calculatePerformanceInsights({
     weakTopics,
     buildingConsistency,
     weakConcepts,
+    activeWeakConcepts,
+    skippedCoverageGaps,
     strongTopics,
     targetTracker: {
       targetExam: examLabel,

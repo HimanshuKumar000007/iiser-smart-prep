@@ -78,11 +78,18 @@ export interface SlsTopicAnalytics {
   correct: number;
   wrong: number;
   unanswered: number;
-  accuracy: number;
+  accuracy: number | null;
+  answered?: number;
+  isSkippedOnly?: boolean;
+  hasIncorrectEvidence?: boolean;
+  sourceTypes?: string[];
   latestAttemptTotal?: number | null;
   latestAttemptCorrect?: number | null;
   latestAttemptWrong?: number | null;
+  latestAttemptUnanswered?: number | null;
   latestAttemptAccuracy?: number | null;
+  latestOutcome?: 'correct' | 'incorrect' | 'unanswered' | null;
+  latestAssessedAt?: string | null;
   resolvedInLatestAttempt?: boolean;
   totalTimeSeconds: number;
   averageTimeSeconds: number;
@@ -148,6 +155,8 @@ export interface SlsWeakTopic {
   latestAssessedAt?: string | null;
   resolvedInLatestAttempt?: boolean;
   historicalOnly?: boolean;
+  isSkippedOnly?: boolean;
+  sourceTypes?: string[];
 }
 
 export interface SlsWeakChapter {
@@ -173,6 +182,21 @@ export interface SlsWeakChapter {
   assessmentSessions?: number;
 }
 
+export interface SlsSkippedTopic {
+  chapterId: string;
+  chapterTitle?: string;
+  topicId: string;
+  topicTitle?: string;
+  skippedCount: number;
+  questionCount?: number;
+  distinctQuestions?: number;
+  sourceTypes?: string[];
+  latestOutcome?: 'unanswered';
+  latestAssessedAt?: string | null;
+  state: 'skipped';
+  label: string;
+}
+
 export interface SlsWeaknessSummary {
   totalWeakTopics: number;
   totalWeakChapters: number;
@@ -181,6 +205,8 @@ export interface SlsWeaknessSummary {
   moderateWeaknessCount: number;
   mildWeaknessCount: number;
   strongestWeaknessScore: number;
+  totalSkippedTopics?: number;
+  activeWeaknessCount?: number;
 }
 
 export interface SlsWeaknessAnalysis {
@@ -188,6 +214,8 @@ export interface SlsWeaknessAnalysis {
   weakTopics: SlsWeakTopic[];
   weakChapters: SlsWeakChapter[];
   conceptsToRevisit?: SlsWeakTopic[];
+  skippedTopics?: SlsSkippedTopic[];
+  activeWeaknesses?: SlsWeakTopic[];
   insufficientEvidence?: {
     topics?: SlsWeakTopic[];
     chapters?: SlsWeakChapter[];

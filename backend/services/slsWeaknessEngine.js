@@ -4,6 +4,7 @@
 
 const learningCatalog = require("../data/learningCatalog.json");
 const { formatTopicLabel } = require("./topicLabels");
+const { normalizeChapterId, normalizeTopicId } = require("./assessmentClassifier");
 
 function getChapterTitle(chapterId) {
   if (!chapterId) return "";
@@ -101,6 +102,8 @@ function createEmptyWeaknessAnalysis() {
       weakTopics: [],
       weakChapters: [],
       weakDifficulties: [],
+      skippedTopics: [],
+      activeWeaknesses: [],
       insufficientEvidence: {
         topics: [],
         chapters: [],
@@ -253,7 +256,8 @@ function sortWeaknesses(arr, isTopic = true) {
  * Main Weakness Evaluation Logic
  */
 function analyzeWeaknesses(analyticsResponse) {
-  if (!analyticsResponse || !analyticsResponse.hasData || !analyticsResponse.analytics) {
+  const hasTopicData = Boolean(analyticsResponse?.analytics?.topics?.length);
+  if (!analyticsResponse || (!analyticsResponse.hasData && !hasTopicData) || !analyticsResponse.analytics) {
     return createEmptyWeaknessAnalysis();
   }
 
@@ -261,6 +265,7 @@ function analyzeWeaknesses(analyticsResponse) {
 
   const weakTopics = [];
   const insufficientTopics = [];
+  const skippedTopics = [];
 
   const weakChapters = [];
   const insufficientChapters = [];
@@ -268,38 +273,105 @@ function analyzeWeaknesses(analyticsResponse) {
   const weakDifficulties = [];
   const insufficientDifficulties = [];
 
-  // 1. Evaluate Topics (Source: a.topics)
-  const topicsList = Array.isArray(a.topics) ? a.topics : [];
-  topicsList.forEach(t => {
-    const evidenceLevel = getTopicEvidenceLevel(t.attempts);
-    const weaknessScore = computeWeaknessScore(t.accuracy, t.speedRatio);
-    const severity = getAccuracySeverity(t.accuracy);
+  // 1. Evaluate Topics (Source: a.topics — deduplicate normalized chapters and segregate skipped-only items)
+  const rawTopicsList = Array.isArray(a.topics) ? a.topics : [];
+  const dedupedTopicsMap = new Map();
+  rawTopicsList.forEach(rawT => {
+    if (!rawT) return;
+    const chId = normalizeChapterId(rawT.chapterId);
+    const topId = normalizeTopicId(rawT.topicId, rawT.chapterId);
+    if (!chId || !topId) return;
+    const key = `${chId}::${topId}`;
+    if (!dedupedTopicsMap.has(key)) {
+      dedupedTopicsMap.set(key, {
+        ...rawT,
+        chapterId: chId,
+        topicId: topId,
+        sourceTypes: Array.isArray(rawT.sourceTypes) ? [...rawT.sourceTypes] : [],
+      });
+    } else {
+      const ex = dedupedTopicsMap.get(key);
+      ex.attempts = nonNegativeInt(ex.attempts) + nonNegativeInt(rawT.attempts);
+      ex.correct = nonNegativeInt(ex.correct) + nonNegativeInt(rawT.correct);
+      ex.wrong = nonNegativeInt(ex.wrong) + nonNegativeInt(rawT.wrong);
+      ex.unanswered = nonNegativeInt(ex.unanswered) + nonNegativeInt(rawT.unanswered);
+      const ans = ex.correct + ex.wrong;
+      ex.accuracy = ans > 0 ? safeFloat((ex.correct / ans) * 100) : null;
+      ex.isSkippedOnly = ans === 0 && ex.unanswered > 0;
+      if (rawT.resolvedInLatestAttempt !== undefined) ex.resolvedInLatestAttempt = rawT.resolvedInLatestAttempt;
+      if (rawT.latestOutcome) ex.latestOutcome = rawT.latestOutcome;
+      if (Array.isArray(rawT.sourceTypes)) {
+        rawT.sourceTypes.forEach(s => { if (!ex.sourceTypes.includes(s)) ex.sourceTypes.push(s); });
+      }
+    }
+  });
+
+  Array.from(dedupedTopicsMap.values()).forEach(t => {
+    const correct = nonNegativeInt(t.correct);
+    const wrong = nonNegativeInt(t.wrong);
+    const unanswered = nonNegativeInt(t.unanswered);
+    const answered = t.answered !== undefined ? nonNegativeInt(t.answered) : (correct + wrong);
+    const hasExplicitCounts = (correct + wrong + unanswered) > 0;
+    const isPurelySkipped = Boolean(
+      t.isSkippedOnly ||
+      (unanswered > 0 && answered === 0) ||
+      (t.latestOutcome === "unanswered" && wrong === 0)
+    );
+
+    if (isPurelySkipped) {
+      skippedTopics.push({
+        chapterId: t.chapterId,
+        chapterTitle: getChapterTitle(t.chapterId),
+        topicId: t.topicId,
+        topicTitle: t.topicTitle || formatTopicLabel(t.topicId),
+        skippedCount: unanswered,
+        questionCount: nonNegativeInt(t.attempts),
+        distinctQuestions: nonNegativeInt(t.distinctQuestions ?? t.attempts),
+        sourceTypes: t.sourceTypes || [],
+        latestOutcome: "unanswered",
+        latestAssessedAt: t.latestAssessedAt ?? null,
+        state: "skipped",
+        label: "Skipped / Unassessed (Coverage gap, not incorrect)",
+      });
+      return;
+    }
+
+    const effectiveAccuracy = hasExplicitCounts && answered > 0
+      ? safeFloat((correct / answered) * 100)
+      : safeFloat(t.accuracy ?? 0);
+    const sampleSizeForEvidence = hasExplicitCounts ? answered : nonNegativeInt(t.attempts);
+    const evidenceLevel = getTopicEvidenceLevel(sampleSizeForEvidence);
+    const weaknessScore = computeWeaknessScore(effectiveAccuracy, t.speedRatio);
+    const severity = getAccuracySeverity(effectiveAccuracy);
     const resolvedInLatestAttempt = Boolean(t.resolvedInLatestAttempt);
-    const historicalOnly = Boolean(resolvedInLatestAttempt && safeFloat(t.accuracy) < 100);
-    const reasons = determineReasons(t.accuracy, t.speedRatio, evidenceLevel === "insufficient");
+    const historicalOnly = Boolean(resolvedInLatestAttempt && effectiveAccuracy < 100);
+    const reasons = determineReasons(effectiveAccuracy, t.speedRatio, evidenceLevel === "insufficient");
 
     const record = {
       chapterId: t.chapterId,
       chapterTitle: getChapterTitle(t.chapterId),
       topicId: t.topicId,
       topicTitle: t.topicTitle || getTopicTitle(t.topicId),
-      accuracy: safeFloat(t.accuracy),
+      accuracy: effectiveAccuracy,
       speedRatio: safeFloat(t.speedRatio),
       questionCount: nonNegativeInt(t.attempts),
-      correct: nonNegativeInt(t.correct),
-      wrong: nonNegativeInt(t.wrong),
-      unanswered: nonNegativeInt(t.unanswered),
-      questionsAttempted: nonNegativeInt(t.attempts),
+      answeredCount: sampleSizeForEvidence,
+      correct,
+      wrong,
+      unanswered,
+      questionsAttempted: sampleSizeForEvidence,
       distinctQuestions: nonNegativeInt(t.distinctQuestions ?? t.attempts),
-      correctCount: nonNegativeInt(t.correct),
-      incorrectCount: nonNegativeInt(t.wrong),
-      skippedCount: nonNegativeInt(t.unanswered),
+      correctCount: correct,
+      incorrectCount: wrong,
+      skippedCount: unanswered,
+      sourceTypes: t.sourceTypes || [],
       latestAttemptAccuracy: t.latestAttemptAccuracy ?? null,
       latestAttemptWrong: t.latestAttemptWrong ?? null,
       latestOutcome: t.latestOutcome ?? (resolvedInLatestAttempt ? "correct" : null),
       latestAssessedAt: t.latestAssessedAt ?? null,
       resolvedInLatestAttempt,
       historicalOnly,
+      isSkippedOnly: false,
       weaknessScore,
       severity,
       evidenceLevel,
@@ -367,17 +439,24 @@ function analyzeWeaknesses(analyticsResponse) {
     }
   });
 
-  // 3. Evaluate Difficulties (Source: a.difficulties)
+  // 3. Evaluate Difficulties (Source: a.difficulties — ignore purely skipped difficulties with 0 answered)
   const difficultiesList = Array.isArray(a.difficulties) ? a.difficulties : [];
   difficultiesList.forEach(d => {
-    const evidenceLevel = getTopicEvidenceLevel(d.attempts); // reuse topic evidence levels
+    const diffCorrect = nonNegativeInt(d.correct);
+    const diffWrong = nonNegativeInt(d.wrong);
+    const diffUnanswered = nonNegativeInt(d.unanswered);
+    const diffAnswered = d.answered !== undefined ? nonNegativeInt(d.answered) : (diffCorrect + diffWrong);
+    if (diffUnanswered > 0 && diffAnswered === 0) return;
+
+    const evidenceSample = (diffCorrect + diffWrong + diffUnanswered) > 0 ? diffAnswered : nonNegativeInt(d.attempts);
+    const evidenceLevel = getTopicEvidenceLevel(evidenceSample);
     const weaknessScore = computeWeaknessScore(d.accuracy, d.speedRatio);
     const severity = getAccuracySeverity(d.accuracy);
     const reasons = determineReasons(d.accuracy, d.speedRatio, evidenceLevel === "insufficient");
 
     const record = {
       difficulty: d.difficulty,
-      questionCount: nonNegativeInt(d.attempts),
+      questionCount: evidenceSample,
       accuracy: safeFloat(d.accuracy),
       speedRatio: safeFloat(d.speedRatio),
       weaknessScore,
@@ -466,13 +545,16 @@ function analyzeWeaknesses(analyticsResponse) {
     topicTitle: formatTopicLabel(t.topicId)
   }));
 
-  // Single-attempt / low-sample missed concepts that still deserve student visibility without overstating chronic weakness
+  // Single-attempt / low-sample missed concepts (strictly excludes skipped-only items)
   const conceptsToRevisit = [
     ...enrichedInsufficientTopics,
     ...enrichedWeakTopics.filter(t => (t.incorrectCount ?? t.wrong ?? 0) > 0 && t.questionCount <= WEAKNESS_CONFIG.TOPIC_EVIDENCE.INSUFFICIENT)
   ]
     .filter(t => {
-      const missed = (t.incorrectCount ?? t.wrong ?? 0) > 0 || (t.accuracy < 100 && ((t.questionsAttempted ?? t.questionCount ?? 0) > 0));
+      if (t.isSkippedOnly) return false;
+      const wrongCount = t.incorrectCount ?? t.wrong ?? 0;
+      const hasLegacyMissingCounts = wrongCount === 0 && nonNegativeInt(t.unanswered) === 0 && nonNegativeInt(t.correct) === 0;
+      const missed = wrongCount > 0 || (hasLegacyMissingCounts && t.accuracy < 100 && ((t.questionsAttempted ?? t.questionCount ?? 0) > 0));
       return missed && !enrichedWeakTopics.some(w => w.chapterId === t.chapterId && w.topicId === t.topicId);
     })
     .map(t => ({
@@ -484,18 +566,45 @@ function analyzeWeaknesses(analyticsResponse) {
     }))
     .sort((a, b) => (b.incorrectCount ?? 0) - (a.incorrectCount ?? 0) || (a.accuracy ?? 100) - (b.accuracy ?? 100));
 
+  // Canonical deduplicated unresolved active weaknesses (repeated mistakes ranked ahead of single misses)
+  const activeWeakMap = new Map();
+  [
+    ...enrichedWeakTopics.filter(t => !t.isSkippedOnly && !t.historicalOnly && !t.resolvedInLatestAttempt && ((t.incorrectCount ?? t.wrong ?? 0) > 0 || t.severity !== "none")),
+    ...conceptsToRevisit.filter(t => !t.isSkippedOnly && !t.historicalOnly && !t.resolvedInLatestAttempt && (t.incorrectCount ?? t.wrong ?? 0) > 0)
+  ].forEach(item => {
+    const key = `${item.chapterId}::${item.topicId}`;
+    if (!activeWeakMap.has(key)) activeWeakMap.set(key, item);
+  });
+  const activeWeaknesses = Array.from(activeWeakMap.values()).sort((a, b) => {
+    const aRep = (a.incorrectCount ?? a.wrong ?? 0) >= 2 ? 1 : 0;
+    const bRep = (b.incorrectCount ?? b.wrong ?? 0) >= 2 ? 1 : 0;
+    if (bRep !== aRep) return bRep - aRep;
+    return (b.incorrectCount ?? b.wrong ?? 0) - (a.incorrectCount ?? a.wrong ?? 0)
+      || (a.accuracy ?? 100) - (b.accuracy ?? 100)
+      || a.chapterId.localeCompare(b.chapterId)
+      || a.topicId.localeCompare(b.topicId);
+  });
+
+  const sortedSkippedTopics = [...skippedTopics].sort((a, b) =>
+    a.chapterId.localeCompare(b.chapterId) || a.topicId.localeCompare(b.topicId)
+  );
+
   return {
     success: true,
     hasData: true,
     weaknessAnalysis: {
       summary: {
         ...summary,
-        conceptsToRevisitCount: conceptsToRevisit.length
+        conceptsToRevisitCount: conceptsToRevisit.length,
+        totalSkippedTopics: sortedSkippedTopics.length,
+        activeWeaknessCount: activeWeaknesses.length,
       },
       weakTopics: enrichedWeakTopics,
       weakChapters: enrichedWeakChapters,
       weakDifficulties: sortedWeakDifficulties,
       conceptsToRevisit,
+      skippedTopics: sortedSkippedTopics,
+      activeWeaknesses,
       insufficientEvidence: {
         topics: enrichedInsufficientTopics,
         chapters: sortedInsufficientChapters.map(c => ({ ...c, chapterTitle: getChapterTitle(c.chapterId) })),

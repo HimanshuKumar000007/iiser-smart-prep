@@ -52,7 +52,7 @@ function TopicMeta({ row }: { row: WeakAreaTopicItem }) {
 
 export function WeakAreasPage(props: Props) {
   const { lessons, loading, error, stale, retry, onNavigate } = props;
-  const { active, resolved, countsBySubject, measured, invalid } = useMemo(
+  const { active, resolved, skipped, countsBySubject, measured, invalid } = useMemo(
     () => getWeakAreaCollections(lessons),
     [lessons]
   );
@@ -64,6 +64,10 @@ export function WeakAreasPage(props: Props) {
   const resolvedFiltered = useMemo(
     () => (subject ? resolved.filter(row => row.subject === subject) : resolved),
     [resolved, subject]
+  );
+  const skippedFiltered = useMemo(
+    () => (subject ? skipped.filter(row => row.subject === subject) : skipped),
+    [skipped, subject]
   );
   const totalVisible = activeFiltered.length + resolvedFiltered.length;
   const allTotal = countsBySubject.All?.total ?? 0;
@@ -176,6 +180,27 @@ export function WeakAreasPage(props: Props) {
         </div>
       </>}
     </section>}
+    {skippedFiltered.length > 0 && (
+      <details className="is-card wa-list" style={{ marginTop: 14, padding: '14px 18px' }}>
+        <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
+          Skipped / unassessed topics ({skippedFiltered.length}) — syllabus coverage gaps (not counted as weaknesses)
+        </summary>
+        <p className="wa-help" style={{ marginTop: 8, marginBottom: 10 }}>
+          Questions you skipped in mock tests are shown here for syllabus coverage only. Skipped questions do not reduce accuracy or mark a topic as weak.
+        </p>
+        <ol>{skippedFiltered.map(row => {
+          const { tone, icon: Icon } = subjects.find(s => s.name === row.subject)!;
+          return <li key={row.id} className={tone}>
+            <span className="is-tile"><Icon/></span>
+            <div>
+              <h3>{row.title}</h3>
+              <span className="wa-meta">Coverage gap · {row.subject} · {row.chapterTitle} · {row.skippedCount} skipped</span>
+            </div>
+            <div className="wa-value"><strong>—</strong> unassessed</div>
+          </li>;
+        })}</ol>
+      </details>
+    )}
     <button className="is-link wa-performance" onClick={() => onNavigate('analytics')}><Zap size={16}/>View performance <ArrowRight size={16}/></button>
   </div>;
 }

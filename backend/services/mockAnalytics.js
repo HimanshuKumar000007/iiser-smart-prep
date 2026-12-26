@@ -1,6 +1,8 @@
 /**
  * Pure analytics calculation service for mock performance metrics.
  */
+const { computeIatMarks } = require("./assessmentClassifier");
+
 function calculateAnalytics(results, attempts) {
   const totalMocks = results.length;
 
@@ -13,8 +15,11 @@ function calculateAnalytics(results, attempts) {
         overall: {
           totalMocks: 0,
           averageScore: 0,
+          averageMarks: 0,
           bestScore: 0,
+          bestMarks: 0,
           latestScore: 0,
+          latestMarks: 0,
           averageAccuracy: 0,
           bestAccuracy: 0,
           totalQuestions: 0,
@@ -27,6 +32,9 @@ function calculateAnalytics(results, attempts) {
           firstScore: 0,
           latestScore: 0,
           scoreChange: 0,
+          firstMarks: 0,
+          latestMarks: 0,
+          marksChange: 0,
           firstAccuracy: 0,
           latestAccuracy: 0,
           accuracyChangePercentagePoints: 0,
@@ -65,6 +73,10 @@ function calculateAnalytics(results, attempts) {
 
   const averageScore = Number((results.reduce((sum, r) => sum + r.score, 0) / totalMocks).toFixed(1));
   const bestScore = Math.max(...results.map(r => r.score));
+  const marksList = results.map(r => r.marks ?? computeIatMarks(r.correct, r.wrong));
+  const averageMarks = Number((marksList.reduce((sum, m) => sum + m, 0) / totalMocks).toFixed(1));
+  const bestMarks = Math.max(...marksList);
+  const latestMarks = marksList[marksList.length - 1];
   
   // Sorting is already ascending chronologically from backend:
   // results[results.length - 1] is latest attempt
@@ -86,6 +98,8 @@ function calculateAnalytics(results, attempts) {
 
   const firstScore = first.score;
   const scoreChange = latestScore - firstScore;
+  const firstMarks = first.marks ?? computeIatMarks(first.correct, first.wrong);
+  const marksChange = latestMarks - firstMarks;
 
   const firstAnswered = first.correct + first.wrong;
   const firstAccuracy = firstAnswered > 0 ? Number(((first.correct / firstAnswered) * 100).toFixed(1)) : 0.0;
@@ -184,8 +198,8 @@ function calculateAnalytics(results, attempts) {
     averageTimeSeconds: stats.answeredCount > 0 ? Number((stats.totalTime / stats.answeredCount).toFixed(1)) : 0.0
   }));
 
-  // Strongest / Weakest Subject Calculation
-  const activeSubjects = subjects.filter(s => s.totalQuestions > 0);
+  // Strongest / Weakest Subject Calculation (only subjects with at least 1 answered question!)
+  const activeSubjects = subjects.filter(s => (s.correct + s.wrong) > 0);
   let strongestSubject = null;
   let weakestSubject = null;
 
@@ -223,11 +237,20 @@ function calculateAnalytics(results, attempts) {
   const recentAttempts = [...results].reverse().slice(0, 5).map(row => {
     const ans = row.correct + row.wrong;
     const accuracy = ans > 0 ? Number(((row.correct / ans) * 100).toFixed(1)) : null;
+    const marks = row.marks ?? computeIatMarks(row.correct, row.wrong);
+    const totalQuestions = row.total_questions || 60;
     return {
       resultId: row.id,
       mockId: row.mock_id,
       mockTitle: row.mock_title,
       score: row.score,
+      marks,
+      maxMarks: totalQuestions * 4,
+      correct: row.correct,
+      wrong: row.wrong,
+      skipped: row.skipped,
+      answeredQuestions: ans,
+      totalQuestions,
       accuracy,
       totalTimeSeconds: row.time_taken || 0,
       completedAt: row.created_at
@@ -241,8 +264,11 @@ function calculateAnalytics(results, attempts) {
       overall: {
         totalMocks,
         averageScore,
+        averageMarks,
         bestScore,
+        bestMarks,
         latestScore,
+        latestMarks,
         averageAccuracy,
         bestAccuracy,
         totalQuestions,
@@ -255,6 +281,9 @@ function calculateAnalytics(results, attempts) {
         firstScore,
         latestScore,
         scoreChange,
+        firstMarks,
+        latestMarks,
+        marksChange,
         firstAccuracy,
         latestAccuracy,
         accuracyChangePercentagePoints,

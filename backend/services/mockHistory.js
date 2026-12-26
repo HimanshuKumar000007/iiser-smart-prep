@@ -1,4 +1,5 @@
 const { createClient } = require("@supabase/supabase-js");
+const { isFullMockResult, computeIatMarks } = require("./assessmentClassifier");
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
@@ -26,16 +27,20 @@ async function getHistory(userId) {
     throw error;
   }
 
-  const rows = (rawRows || []).filter(r => r && r.mock_id !== "quick_mock" && !String(r.mock_id || "").startsWith("qm_"));
+  const rows = (rawRows || []).filter(isFullMockResult);
   const totalMocks = rows.length;
   let bestScore = 0;
+  let bestMarks = 0;
   let bestAccuracy = 0;
   let averageScore = 0;
+  let averageMarks = 0;
   let averageAccuracy = 0;
   let latestScore = 0;
+  let latestMarks = 0;
 
   if (totalMocks > 0) {
     const scores = rows.map(r => r.score);
+    const marksList = rows.map(r => r.marks ?? computeIatMarks(r.correct, r.wrong));
     const accuracies = rows
       .map(r => {
         const ans = r.correct + r.wrong;
@@ -44,25 +49,34 @@ async function getHistory(userId) {
       .filter(a => a !== null);
     
     bestScore = Math.max(...scores);
+    bestMarks = Math.max(...marksList);
     bestAccuracy = accuracies.length > 0 ? Math.max(...accuracies) : 0;
     
     const sumScore = scores.reduce((sum, s) => sum + s, 0);
+    const sumMarks = marksList.reduce((sum, m) => sum + m, 0);
     const sumAccuracy = accuracies.reduce((sum, a) => sum + a, 0);
     
     averageScore = Number((sumScore / totalMocks).toFixed(1));
+    averageMarks = Number((sumMarks / totalMocks).toFixed(1));
     averageAccuracy = accuracies.length > 0 ? Number((sumAccuracy / accuracies.length).toFixed(1)) : 0;
     
     latestScore = rows[0].score;
+    latestMarks = marksList[0];
   }
 
   const history = rows.map(row => {
     const answered = row.correct + row.wrong;
     const accuracy = answered > 0 ? Number(((row.correct / answered) * 100).toFixed(1)) : null;
+    const marks = row.marks ?? computeIatMarks(row.correct, row.wrong);
+    const totalQuestions = row.total_questions || 60;
     return {
       id: row.id,
       mockId: row.mock_id,
       mockTitle: row.mock_title,
       score: row.score,
+      marks,
+      maxMarks: totalQuestions * 4,
+      totalQuestions,
       accuracy,
       correct: row.correct,
       wrong: row.wrong,
@@ -78,10 +92,13 @@ async function getHistory(userId) {
     summary: {
       totalMocks,
       bestScore,
+      bestMarks,
       bestAccuracy,
       averageScore,
+      averageMarks,
       averageAccuracy,
-      latestScore
+      latestScore,
+      latestMarks
     },
     history
   };
@@ -106,7 +123,7 @@ async function getAttemptDetails(userId, resultId) {
     .maybeSingle();
 
   if (parentErr) throw parentErr;
-  if (!parent || parent.mock_id === "quick_mock" || String(parent.mock_id || "").startsWith("qm_")) {
+  if (!isFullMockResult(parent)) {
     throw { status: 404, message: "Mock result not found" };
   }
   if (parent.user_id !== userId) {

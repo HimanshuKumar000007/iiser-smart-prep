@@ -176,6 +176,9 @@ export function validateAllBanks() {
   const errors = [];
 
   // 1. Validate all 45 Full Mock Tests
+  const learningCatalog = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'backend', 'data', 'learningCatalog.json'), 'utf8')
+  );
   const mockDir = path.join(ROOT, 'frontend', 'src', 'data', 'mockTests');
   const mockFiles = fs.readdirSync(mockDir).filter((f) => /^iat_full_\d+\.json$/.test(f)).sort();
   let fullCount = 0;
@@ -188,6 +191,16 @@ export function validateAllBanks() {
     }
     fullCount += qs.length;
     validateQuestionArray(file, qs, { mockNum }, errors);
+    if (mockNum === 1) {
+      for (const q of qs) {
+        const ch = learningCatalog[q.chapterId];
+        if (!ch) {
+          errors.push(`[${file}] Q${q.id}: Unknown chapterId "${q.chapterId}" not in learningCatalog.json`);
+        } else if (q.topicId && !ch.topicIds.includes(q.topicId)) {
+          errors.push(`[${file}] Q${q.id}: Unknown topicId "${q.topicId}" for chapter "${q.chapterId}"`);
+        }
+      }
+    }
   }
 
   // 2. Validate Quick Mocks

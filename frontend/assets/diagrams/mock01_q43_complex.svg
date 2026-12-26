@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 340" width="480" height="340" style="background:#ffffff;font-family:'Inter','Segoe UI',Arial,sans-serif">
+  <defs>
+    <mask id="q43-crescent-mask">
+      <rect width="480" height="340" fill="black"/>
+      <!-- Inside |z - 2i| < 2 : center (0, 2i) => (240, 140), radius 2 units => 100px -->
+      <circle cx="240" cy="140" r="100" fill="white"/>
+      <!-- Outside |z| > 1 : cut out |z| <= 1, center (0, 0) => (240, 240), radius 1 unit => 50px -->
+      <circle cx="240" cy="240" r="50" fill="black"/>
+    </mask>
+  </defs>
+
+  <rect width="480" height="340" fill="#ffffff" rx="12"/>
+
+  <!-- Subtle coordinate grid (1 unit = 50px, origin = (240, 240)) -->
+  <g stroke="#e2e8f0" stroke-width="1">
+    <line x1="90" y1="40" x2="90" y2="305"/>
+    <line x1="140" y1="40" x2="140" y2="305"/>
+    <line x1="190" y1="40" x2="190" y2="305"/>
+    <line x1="290" y1="40" x2="290" y2="305"/>
+    <line x1="340" y1="40" x2="340" y2="305"/>
+    <line x1="390" y1="40" x2="390" y2="305"/>
+
+    <line x1="70" y1="40" x2="410" y2="40"/>
+    <line x1="70" y1="90" x2="410" y2="90"/>
+    <line x1="70" y1="140" x2="410" y2="140"/>
+    <line x1="70" y1="190" x2="410" y2="190"/>
+    <line x1="70" y1="290" x2="410" y2="290"/>
+  </g>
+
+  <!-- Shaded region: |z| > 1 and |z - 2i| < 2 -->
+  <rect x="0" y="0" width="480" height="340" fill="#2563eb" fill-opacity="0.24" mask="url(#q43-crescent-mask)"/>
+
+  <!-- Coordinate axes -->
+  <line x1="65" y1="240" x2="420" y2="240" stroke="#0f172a" stroke-width="1.8"/>
+  <polygon points="424,240 414,235 414,245" fill="#0f172a"/>
+  <line x1="240" y1="312" x2="240" y2="22" stroke="#0f172a" stroke-width="1.8"/>
+  <polygon points="240,18 235,28 245,28" fill="#0f172a"/>
+
+  <text x="428" y="244" font-size="13" font-weight="700" fill="#0f172a">Re(z)</text>
+  <text x="249" y="26" font-size="13" font-weight="700" fill="#0f172a">Im(z)</text>
+
+  <!-- Circle |z - 2i| = 2 (dashed for strict < 2) -->
+  <circle cx="240" cy="140" r="100" fill="none" stroke="#1d4ed8" stroke-width="2.2" stroke-dasharray="6,4"/>
+  <!-- Circle |z| = 1 (dashed for strict > 1) -->
+  <circle cx="240" cy="240" r="50" fill="none" stroke="#dc2626" stroke-width="2" stroke-dasharray="5,4"/>
+
+  <!-- Centers & Tick Labels -->
+  <circle cx="240" cy="140" r="3.5" fill="#1d4ed8"/>
+  <circle cx="240" cy="240" r="3.5" fill="#0f172a"/>
+
+  <!-- Real axis ticks -->
+  <text x="140" y="256" font-size="12" font-weight="600" fill="#334155" text-anchor="middle">−2</text>
+  <text x="190" y="256" font-size="12" font-weight="600" fill="#334155" text-anchor="middle">−1</text>
+  <text x="231" y="256" font-size="12" font-weight="600" fill="#0f172a" text-anchor="end">0</text>
+  <text x="290" y="256" font-size="12" font-weight="600" fill="#334155" text-anchor="middle">1</text>
+  <text x="340" y="256" font-size="12" font-weight="600" fill="#334155" text-anchor="middle">2</text>
+
+  <!-- Imaginary axis ticks -->
+  <text x="231" y="294" font-size="12" font-weight="600" fill="#334155" text-anchor="end">−i</text>
+  <text x="231" y="194" font-size="12" font-weight="600" fill="#334155" text-anchor="end">i</text>
+  <text x="231" y="144" font-size="12" font-weight="700" fill="#1d4ed8" text-anchor="end">2i</text>
+  <text x="231" y="94" font-size="12" font-weight="600" fill="#334155" text-anchor="end">3i</text>
+  <text x="231" y="44" font-size="12" font-weight="600" fill="#334155" text-anchor="end">4i</text>
+
+  <!-- Clean non-overlapping circle labels -->
+  <text x="346" y="106" font-size="13" font-weight="700" fill="#1d4ed8">|z − 2i| = 2</text>
+  <text x="296" y="282" font-size="13" font-weight="700" fill="#dc2626">|z| = 1</text>
+</svg>

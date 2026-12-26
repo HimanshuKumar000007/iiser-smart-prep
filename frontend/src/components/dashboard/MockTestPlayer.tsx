@@ -301,7 +301,8 @@ export function MockTestPlayer({
         data = {
           success: true,
           mockResultId: `local_${Date.now()}`,
-          score: totalScore,
+          score: correct,
+          marks: totalScore,
           totalQuestions: questions.length,
           correct,
           wrong,

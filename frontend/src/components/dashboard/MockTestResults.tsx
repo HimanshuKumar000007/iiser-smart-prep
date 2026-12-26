@@ -53,7 +53,9 @@ function Overview({ rows, open, data }: BreakdownProps) {
         </div>
         <h3>{words(ready.readinessLevel)}</h3>
         <p>{ready.summary}</p>
-        <small>{words(ready.confidence)} confidence · {data.summary.answeredQuestions} attempted</small>
+        <small>
+          {ready.confidenceLabel ?? `${words(ready.confidence)} confidence`} · {data.summary.answeredQuestions} attempted ({data.summary.coverage ?? ready.coverage ?? 0}% coverage)
+        </small>
         {ready.nextMilestone && <div className="rr-milestone"><b>Next milestone</b><p>{ready.nextMilestone}</p></div>}
         {!!ready.factors.length && <details><summary>Readiness factors</summary>
           {ready.factors.map(f => <div key={f.factor}><b>{words(f.factor)} · {words(f.status)}</b><p>{f.message}</p></div>)}
@@ -135,16 +137,58 @@ function Pace({ rows, data, open }: BreakdownProps) {
 }
 
 function Progress({ history }: { history?: Analysis['historicalComparison'] }) {
-  const pct = (v: number | null) => v == null ? '—' : v + '%';
+  const pct = (v: number | null | undefined) => v == null ? '—' : v + '%';
+  const fmtMarks = (h?: { marks?: number; maxMarks?: number; score?: number } | null) =>
+    h?.marks != null ? `${h.marks} / ${h.maxMarks ?? 240}` : '—';
+
+  const hasBaseline = Boolean(history?.baselineEstablished || history?.currentMock);
+  const hasMultipleMocks = Boolean(history?.hasComparison && history?.previousMock);
+
   return <section className="rr-box rr-progress">
     <h2>Full mock comparison</h2>
-    {!history?.hasComparison ? <p>{history ? 'Complete another full mock to compare your results here.' : 'Previous attempts are unavailable for this report.'}</p> : <>
-      <p>Trend · {words(history.trend)}</p>
+    {!hasBaseline ? (
+      <p>Previous attempts are unavailable for this report.</p>
+    ) : !hasMultipleMocks ? <>
+      <p><strong>{history?.trendLabel || 'Baseline established'}</strong> · This is your first recorded full mock. Previous attempt comparison will appear after your second full mock.</p>
+      <div role="region" tabIndex={0} aria-label="First full mock baseline">
+        <table>
+          <thead><tr><th>Attempt</th><th>Marks</th><th>Correct</th><th>Accuracy</th><th>Coverage</th><th>Duration</th></tr></thead>
+          <tbody>
+            <tr>
+              <th scope="row">This mock</th>
+              <td>{fmtMarks(history?.currentMock)}</td>
+              <td>{history?.currentMock?.score ?? '—'}</td>
+              <td>{pct(history?.currentMock?.accuracy)}</td>
+              <td>{pct(history?.currentMock?.coverage)}</td>
+              <td>{timeLabel(history?.currentMock?.totalTimeSeconds)}</td>
+            </tr>
+            <tr>
+              <th scope="row">Previous</th>
+              <td>—</td><td>—</td><td>—</td><td>—</td><td>Unavailable</td>
+            </tr>
+            <tr>
+              <th scope="row">Personal best</th>
+              <td>{fmtMarks(history?.personalBest ?? history?.currentMock)}</td>
+              <td>{(history?.personalBest ?? history?.currentMock)?.score ?? '—'}</td>
+              <td>{pct((history?.personalBest ?? history?.currentMock)?.accuracy)}</td>
+              <td>{pct((history?.personalBest ?? history?.currentMock)?.coverage)}</td>
+              <td>{timeLabel((history?.personalBest ?? history?.currentMock)?.totalTimeSeconds)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </> : <>
+      <p>Trend · {history?.trendLabel || words(history!.trend)}</p>
       <div role="region" tabIndex={0} aria-label="Compare attempts">
-        <table><thead><tr><th>Attempt</th><th>Correct</th><th>Accuracy</th><th>Coverage</th><th>Duration</th></tr></thead>
-          <tbody>{[history.currentMock, history.previousMock, history.personalBest, history.rollingAverage].map((h, i) =>
+        <table>
+          <thead><tr><th>Attempt</th><th>Marks</th><th>Correct</th><th>Accuracy</th><th>Coverage</th><th>Duration</th></tr></thead>
+          <tbody>{[history!.currentMock, history!.previousMock, history!.personalBest, history!.rollingAverage].map((h, i) =>
             <tr key={i}><th scope="row">{['This mock','Previous','Personal best','Rolling average'][i]}</th>
-              <td>{h?.score ?? '—'}</td><td>{pct(h?.accuracy ?? null)}</td><td>{pct(h?.coverage ?? null)}</td><td>{timeLabel(h?.totalTimeSeconds)}</td>
+              <td>{fmtMarks(h)}</td>
+              <td>{h?.score ?? '—'}</td>
+              <td>{pct(h?.accuracy ?? null)}</td>
+              <td>{pct(h?.coverage ?? null)}</td>
+              <td>{timeLabel(h?.totalTimeSeconds)}</td>
             </tr>)}</tbody>
         </table>
       </div>

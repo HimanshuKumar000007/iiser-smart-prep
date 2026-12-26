@@ -149,8 +149,13 @@ export function PerformanceInsights({ dashboardData, onNavigate }: Props) {
       </svg><strong>{current != null && data?.isEstimateAvailable ? current + '%' : '—'}</strong></div>
       <div>
         <h2>Preparation readiness</h2>
-        <p>{(insights.loading || busy) && (!insights.data?.isEstimateAvailable || quizSyncMismatch) ? 'Updating your learning insights…' : !insights.data?.isEstimateAvailable || current == null ? partial || insights.error ? 'Waiting for results' : insights.data?.state === 'LIMITED_ASSESSMENT_EVIDENCE' ? `Chapter practice: ${insights.data.chapterQuizzesCompleted} ${insights.data.chapterQuizzesCompleted === 1 ? 'quiz' : 'quizzes'} · ${insights.data.distinctQuestionsAttempted} unique Qs · ${insights.data.totalResponses} responses · ${Math.round(insights.data.aggregateQuizAccuracy ?? insights.data.quizAccuracy ?? current)}% aggregate accuracy (${insights.data.assessedSubjectsCount} of 4 subjects). Take a full mock to unlock exam-level analysis.` : 'Complete a chapter quiz for an early estimate or take a full mock for a more complete assessment.' :
-          readinessTarget(data!)}</p>
+        <p>{(insights.loading || busy) && (!insights.data?.isEstimateAvailable || quizSyncMismatch) ? 'Updating your learning insights…' : !insights.data?.isEstimateAvailable || current == null ? partial || insights.error ? 'Waiting for results' : insights.data?.state === 'LIMITED_ASSESSMENT_EVIDENCE' ? `Chapter practice: ${insights.data.chapterQuizzesCompleted} ${insights.data.chapterQuizzesCompleted === 1 ? 'quiz' : 'quizzes'} · ${insights.data.distinctQuestionsAttempted} unique Qs · ${insights.data.totalResponses} responses · ${Math.round(insights.data.aggregateQuizAccuracy ?? insights.data.quizAccuracy ?? current ?? 0)}% aggregate accuracy (${insights.data.assessedSubjectsCount} of 4 subjects). Take a full mock to unlock exam-level analysis.` : 'Complete a chapter quiz for an early estimate or take a full mock for a more complete assessment.' :
+          data!.isProvisional ? `Target ${data!.target}% · ${data!.confidenceLabel || 'Provisional (1 full mock)'}` : readinessTarget(data!)}</p>
+        {data?.isEstimateAvailable && data?.breakdown && (
+          <p style={{ fontSize: '0.78rem', opacity: 0.78, marginTop: 4 }}>
+            Exam score rate: {data.breakdown.examMarksRate ?? '—'}% · Attempted accuracy: {data.breakdown.attemptedAccuracy ?? '—'}% · Coverage: {data.breakdown.questionCoverage ?? '—'}%
+          </p>
+        )}
         <button className="mc-link" onClick={() => setHelp(true)}><CircleHelp size={15}/>How it works</button>
       </div>
       <div className="pf-stats">{stats.map(({ title, value, icon: Icon, tone }) => <div className={tone} key={title}>

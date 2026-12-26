@@ -221,7 +221,53 @@ export function getConceptsToRevisit(lessons: SlsDashboardData): RevisitConcept[
   );
 }
 
+export function normalizeChapterAlias(rawChapterId?: string | null): string {
+  const clean = String(rawChapterId || '').replace(/^lesson_/, '').replace(/::quiz$/, '').trim();
+  if (clean === 'math_algebra') return 'math_complex';
+  return clean;
+}
+
+export function normalizeTopicAlias(rawTopicId?: string | null, rawChapterId?: string | null): string {
+  const topic = String(rawTopicId || '').trim();
+  const chap = normalizeChapterAlias(rawChapterId);
+  if ((chap === 'math_complex' || rawChapterId === 'math_algebra') && topic === 'quadratic-equations') {
+    return 'quadratic-equations-roots';
+  }
+  return topic;
+}
+
+export function isPurelySkippedWeaknessTopic(t: {
+  isSkippedOnly?: boolean;
+  accuracy?: number | null;
+  incorrectCount?: number | null;
+  wrong?: number | null;
+  correctCount?: number | null;
+  correct?: number | null;
+  skippedCount?: number | null;
+  unanswered?: number | null;
+  latestOutcome?: string | null;
+} | null | undefined): boolean {
+  if (!t) return true;
+  if (t.isSkippedOnly === true) return true;
+  const wrong = t.incorrectCount ?? t.wrong ?? 0;
+  const correct = t.correctCount ?? t.correct ?? 0;
+  const skipped = t.skippedCount ?? t.unanswered ?? 0;
+  if (wrong === 0 && skipped > 0 && correct === 0) return true;
+  if (t.latestOutcome === 'unanswered' && wrong === 0) return true;
+  return false;
+}
+
 export type WeakAreaTopicStatus = 'needs_attention' | 'worth_revisiting' | 'recently_resolved';
+
+export type WeakAreaSkippedItem = {
+  id: string;
+  chapter: string;
+  chapterTitle: string;
+  subject: string;
+  topicId: string;
+  title: string;
+  skippedCount: number;
+};
 
 export type WeakAreaTopicItem = {
   id: string;
@@ -247,30 +293,48 @@ export type WeakAreaTopicItem = {
 export type WeakAreaCollections = {
   active: WeakAreaTopicItem[];
   resolved: WeakAreaTopicItem[];
+  skipped: WeakAreaSkippedItem[];
   all: WeakAreaTopicItem[];
   countsBySubject: Record<string, { active: number; resolved: number; total: number }>;
   measured: boolean;
   invalid: boolean;
 };
 
+const INFER_SUBJECT_BY_PREFIX: Array<[RegExp, string]> = [
+  [/^phy_/i, 'Physics'],
+  [/^chem_/i, 'Chemistry'],
+  [/^math_/i, 'Mathematics'],
+  [/^bio_/i, 'Biology'],
+];
+function inferSubjectFromChapter(chapterId: string): string | null {
+  for (const [re, subj] of INFER_SUBJECT_BY_PREFIX) {
+    if (re.test(chapterId)) return subj;
+  }
+  return null;
+}
+
 /**
  * Single authoritative Weak Areas + Dashboard topic priority collection.
- * Deduplicates strictly by (chapterId, topicId), keeps active unresolved misses
- * strictly separate from recently resolved historical misses, and guarantees
- * filter counts ALWAYS reconcile with rendered cards across all subjects.
+ * Strictly excludes skipped/unanswered-only topics from active/resolved weaknesses,
+ * normalizes legacy chapter aliases (math_algebra -> math_complex), deduplicates by
+ * (chapterId, topicId), and exposes skipped topics separately as coverage gaps.
  */
 export function getWeakAreaCollections(lessons: SlsDashboardData): WeakAreaCollections {
-  const { measured, invalid } = getPriorities(lessons);
+  const { measured: quizMeasured, invalid } = getPriorities(lessons);
   const wa = lessons.weaknesses?.weaknessAnalysis;
   const analyticsTopics = lessons.analytics?.analytics?.topics ?? [];
+  const hasTopicEvidence = analyticsTopics.some(t => !isPurelySkippedWeaknessTopic(t) && ((t.correct ?? 0) + (t.wrong ?? 0)) > 0);
+  const measured = Boolean(quizMeasured || hasTopicEvidence || (wa?.weakTopics?.length ?? 0) > 0 || (wa?.conceptsToRevisit?.length ?? 0) > 0);
+
   const latestQuizByChapter = new Map<string, { wrong: number; unanswered: number; completedAt: string | null }>();
   for (const r of lessons.analytics?.analytics?.recentAttempts ?? []) {
     if (!r?.chapterId) continue;
-    const prev = latestQuizByChapter.get(r.chapterId);
+    const chId = normalizeChapterAlias(r.chapterId);
+    const prev = latestQuizByChapter.get(chId);
     const curMs = r.completedAt ? Date.parse(r.completedAt) : 0;
     const prevMs = prev?.completedAt ? Date.parse(prev.completedAt) : -1;
     if (!prev || curMs > prevMs) {
-      latestQuizByChapter.set(r.chapterId, {
+      latestQuizByChapter.set(chId, {
         wrong: r.wrong ?? 0,
         unanswered: (r as { unanswered?: number }).unanswered ?? 0,
         completedAt: r.completedAt ?? null,
@@ -278,20 +342,33 @@ export function getWeakAreaCollections(lessons: SlsDashboardData): WeakAreaColle
     }
   }
   const dueChapters = new Set(
-    (lessons.revision?.revisionQueue ?? []).filter(item => item?.isDue).map(item => item.chapterId)
+    (lessons.revision?.revisionQueue ?? []).filter(item => item?.isDue).map(item => normalizeChapterAlias(item.chapterId))
   );
   const chapterMeta = new Map<string, { subject: string; title: string }>(
     LESSONS_DATA.map(l => [l.id, { subject: l.subject, title: l.title }])
   );
   for (const c of lessons.analytics?.analytics?.chapters ?? []) {
-    if (c?.chapterId && !chapterMeta.has(c.chapterId)) {
-      chapterMeta.set(c.chapterId, { subject: c.subject, title: c.chapterId });
+    if (c?.chapterId) {
+      const chId = normalizeChapterAlias(c.chapterId);
+      if (!chapterMeta.has(chId)) {
+        chapterMeta.set(chId, { subject: c.subject, title: chId });
+      }
     }
   }
+  const resolveChapterMeta = (chapterId: string): { subject: string; title: string } | null => {
+    const direct = chapterMeta.get(chapterId);
+    if (direct) return direct;
+    const subj = inferSubjectFromChapter(chapterId);
+    if (!subj) return null;
+    const pretty = chapterId.replace(/^(phy|chem|math|bio)_/i, '').replace(/_/g, ' ');
+    return { subject: subj, title: pretty.charAt(0).toUpperCase() + pretty.slice(1) };
+  };
   const analyticsTopicByKey = new Map<string, (typeof analyticsTopics)[number]>();
   for (const t of analyticsTopics) {
     if (t?.chapterId && t?.topicId) {
-      analyticsTopicByKey.set(`${t.chapterId}::${t.topicId}`, t);
+      const ch = normalizeChapterAlias(t.chapterId);
+      const top = normalizeTopicAlias(t.topicId, t.chapterId);
+      analyticsTopicByKey.set(`${ch}::${top}`, t);
     }
   }
 
@@ -311,10 +388,12 @@ export function getWeakAreaCollections(lessons: SlsDashboardData): WeakAreaColle
     severity?: string;
     weight?: number;
   }) => {
-    const { chapterId, topicId } = params;
+    const chapterId = normalizeChapterAlias(params.chapterId);
+    const topicId = normalizeTopicAlias(params.topicId, params.chapterId);
     if (!chapterId || !topicId) return;
+    if (params.latestOutcome === 'unanswered' && params.missedCount <= 0) return;
     const key = `${chapterId}::${topicId}`;
-    const meta = chapterMeta.get(chapterId);
+    const meta = resolveChapterMeta(chapterId);
     if (!meta || !subjects.some(s => s.name === meta.subject)) return;
     if ((params.accuracy ?? 100) >= 100 && params.missedCount <= 0) return;
 
@@ -335,9 +414,10 @@ export function getWeakAreaCollections(lessons: SlsDashboardData): WeakAreaColle
         : params.historicalFlag || (latestCh && latestCh.wrong === 0 && latestCh.unanswered === 0)
           ? 'correct'
           : 'incorrect');
+    if (derivedOutcome === 'unanswered' && Math.max(params.missedCount, aTopic?.wrong ?? 0) <= 0) return;
 
     const historicalOnly = derivedOutcome === 'correct';
-    const totalResponses = Math.max(1, params.totalResponses, aTopic?.attempts ?? 0);
+    const totalResponses = Math.max(1, params.totalResponses, (aTopic?.correct ?? 0) + (aTopic?.wrong ?? 0));
     const uniqueQuestions = Math.max(1, params.uniqueQuestions ?? aTopic?.distinctQuestions ?? totalResponses);
     const missedCount = Math.max(1, params.missedCount, aTopic?.wrong ?? 0);
     const evidenceStrength: WeakAreaTopicItem['evidenceStrength'] =
@@ -348,7 +428,7 @@ export function getWeakAreaCollections(lessons: SlsDashboardData): WeakAreaColle
           : 'limited';
     const status: WeakAreaTopicStatus = historicalOnly
       ? 'recently_resolved'
-      : (params.severity === 'critical' || params.severity === 'high' || (evidenceStrength !== 'limited' && params.accuracy < 60))
+      : (params.severity === 'critical' || params.severity === 'high' || missedCount >= 2 || (evidenceStrength !== 'limited' && params.accuracy < 60))
         ? 'needs_attention'
         : 'worth_revisiting';
     const priorityLabel = historicalOnly
@@ -364,7 +444,7 @@ export function getWeakAreaCollections(lessons: SlsDashboardData): WeakAreaColle
       subject: meta.subject,
       topicId,
       title: params.topicTitle || aTopic?.topicTitle || formatTopicLabel(topicId),
-      accuracy: Math.round(params.accuracy),
+      accuracy: Math.round(params.accuracy ?? 0),
       totalResponses,
       uniqueQuestions,
       missedCount,
@@ -375,7 +455,7 @@ export function getWeakAreaCollections(lessons: SlsDashboardData): WeakAreaColle
       priorityLabel,
       historicalOnly,
       due: dueChapters.has(chapterId),
-      weight: params.weight ?? (100 - Math.round(params.accuracy)) + (historicalOnly ? 0 : 100),
+      weight: params.weight ?? (100 - Math.round(params.accuracy ?? 0)) + (historicalOnly ? 0 : 100) + (missedCount >= 2 ? 25 : 0),
     };
 
     const existing = byKey.get(key);
@@ -383,7 +463,6 @@ export function getWeakAreaCollections(lessons: SlsDashboardData): WeakAreaColle
       byKey.set(key, item);
       return;
     }
-    // Authoritative active outcome always wins over stale historical classification
     if (existing.historicalOnly && !item.historicalOnly) {
       byKey.set(key, item);
     } else if (existing.historicalOnly === item.historicalOnly && item.totalResponses > existing.totalResponses) {
@@ -396,13 +475,14 @@ export function getWeakAreaCollections(lessons: SlsDashboardData): WeakAreaColle
     ...(wa?.conceptsToRevisit ?? []),
     ...(wa?.insufficientEvidence?.topics ?? []),
   ]) {
-    if (!t || (t.accuracy ?? 100) >= 100) continue;
+    if (!t || isPurelySkippedWeaknessTopic(t)) continue;
+    if ((t.accuracy ?? 100) >= 100 && (t.incorrectCount ?? t.wrong ?? 0) <= 0) continue;
     register({
       chapterId: t.chapterId,
       topicId: t.topicId,
       topicTitle: t.topicTitle,
-      accuracy: t.accuracy,
-      missedCount: t.incorrectCount ?? t.wrong ?? 1,
+      accuracy: t.accuracy ?? 0,
+      missedCount: t.incorrectCount ?? t.wrong ?? 0,
       totalResponses: t.questionsAttempted ?? t.questionCount ?? 1,
       uniqueQuestions: t.distinctQuestions,
       latestOutcome: t.latestOutcome ?? null,
@@ -415,24 +495,63 @@ export function getWeakAreaCollections(lessons: SlsDashboardData): WeakAreaColle
   }
 
   for (const t of analyticsTopics) {
-    if (!t || ((t.wrong ?? 0) <= 0 && (t.accuracy ?? 100) >= 100)) continue;
+    if (!t || isPurelySkippedWeaknessTopic(t)) continue;
+    if ((t.wrong ?? 0) <= 0 && (t.accuracy ?? 100) >= 100) continue;
     const ext = t as typeof t & {
       distinctQuestions?: number;
       latestOutcome?: 'correct' | 'incorrect' | 'unanswered' | null;
       latestAssessedAt?: string | null;
       resolvedInLatestAttempt?: boolean;
+      answered?: number;
     };
+    const answered = ext.answered ?? ((t.correct ?? 0) + (t.wrong ?? 0));
     register({
       chapterId: t.chapterId,
       topicId: t.topicId,
       topicTitle: t.topicTitle,
-      accuracy: t.accuracy,
-      missedCount: t.wrong || 1,
-      totalResponses: t.attempts || 1,
+      accuracy: ext.accuracy ?? 0,
+      missedCount: t.wrong || 0,
+      totalResponses: answered > 0 ? answered : t.attempts || 1,
       uniqueQuestions: ext.distinctQuestions,
       latestOutcome: ext.latestOutcome ?? null,
       latestAssessedAt: ext.latestAssessedAt ?? null,
       resolvedInLatest: Boolean(ext.resolvedInLatestAttempt),
+    });
+  }
+
+  const skippedMap = new Map<string, WeakAreaSkippedItem>();
+  for (const s of wa?.skippedTopics ?? []) {
+    if (!s) continue;
+    const chapterId = normalizeChapterAlias(s.chapterId);
+    const topicId = normalizeTopicAlias(s.topicId, s.chapterId);
+    const key = `${chapterId}::${topicId}`;
+    const meta = resolveChapterMeta(chapterId);
+    if (!meta || byKey.has(key) || skippedMap.has(key)) continue;
+    skippedMap.set(key, {
+      id: key,
+      chapter: chapterId,
+      chapterTitle: s.chapterTitle || meta.title,
+      subject: meta.subject,
+      topicId,
+      title: s.topicTitle || formatTopicLabel(topicId),
+      skippedCount: s.skippedCount ?? 1,
+    });
+  }
+  for (const t of analyticsTopics) {
+    if (!t || !isPurelySkippedWeaknessTopic(t)) continue;
+    const chapterId = normalizeChapterAlias(t.chapterId);
+    const topicId = normalizeTopicAlias(t.topicId, t.chapterId);
+    const key = `${chapterId}::${topicId}`;
+    const meta = resolveChapterMeta(chapterId);
+    if (!meta || byKey.has(key) || skippedMap.has(key)) continue;
+    skippedMap.set(key, {
+      id: key,
+      chapter: chapterId,
+      chapterTitle: meta.title,
+      subject: meta.subject,
+      topicId,
+      title: t.topicTitle || formatTopicLabel(topicId),
+      skippedCount: t.unanswered ?? 1,
     });
   }
 
@@ -442,14 +561,18 @@ export function getWeakAreaCollections(lessons: SlsDashboardData): WeakAreaColle
     if (item.historicalOnly) resolved.push(item);
     else active.push(item);
   }
+  const skipped = Array.from(skippedMap.values()).sort((a, b) => a.chapter.localeCompare(b.chapter) || a.topicId.localeCompare(b.topicId));
 
   const sortActive = (a: WeakAreaTopicItem, b: WeakAreaTopicItem) => {
+    const aRep = a.missedCount >= 2 ? 0 : 1;
+    const bRep = b.missedCount >= 2 ? 0 : 1;
+    if (aRep !== bRep) return aRep - bRep;
     const rank = (s: WeakAreaTopicStatus) => (s === 'needs_attention' ? 0 : s === 'worth_revisiting' ? 1 : 2);
     if (rank(a.status) !== rank(b.status)) return rank(a.status) - rank(b.status);
+    if (b.missedCount !== a.missedCount) return b.missedCount - a.missedCount;
     const tA = a.latestAssessedAt ? Date.parse(a.latestAssessedAt) : 0;
     const tB = b.latestAssessedAt ? Date.parse(b.latestAssessedAt) : 0;
     if (tB !== tA) return tB - tA;
-    if (b.missedCount !== a.missedCount) return b.missedCount - a.missedCount;
     return a.accuracy - b.accuracy || a.title.localeCompare(b.title);
   };
   const sortResolved = (a: WeakAreaTopicItem, b: WeakAreaTopicItem) =>
@@ -470,6 +593,7 @@ export function getWeakAreaCollections(lessons: SlsDashboardData): WeakAreaColle
   return {
     active,
     resolved,
+    skipped,
     all: [...active, ...resolved],
     countsBySubject,
     measured,

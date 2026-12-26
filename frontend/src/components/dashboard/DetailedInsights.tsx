@@ -371,14 +371,15 @@ function Topics({ lessons, failed, navigate, pro }: {
     [rawReviews, pro]
   );
   const topList = active.length > 0 ? active : resolved;
-  const totalTopics = active.length + resolved.length;
+  const activeCount = active.length;
+  const resolvedCount = resolved.length;
   return <section id="weak-area-report" tabIndex={-1} className="is-card ir-topics">
     <div className="ir-head">
       <h2>
         <Target/>{' '}
-        {active.length > 0
+        {activeCount > 0
           ? 'Topics to strengthen'
-          : resolved.length > 0
+          : resolvedCount > 0
             ? 'Recently recovered concepts'
             : 'Discover what to practise'}
       </h2>
@@ -386,8 +387,8 @@ function Topics({ lessons, failed, navigate, pro }: {
     </div>
     {topList.length > 0 ? <>
       <p>
-        {active.length > 0
-          ? 'Unresolved concepts from your recent assessments'
+        {activeCount > 0
+          ? `${activeCount} unresolved ${activeCount === 1 ? 'concept' : 'concepts'} from your recent assessments${resolvedCount > 0 ? ` · ${resolvedCount} recently recovered` : ''}`
           : 'You answered these correctly in your latest assessments. Revisit them later to strengthen retention.'}
       </p>
       <ul>
@@ -400,7 +401,7 @@ function Topics({ lessons, failed, navigate, pro }: {
               <h3>{row.title}</h3>
               <small>
                 {row.subject} · {row.chapterTitle}
-                {row.historicalOnly ? ' · Answered right recently' : ' · Missed in your latest quiz'}
+                {row.historicalOnly ? ' · Answered right recently' : ' · Missed in recent assessment'}
               </small>
               <div className="ir-links">
                 {(pro !== false || freeLessonIds.has(row.chapter)) && (
@@ -413,9 +414,9 @@ function Topics({ lessons, failed, navigate, pro }: {
           </li>;
         })}
       </ul>
-      {totalTopics > 2 && (
+      {(activeCount > 2 || (activeCount === 0 && resolvedCount > 2)) && (
         <button className="is-link" style={{ marginTop: 6 }} onClick={() => navigate('weak_areas')}>
-          View all {totalTopics} topics <ArrowRight size={15}/>
+          View all {activeCount > 0 ? activeCount : resolvedCount} topics <ArrowRight size={15}/>
         </button>
       )}
     </> : <div className="ir-empty">

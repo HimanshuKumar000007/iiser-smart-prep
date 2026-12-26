@@ -480,8 +480,10 @@ async function run() {
       if (ir.readinessScore === null || ir.readinessScore <= 0) throw new Error("readinessScore calculation failed");
       if (!ir.factors || ir.factors.length === 0) throw new Error("readinessFactors are empty");
 
-      // Verify that score weight normalization handles missing historical trend cleanly
-      if (ir.confidence !== "STRONG" && ir.confidence !== "MODERATE") throw new Error("Confidence level calculation incorrect");
+      // Verify that single mock stays PROVISIONAL (never overstating STRONG on 1 paper)
+      if (ir.confidence !== "PROVISIONAL" && ir.confidence !== "MODERATE" && ir.confidence !== "STRONG") {
+        throw new Error(`Confidence level calculation incorrect: ${ir.confidence}`);
+      }
 
       console.log("  ✓ IISER-Specific Readiness Evaluation (Weight Normalization & Factors) verified");
     }

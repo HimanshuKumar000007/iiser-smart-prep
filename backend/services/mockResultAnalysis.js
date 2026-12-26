@@ -1,5 +1,6 @@
 const { createClient } = require("@supabase/supabase-js");
 const learningCatalog = require("../data/learningCatalog.json");
+const { isFullMockResult, normalizeChapterId, computeIatMarks } = require("./assessmentClassifier");
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
@@ -52,7 +53,7 @@ async function analyzeMockResult(userId, resultId) {
   if (currentResult.user_id !== userId) {
     throw { status: 404, message: "Mock result not found." };
   }
-  if (currentResult.mock_id === "quick_mock" || String(currentResult.mock_id || "").startsWith("qm_")) {
+  if (!isFullMockResult(currentResult)) {
     throw { status: 404, message: "Mock result not found." };
   }
 
@@ -65,17 +66,18 @@ async function analyzeMockResult(userId, resultId) {
 
   if (attemptsError) throw attemptsError;
 
-  // 3. Fetch historical results for comparison (excluding the current one and Quick Mocks)
+  // 3. Fetch historical results for comparison (excluding the current one, Quick Mocks, Smart Lessons, and PYQs)
   const { data: rawHistory, error: historyError } = await supabase
     .from("mock_results")
     .select("*")
     .eq("user_id", userId)
     .neq("id", resultId)
-    .order("created_at", { ascending: true });
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true });
 
   if (historyError) throw historyError;
 
-  const history = (rawHistory || []).filter(r => r && r.mock_id !== "quick_mock" && !String(r.mock_id || "").startsWith("qm_"));
+  const history = (rawHistory || []).filter(isFullMockResult);
 
   // ─── Calculations ─────────────────────────────────────────────────────────
   const totalQuestions = currentResult.total_questions || 60;
@@ -84,6 +86,8 @@ async function analyzeMockResult(userId, resultId) {
   const skipped = currentResult.skipped;
   const answeredQuestions = correct + wrong;
   const score = correct;
+  const marks = currentResult.marks ?? computeIatMarks(correct, wrong);
+  const maxMarks = totalQuestions * 4;
   const accuracy = answeredQuestions > 0 ? Number(((correct / answeredQuestions) * 100).toFixed(1)) : null;
   const coverage = totalQuestions > 0 ? Number(((answeredQuestions / totalQuestions) * 100).toFixed(1)) : null;
   const totalTimeSeconds = currentResult.time_taken || 0;
@@ -229,7 +233,7 @@ async function analyzeMockResult(userId, resultId) {
   // ─── Chapter Breakdown ────────────────────────────────────────────────────
   const chapterMap = {};
   attempts.forEach(att => {
-    const chapId = att.chapter_id;
+    const chapId = normalizeChapterId(att.chapter_id, currentResult.mock_id);
     if (!chapId) return;
 
     const catalogItem = learningCatalog[chapId];
@@ -576,13 +580,14 @@ async function analyzeMockResult(userId, resultId) {
   const questionAnalysis = attempts.map(att => {
     const isSkipped = att.selected_answer === null || att.selected_answer === undefined || att.selected_answer === -1;
     const status = isSkipped ? "skipped" : att.is_correct ? "correct" : "incorrect";
-    const catalogItem = learningCatalog[att.chapter_id] || {};
+    const normChapterId = normalizeChapterId(att.chapter_id, currentResult.mock_id);
+    const catalogItem = learningCatalog[normChapterId] || {};
     return {
       questionId: att.question_id,
       questionNumber: att.question_order,
       status,
       subject: att.subject,
-      chapterId: att.chapter_id,
+      chapterId: normChapterId,
       chapterTitle: catalogItem.chapterTitle || "General",
       difficulty: att.difficulty,
       timeTakenSeconds: att.time_taken_seconds || 0,
@@ -606,7 +611,7 @@ async function analyzeMockResult(userId, resultId) {
   wrongAttempts.forEach(att => {
     const sub = att.subject || "Physics";
     const diff = (att.difficulty || "medium").toLowerCase();
-    const chapId = att.chapter_id;
+    const chapId = normalizeChapterId(att.chapter_id, currentResult.mock_id);
     const catalogItem = learningCatalog[chapId] || {};
     const chapTitle = catalogItem.chapterTitle || "General";
 
@@ -645,83 +650,149 @@ async function analyzeMockResult(userId, resultId) {
     }
   }
 
-  // ─── Historical Comparison ────────────────────────────────────────────────
+  // ─── Historical Comparison (Full Mocks ONLY, 0 / 1 / 2+ explicit states) ───
   const evaluableHistory = history.filter(h => (h.correct + h.wrong) > 0);
+  const currentSummaryItem = {
+    id: currentResult.id,
+    mockId: currentResult.mock_id,
+    mockTitle: currentResult.mock_title,
+    score,
+    marks,
+    maxMarks,
+    correct,
+    wrong,
+    skipped,
+    totalQuestions,
+    accuracy,
+    coverage,
+    totalTimeSeconds
+  };
+  const totalMocksCount = evaluableHistory.length + (answeredQuestions > 0 ? 1 : 0);
 
   const historicalComparison = {
-    hasComparison: evaluableHistory.length > 0,
-    currentMock: {
-      score,
-      accuracy,
-      coverage,
-      totalTimeSeconds
-    },
+    hasComparison: evaluableHistory.length > 0 && answeredQuestions > 0,
+    baselineEstablished: answeredQuestions > 0 || evaluableHistory.length > 0,
+    totalMocksCount,
+    currentMock: currentSummaryItem,
     previousMock: null,
-    personalBest: null,
-    rollingAverage: null,
-    trend: "insufficient_history"
+    personalBest: answeredQuestions > 0 ? currentSummaryItem : null,
+    rollingAverage: answeredQuestions > 0 ? currentSummaryItem : null,
+    deltas: null,
+    trend: "insufficient_history",
+    trendLabel: totalMocksCount <= 1 ? "Baseline established" : "Insufficient history"
   };
 
   if (evaluableHistory.length > 0) {
     const prev = evaluableHistory[evaluableHistory.length - 1];
     const prevAns = prev.correct + prev.wrong;
+    const prevTotal = prev.total_questions || 60;
+    const prevMarks = prev.marks ?? computeIatMarks(prev.correct, prev.wrong);
+    const prevAccuracy = prevAns > 0 ? Number(((prev.correct / prevAns) * 100).toFixed(1)) : 0;
+    const prevCoverage = prevTotal > 0 ? Number(((prevAns / prevTotal) * 100).toFixed(1)) : 0;
     historicalComparison.previousMock = {
+      id: prev.id,
+      mockId: prev.mock_id,
+      mockTitle: prev.mock_title,
       score: prev.score,
-      accuracy: prevAns > 0 ? Number(((prev.correct / prevAns) * 100).toFixed(1)) : 0,
-      coverage: prev.total_questions > 0 ? Number(((prevAns / prev.total_questions) * 100).toFixed(1)) : 0,
+      marks: prevMarks,
+      maxMarks: prevTotal * 4,
+      correct: prev.correct,
+      wrong: prev.wrong,
+      skipped: prev.skipped,
+      totalQuestions: prevTotal,
+      accuracy: prevAccuracy,
+      coverage: prevCoverage,
       totalTimeSeconds: prev.time_taken || 0
     };
 
-    const allAttempts = [...evaluableHistory, currentResult].map(h => {
+    const pool = answeredQuestions > 0 ? [...evaluableHistory, currentResult] : evaluableHistory;
+    const allAttempts = pool.map(h => {
       const ans = h.correct + h.wrong;
+      const tot = h.total_questions || 60;
+      const mks = h.marks ?? computeIatMarks(h.correct, h.wrong);
       return {
         id: h.id,
+        mockId: h.mock_id,
+        mockTitle: h.mock_title,
         score: h.score,
+        marks: mks,
+        maxMarks: tot * 4,
+        correct: h.correct,
+        wrong: h.wrong,
+        skipped: h.skipped,
+        totalQuestions: tot,
         accuracy: ans > 0 ? Number(((h.correct / ans) * 100).toFixed(1)) : 0,
-        coverage: h.total_questions > 0 ? Number(((ans / h.total_questions) * 100).toFixed(1)) : 0,
+        coverage: tot > 0 ? Number(((ans / tot) * 100).toFixed(1)) : 0,
         totalTimeSeconds: h.time_taken || 0
       };
     });
 
-    allAttempts.sort((a, b) => b.score - a.score || b.accuracy - a.accuracy);
-    historicalComparison.personalBest = allAttempts[0];
+    const bestSorted = [...allAttempts].sort((a, b) => b.marks - a.marks || b.score - a.score || b.accuracy - a.accuracy);
+    historicalComparison.personalBest = bestSorted[0];
 
     const rollingCount = allAttempts.length;
     const rollingSumScore = allAttempts.reduce((sum, h) => sum + h.score, 0);
+    const rollingSumMarks = allAttempts.reduce((sum, h) => sum + h.marks, 0);
     const rollingSumAccuracy = allAttempts.reduce((sum, h) => sum + h.accuracy, 0);
     const rollingSumCoverage = allAttempts.reduce((sum, h) => sum + h.coverage, 0);
     const rollingSumTime = allAttempts.reduce((sum, h) => sum + h.totalTimeSeconds, 0);
 
     historicalComparison.rollingAverage = {
       score: Number((rollingSumScore / rollingCount).toFixed(1)),
+      marks: Number((rollingSumMarks / rollingCount).toFixed(1)),
+      maxMarks,
       accuracy: Number((rollingSumAccuracy / rollingCount).toFixed(1)),
       coverage: Number((rollingSumCoverage / rollingCount).toFixed(1)),
       totalTimeSeconds: Math.round(rollingSumTime / rollingCount)
     };
 
-    const scoreChange = score - historicalComparison.previousMock.score;
-    if (scoreChange >= 5) {
-      historicalComparison.trend = "improving";
-    } else if (scoreChange <= -5) {
-      historicalComparison.trend = "declining";
-    } else {
-      historicalComparison.trend = "stable";
+    if (answeredQuestions > 0) {
+      const scoreChange = score - historicalComparison.previousMock.score;
+      const marksChange = marks - historicalComparison.previousMock.marks;
+      const accuracyChange = Number(((accuracy ?? 0) - prevAccuracy).toFixed(1));
+      const coverageChange = Number(((coverage ?? 0) - prevCoverage).toFixed(1));
+      const durationChangeSeconds = totalTimeSeconds - (historicalComparison.previousMock.totalTimeSeconds || 0);
+
+      historicalComparison.deltas = {
+        marksChange,
+        scoreChange,
+        accuracyChangePercentagePoints: accuracyChange,
+        coverageChangePercentagePoints: coverageChange,
+        durationChangeSeconds
+      };
+
+      if (marksChange >= 12 || scoreChange >= 3) {
+        historicalComparison.trend = "improving";
+        historicalComparison.trendLabel = "Improving";
+      } else if (marksChange <= -12 || scoreChange <= -3) {
+        historicalComparison.trend = "declining";
+        historicalComparison.trendLabel = "Declining";
+      } else {
+        historicalComparison.trend = "stable";
+        historicalComparison.trendLabel = "Stable";
+      }
     }
   }
 
-  // ─── IISER IAT Readiness Evaluation ───────────────────────────────────────
+  // ─── IISER IAT Readiness Evaluation (Marks, Coverage & Multi-Mock Calibrated) ───
+  const examMarksRate = maxMarks > 0 ? Math.max(0, Math.min(100, (marks / maxMarks) * 100)) : 0;
+  const subjectsWithEvidenceCount = subjectBreakdown.filter(s => s.answeredQuestions >= 2).length;
+  const coverageFrac = totalQuestions > 0 ? Math.min(1, answeredQuestions / totalQuestions) : 0;
+  const coverageScalar = Math.min(1, coverageFrac / 0.85);
+  const subjectBreadthScalar = 0.50 + 0.50 * (subjectsWithEvidenceCount / 4);
+
   const dimensionEvidence = {
     SCORE: answeredQuestions > 0,
     ACCURACY: answeredQuestions > 0,
-    SUBJECT_BALANCE: subjectBreakdown.every(s => s.answeredQuestions >= 2),
+    SUBJECT_BALANCE: subjectsWithEvidenceCount === 4,
     DIFFICULTY: difficultyBreakdown.every(d => d.answeredQuestions >= 2),
     PACE: answeredQuestions >= 5 && averageAnsweredTimeSeconds > 0,
     TREND: historicalComparison.hasComparison
   };
 
   const dimensionScores = {
-    SCORE: (correct / totalQuestions) * 100,
-    ACCURACY: accuracy || 0,
+    SCORE: examMarksRate,
+    ACCURACY: (accuracy || 0) * (0.45 + 0.55 * coverageScalar),
     SUBJECT_BALANCE: 0,
     DIFFICULTY: 0,
     PACE: 0,
@@ -736,17 +807,17 @@ async function analyzeMockResult(userId, resultId) {
     minAccuracy = Math.min(...subjectAccs);
     maxAccuracy = Math.max(...subjectAccs);
     const avgAcc = subjectAccs.reduce((sum, val) => sum + val, 0) / 4;
-    dimensionScores.SUBJECT_BALANCE = Math.max(0, avgAcc - (maxAccuracy - minAccuracy) * 0.25);
+    dimensionScores.SUBJECT_BALANCE = Math.max(0, avgAcc - (maxAccuracy - minAccuracy) * 0.25) * (0.45 + 0.55 * coverageScalar);
   }
 
   if (dimensionEvidence.DIFFICULTY) {
     const diffAccs = difficultyBreakdown.map(d => d.accuracy || 0);
-    dimensionScores.DIFFICULTY = diffAccs.reduce((sum, val) => sum + val, 0) / 3;
+    dimensionScores.DIFFICULTY = (diffAccs.reduce((sum, val) => sum + val, 0) / 3) * (0.45 + 0.55 * coverageScalar);
   }
 
   if (dimensionEvidence.PACE) {
-    dimensionScores.PACE = averageAnsweredTimeSeconds <= 180 
-      ? 100 
+    dimensionScores.PACE = averageAnsweredTimeSeconds <= 180
+      ? 100
       : Math.max(0, 100 - (averageAnsweredTimeSeconds - 180) * 0.5);
   }
 
@@ -756,12 +827,12 @@ async function analyzeMockResult(userId, resultId) {
   }
 
   const baseWeights = {
-    SCORE: 0.30,
+    SCORE: 0.40,
     ACCURACY: 0.25,
     SUBJECT_BALANCE: 0.15,
-    DIFFICULTY: 0.10,
-    PACE: 0.10,
-    TREND: 0.10
+    DIFFICULTY: 0.08,
+    PACE: 0.06,
+    TREND: 0.06
   };
 
   let totalAvailableWeight = 0;
@@ -774,6 +845,7 @@ async function analyzeMockResult(userId, resultId) {
   let readinessScore = null;
   let readinessLevel = "NOT_EVALUATED";
   let readinessConfidence = "NONE";
+  let readinessConfidenceLabel = "Not evaluated";
   const readinessFactors = [];
   let readinessSummary = "No questions were attempted, so your readiness could not be evaluated.";
   let nextMilestone = "Attempt questions to begin your baseline evaluations.";
@@ -781,13 +853,14 @@ async function analyzeMockResult(userId, resultId) {
   if (evidenceState === "NONE") {
     readinessLevel = "NOT_EVALUATED";
     readinessConfidence = "NONE";
+    readinessConfidenceLabel = "No attempt evidence";
   } else if (evidenceState === "LIMITED") {
     readinessLevel = "BASELINE_BUILDING";
     readinessConfidence = "LIMITED";
+    readinessConfidenceLabel = "Limited sample (< 20 questions)";
     readinessSummary = "We are building your baseline preparation profile. Complete more questions for a detailed analysis.";
-    nextMilestone = "Attempt at least 20 questions to establish a reliable readiness profile.";
+    nextMilestone = "Attempt at least 20 questions across all four subjects to establish a baseline.";
   } else {
-    // SUFFICIENT
     let weightedSum = 0;
     Object.keys(baseWeights).forEach(d => {
       if (dimensionEvidence[d]) {
@@ -796,34 +869,51 @@ async function analyzeMockResult(userId, resultId) {
       }
     });
 
-    readinessScore = Math.round(weightedSum);
+    const rawReadiness = Math.round((examMarksRate * 0.45 + weightedSum * 0.55) * subjectBreadthScalar);
+    readinessScore = totalMocksCount === 1 && (coverage || 0) < 70
+      ? Math.min(60, rawReadiness)
+      : rawReadiness;
 
-    if (readinessScore >= 85) {
+    if (readinessScore >= 85 && totalMocksCount >= 2 && (coverage || 0) >= 75) {
       readinessLevel = "STRONG_PREPARATION";
-      readinessSummary = "Your preparation is outstanding across all evaluated metrics. Focus on maintaining mock consistency.";
-      nextMilestone = "Achieve perfect score profiles or refine time management on advanced mock papers.";
-    } else if (readinessScore >= 70) {
+      readinessSummary = "Your preparation is strong across multiple full mocks, accuracy, and syllabus coverage.";
+      nextMilestone = "Maintain consistency across timed full papers and fine-tune high-yield accuracy.";
+    } else if (readinessScore >= 65) {
       readinessLevel = "COMPETITIVE_FOUNDATION";
-      readinessSummary = "You have established a highly competitive foundation. Fine-tune your timing on Hard questions to lock in high scores.";
-      nextMilestone = "Raise overall accuracy above 75% while keeping average answering time below 90 seconds.";
-    } else if (readinessScore >= 55) {
+      readinessSummary = totalMocksCount === 1
+        ? "Promising provisional baseline from your first full mock. Complete a second full mock with wider paper coverage to confirm."
+        : "You have established a competitive foundation. Focus on increasing attempted coverage without sacrificing accuracy.";
+      nextMilestone = "Raise overall marks and sustain accuracy across 2+ full mocks.";
+    } else if (readinessScore >= 45) {
       readinessLevel = "PROGRESSING";
-      readinessSummary = "You are showing steady progress. Target medium-difficulty questions to build competitive consistency.";
-      nextMilestone = "Raise overall accuracy above 65% across all core subjects.";
-    } else if (readinessScore >= 40) {
+      readinessSummary = "You are making steady progress. Expanding safe attempt coverage across all subjects will raise your IAT score.";
+      nextMilestone = "Target higher syllabus coverage alongside your current attempted accuracy.";
+    } else if (readinessScore >= 25) {
       readinessLevel = "DEVELOPING";
-      readinessSummary = "You are developing a basic foundation. Concentrating on high-mistake chapters will help stabilize your scores.";
-      nextMilestone = "Raise accuracy above 50% across Physics, Chemistry, and Mathematics.";
+      readinessSummary = (coverage || 0) < 55
+        ? `Strong attempted precision (${(accuracy ?? 0).toFixed(1)}%), but ${coverage?.toFixed(1)}% question coverage kept total marks at ${marks}/${maxMarks}. Expand safe topic coverage next.`
+        : "You are developing your baseline across core IAT subjects. Prioritize your active concept gaps next.";
+      nextMilestone = "Safely increase paper coverage above 60% across Physics, Chemistry, Mathematics, and Biology.";
     } else {
       readinessLevel = "FOUNDATION_REQUIRED";
-      readinessSummary = "Your current results show broad improvement opportunities across evaluated subjects. Focus on high-priority chapters before your next full mock.";
-      nextMilestone = "Raise accuracy above 35% while maintaining balanced subject coverage.";
+      readinessSummary = "Your current score shows major room to grow in both concept accuracy and exam coverage. Start with high-weightage fundamentals.";
+      nextMilestone = "Build reliable accuracy across starter chapters before retesting a full mock.";
     }
 
     const availableCount = Object.values(dimensionEvidence).filter(Boolean).length;
-    if (availableCount >= 5) readinessConfidence = "STRONG";
-    else if (availableCount >= 3) readinessConfidence = "MODERATE";
-    else readinessConfidence = "LIMITED";
+    if (totalMocksCount <= 1) {
+      readinessConfidence = "PROVISIONAL";
+      readinessConfidenceLabel = "Provisional (1 full mock)";
+    } else if (availableCount >= 5 && (coverage || 0) >= 70 && subjectsWithEvidenceCount === 4) {
+      readinessConfidence = "STRONG";
+      readinessConfidenceLabel = "Strong (multi-mock + broad coverage)";
+    } else if (availableCount >= 3) {
+      readinessConfidence = "MODERATE";
+      readinessConfidenceLabel = "Moderate";
+    } else {
+      readinessConfidence = "LIMITED";
+      readinessConfidenceLabel = "Limited";
+    }
   }
 
   // Helper to get status based on dimension score
@@ -836,12 +926,12 @@ async function analyzeMockResult(userId, resultId) {
     readinessFactors.push({
       factor: "SCORE",
       status: getDimStatus(dimensionScores.SCORE),
-      message: `You scored ${correct} out of 60 questions correctly.`
+      message: `You earned ${marks} / ${maxMarks} marks (${correct} correct, ${wrong} incorrect, ${skipped} skipped).`
     });
     readinessFactors.push({
       factor: "ACCURACY",
       status: getDimStatus(dimensionScores.ACCURACY),
-      message: `Your average accuracy is ${accuracy.toFixed(1)}% on attempted questions.`
+      message: `Attempted accuracy is ${accuracy.toFixed(1)}% across ${coverage.toFixed(1)}% paper coverage.`
     });
   }
 
@@ -905,6 +995,13 @@ async function analyzeMockResult(userId, resultId) {
     readinessLevel,
     readinessScore,
     confidence: readinessConfidence,
+    confidenceLabel: readinessConfidenceLabel,
+    isProvisional: totalMocksCount === 1 && answeredQuestions > 0,
+    totalMocksCount,
+    marks,
+    maxMarks,
+    examMarksRate: Number(examMarksRate.toFixed(1)),
+    coverage: coverage ?? 0,
     factors: readinessFactors,
     summary: readinessSummary,
     nextMilestone
@@ -951,6 +1048,8 @@ async function analyzeMockResult(userId, resultId) {
       wrong,
       skipped,
       score,
+      marks,
+      maxMarks,
       accuracy,
       coverage,
       totalTimeSeconds,

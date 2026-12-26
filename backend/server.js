@@ -59,7 +59,14 @@ const {
   isModuleMetaSession,
   extractModuleProgressMap,
 } = require("./services/lessonModuleProgress");
-// (mailer import removed)
+const {
+  ASSESSMENT_TYPES,
+  isFullMockResult,
+  isChapterQuizAttempt,
+  isPyqAttempt,
+  normalizeChapterId,
+  normalizeTopicId,
+} = require("./services/assessmentClassifier");
 
 
 // Middleware
@@ -2003,10 +2010,18 @@ app.get("/api/mock/analytics", authMiddleware, async (req, res) => {
     if (resultsRes.error) throw resultsRes.error;
     if (attemptsRes.error) throw attemptsRes.error;
 
-    const filteredResults = (resultsRes.data || []).filter(r => r && r.mock_id !== "quick_mock" && !String(r.mock_id || "").startsWith("qm_"));
-    const filteredAttempts = (attemptsRes.data || []).filter(a => a && a.mock_id !== "quick_mock" && !String(a.mock_id || "").startsWith("qm_"));
+    const validResults = (resultsRes.data || []).filter(isFullMockResult);
+    const validResultIds = new Set(validResults.map(r => r.id));
+    const filteredAttempts = (attemptsRes.data || []).filter(a =>
+      a &&
+      (validResultIds.has(a.mock_result_id) ||
+        (a.mock_id !== "quick_mock" &&
+          !String(a.mock_id || "").startsWith("qm_") &&
+          !String(a.mock_id || "").startsWith("lesson_") &&
+          !isPyqAttempt(a)))
+    );
 
-    const result = mockAnalytics.calculateAnalytics(filteredResults, filteredAttempts);
+    const result = mockAnalytics.calculateAnalytics(validResults, filteredAttempts);
     res.json(result);
   } catch (error) {
     console.error("Mock analytics endpoint error:", error);
@@ -2076,7 +2091,7 @@ app.get("/api/user-progress/:user_id", authMiddleware, async (req, res) => {
 
     if (error) throw error;
 
-    const filteredData = (data || []).filter(r => r && r.mock_id !== "quick_mock" && !String(r.mock_id || "").startsWith("qm_"));
+    const filteredData = (data || []).filter(isFullMockResult);
     res.json({ success: true, data: filteredData });
 
   } catch (error) {
@@ -2098,7 +2113,7 @@ app.get("/api/user-stats/:user_id", authMiddleware, async (req, res) => {
 
     if (error) throw error;
 
-    const results = (rawResults || []).filter(r => r && r.mock_id !== "quick_mock" && !String(r.mock_id || "").startsWith("qm_"));
+    const results = (rawResults || []).filter(isFullMockResult);
 
     if (!results || results.length === 0) {
       return res.json({
@@ -2866,30 +2881,51 @@ async function fetchUserAttemptData(user_id) {
       if (mockResultsRes.error) return [slsParentRes, slsQuestionRes];
       if (mockQuestionRes.error) return [slsParentRes, slsQuestionRes];
 
-      let parentAttempts = slsParentRes.data || [];
-      let questionAttempts = slsQuestionRes.data || [];
+      let parentAttempts = (slsParentRes.data || []).filter(isChapterQuizAttempt).map(a => ({
+        ...a,
+        chapter_id: normalizeChapterId(a.chapter_id),
+        assessment_type: ASSESSMENT_TYPES.CHAPTER_QUIZ,
+      }));
+      let questionAttempts = (slsQuestionRes.data || []).map(q => ({
+        ...q,
+        chapter_id: normalizeChapterId(q.chapter_id),
+        topic_id: normalizeTopicId(q.topic_id, q.chapter_id),
+        source_type: q.source_type || ASSESSMENT_TYPES.CHAPTER_QUIZ,
+      }));
 
       const rawMockResults = mockResultsRes.data || [];
       const rawMockQuestionAttempts = mockQuestionRes.data || [];
 
-      // Build a lookup map for parent mock_results created_at timestamps
       const mockResultDateMap = new Map();
+      const mockResultTypeMap = new Map();
       rawMockResults.forEach(mr => {
-        if (mr.id) mockResultDateMap.set(mr.id, mr.created_at);
+        if (!mr || !mr.id) return;
+        mockResultDateMap.set(mr.id, mr.created_at);
+        mockResultTypeMap.set(mr.id, isFullMockResult(mr) ? ASSESSMENT_TYPES.FULL_MOCK : isPyqAttempt(mr) ? ASSESSMENT_TYPES.PYQ_PRACTICE : null);
       });
 
-      const validMockResults = rawMockResults.filter(mr => mr.mock_id !== "quick_mock" && !mr.mock_id?.startsWith("qm_") && mr.mock_title !== "SMART_LESSON" && !mr.mock_id?.startsWith("lesson_"));
-      const validMockQuestionAttempts = rawMockQuestionAttempts.filter(mq => mq.mock_id !== "quick_mock" && !mq.mock_id?.startsWith("qm_") && !mq.mock_id?.startsWith("lesson_"));
+      const validMockQuestionAttempts = rawMockQuestionAttempts.filter(mq => {
+        if (!mq) return false;
+        const mId = String(mq.mock_id || "");
+        if (mId === "quick_mock" || mId.startsWith("qm_") || mId.startsWith("lesson_")) return false;
+        if (mockResultTypeMap.has(mq.mock_result_id) && mockResultTypeMap.get(mq.mock_result_id) === null) return false;
+        return true;
+      });
 
       const simulatedQuestionAttempts = validMockQuestionAttempts.map(a => {
-        const attemptDate = mockResultDateMap.get(a.mock_result_id) || new Date().toISOString();
+        const attemptDate = mockResultDateMap.get(a.mock_result_id) || a.created_at || new Date().toISOString();
+        const srcType = isPyqAttempt(a) ? ASSESSMENT_TYPES.PYQ_PRACTICE : ASSESSMENT_TYPES.FULL_MOCK;
+        const normChapterId = normalizeChapterId(a.chapter_id, a.mock_id);
+        const normTopicId = normalizeTopicId(a.topic_id, a.chapter_id, a.mock_id);
         return {
           id: a.id || `sim_q_${a.question_id}_${a.mock_result_id}`,
           quiz_attempt_id: a.mock_result_id,
-          chapter_id: a.chapter_id,
+          mock_result_id: a.mock_result_id,
+          mock_id: a.mock_id,
+          chapter_id: normChapterId,
           subject: a.subject,
           question_id: a.question_id,
-          topic_id: a.topic_id,
+          topic_id: normTopicId,
           difficulty: a.difficulty,
           selected_answer: a.selected_answer,
           correct_answer: a.correct_answer,
@@ -2897,52 +2933,13 @@ async function fetchUserAttemptData(user_id) {
           time_taken_seconds: a.time_taken_seconds || 0,
           estimated_time_seconds: a.estimated_time_seconds || 0,
           question_order: a.question_order || 1,
-          answered_at: attemptDate
+          answered_at: attemptDate,
+          source_type: srcType,
         };
       });
 
-      const parentMap = {};
-      validMockQuestionAttempts.forEach(a => {
-        if (!a.chapter_id) return;
-        const key = `${a.mock_result_id}_${a.chapter_id}`;
-        if (!parentMap[key]) {
-          const attemptDate = mockResultDateMap.get(a.mock_result_id) || new Date().toISOString();
-          parentMap[key] = {
-            id: a.mock_result_id,
-            chapter_id: a.chapter_id,
-            subject: a.subject || "Unknown",
-            total_questions: 0,
-            correct_answers: 0,
-            wrong_answers: 0,
-            unanswered_answers: 0,
-            total_time_seconds: 0,
-            created_at: attemptDate
-          };
-        }
-        parentMap[key].total_questions++;
-        if (a.selected_answer === null || a.selected_answer === undefined || a.selected_answer === -1) {
-          parentMap[key].unanswered_answers++;
-        } else if (a.is_correct) {
-          parentMap[key].correct_answers++;
-        } else {
-          parentMap[key].wrong_answers++;
-        }
-        parentMap[key].total_time_seconds += (a.time_taken_seconds || 0);
-      });
-
-      const simulatedParentAttempts = Object.values(parentMap)
-        .filter(p => (p.correct_answers + p.wrong_answers) > 0)
-        .map(p => {
-          const answered = p.correct_answers + p.wrong_answers;
-          return {
-            ...p,
-            accuracy: Math.round((p.correct_answers / answered) * 100),
-            average_time_seconds: Math.round(p.total_time_seconds / p.total_questions),
-            completed_at: p.created_at
-          };
-        });
-
-      const mergedParentAttempts = [...parentAttempts, ...simulatedParentAttempts];
+      // Full Mocks and PYQs NEVER synthesize chapter_quiz_attempts rows (so chapterQuizzesCompleted & chapter mastery stay accurate).
+      const mergedParentAttempts = [...parentAttempts];
       const mergedQuestionAttempts = [...questionAttempts, ...simulatedQuestionAttempts];
 
       return [
@@ -4063,11 +4060,17 @@ app.get("/api/student/action-plan", authMiddleware, async (req, res) => {
       console.error("Error fetching mock question attempts:", mockAttemptsRes.reason || "database error");
     }
 
-    // Separate real mocks (exclude Quick Mocks and PYQs); retain PYQs for canonical streak engine
-    const mockResults = rawMockResults.filter(mr => mr.mock_id !== "quick_mock" && !mr.mock_id?.startsWith("qm_") && !mr.mock_id?.startsWith("pyq_"));
-    const pyqMockResults = rawMockResults.filter(mr => mr.mock_id && mr.mock_id.startsWith("pyq_"));
+    // Separate real full mocks from Quick Mocks, Smart Lesson markers, and PYQs
+    const mockResults = rawMockResults.filter(isFullMockResult);
+    const pyqMockResults = rawMockResults.filter(isPyqAttempt);
     const rawQuizParentAttempts = [...parentAttempts];
-    const mockQuestionAttempts = rawMockQuestionAttempts.filter(mq => mq.mock_id !== "quick_mock" && !mq.mock_id?.startsWith("qm_") && !mq.mock_id?.startsWith("pyq_"));
+    const mockQuestionAttempts = rawMockQuestionAttempts.filter(mq =>
+      mq &&
+      mq.mock_id !== "quick_mock" &&
+      !String(mq.mock_id || "").startsWith("qm_") &&
+      !String(mq.mock_id || "").startsWith("lesson_") &&
+      !isPyqAttempt(mq)
+    );
 
     let lessonSessions = [];
     if (lessonSessionsRes.status === "fulfilled" && !lessonSessionsRes.value.error) {
@@ -4310,21 +4313,40 @@ app.get("/api/student/performance-insights", authMiddleware, async (req, res) =>
       console.error("Error fetching mock question attempts in insights");
     }
 
-    // Separate real mocks (exclude Quick Mocks and PYQs); retain PYQs for canonical streak engine
-    const mockResults = rawMockResults.filter(mr => mr.mock_id !== "quick_mock" && !mr.mock_id?.startsWith("qm_") && !mr.mock_id?.startsWith("pyq_"));
-    const pyqMockResults = rawMockResults.filter(mr => mr.mock_id && mr.mock_id.startsWith("pyq_"));
+    // Separate real full mocks from Quick Mocks, Smart Lesson markers, and PYQs
+    const mockResults = rawMockResults.filter(isFullMockResult);
+    const pyqMockResults = rawMockResults.filter(isPyqAttempt);
     const rawQuizParentAttempts = [...parentAttempts];
-    const mockQuestionAttempts = rawMockQuestionAttempts.filter(mq => mq.mock_id !== "quick_mock" && !mq.mock_id?.startsWith("qm_") && !mq.mock_id?.startsWith("pyq_"));
-    const pyqQuestionAttempts = rawMockQuestionAttempts.filter(mq => mq.mock_id?.startsWith("pyq_"));
+    const mockQuestionAttempts = rawMockQuestionAttempts
+      .filter(mq =>
+        mq &&
+        mq.mock_id !== "quick_mock" &&
+        !String(mq.mock_id || "").startsWith("qm_") &&
+        !String(mq.mock_id || "").startsWith("lesson_") &&
+        !isPyqAttempt(mq)
+      )
+      .map(a => ({
+        ...a,
+        chapter_id: normalizeChapterId(a.chapter_id, a.mock_id),
+        topic_id: normalizeTopicId(a.topic_id, a.chapter_id, a.mock_id),
+      }));
+    const pyqQuestionAttempts = rawMockQuestionAttempts.filter(mq => isPyqAttempt(mq));
+
+    // Filter genuine CHAPTER_QUIZ attempts only (Full Mocks NEVER inflate chapterQuizzesCompleted or chapter mastery)
+    parentAttempts = parentAttempts.filter(isChapterQuizAttempt).map(a => ({
+      ...a,
+      chapter_id: normalizeChapterId(a.chapter_id),
+      assessment_type: ASSESSMENT_TYPES.CHAPTER_QUIZ,
+    }));
 
     // Map raw PYQ attempts into questionAttempts format (preserving subject for chapter_id: null PYQs)
     const simulatedQuestionAttempts = pyqQuestionAttempts.map(a => ({
       id: a.id || `sim_q_${a.question_id}_${a.mock_result_id}`,
       quiz_attempt_id: a.mock_result_id,
-      chapter_id: a.chapter_id,
+      chapter_id: normalizeChapterId(a.chapter_id, a.mock_id),
       subject: a.subject,
       question_id: a.question_id,
-      topic_id: a.topic_id,
+      topic_id: normalizeTopicId(a.topic_id, a.chapter_id, a.mock_id),
       difficulty: a.difficulty,
       selected_answer: a.selected_answer,
       correct_answer: a.correct_answer,
@@ -4332,59 +4354,19 @@ app.get("/api/student/performance-insights", authMiddleware, async (req, res) =>
       time_taken_seconds: a.time_taken_seconds || 0,
       estimated_time_seconds: a.estimated_time_seconds || 0,
       question_order: a.question_order || 1,
-      answered_at: a.created_at || new Date().toISOString()
+      answered_at: a.created_at || new Date().toISOString(),
+      source_type: ASSESSMENT_TYPES.PYQ_PRACTICE
     }));
 
-    // Group answered PYQ + Mock chapter attempts by (mock_result_id, chapter_id)
-    const parentMap = {};
-    const validChapterAttempts = rawMockQuestionAttempts.filter(a =>
-      a &&
-      a.chapter_id &&
-      a.mock_id !== "quick_mock" &&
-      !a.mock_id?.startsWith("qm_") &&
-      !(a.mock_id && a.mock_id.startsWith("lesson_"))
-    );
-    validChapterAttempts.forEach(a => {
-      const key = `${a.mock_result_id}_${a.chapter_id}`;
-      if (!parentMap[key]) {
-        parentMap[key] = {
-          id: a.mock_result_id,
-          chapter_id: a.chapter_id,
-          subject: a.subject,
-          total_questions: 0,
-          correct_answers: 0,
-          wrong_answers: 0,
-          unanswered_answers: 0,
-          total_time_seconds: 0,
-          created_at: a.created_at || new Date().toISOString()
-        };
-      }
-      parentMap[key].total_questions++;
-      if (a.selected_answer === null || a.selected_answer === undefined || a.selected_answer === -1) {
-        parentMap[key].unanswered_answers++;
-      } else if (a.is_correct) {
-        parentMap[key].correct_answers++;
-      } else {
-        parentMap[key].wrong_answers++;
-      }
-      parentMap[key].total_time_seconds += (a.time_taken_seconds || 0);
-    });
-
-    const simulatedParentAttempts = Object.values(parentMap)
-      .filter(p => (p.correct_answers + p.wrong_answers) > 0)
-      .map(p => {
-        const answered = p.correct_answers + p.wrong_answers;
-        return {
-          ...p,
-          accuracy: Math.round((p.correct_answers / answered) * 100),
-          average_time_seconds: Math.round(p.total_time_seconds / p.total_questions),
-          completed_at: p.created_at
-        };
-      });
-
-    // Merge simulated attempts into core arrays
-    parentAttempts = [...parentAttempts, ...simulatedParentAttempts];
-    questionAttempts = [...questionAttempts, ...simulatedQuestionAttempts];
+    questionAttempts = [
+      ...questionAttempts.map(q => ({
+        ...q,
+        chapter_id: normalizeChapterId(q.chapter_id),
+        topic_id: normalizeTopicId(q.topic_id, q.chapter_id),
+        source_type: q.source_type || ASSESSMENT_TYPES.CHAPTER_QUIZ
+      })),
+      ...simulatedQuestionAttempts
+    ];
 
     let lessonSessions = [];
     if (lessonSessionsRes.status === "fulfilled" && !lessonSessionsRes.value.error) {
