@@ -11,7 +11,7 @@ async function buyPro() {
         } else {
             alert("Please login first to upgrade.");
             const currentUrl = encodeURIComponent(window.location.href);
-            window.location.href = `login.html?redirect=${currentUrl}`;
+            window.location.href = `/login?redirect=${currentUrl}`;
         }
         return;
     }

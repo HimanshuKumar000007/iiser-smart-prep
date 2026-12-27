@@ -31,7 +31,7 @@ function signOut() {
   Analytics.track('User Logged Out');
   Analytics.reset();
   clearStudentSession();
-  window.location.href = '/index.html';
+  window.location.replace('/login');
 }
 
 function Wordmark() {

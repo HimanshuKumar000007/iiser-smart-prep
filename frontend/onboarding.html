@@ -12,7 +12,7 @@
     (function () {
       var token = localStorage.getItem('IAT_TOKEN');
       if (token && token !== 'undefined' && token !== 'null' && token.trim() !== '') {
-        window.location.replace('/dashboard-react/index.html?returnTo=path');
+        window.location.replace('/dashboard-react/?returnTo=path');
         return;
       }
       window.location.replace('/login?mode=signup');

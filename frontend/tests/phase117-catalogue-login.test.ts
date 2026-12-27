@@ -97,6 +97,7 @@ function buildLoginSandbox({
     clearInterval() {},
     encodeURIComponent,
     decodeURIComponent,
+    atob: (s: string) => Buffer.from(s, 'base64').toString('binary'),
     API_BASE_URL: 'https://api.iisersmartprep.space/api',
     MIXPANEL_TOKEN: 'live_test_token_123456',
     navigator: { onLine: online },
@@ -165,7 +166,7 @@ test('Issue 3: Dashboard components, catalogueStats.ts, PYQHub, and public HTML 
   assert.ok(!pyqHtml.includes('/login.html'));
 
   const signupHtml = readFe('signup.html');
-  assert.ok(signupHtml.includes('"/login?mode=signup&redirect="'));
+  assert.ok(signupHtml.includes("'/login?mode=signup'"));
 
   const appTsx = readFe('src/App.tsx');
   assert.ok(!appTsx.includes('/login.html'));
@@ -183,7 +184,11 @@ test('Issue 4: login.html disables Mixpanel session recording and normalizes red
 
   assert.equal(env.ctx.__SP_DISABLE_SESSION_RECORDING, true);
   assert.equal(env.getCapturedMixpanelConfig()?.record_sessions_percent, 0);
-  assert.equal(env.ctx.resolveFinalNavigationUrl('dashboard-react/index.html'), '/dashboard-react/index.html');
+  assert.equal(env.ctx.resolveFinalNavigationUrl('dashboard-react/index.html'), '/dashboard-react/');
+  assert.equal(env.ctx.resolveFinalNavigationUrl('/dashboard.html'), '/dashboard-react/');
+  assert.equal(env.ctx.resolveFinalNavigationUrl('/'), '/dashboard-react/');
+  assert.equal(env.ctx.resolveFinalNavigationUrl('/login'), '/dashboard-react/');
+  assert.equal(env.ctx.resolveFinalNavigationUrl('/signup'), '/dashboard-react/');
   assert.equal(env.ctx.safeRedirectTarget('https://evil.example/steal'), 'dashboard-react/index.html');
 
   env.elements.get('login-email').value = 'riya@example.com';
@@ -324,4 +329,101 @@ test('Issue 4: Transient network drop / 503 retries ONCE for idempotent login an
   await Promise.all([p1, p2]);
   assert.equal(slowCalls, 1, 'Duplicate click while in flight must not dispatch second request');
   assert.ok(authInFlight);
+});
+
+test('Issue 5: Default post-login and post-signup route directly to /dashboard-react/, block stale/loop redirects, and keep explicit protected destinations', async () => {
+  // 1. Existing student login without ?redirect= lands directly on /dashboard-react/
+  const envDefaultLogin = buildLoginSandbox({
+    search: '',
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify({
+        token: 'jwt-existing',
+        user: { name: 'Riya', email: 'riya@example.com', plan: 'PRO' },
+      }),
+    }),
+  });
+  envDefaultLogin.elements.get('login-email').value = 'riya@example.com';
+  envDefaultLogin.elements.get('login-password').value = 'ValidPass#2027';
+  await envDefaultLogin.ctx.handleLogin({ preventDefault() {} });
+  assert.ok(envDefaultLogin.navEvents.some((e) => e === 'href:/dashboard-react/'));
+
+  // 2. Existing student with stale ?redirect=/ or /index.html or /dashboard.html or /login is rescued to /dashboard-react/
+  for (const badSearch of [
+    '?redirect=%2F',
+    '?redirect=%2Findex.html',
+    '?redirect=%2Fdashboard.html',
+    '?redirect=%2Flogin',
+    '?redirect=%2Fsignup',
+    '?redirect=https%3A%2F%2Fevil.example%2Fphish',
+  ]) {
+    const envStale = buildLoginSandbox({
+      search: badSearch,
+      fetchImpl: async () => ({
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify({ token: 'jwt-ok', user: { name: 'Riya', email: 'riya@example.com', plan: 'FREE' } }),
+      }),
+    });
+    envStale.elements.get('login-email').value = 'riya@example.com';
+    envStale.elements.get('login-password').value = 'ValidPass#2027';
+    await envStale.ctx.handleLogin({ preventDefault() {} });
+    assert.ok(
+      envStale.navEvents.some((e) => e === 'href:/dashboard-react/'),
+      `Expected /dashboard-react/ for ${badSearch}, got ${JSON.stringify(envStale.navEvents)}`
+    );
+  }
+
+  // 3. New student signup without explicit protected resource lands on /dashboard-react/?returnTo=path for study-plan setup
+  const envSignup = buildLoginSandbox({
+    search: '?mode=signup',
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify({
+        token: 'jwt-new',
+        user: { name: 'Arjun', email: 'arjun@example.com', plan: 'FREE' },
+      }),
+    }),
+  });
+  envSignup.elements.get('signup-name').value = 'Arjun';
+  envSignup.elements.get('signup-email').value = 'arjun@example.com';
+  envSignup.elements.get('signup-password').value = 'StrongPass!2027';
+  envSignup.elements.get('signup-confirm').value = 'StrongPass!2027';
+  await envSignup.ctx.handleSignup({ preventDefault() {} });
+  // Wait for 600ms post-signup navigation callback
+  await new Promise((r) => setTimeout(r, 650));
+  assert.ok(
+    envSignup.navEvents.some((e) => e === 'href:/dashboard-react/?returnTo=path'),
+    `Expected /dashboard-react/?returnTo=path after new signup, got ${JSON.stringify(envSignup.navEvents)}`
+  );
+
+  // 4. Already-authenticated visit to /login with valid token immediately redirects to /dashboard-react/
+  const validExp = Math.floor(Date.now() / 1000) + 3600;
+  const fakeHeader = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
+  const fakePayload = Buffer.from(JSON.stringify({ id: 'u1', exp: validExp })).toString('base64url');
+  const envAuthed = buildLoginSandbox({
+    search: '',
+    localStorageSeed: { IAT_TOKEN: `${fakeHeader}.${fakePayload}.sig` },
+    fetchImpl: async () => ({ ok: true, status: 200, text: async () => '{}' }),
+  });
+  assert.ok(envAuthed.navEvents.some((e) => e === 'replace:/dashboard-react/'));
+
+  // 5. Expired JWT on /login clears stale token instead of causing redirect loop
+  const expiredPayload = Buffer.from(JSON.stringify({ id: 'u1', exp: Math.floor(Date.now() / 1000) - 60 })).toString('base64url');
+  const envExpired = buildLoginSandbox({
+    search: '',
+    localStorageSeed: { IAT_TOKEN: `${fakeHeader}.${expiredPayload}.sig` },
+    fetchImpl: async () => ({ ok: true, status: 200, text: async () => '{}' }),
+  });
+  assert.equal(envExpired.navEvents.length, 0);
+  assert.equal(envExpired.store.get('IAT_TOKEN'), undefined);
+
+  // 6. Logout links in Sidebar and Settings clear session and target /login (not /index.html)
+  for (const rel of ['src/components/layout/Sidebar.tsx', 'src/components/dashboard/Settings.tsx']) {
+    const src = readFe(rel);
+    assert.ok(src.includes("clearStudentSession()"), `${rel} must call clearStudentSession()`);
+    assert.ok(src.includes("window.location.replace('/login')"), `${rel} must redirect logout to /login`);
+  }
 });

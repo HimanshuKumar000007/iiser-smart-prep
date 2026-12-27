@@ -23,12 +23,74 @@
       }
     }
     function resolveFinalNavigationUrl(dest) {
-      if (!dest || typeof dest !== 'string') return '/dashboard-react/index.html';
-      if (dest.startsWith('/') || /^https?:\/\//i.test(dest)) return dest;
-      return '/' + dest.replace(/^\/+/, '');
+      var defaultDest = '/dashboard-react/';
+      if (!dest || typeof dest !== 'string') return defaultDest;
+      try {
+        var parsed = new URL(dest, window.location.origin);
+        if (parsed.origin !== window.location.origin || parsed.username || parsed.password) {
+          return defaultDest;
+        }
+        var p = parsed.pathname || '/';
+        var blockedNonApp = {
+          '/': true,
+          '/index': true,
+          '/index.html': true,
+          '/landing': true,
+          '/landing.html': true,
+          '/login': true,
+          '/login.html': true,
+          '/signup': true,
+          '/signup.html': true,
+          '/onboarding': true,
+          '/onboarding.html': true,
+          '/forgot-password': true,
+          '/forgot-password.html': true,
+          '/reset-password': true,
+          '/reset-password.html': true
+        };
+        if (blockedNonApp[p]) return defaultDest;
+        var dashboardAliases = {
+          '/dashboard': true,
+          '/dashboard/': true,
+          '/dashboard.html': true,
+          '/dashboard-react': true,
+          '/dashboard-react.html': true,
+          '/dashboard-react/index.html': true,
+          '/dashboard-react/': true
+        };
+        if (dashboardAliases[p]) {
+          return defaultDest + (parsed.search || '') + (parsed.hash || '');
+        }
+        return p + (parsed.search || '') + (parsed.hash || '');
+      } catch (_) {
+        return defaultDest;
+      }
+    }
+    function isValidLocalAuthToken(tok) {
+      if (!tok || tok === 'undefined' || tok === 'null') return false;
+      var trimmed = String(tok).trim();
+      if (!trimmed) return false;
+      var parts = trimmed.split('.');
+      if (parts.length === 3) {
+        try {
+          var b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+          while (b64.length % 4 !== 0) b64 += '=';
+          var jsonStr = typeof atob === 'function'
+            ? atob(b64)
+            : '';
+          if (jsonStr) {
+            var payload = JSON.parse(jsonStr);
+            if (payload && typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now()) {
+              return false;
+            }
+          }
+        } catch (_) {}
+      }
+      return true;
     }
     window.safeRedirectTarget = safeRedirectTarget;
     window.resolveFinalNavigationUrl = resolveFinalNavigationUrl;
+    window.isValidLocalAuthToken = isValidLocalAuthToken;
     (function() {
       var token = '';
       try {
@@ -36,12 +98,14 @@
       } catch (_) {
         token = '';
       }
-      if (token && token !== 'undefined' && token !== 'null' && token.trim() !== '') {
+      if (isValidLocalAuthToken(token)) {
         var redirect = null;
         try {
           redirect = new URLSearchParams(window.location.search).get('redirect');
         } catch (_) {}
         window.location.replace(resolveFinalNavigationUrl(safeRedirectTarget(redirect)));
+      } else if (token) {
+        try { localStorage.removeItem('IAT_TOKEN'); } catch (_) {}
       }
     })();
   </script>
@@ -495,8 +559,8 @@
 
     function resolveSafeDestinationContext(tab) {
       const rawRedirect = urlParams.get('redirect');
-      const safeTarget = rawRedirect ? safeRedirectTarget(rawRedirect) : '';
-      const isValidRedirect = Boolean(rawRedirect && safeTarget !== 'dashboard-react/index.html');
+      const safeTarget = rawRedirect ? resolveFinalNavigationUrl(safeRedirectTarget(rawRedirect)) : '';
+      const isValidRedirect = Boolean(rawRedirect && safeTarget && safeTarget !== '/dashboard-react/');
       const isReturning = (() => {
         try { return localStorage.getItem('smartprep_is_existing_user') === 'true'; } catch (_) { return false; }
       })();
@@ -954,14 +1018,15 @@
         }
       } catch (_) {}
 
-      const target = safeRedirectTarget(rawRedirect);
+      const target = rawRedirect
+        ? resolveFinalNavigationUrl(safeRedirectTarget(rawRedirect))
+        : '/dashboard-react/';
       const isGenericDashboardTarget =
         !rawRedirect ||
-        target === 'dashboard-react/index.html' ||
-        target === '/dashboard-react/index.html' ||
-        target === '/dashboard-react/';
+        target === '/dashboard-react/' ||
+        target === '/dashboard-react/?returnTo=dashboard';
       if (isNewUser && isGenericDashboardTarget) {
-        return '/dashboard-react/index.html?returnTo=path';
+        return '/dashboard-react/?returnTo=path';
       }
       return target;
     }

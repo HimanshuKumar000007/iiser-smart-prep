@@ -6,9 +6,35 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Redirecting to Sign Up | IISER SmartPrep</title>
   <script>
-    const urlParams = new URLSearchParams(window.location.search);
-    const redirect = urlParams.get('redirect') || 'dashboard-react/index.html';
-    window.location.replace("/login?mode=signup&redirect=" + encodeURIComponent(redirect));
+    (function () {
+      try {
+        var token = (localStorage.getItem('IAT_TOKEN') || '').trim();
+        if (token && token !== 'undefined' && token !== 'null') {
+          var parts = token.split('.');
+          var validJwt = parts.length !== 3;
+          if (parts.length === 3) {
+            try {
+              var b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+              while (b64.length % 4 !== 0) b64 += '=';
+              var payload = JSON.parse(atob(b64));
+              validJwt = !(typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now());
+            } catch (_) { validJwt = true; }
+          }
+          if (validJwt) {
+            var params = new URLSearchParams(window.location.search);
+            var explicit = params.get('redirect');
+            window.location.replace(explicit && explicit.startsWith('/') && !explicit.startsWith('//') && explicit !== '/' && explicit !== '/index.html' ? explicit : '/dashboard-react/');
+            return;
+          }
+        }
+      } catch (_) {}
+      var urlParams = new URLSearchParams(window.location.search);
+      var redirect = urlParams.get('redirect');
+      var target = (redirect && redirect !== 'dashboard-react/index.html' && redirect !== '/dashboard-react/index.html' && redirect !== '/dashboard-react/' && redirect !== '/' && redirect !== '/index.html')
+        ? '/login?mode=signup&redirect=' + encodeURIComponent(redirect)
+        : '/login?mode=signup';
+      window.location.replace(target);
+    })();
   </script>
 </head>
 <body style="background: #f8fbff;">

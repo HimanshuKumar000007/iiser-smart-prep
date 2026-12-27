@@ -1290,7 +1290,7 @@
         }
 
         function redirectToAuth(mode) {
-            const currentUrl = encodeURIComponent('/dashboard-react/index.html');
+            const currentUrl = encodeURIComponent('/dashboard-react/');
             window.location.href = `/login?mode=${mode}&redirect=${currentUrl}`;
         }
 
@@ -1322,7 +1322,7 @@
             if (token) {
                 const authContainer = document.getElementById("auth-buttons-container");
                 if (authContainer) {
-                    authContainer.innerHTML = '<a href="/dashboard-react/index.html" class="btn btn-primary btn-nav-primary" style="padding:0.45rem 1.1rem;font-size:0.85rem;">Dashboard &rarr;</a>';
+                    authContainer.innerHTML = '<a href="/dashboard-react/" class="btn btn-primary btn-nav-primary" style="padding:0.45rem 1.1rem;font-size:0.85rem;">Dashboard &rarr;</a>';
                 }
             }
         } catch (e) {}

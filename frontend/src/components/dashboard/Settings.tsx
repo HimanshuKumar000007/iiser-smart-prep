@@ -222,7 +222,7 @@ export function Settings({ onNavigate }: SettingsProps) {
     Analytics.track('Logged Out');
     Analytics.reset();
     clearStudentSession();
-    window.location.href = '/index.html';
+    window.location.replace('/login');
   };
 
   const initials = (userName || 'S').trim().charAt(0).toUpperCase();

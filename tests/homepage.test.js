@@ -78,15 +78,17 @@ test('Every dashboard tab and SVG use has a target', () => {
   for (const [, id] of html.matchAll(/<use href="#([^"]+)"/g)) assert.ok(html.includes('id="' + id + '"'), id);
 });
 
-test('Free mock anchors preserve the approved selection and never launch a runner from home', () => {
-  const selected = '/mock_test/full_mock_test_homepage?pendingMock=1';
-  const links = [...html.matchAll(/data-free-mock href="([^"]+)"/g)];
-  assert.equal(links.length, 5);
-  for (const [, href] of links) {
-    const url = new URL(href.replaceAll('&amp;', '&'), 'https://iisersmartprep.space');
-    assert.equal(url.pathname, '/login');
-    assert.equal(url.searchParams.get('redirect'), selected);
-  }
+  test('Explicit Free Mock anchors preserve Mock 01 selection and general signup CTAs route to dashboard signup', () => {
+    const selected = '/mock_test/full_mock_test_homepage?pendingMock=1';
+    const links = [...html.matchAll(/data-free-mock href="([^"]+)"/g)];
+    assert.equal(links.length, 2);
+    for (const [, href] of links) {
+      const url = new URL(href.replaceAll('&amp;', '&'), 'https://iisersmartprep.space');
+      assert.equal(url.pathname, '/login');
+      assert.equal(url.searchParams.get('redirect'), selected);
+    }
+    const generalSignupLinks = [...html.matchAll(/<a[^>]+href="\/login\?mode=signup"[^>]*>/g)];
+    assert.ok(generalSignupLinks.length >= 4, 'Hero, nav, pricing Free Starter, and final CTAs must link to /login?mode=signup');
   assert.ok(js.includes(selected));
   assert.ok(js.includes("localStorage.setItem('CURRENT_MOCK', '1')"));
   assert.ok(js.includes("localStorage.setItem('CURRENT_MOCK_TYPE', 'FULL')"));
@@ -280,7 +282,7 @@ test('Guides, FAQ and closing links follow pricing', () => {
   assert.match(guides, /href="\/news-and-announcements"/);
   assert.match(guides, /2026 results and estimated 2027 cutoffs/);
   assert.equal((html.match(/<details class="faq-item"/g) || []).length, 12);
-  assert.match(html, /<section class="final"[^]*?data-free-mock href="\/login[^"]+pendingMock%3D1"/);
+  assert.match(html, /<section class="final"[^]*?href="\/login\?mode=signup"/);
   const footer = html.match(/<footer\b[^]*?<\/footer>/)[0];
   assert.equal((footer.match(/<nav /g) || []).length, 4);
   for (const href of ['#pricing', '/terms', '/privacy', '/about', '/contact-us', '/pyqs/pyq',

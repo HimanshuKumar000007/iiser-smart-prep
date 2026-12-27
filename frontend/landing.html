@@ -5,7 +5,7 @@
     (function() {
       var token = localStorage.getItem('IAT_TOKEN');
       if (token && token !== 'undefined' && token !== 'null' && token.trim() !== '') {
-        window.location.replace('dashboard-react/index.html');
+        window.location.replace('/dashboard-react/');
       }
     })();
   </script>
@@ -2216,8 +2216,8 @@
   <a href="#mock-test" onclick="closeMobileNav()">Mock Tests</a>
   <a href="#pricing" onclick="closeMobileNav()">Pricing</a>
   <div style="display:flex;gap:12px;margin-top:16px;">
-    <a href="login.html" class="btn btn-outline btn-lg">Log In</a>
-    <a href="login.html" class="btn btn-gradient btn-lg">Get Started</a>
+    <a href="/login" class="btn btn-outline btn-lg">Log In</a>
+    <a href="/login?mode=signup" class="btn btn-gradient btn-lg">Get Started</a>
   </div>
 </nav>
 
@@ -2241,8 +2241,8 @@
       </ul>
 
       <div class="nav-actions">
-        <a href="login.html" class="btn btn-ghost">Log In</a>
-        <a href="login.html" class="btn btn-primary" id="nav-cta">Start Free →</a>
+        <a href="/login" class="btn btn-ghost">Log In</a>
+        <a href="/login?mode=signup" class="btn btn-primary" id="nav-cta">Start Free →</a>
       </div>
 
       <button class="hamburger" id="hamburger-btn" onclick="openMobileNav()" aria-label="Menu">
@@ -2282,10 +2282,10 @@
         </p>
 
         <div class="hero-ctas">
-          <a href="login.html" class="btn btn-gradient btn-xl" id="hero-cta-primary">
+          <a href="/login?mode=signup" class="btn btn-gradient btn-xl" id="hero-cta-primary">
             🚀 Start Free Assessment
           </a>
-          <a href="dashboard-react/index.html" class="btn btn-outline btn-xl" id="hero-cta-secondary">
+          <a href="/dashboard-react/" class="btn btn-outline btn-xl" id="hero-cta-secondary">
             ▶ Try Demo
           </a>
         </div>
@@ -3085,7 +3085,7 @@
           <div class="pricing-feature"><div class="check-icon no">—</div>Rank Prediction</div>
           <div class="pricing-feature"><div class="check-icon no">—</div>Unlimited Mock Tests</div>
         </div>
-        <a href="login.html" class="pricing-btn btn btn-outline">Get Started Free</a>
+        <a href="/login?mode=signup" class="pricing-btn btn btn-outline">Get Started Free</a>
       </div>
 
       <!-- IAT 2027 Pro All-Access (Recommended) -->
@@ -3105,7 +3105,7 @@
           <div class="pricing-feature"><div class="check-icon yes">✓</div>Comprehensive NCERT+ Concept Notes &amp; Practice Banks</div>
           <div class="pricing-feature"><div class="check-icon yes">✓</div>Accurate All-India Rank Prediction Engine</div>
         </div>
-        <a href="login.html" class="pricing-btn btn btn-primary" id="pricing-pro-cta">Unlock Full Access for ₹599 →</a>
+        <a href="/login?mode=signup&redirect=%2Fdashboard-react%2F%3FreturnTo%3Dsubscription" class="pricing-btn btn btn-primary" id="pricing-pro-cta">Unlock Full Access for ₹599 →</a>
       </div>
     </div>
 
@@ -3133,10 +3133,10 @@
       Join thousands of aspirants who are already using AI to unlock their full potential. Your personalized roadmap is one click away.
     </p>
     <div class="cta-actions">
-      <a href="login.html" class="btn btn-cta-main" id="final-cta-btn">
+      <a href="/login?mode=signup" class="btn btn-cta-main" id="final-cta-btn">
         🚀 Start Free Assessment
       </a>
-      <a href="dashboard-react/index.html" class="btn btn-outline btn-xl" id="final-demo-btn">
+      <a href="/dashboard-react/" class="btn btn-outline btn-xl" id="final-demo-btn">
         ▶ Try Demo First
       </a>
     </div>
@@ -3171,7 +3171,7 @@
         <ul>
           <li><a href="#features">Features</a></li>
           <li><a href="#mock-test">Mock Tests</a></li>
-          <li><a href="dashboard-react/index.html">Dashboard</a></li>
+          <li><a href="/dashboard-react/">Dashboard</a></li>
           <li><a href="#pricing">Pricing</a></li>
           <li><a href="iat-planner-pro.html">IAT Planner</a></li>
         </ul>

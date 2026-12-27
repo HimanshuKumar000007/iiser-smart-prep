@@ -857,7 +857,7 @@
     <script>
         window.addEventListener('scroll', () => { const p = document.getElementById('reading-progress'); if (!p) return; const s = document.documentElement.scrollTop || document.body.scrollTop; const h = document.documentElement.scrollHeight - document.documentElement.clientHeight; p.style.width = (s / h * 100) + '%'; });
         function toggleFaq(el) { const ans = el.nextElementSibling; if (!ans) return; const isActive = ans.classList.contains('active'); document.querySelectorAll('.faq-answer').forEach(f => f.classList.remove('active')); document.querySelectorAll('.faq-question span').forEach(s => s.textContent = '+'); if (!isActive) { ans.classList.add('active'); const sp = el.querySelector('span'); if (sp) sp.textContent = '−'; } }
-        try { const t = localStorage.getItem("IAT_TOKEN"); const c = document.getElementById("auth-buttons-container"); if (c && t) { c.innerHTML = '<a href="/mock_test/full_mock_test_homepage" class="btn btn-primary" style="padding:.5rem 1rem;">Dashboard</a><button onclick="localStorage.clear();window.location.href=\'/index.html\'" class="btn btn-outline" style="border:none;color:var(--text-muted);">Logout</button>'; } } catch (e) { }
+        try { const t = localStorage.getItem("IAT_TOKEN"); const c = document.getElementById("auth-buttons-container"); if (c && t) { c.innerHTML = '<a href="/dashboard-react/" class="btn btn-primary" style="padding:.5rem 1rem;">Dashboard</a><button onclick="localStorage.clear();window.location.replace(\'/login\')" class="btn btn-outline" style="border:none;color:var(--text-muted);">Logout</button>'; } } catch (e) { }
     </script>
 </body>
 

@@ -19,7 +19,10 @@ export function getStoredStudentEmail(): string {
 export function clearStudentSession() {
   for (const key of [
     'currentUser', 'currentUserEmail', 'currentUser_email', 'IAT_USER',
-    'IAT_PLAN', 'IAT_PLAN_SYNCED_AT', 'onboarding_completed', 'dashboard_current_view',
+    'IAT_PLAN', 'IAT_PLAN_SYNCED_AT', 'onboarding_completed', 'onboarding_exam',
+    'onboarding_level', 'onboarding_days', 'onboarding_hours', 'onboarding_strong',
+    'onboarding_weak', 'onboarding_completed_at', 'dashboard_current_view',
+    'smartprep_is_new_signup', 'smartprep_is_existing_user', 'smartprep_login_count',
   ]) localStorage.removeItem(key);
   clearAllUserLessonStorage();
   clearPendingAssessmentSync();

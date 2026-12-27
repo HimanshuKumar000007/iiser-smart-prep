@@ -201,6 +201,11 @@
       link.href = signedIn ? '/dashboard-react/' : '/login';
       link.textContent = signedIn ? 'Dashboard' : 'Log in';
     }
+    for (const link of document.querySelectorAll('a[href="/login?mode=signup"], a[data-auth-signup]')) {
+      if (link.hasAttribute('data-free-mock')) continue;
+      link.setAttribute('data-auth-signup', 'true');
+      link.href = signedIn ? '/dashboard-react/' : '/login?mode=signup';
+    }
   }
   updateAccountLinks();
   window.addEventListener('pageshow', updateAccountLinks);
