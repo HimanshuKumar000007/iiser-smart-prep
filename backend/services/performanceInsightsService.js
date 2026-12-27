@@ -10,6 +10,7 @@ const mockLearningActions = require("./mockLearningActions");
 const mockRecommendations = require("./mockRecommendations");
 const studentActionOrchestrator = require("./studentActionOrchestrator");
 const { calculateStudyStreak } = require("./studyStreakEngine");
+const { buildCanonicalPyqSummary } = require("./weeklyGoalProgress");
 const { isModuleMetaSession } = require("./lessonModuleProgress");
 const { resolveChapterEntry } = require("./chapterRegistry");
 const {
@@ -179,11 +180,23 @@ function calculatePerformanceInsights({
     sources.orchestrator = "error";
   }
 
-  // 4. Questions Solved definition: unique answered chapter quiz / PYQ / mock questions (excludes explicit skips)
-  const isAnsweredRow = (q) => q && q.question_id && q.selected_answer !== null && q.selected_answer !== -1;
+  // 4. Questions Solved definition: unique answered chapter quiz / PYQ / mock questions (excludes explicit skips & Quick Mocks)
+  const isAnsweredRow = (q) => q && q.question_id && q.selected_answer !== null && q.selected_answer !== undefined && Number(q.selected_answer) >= 0;
   const uniqueSlsQuestions = new Set(questionAttempts.filter(isAnsweredRow).map(q => `${q.chapter_id || 'ch'}_${q.question_id}`));
   const uniqueMockQuestions = new Set(mockQuestionAttempts.filter(q => isAnsweredRow(q) && !isQuickMockId(q.mock_id)).map(q => `${q.mock_id || q.mock_title || 'mock'}_${q.question_id}`));
   const questionsSolved = uniqueSlsQuestions.size + uniqueMockQuestions.size;
+
+  const uniqueSlsSeenQuestions = new Set(questionAttempts.filter(q => q && q.question_id).map(q => `${q.chapter_id || 'ch'}_${q.question_id}`));
+  const uniqueMockSeenQuestions = new Set(mockQuestionAttempts.filter(q => q && q.question_id && !isQuickMockId(q.mock_id)).map(q => `${q.mock_id || q.mock_title || 'mock'}_${q.question_id}`));
+  const uniqueQuestionsSeen = uniqueSlsSeenQuestions.size + uniqueMockSeenQuestions.size;
+  const totalAnsweredResponses =
+    questionAttempts.filter(isAnsweredRow).length +
+    mockQuestionAttempts.filter(q => isAnsweredRow(q) && !isQuickMockId(q.mock_id)).length;
+  const pyqSummary = buildCanonicalPyqSummary({
+    mockResults: pyqResults,
+    mockQuestionAttempts,
+    learningCatalog,
+  });
 
   // 5. Canonical Streak Engine (shared Asia/Kolkata engine across Dashboard & Performance)
   const streakInfo = calculateStudyStreak({
@@ -763,9 +776,20 @@ function calculatePerformanceInsights({
       readiness: readinessScore,
       readinessState,
       questionsSolved,
+      uniqueQuestionsAnswered: questionsSolved,
+      uniqueQuestionsSeen,
+      totalAnsweredResponses,
       distinctQuestionsAttempted: slsAnalyticsRes?.analytics?.overall?.distinctQuestionsAttempted ?? questionsSolved,
       totalResponses: slsAnalyticsRes?.analytics?.overall?.totalQuestionsAttempted ?? 0,
       aggregateQuizAccuracy: slsAnalyticsRes?.analytics?.overall?.overallAccuracy ?? null,
+      pyq: {
+        sessionsCompleted: pyqSummary.sessionEvents.length,
+        questionsAnswered: pyqSummary.summary.questionsAnswered,
+        uniqueQuestionsSeen: pyqSummary.summary.uniqueQuestionsSeen,
+        totalAnsweredResponses: pyqSummary.summary.totalAnsweredResponses,
+        totalResponses: pyqSummary.summary.totalResponses,
+        answeredAccuracy: pyqSummary.summary.accuracy,
+      },
       mocksCompleted: totalMocksCompleted,
       chapterQuizzesCompleted: genuineQuizParents.length,
       quizAccuracy: quizAccuracy !== null ? Math.round(quizAccuracy) : null,

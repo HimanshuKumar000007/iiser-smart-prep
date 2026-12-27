@@ -42,6 +42,7 @@ import {
   dateKey,
   datesFor,
   duration,
+  evaluateWeeklyGoals,
   extractDateKeyFromMarkKey,
   goalsFor,
   istDateKey,
@@ -1137,21 +1138,20 @@ export function PathToIISER({ planner, onNavigate, dashboardData, slsData, actio
   const goals = goalsFor(plan);
   const goalKey = (id: string) => monday + ':' + id;
   const sundayKey = dates[6] ? dateKey(dates[6]) : todayKey;
-  // Weekly goals require genuine matching evidence within this week — completing a lesson never satisfies the quiz goal.
-  const autoGoalDone: Record<string, boolean> = {
-    quiz: dashboardData?.quiz_attempt_events !== undefined
-      ? dashboardData.quiz_attempt_events.some(e => e.dateKey >= monday && e.dateKey <= sundayKey)
-      : (slsData.analytics?.analytics?.overall?.totalAttempts ?? 0) > 0,
-    paper: dashboardData?.pyq_attempt_dates !== undefined
-      ? dashboardData.pyq_attempt_dates.some(d => d >= monday && d <= sundayKey)
-      : (dashboardData?.pyq_attempts ?? 0) > 0,
-    mock: dashboardData?.mock_attempt_dates !== undefined
-      ? dashboardData.mock_attempt_dates.some(d => d >= monday && d <= sundayKey)
-      : (dashboardData?.total_attempts ?? 0) > 0,
-    review: false,
-  };
-  const isGoalDone = (id: string) => Boolean(data.checklist[goalKey(id)] || autoGoalDone[id]);
-  const goalsDone = goals.filter(g => isGoalDone(g.id)).length;
+  // Evidence-based weekly goal evaluation (never verifies partial PYQs or incomplete targets)
+  const weeklyGoalEval = useMemo(
+    () =>
+      evaluateWeeklyGoals({
+        goals,
+        weekStartKey: monday,
+        weekEndKey: sundayKey,
+        checklistMarks: data.checklist,
+        dashboardData,
+        slsData,
+      }),
+    [goals, monday, sundayKey, data.checklist, dashboardData, slsData]
+  );
+  const goalsDone = weeklyGoalEval.doneCount;
 
   const rationaleLines = useMemo(() => {
     if (Array.isArray(plan.rationale) && plan.rationale.length > 0) return plan.rationale;
@@ -1624,21 +1624,17 @@ export function PathToIISER({ planner, onNavigate, dashboardData, slsData, actio
                   {goalsDone} / {goals.length}
                 </span>
               </div>
-              {goals.map(({ id, task }) => (
-                <div className="mp-row" key={id}>
+              {weeklyGoalEval.items.map(goal => (
+                <div className="mp-row" key={goal.id}>
                   <Mark
-                    label={task}
-                    done={isGoalDone(id)}
-                    disabled={syncBusy || !!autoGoalDone[id]}
-                    toggle={() => toggle('checklist', goalKey(id))}
+                    label={goal.task}
+                    done={goal.verified || goal.manuallyMarked}
+                    disabled={syncBusy || !goal.allowManualToggle}
+                    toggle={() => goal.allowManualToggle && toggle('checklist', goalKey(goal.id))}
                   />
                   <span>
-                    {task}
-                    {autoGoalDone[id]
-                      ? ' · Verified'
-                      : data.checklist[goalKey(id)]
-                        ? ' · Marked done'
-                        : ''}
+                    {goal.task}
+                    {goal.progressLabel ? ` · ${goal.progressLabel}` : ''}
                   </span>
                 </div>
               ))}

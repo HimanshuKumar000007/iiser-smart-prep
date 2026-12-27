@@ -85,6 +85,60 @@ export interface CanonicalStudyStreak {
   timezone: string;
 }
 
+export interface WeeklyPyqSessionEvidence {
+  id: string;
+  mockId: string;
+  mockTitle?: string;
+  dateKey: string | null;
+  createdAt?: string | null;
+  totalQuestions: number;
+  answeredCount: number;
+  correctCount: number;
+  wrongCount: number;
+  skippedCount: number;
+  practiceMode?: 'timed' | 'untimed' | null;
+}
+
+export interface WeeklyQuizGoalEvidence {
+  id?: string;
+  chapterId?: string;
+  dateKey: string;
+  totalQuestions?: number;
+  answeredCount?: number;
+  correctCount?: number;
+  wrongCount?: number;
+  practiceMode?: 'timed' | 'untimed' | null;
+  isCompleteQuiz?: boolean;
+}
+
+export interface WeeklyMockGoalEvidence {
+  id?: string;
+  mockId?: string;
+  dateKey: string;
+  totalQuestions?: number;
+  answeredCount?: number;
+  correctCount?: number;
+  wrongCount?: number;
+  isCompleteMock?: boolean;
+}
+
+export interface WeeklyReviewGoalEvidence {
+  id?: string;
+  chapterId?: string | null;
+  topicId?: string | null;
+  dateKey: string;
+  kind?: 'revision' | 'independent_recovery';
+}
+
+export interface WeeklyGoalEvidenceBundle {
+  pyqSessions?: WeeklyPyqSessionEvidence[];
+  quizEvents?: WeeklyQuizGoalEvidence[];
+  mockEvents?: WeeklyMockGoalEvidence[];
+  reviewEvents?: WeeklyReviewGoalEvidence[];
+  lessonEvents?: Array<{ chapterId: string; dateKey: string }>;
+  partialLessons?: Array<{ chapterId: string; dateKey: string | null }>;
+}
+
 export interface DashboardSummaryRaw {
   name: string;
   accuracy: number;
@@ -95,6 +149,7 @@ export interface DashboardSummaryRaw {
   overall_assessed_accuracy?: number | null;
   overall_assessed_questions?: number;
   pyq_attempts?: number;
+  weekly_goal_evidence?: WeeklyGoalEvidenceBundle;
   streak_days: number;
   streak?: CanonicalStudyStreak;
   completed_lesson_events?: DatedActivityEvent[];

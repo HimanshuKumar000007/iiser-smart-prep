@@ -600,8 +600,16 @@ function resolveConceptRecoveryMap({
     const distinctQuestions = t.distinctQuestions ?? (answeredCount > 0 ? 1 : 0);
     const latestFormalOutcome = t.latestOutcome || null;
     const latestFormalMs = parseTs(t.latestAssessedAt);
+    const topicLastMissMs = parseTs(t.lastMissAt);
 
-    let lastMissMs = latestFormalOutcome === "incorrect" ? Math.max(1, latestFormalMs) : 0;
+    let lastMissMs =
+      latestFormalOutcome === "incorrect"
+        ? Math.max(1, latestFormalMs)
+        : topicLastMissMs > 0
+          ? topicLastMissMs
+          : wrongCount > 0
+            ? 1
+            : 0;
     let lastRevisionMs = 0;
     let lastGuidedRetryPassMs = 0;
     let lastIndependentPassMs = 0;
@@ -635,9 +643,27 @@ function resolveConceptRecoveryMap({
     }
 
     const rev = revisionByChapter.get(t.chapterId);
-    const revVerifiedByQuiz = Boolean(
+    const chapterRetentionVerified = Boolean(rev?.retentionVerified ?? rev?.isRetentionVerified);
+    const hasPostMissCorrectAssessment = Boolean(
       (t.resolvedInLatestAttempt || latestFormalOutcome === "correct") &&
-      (rev?.isRetentionVerified || (lastRetentionPassMs > 0 && lastRetentionPassMs >= lastMissMs))
+      (lastMissMs === 0 || latestFormalMs > lastMissMs)
+    );
+    const distinctCorrectDaysAfterMiss = Number(t.distinctCorrectDaysAfterMiss || 0);
+    const laterDayReconfirmed = Boolean(
+      t.latestFormalIstDay &&
+      t.lastMissDayKey &&
+      t.latestFormalIstDay > t.lastMissDayKey &&
+      (distinctCorrectDaysAfterMiss >= 2 || chapterRetentionVerified || (latestFormalMs > 0 && lastMissMs > 0 && (latestFormalMs - lastMissMs) >= RETENTION_WINDOW_MS))
+    );
+    const spacedTimeElapsedSinceMiss = Boolean(
+      lastMissMs > 1 && latestFormalMs > lastMissMs && (latestFormalMs - lastMissMs) >= RETENTION_WINDOW_MS
+    );
+    const revVerifiedByQuiz = Boolean(
+      hasPostMissCorrectAssessment &&
+      (
+        (lastRetentionPassMs > 0 && lastRetentionPassMs >= lastMissMs) ||
+        (chapterRetentionVerified && (laterDayReconfirmed || spacedTimeElapsedSinceMiss || distinctCorrectDaysAfterMiss >= 2))
+      )
     );
 
     let status = RECOVERY_STATES.UNASSESSED;
@@ -669,6 +695,15 @@ function resolveConceptRecoveryMap({
       status = RECOVERY_STATES.RECOVERY_DEMONSTRATED;
     }
 
+    const statusExplanation =
+      status === RECOVERY_STATES.RETENTION_VERIFIED
+        ? "Confirmed by qualifying later-day concept re-assessment across multiple study days."
+        : status === RECOVERY_STATES.RETENTION_PENDING
+          ? "Answered correctly in a subsequent check — verify again on a later study day to confirm long-term retention."
+          : status === RECOVERY_STATES.RECOVERY_DEMONSTRATED
+            ? "Recovery demonstrated in a subsequent assessment without a newer miss."
+            : null;
+
     map[key] = {
       key,
       chapterId: t.chapterId,
@@ -681,6 +716,7 @@ function resolveConceptRecoveryMap({
       hasRevisionCompleted: lastRevisionMs > 0 && lastRevisionMs >= lastMissMs,
       hasIndependentRecovery: (lastIndependentPassMs > 0 && lastIndependentPassMs >= lastMissMs) || Boolean(t.resolvedInLatestAttempt),
       retentionVerified: status === RECOVERY_STATES.RETENTION_VERIFIED,
+      statusExplanation,
       guidedRetryCount,
       independentPassCount,
       distinctQuestions,

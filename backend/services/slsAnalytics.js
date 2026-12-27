@@ -624,11 +624,13 @@ function aggregateMetrics(rawParentAttempts, rawQuestionAttempts, options = {}) 
   });
 
   const latestTopicStatsMap = new Map();
+  const topicSortedBatchesMap = new Map();
   for (const [key, batchById] of topicBatchesMap.entries()) {
     const sortedBatches = Array.from(batchById.values()).sort((a, b) => a.ts - b.ts || a.attemptId.localeCompare(b.attemptId));
     const answeredBatches = sortedBatches.filter(b => b.answered > 0);
     const chosen = answeredBatches.length > 0 ? answeredBatches[answeredBatches.length - 1] : sortedBatches[sortedBatches.length - 1];
     latestTopicStatsMap.set(key, chosen);
+    topicSortedBatchesMap.set(key, sortedBatches);
   }
 
   const toIstDayKey = (ts) => formatStudyDayKey(ts, studyDayFormatter);
@@ -654,7 +656,7 @@ function aggregateMetrics(rawParentAttempts, rawQuestionAttempts, options = {}) 
         if (!distinctByTopicAnswered.has(topKey)) distinctByTopicAnswered.set(topKey, new Set());
         distinctByTopicAnswered.get(topKey).add(q.question_id);
       }
-      if (rState === RESPONSE_STATES.WRONG) {
+      if (rState === RESPONSE_STATES.INCORRECT) {
         if (!failedQuestionsByTopic.has(topKey)) failedQuestionsByTopic.set(topKey, new Set());
         failedQuestionsByTopic.get(topKey).add(String(q.question_id));
       }
@@ -806,6 +808,25 @@ function aggregateMetrics(rawParentAttempts, rawQuestionAttempts, options = {}) 
       : null;
     const distinctTopicCount = distinctByTopicAnswered.get(compositeKey)?.size || distinctByTopic.get(compositeKey)?.size || t.attempts;
     const failedQIds = Array.from(failedQuestionsByTopic.get(compositeKey) || []);
+    const sortedBatches = topicSortedBatchesMap.get(compositeKey) || [];
+    let lastMissTs = 0;
+    for (const b of sortedBatches) {
+      if (b.wrong > 0 && b.ts >= lastMissTs) lastMissTs = b.ts;
+    }
+    const correctDaysAfterMiss = new Set();
+    for (const b of sortedBatches) {
+      if (lastMissTs > 0 && b.ts > lastMissTs && b.answered > 0 && b.wrong === 0 && b.correct > 0) {
+        const dk = toIstDayKey(b.ts);
+        if (dk) correctDaysAfterMiss.add(dk);
+      }
+    }
+    const lastMissAt = lastMissTs > 0 ? new Date(lastMissTs).toISOString() : null;
+    const lastMissDayKey = lastMissTs > 0 ? toIstDayKey(lastMissTs) : null;
+    const latestFormalIso = latestStats?.ts
+      ? new Date(latestStats.ts).toISOString()
+      : (latestParent ? (latestParent.completed_at || latestParent.created_at || null) : null);
+    const latestFormalIstDay = latestFormalIso ? toIstDayKey(latestFormalIso) : null;
+
     return {
       ...t,
       topicTitle: formatTopicLabel(t.topicId),
@@ -818,9 +839,11 @@ function aggregateMetrics(rawParentAttempts, rawQuestionAttempts, options = {}) 
       latestAttemptUnanswered: latestUnanswered,
       latestAttemptAccuracy,
       latestOutcome,
-      latestAssessedAt: latestStats?.ts
-        ? new Date(latestStats.ts).toISOString()
-        : (latestParent ? (latestParent.completed_at || latestParent.created_at || null) : null),
+      latestAssessedAt: latestFormalIso,
+      latestFormalIstDay,
+      lastMissAt,
+      lastMissDayKey,
+      distinctCorrectDaysAfterMiss: correctDaysAfterMiss.size,
       resolvedInLatestAttempt
     };
   });

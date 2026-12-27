@@ -67,6 +67,7 @@ export function PYQPlayer({ session, exit, review }: Props) {
       durations.current[index] += completed - lastMove.current;
       payload.current = {
         submissionId: sessionId, mockId: selection.id, mockTitle: selection.title,
+        practiceMode: timed ? 'Timed' : 'Untimed',
         startedAt: new Date(start).toISOString(), completedAt: new Date(completed).toISOString(),
         answers: questions.map((item, i) => ({ questionId: item.id, selectedAnswer: answers[i],
           timeTakenSeconds: Math.max(0, Math.round(durations.current[i] / 1000)) })),

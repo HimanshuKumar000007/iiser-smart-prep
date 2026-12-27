@@ -1,5 +1,6 @@
 const mockCatalog = require("../data/mockCatalog.json");
 const learningCatalog = require("../data/learningCatalog.json");
+const { RESPONSE_STATES, resolveQuestionResponseState } = require("./assessmentClassifier");
 const { formatTopicLabel } = require("./topicLabels");
 
 /**
@@ -16,8 +17,15 @@ function presentStudyCoach({
   pyqSessionsCount = 0,
   mockTrend = 'insufficient_history'
 } = {}) {
-  // 1. Calculate structured evidence summary
-  const answeredQuestions = questionAttempts.length + rawMockQuestionAttempts.length;
+  // 1. Calculate structured evidence summary (excluding skipped responses)
+  const answeredQuizRows = (Array.isArray(questionAttempts) ? questionAttempts : []).filter(
+    q => resolveQuestionResponseState(q) !== RESPONSE_STATES.SKIPPED
+  );
+  const answeredMockRows = (Array.isArray(rawMockQuestionAttempts) ? rawMockQuestionAttempts : []).filter(
+    q => !(q?.mock_id === 'quick_mock' || String(q?.mock_id || '').startsWith('qm_')) &&
+      resolveQuestionResponseState(q) !== RESPONSE_STATES.SKIPPED
+  );
+  const answeredQuestions = answeredQuizRows.length + answeredMockRows.length;
   const chapterQuizSessions = quizAttempts.length;
   const pyqSessions = pyqSessionsCount;
   const fullMockSessions = mockResults.length;

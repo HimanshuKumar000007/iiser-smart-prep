@@ -848,10 +848,15 @@ export function groupSkippedCoverageGaps(
     latestMockCoverage?: number | null;
     latestMockAccuracy?: number | null;
     weakSubjects?: Set<string>;
+    originallySkippedTotal?: number;
+    subsequentlyVerifiedCount?: number;
   } = {},
 ): {
   totalTopics: number;
   totalQuestions: number;
+  originallySkippedQuestions: number;
+  subsequentlyVerifiedQuestions: number;
+  remainingCoverageGapQuestions: number;
   guidanceMessage: string;
   chapterGroups: CoverageGapChapterGroup[];
   priorityChapters: CoverageGapChapterGroup[];
@@ -894,21 +899,33 @@ export function groupSkippedCoverageGaps(
   }
 
   const totalQuestions = chapterGroups.reduce((sum, g) => sum + g.skippedCount, 0);
+  const verifiedQuestions = Math.max(0, Number(options.subsequentlyVerifiedCount) || 0);
+  const originallySkippedQuestions = Math.max(totalQuestions + verifiedQuestions, Number(options.originallySkippedTotal) || 0);
+  const remainingCoverageGapQuestions = Math.max(0, totalQuestions);
   const cov = options.latestMockCoverage;
   const acc = options.latestMockAccuracy;
+  const gapCountsPhrase =
+    verifiedQuestions > 0
+      ? `${originallySkippedQuestions} originally skipped (${verifiedQuestions} subsequently verified · ${remainingCoverageGapQuestions} remaining coverage gap${remainingCoverageGapQuestions === 1 ? '' : 's'})`
+      : `${originallySkippedQuestions} questions unattempted`;
   let guidanceMessage =
     skipped.length > 0
-      ? 'Start with the recommended high-yield chapters below using short practice sets before your next mock — skipped questions never count against accuracy, and you should avoid random guessing.'
+      ? verifiedQuestions > 0
+        ? `Coverage status: ${originallySkippedQuestions} originally skipped · ${verifiedQuestions} subsequently verified · ${remainingCoverageGapQuestions} remaining coverage gap${remainingCoverageGapQuestions === 1 ? '' : 's'}. Work through the top priority chapters below using short practice sets before your next mock.`
+        : 'Start with the recommended high-yield chapters below using short practice sets before your next mock — skipped questions never count against accuracy, and you should avoid random guessing.'
       : '';
 
   if (skipped.length > 0 && cov != null && cov < 60) {
     const target = Math.min(75, Math.max(60, Math.round(cov + 20)));
-    guidanceMessage = `You left ${totalQuestions} questions unattempted (current paper coverage: ${Math.round(cov)}%${acc != null ? ` at ${Math.round(acc)}% attempted accuracy` : ''}). Build familiarity across the top ${recommendedCount} priority chapters below to lift coverage toward ${target}% without random guessing.`;
+    guidanceMessage = `You left ${gapCountsPhrase} (current paper coverage: ${Math.round(cov)}%${acc != null ? ` at ${Math.round(acc)}% attempted accuracy` : ''}). Build familiarity across the top ${recommendedCount} priority chapters below to lift coverage toward ${target}% without random guessing.`;
   }
 
   return {
     totalTopics: skipped.length,
     totalQuestions,
+    originallySkippedQuestions,
+    subsequentlyVerifiedQuestions: verifiedQuestions,
+    remainingCoverageGapQuestions,
     guidanceMessage,
     chapterGroups,
     priorityChapters: chapterGroups.filter(g => g.recommended),

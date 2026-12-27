@@ -7,7 +7,7 @@ import type { CanonicalStudentAction } from '../../hooks/useStudentActionPlan';
 import { SESSION, useStudentResource } from '../../hooks/useStudentResource';
 import { reportDate, subjects } from './insightData';
 import { MockDialog, SubjectChoices } from './QuickMockModal';
-import { byChapter, bySubject, byYear, chapters, mixed, parseSession, parseSummary, postSession,
+import { byChapter, bySubject, byYear, chapters, mixed, parseSession, parseSummary, pendingPapers, postSession,
   totalQuestions, years, type Selection, type Session } from './pyqData';
 import { PYQPlayer } from './PYQPlayer';
 import { PYQResults } from './PYQResults';
@@ -88,6 +88,7 @@ export function PYQHub({ route, entitlement, onNavigate, nextAction }: Props) {
   const review = (key: string) => onNavigate('pyqs:results:' + key);
   const lessonId = nextAction?.route?.match(/^\/smart-lessons\/([\w-]+)/)?.[1];
   if (report) return <PYQResults id={report} onNavigate={onNavigate}
+    isPro={entitlement.isPro}
     nextAction={lessonId && !freeLessonIds.has(lessonId) && (entitlement.loading || !entitlement.isPro) ? undefined : nextAction}/>;
   if (session) return <PYQPlayer session={session} exit={() => setSession(undefined)} review={review}/>;
 
@@ -130,7 +131,7 @@ export function PYQHub({ route, entitlement, onNavigate, nextAction }: Props) {
           </svg><strong>{data?.accuracy ?? '—'}</strong></div>
           <div><h2>PYQ accuracy</h2><p>{loading ? 'Syncing…' : 'Answered only'}</p></div>
         </div>
-        <dl><div><dt>Questions seen</dt><dd>{data?.questionsSolved ?? '—'}</dd></div>
+        <dl><div><dt>Questions solved</dt><dd>{data?.questionsAnswered ?? '—'}{data && data.uniqueQuestionsSeen !== data.questionsAnswered ? <small> · {data.uniqueQuestionsSeen} seen</small> : null}</dd></div>
           <div><dt>Years tried</dt><dd>{data?.yearsAttempted ?? '—'}<small> / {years.length}</small></dd></div></dl>
       </section>
     </div>
@@ -155,7 +156,7 @@ export function PYQHub({ route, entitlement, onNavigate, nextAction }: Props) {
           <p>Your last five sessions</p>
           {data?.recent.map(r => <button className="pp-line" key={r.id} onClick={() => review(r.id)}>
             <span className="is-tile sky"><History/></span><span><strong>{r.mockTitle}</strong>
-            <small>{reportDate(r.date)} · {questions(r.questions)}</small></span>
+            <small>{reportDate(r.date)} · {r.answeredQuestions != null ? `${r.answeredQuestions}/${r.questions} answered` : questions(r.questions)}</small></span>
             <span className="pp-end">{r.accuracy}<ChevronRight size={16}/></span>
           </button>)}
           {!data?.recent.length && <p className="pp-space" role="status">{loading ? 'Loading history…' : error || 'Submit your first set to see the solutions here.'}</p>}
@@ -169,6 +170,16 @@ export function PYQHub({ route, entitlement, onNavigate, nextAction }: Props) {
               <span className="pp-end">{locked(s) ? <><LockKeyhole size={14}/>Pro</> : <>Practise<ArrowRight size={15}/></>}</span>
             </button>;
           })}
+          {tab === 'years' && pendingPapers.length > 0 && pendingPapers.map(p => (
+            <div className="pp-line" key={`pending-${p.year}`} aria-disabled="true" style={{ opacity: 0.72, cursor: 'default' }}>
+              <span className="is-tile sky"><CalendarDays/></span>
+              <span>
+                <strong>{p.title}</strong>
+                <small>0/{p.expectedQuestions} verified · Awaiting official {p.officialSource} import</small>
+              </span>
+              <span className="pp-end"><LockKeyhole size={14}/>Pending verification</span>
+            </div>
+          ))}
           {!list.length && <p className="pp-space">No chapters match. Try a shorter search or another subject.</p>}
           {list.length > size && <div className="mc-pagination"><span>Page {page + 1} of {Math.ceil(list.length / size)}</span>
             <button aria-label="Previous page" disabled={!page} onClick={() => setPage(page - 1)}><ChevronLeft/></button>

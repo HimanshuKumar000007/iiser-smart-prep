@@ -470,7 +470,7 @@ export function resolveQuizGuidanceState(params: {
         ? `This attempt scored ${Math.round(latestAccuracy)}% (${missSummary}) — revise core definitions and worked examples in ${lessonTitle} before retrying.`
         : `You scored ${correctCount}/${totalQuestions} (${Math.round(latestAccuracy)}%, ${missSummary}). Re-read the core concepts and formula summary, then check your missed answers below.`;
     } else if (slsRec.actionType === 'RETRY_CHAPTER_QUIZ') {
-      body = `You had ${missSummary} in this attempt. Review the explanations below, then re-attempt this quiz — aim for ≥ 85% across attempts.`;
+      body = `You had ${missSummary} in this attempt. Review the explanations below, then re-attempt this quiz — aim for 80%+ as your pass target (90%+ across 3 qualifying attempts over 2+ study days unlocks Mastered status).`;
     } else if (slsRec.actionType === 'PRACTICE_TOPIC') {
       body = matchedTopicLocal && (matchedTopicLocal.wrong > 0 || matchedTopicLocal.skipped > 0)
         ? matchedTopicLocal.skipped === 0

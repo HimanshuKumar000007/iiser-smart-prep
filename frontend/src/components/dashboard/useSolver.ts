@@ -97,7 +97,12 @@ export function useSolver(data: DashboardData | null, daysLeft = Math.max(0, day
     try {
       const response = await fetch(getApiBase() + '/api/ai-chat', {
         method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: payload(pending), userContext: studyContext(data, daysLeft) }),
+        body: JSON.stringify({
+          messages: payload(pending),
+          style: turn.style ?? active.style,
+          subject: turn.subject ?? active.subject,
+          userContext: studyContext(data, daysLeft),
+        }),
       });
       const reply = await readReply(response, value => {
         if (request.current === controller) setAnswer(value);

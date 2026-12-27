@@ -1,5 +1,7 @@
 const { createClient } = require("@supabase/supabase-js");
-const { isFullMockResult, computeIatMarks } = require("./assessmentClassifier");
+const { isFullMockResult, isPyqAttempt, isSkippedSelection, computeIatMarks } = require("./assessmentClassifier");
+const fs = require("fs");
+const path = require("path");
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
@@ -123,7 +125,9 @@ async function getAttemptDetails(userId, resultId) {
     .maybeSingle();
 
   if (parentErr) throw parentErr;
-  if (!isFullMockResult(parent)) {
+  const isFullMock = isFullMockResult(parent);
+  const isPyq = isPyqAttempt(parent);
+  if (!parent || (!isFullMock && !isPyq)) {
     throw { status: 404, message: "Mock result not found" };
   }
   if (parent.user_id !== userId) {
@@ -139,46 +143,109 @@ async function getAttemptDetails(userId, resultId) {
 
   if (childErr) throw childErr;
 
+  const safeChildRows = Array.isArray(childRows) ? childRows : [];
   const selectedAnswers = {};
   const questionTimes = {};
 
-  for (const row of childRows) {
+  for (const row of safeChildRows) {
     selectedAnswers[row.question_id] = row.selected_answer === null ? -1 : row.selected_answer;
     questionTimes[row.question_id] = row.time_taken_seconds || 0;
   }
 
-  // Load backend questions list to enrich dynamic PYQ reviews
-  const fs = require('fs');
-  const path = require('path');
+  // Load backend questions list & learning catalog to enrich dynamic PYQ reviews
   let pyqQuestions = [];
+  let learningCatalog = {};
   try {
-    const pyqPath = path.join(__dirname, '../data/pyqQuestions.json');
+    const pyqPath = path.join(__dirname, "../data/pyqQuestions.json");
     if (fs.existsSync(pyqPath)) {
-      pyqQuestions = JSON.parse(fs.readFileSync(pyqPath, 'utf8'));
+      pyqQuestions = JSON.parse(fs.readFileSync(pyqPath, "utf8"));
+    }
+    const catPath = path.join(__dirname, "../data/learningCatalog.json");
+    if (fs.existsSync(catPath)) {
+      learningCatalog = JSON.parse(fs.readFileSync(catPath, "utf8"));
     }
   } catch (err) {
-    console.error("Failed to load pyqQuestions.json in mockHistory service:", err);
+    console.error("Failed to load question bank in mockHistory service:", err);
   }
+  const pyqById = new Map(pyqQuestions.map((q) => [q.id, q]));
 
-  const attemptsList = childRows.map(row => {
-    const matched = pyqQuestions.find(q => q.id === row.question_id);
+  const subjectMap = new Map();
+  let computedCorrect = 0;
+  let computedWrong = 0;
+  let computedSkipped = 0;
+
+  const attemptsList = safeChildRows.map((row, index) => {
+    const matched = pyqById.get(row.question_id);
+    const chapterId = row.chapter_id || matched?.chapterId || null;
+    const chapterTitle =
+      matched?.chapterTitle ||
+      (chapterId && learningCatalog[chapterId]?.chapterTitle) ||
+      null;
+    const topicId = row.topic_id || matched?.topicId || null;
+    const subj = matched ? matched.subject : (row.subject || "Unknown");
+    const isSkipped = isSkippedSelection(row.selected_answer);
+    const correctAnswer = matched ? matched.correct : (row.correct_answer ?? 0);
+    const selectedAnswer = isSkipped ? -1 : Number(row.selected_answer);
+    const isCorrect = !isSkipped && (matched ? selectedAnswer === matched.correct : Boolean(row.is_correct));
+
+    if (isSkipped) computedSkipped++;
+    else if (isCorrect) computedCorrect++;
+    else computedWrong++;
+
+    if (subj && subj !== "Unknown") {
+      if (!subjectMap.has(subj)) {
+        subjectMap.set(subj, { subject: subj, total: 0, attempted: 0, correct: 0, wrong: 0, skipped: 0 });
+      }
+      const st = subjectMap.get(subj);
+      st.total++;
+      if (isSkipped) {
+        st.skipped++;
+      } else {
+        st.attempted++;
+        if (isCorrect) st.correct++;
+        else st.wrong++;
+      }
+    }
+
     return {
       id: row.id,
       mock_result_id: row.mock_result_id,
       question_id: row.question_id,
-      selected_answer: row.selected_answer === null ? -1 : row.selected_answer,
-      is_correct: row.is_correct,
-      question_order: row.question_order,
+      selected_answer: selectedAnswer,
+      is_correct: isCorrect,
+      question_order: row.question_order || index + 1,
       time_taken_seconds: row.time_taken_seconds || 0,
-      subject: matched ? matched.subject : (row.subject || 'Unknown'),
-      difficulty: matched ? matched.difficulty : 'Medium',
+      subject: subj,
+      chapterId,
+      chapter: chapterTitle,
+      topicId,
+      difficulty: matched ? matched.difficulty : (row.difficulty || "Medium"),
       question: matched ? matched.question : `Question ID: ${row.question_id}`,
       image: matched ? (matched.image || matched.imageUrl || null) : null,
-      correct_answer: matched ? matched.correct : 0,
+      correct_answer: correctAnswer,
       explanation: matched ? matched.explanation : null,
       options: matched ? matched.options : []
     };
   });
+
+  const totalQuestions = Number(parent.total_questions ?? attemptsList.length) || 0;
+  const correct = safeChildRows.length > 0 && isPyq ? computedCorrect : (parent.correct ?? 0);
+  const wrong = safeChildRows.length > 0 && isPyq ? computedWrong : (parent.wrong ?? 0);
+  const skipped = safeChildRows.length > 0 && isPyq
+    ? Math.max(0, totalQuestions - correct - wrong)
+    : (parent.skipped ?? Math.max(0, totalQuestions - correct - wrong));
+  const attemptedCount = correct + wrong;
+  const accuracy = attemptedCount > 0 ? Math.round((correct / attemptedCount) * 1000) / 10 : null;
+  const coverage = totalQuestions > 0 ? Math.round((attemptedCount / totalQuestions) * 100) : 0;
+  const marks = parent.marks ?? computeIatMarks(correct, wrong);
+  const maxMarks = totalQuestions * 4;
+
+  const subjectBreakdown = Array.from(subjectMap.values()).map((st) => ({
+    ...st,
+    accuracy: st.attempted > 0 ? Math.round((st.correct / st.attempted) * 1000) / 10 : null,
+    marks: computeIatMarks(st.correct, st.wrong),
+    maxMarks: st.total * 4,
+  }));
 
   return {
     success: true,
@@ -186,12 +253,20 @@ async function getAttemptDetails(userId, resultId) {
       id: parent.id,
       mockId: parent.mock_id,
       mockTitle: parent.mock_title,
+      assessmentType: isPyq ? "PYQ_PRACTICE" : "FULL_MOCK",
+      practiceMode: parent.practice_mode || null,
       score: parent.score,
-      totalQuestions: parent.total_questions,
-      correct: parent.correct,
-      wrong: parent.wrong,
-      skipped: parent.skipped,
-      totalTimeSeconds: parent.time_taken,
+      marks,
+      maxMarks,
+      totalQuestions,
+      attemptedCount,
+      correct,
+      wrong,
+      skipped,
+      accuracy,
+      coverage,
+      subjectBreakdown,
+      totalTimeSeconds: parent.time_taken || 0,
       completedAt: parent.created_at
     },
     selectedAnswers,
@@ -201,12 +276,14 @@ async function getAttemptDetails(userId, resultId) {
       id: parent.id,
       mock_id: parent.mock_id,
       mock_title: parent.mock_title,
+      practice_mode: parent.practice_mode || null,
       score: parent.score,
-      total_questions: parent.total_questions,
-      correct: parent.correct,
-      wrong: parent.wrong,
-      skipped: parent.skipped,
-      time_taken: parent.time_taken,
+      marks,
+      total_questions: totalQuestions,
+      correct,
+      wrong,
+      skipped,
+      time_taken: parent.time_taken || 0,
       created_at: parent.created_at
     },
     attempts: attemptsList

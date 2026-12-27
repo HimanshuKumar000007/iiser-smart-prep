@@ -216,10 +216,35 @@ export function validateAllBanks() {
     validateQuestionArray(`QuickMock:${setId}`, qs, {}, errors);
   }
 
-  // 3. Validate PYQs
+  // 3. Validate PYQs & Paper Catalogue consistency
   const pyqPath = path.join(ROOT, 'backend', 'data', 'pyqQuestions.json');
   const pyqs = JSON.parse(fs.readFileSync(pyqPath, 'utf8'));
   validateQuestionArray('PYQ', pyqs, { checkRawSub: true }, errors);
+
+  const paperCatPath = path.join(ROOT, 'frontend', 'src', 'components', 'dashboard', 'paperCatalogue.json');
+  if (fs.existsSync(paperCatPath)) {
+    const paperCat = JSON.parse(fs.readFileSync(paperCatPath, 'utf8'));
+    const catYearSum = (paperCat.years || []).reduce((sum, y) => sum + Number(y.count || 0), 0);
+    if (catYearSum !== pyqs.length) {
+      errors.push(`[PYQ Catalogue] Year count sum (${catYearSum}) does not match verified pyqQuestions.json count (${pyqs.length})`);
+    }
+    const actualByYear = new Map();
+    for (const q of pyqs) actualByYear.set(q.year, (actualByYear.get(q.year) || 0) + 1);
+    for (const entry of paperCat.years || []) {
+      const actual = actualByYear.get(entry.year) || 0;
+      if (actual !== entry.count) {
+        errors.push(`[PYQ Catalogue] IAT ${entry.year} declares ${entry.count} Qs but pyqQuestions.json has ${actual}`);
+      }
+    }
+    for (const pending of paperCat.pendingPapers || []) {
+      if (actualByYear.has(pending.year)) {
+        errors.push(`[PYQ Catalogue] Pending paper IAT ${pending.year} conflicts with active verified year`);
+      }
+      if (pending.status !== 'PENDING_VERIFIED_IMPORT') {
+        errors.push(`[PYQ Catalogue] Pending paper IAT ${pending.year} must have status PENDING_VERIFIED_IMPORT`);
+      }
+    }
+  }
 
   // 4. Validate Independent Recovery Verification Bank
   const recPath = path.join(ROOT, 'backend', 'data', 'recoveryVerificationBank.json');

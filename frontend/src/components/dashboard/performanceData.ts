@@ -46,9 +46,20 @@ type Insights = {
   success: boolean;
   overview: {
     questionsSolved: number;
+    uniqueQuestionsAnswered?: number;
+    uniqueQuestionsSeen?: number;
+    totalAnsweredResponses?: number;
     distinctQuestionsAttempted?: number;
     totalResponses?: number;
     aggregateQuizAccuracy?: number | null;
+    pyq?: {
+      sessionsCompleted: number;
+      questionsAnswered: number;
+      uniqueQuestionsSeen: number;
+      totalAnsweredResponses: number;
+      totalResponses: number;
+      answeredAccuracy: string;
+    };
     studyStreak: number;
     streak?: {
       currentStreak: number;
@@ -210,6 +221,9 @@ export function parsePerformance(input: unknown) {
     confidenceLabel: r.confidenceLabel ?? (isProvisional ? 'Provisional (1 full mock)' : undefined),
     breakdown: r.breakdown ?? null,
     questions: complete ? o.questionsSolved : null,
+    uniqueQuestionsSeen: complete ? (o.uniqueQuestionsSeen ?? o.questionsSolved) : null,
+    totalAnsweredResponses: complete ? (o.totalAnsweredResponses ?? o.totalResponses ?? o.questionsSolved) : null,
+    pyqSummary: complete ? (o.pyq ?? null) : null,
     streak: complete ? (o.streak?.currentStreak ?? o.studyStreak) : null,
     streakInfo: complete ? (o.streak ?? null) : null,
     scores: complete ? scores : [],

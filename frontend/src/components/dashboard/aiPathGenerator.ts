@@ -1,4 +1,5 @@
 import { LESSONS_DATA, type LessonItem } from '../../data/lessons';
+import type { WeeklyGoalEvidenceBundle } from '../../hooks/useDashboardData';
 import type { libraryData } from './lessonLibrary';
 import {
   ACTIVITY_TYPE_META,
@@ -1068,4 +1069,374 @@ export function computePlannerScheduleForToday(params: {
     todaySessions,
     overdueSessions,
   };
+}
+
+export type WeeklyGoalProgressState =
+  | 'not_started'
+  | 'started'
+  | 'partial'
+  | 'submitted'
+  | 'completed'
+  | 'verified';
+
+export interface WeeklyGoalEvaluation {
+  id: string;
+  task: string;
+  goalType:
+    | 'pyq_questions'
+    | 'pyq_paper'
+    | 'chapter_quiz'
+    | 'practice_questions'
+    | 'full_mock'
+    | 'review_missed'
+    | 'demonstrate_recovery'
+    | 'lesson'
+    | 'custom';
+  state: WeeklyGoalProgressState;
+  verified: boolean;
+  manuallyMarked: boolean;
+  staleMarkReconciled: boolean;
+  progressCount: number;
+  displayCount: number;
+  targetCount: number;
+  progressLabel: string;
+  allowManualToggle: boolean;
+}
+
+function parseGoalTargetCount(task: string, fallback = 1): number {
+  const m = /\b(\d+)\b/.exec(String(task || ''));
+  if (!m) return fallback;
+  const n = Number(m[1]);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+
+/**
+ * Evidence-based weekly goal evaluation (replaces existence-based autoGoalDone checks).
+ * Guarantees incomplete sessions (e.g., 5/15 untimed PYQs out of 10 seen) report
+ * incremental progress ("5/15 questions completed") rather than false "Verified" status.
+ */
+export function evaluateWeeklyGoals(params: {
+  goals: ReadonlyArray<Goal>;
+  weekStartKey: string;
+  weekEndKey: string;
+  checklistMarks?: Marks;
+  dashboardData?: {
+    quiz_attempt_events?: ReadonlyArray<DatedChapterEvent>;
+    mock_attempt_dates?: ReadonlyArray<string>;
+    pyq_attempt_dates?: ReadonlyArray<string>;
+    revision_completion_events?: ReadonlyArray<DatedChapterEvent>;
+    completed_lesson_events?: ReadonlyArray<DatedChapterEvent>;
+    pyq_attempts?: number;
+    total_attempts?: number;
+    weekly_goal_evidence?: WeeklyGoalEvidenceBundle;
+  } | null;
+  slsData?: {
+    analytics?: {
+      analytics?: {
+        overall?: { totalAttempts?: number };
+        recentAttempts?: Array<{ attemptId?: string; chapterId: string; completedAt?: string | null; wrong?: number; correct?: number; totalQuestions?: number }>;
+      };
+    } | null;
+  } | null;
+}): {
+  items: WeeklyGoalEvaluation[];
+  byId: Record<string, WeeklyGoalEvaluation>;
+  verifiedCount: number;
+  doneCount: number;
+} {
+  const { goals, weekStartKey, weekEndKey, checklistMarks = {}, dashboardData, slsData } = params;
+  const evBundle = dashboardData?.weekly_goal_evidence;
+  const inWeek = (d?: string | null) => Boolean(d && d >= weekStartKey && d <= weekEndKey);
+
+  const quizEvents = evBundle?.quizEvents
+    ? evBundle.quizEvents
+    : dashboardData?.quiz_attempt_events
+      ? dashboardData.quiz_attempt_events.map(e => ({
+          id: e.id,
+          chapterId: e.chapterId,
+          dateKey: e.dateKey,
+          totalQuestions: 1,
+          answeredCount: 1,
+          isCompleteQuiz: true,
+          practiceMode: null as 'timed' | 'untimed' | null,
+        }))
+      : (slsData?.analytics?.analytics?.recentAttempts ?? [])
+          .filter(a => a && a.completedAt)
+          .map(a => {
+            const answered = (a.correct ?? 0) + (a.wrong ?? 0);
+            const total = a.totalQuestions ?? Math.max(1, answered);
+            return {
+              id: a.attemptId,
+              chapterId: a.chapterId,
+              dateKey: istDateKey(a.completedAt!),
+              totalQuestions: total,
+              answeredCount: answered > 0 ? answered : total,
+              isCompleteQuiz: answered > 0 || (a.totalQuestions ?? 0) > 0,
+              practiceMode: null as 'timed' | 'untimed' | null,
+            };
+          });
+
+  const mockEvents = evBundle?.mockEvents
+    ? evBundle.mockEvents
+    : (dashboardData?.mock_attempt_dates ?? []).map(d => ({
+        dateKey: d,
+        answeredCount: 1,
+        isCompleteMock: true,
+      }));
+
+  const pyqSessions = evBundle?.pyqSessions ?? [];
+  const reviewEvents = evBundle?.reviewEvents
+    ? evBundle.reviewEvents
+    : (dashboardData?.revision_completion_events ?? []).map(e => ({
+        id: e.id,
+        chapterId: e.chapterId,
+        dateKey: e.dateKey,
+        kind: 'revision' as const,
+      }));
+  const lessonEvents = evBundle?.lessonEvents
+    ? evBundle.lessonEvents
+    : (dashboardData?.completed_lesson_events ?? []).map(e => ({
+        chapterId: e.chapterId,
+        dateKey: e.dateKey,
+      }));
+  const partialLessons = evBundle?.partialLessons ?? [];
+
+  const items: WeeklyGoalEvaluation[] = goals.map(goal => {
+    const id = goal.id;
+    const task = goal.task;
+    const lowerTask = task.toLowerCase();
+    const rawKey = `${weekStartKey}:${id}`;
+    const rawMarked = Boolean(checklistMarks[rawKey]);
+
+    if (id === 'paper' || /past iat|pyq/i.test(lowerTask)) {
+      const wantsUntimed = /\buntimed\b/i.test(lowerTask);
+      const wantsTimed = !wantsUntimed && /\btimed\b/i.test(lowerTask);
+      const targetCount = /\bquestion/i.test(lowerTask) ? parseGoalTargetCount(task, 15) : 1;
+      const weekSessions = pyqSessions.filter(s => inWeek(s.dateKey));
+      const modeMatching = weekSessions.filter(s => {
+        if (wantsUntimed) return s.practiceMode !== 'timed';
+        if (wantsTimed) return s.practiceMode === 'timed';
+        return true;
+      });
+
+      if (/\bquestion/i.test(lowerTask)) {
+        const answeredCount = modeMatching.reduce((sum, s) => sum + Math.max(0, Number(s.answeredCount) || 0), 0);
+        const verified = answeredCount >= targetCount;
+        const state: WeeklyGoalProgressState = verified
+          ? 'verified'
+          : answeredCount > 0
+            ? 'partial'
+            : modeMatching.length > 0
+              ? 'submitted'
+              : 'not_started';
+        return {
+          id,
+          task,
+          goalType: 'pyq_questions',
+          state,
+          verified,
+          manuallyMarked: false,
+          staleMarkReconciled: !verified && rawMarked,
+          progressCount: answeredCount,
+          displayCount: Math.min(targetCount, answeredCount),
+          targetCount,
+          progressLabel: verified
+            ? `${targetCount}/${targetCount} questions completed · Verified`
+            : modeMatching.length > 0 && answeredCount === 0
+              ? `0/${targetCount} questions completed (all skipped)`
+              : `${answeredCount}/${targetCount} questions completed`,
+          allowManualToggle: false,
+        };
+      }
+
+      const validPapers = modeMatching.filter(s => Number(s.answeredCount || 0) > 0);
+      const verified = validPapers.length >= targetCount;
+      const state: WeeklyGoalProgressState = verified
+        ? 'verified'
+        : modeMatching.length > 0
+          ? 'submitted'
+          : 'not_started';
+      return {
+        id,
+        task,
+        goalType: 'pyq_paper',
+        state,
+        verified,
+        manuallyMarked: false,
+        staleMarkReconciled: !verified && rawMarked,
+        progressCount: validPapers.length,
+        displayCount: Math.min(targetCount, validPapers.length),
+        targetCount,
+        progressLabel: verified
+          ? `${targetCount}/${targetCount} paper completed · Verified`
+          : modeMatching.length > 0
+            ? 'Submitted with 0 answered questions'
+            : `0/${targetCount} paper completed`,
+        allowManualToggle: false,
+      };
+    }
+
+    if (id === 'quiz' || /quiz|practise\s+\d+\s+question|practice\s+\d+\s+question/i.test(lowerTask)) {
+      const wantsTimed = /\btimed\b/i.test(lowerTask);
+      const weekQuizzes = quizEvents.filter(q => {
+        if (!inWeek(q.dateKey)) return false;
+        if (wantsTimed && q.practiceMode === 'untimed') return false;
+        return true;
+      });
+      if (/question/i.test(lowerTask) && !/quiz/i.test(lowerTask)) {
+        const targetCount = parseGoalTargetCount(task, 16);
+        const answeredCount = weekQuizzes.reduce((sum, q) => sum + Math.max(0, Number(q.answeredCount) || 0), 0);
+        const verified = answeredCount >= targetCount;
+        const state: WeeklyGoalProgressState = verified
+          ? 'verified'
+          : answeredCount > 0
+            ? 'partial'
+            : 'not_started';
+        return {
+          id,
+          task,
+          goalType: 'practice_questions',
+          state,
+          verified,
+          manuallyMarked: false,
+          staleMarkReconciled: !verified && rawMarked,
+          progressCount: answeredCount,
+          displayCount: Math.min(targetCount, answeredCount),
+          targetCount,
+          progressLabel: verified
+            ? `${targetCount}/${targetCount} questions completed · Verified`
+            : `${answeredCount}/${targetCount} questions completed`,
+          allowManualToggle: false,
+        };
+      }
+      const targetCount = parseGoalTargetCount(task, 1);
+      const completed = weekQuizzes.filter(q => q.isCompleteQuiz !== false && Number(q.answeredCount ?? 1) > 0);
+      const verified = completed.length >= targetCount;
+      const state: WeeklyGoalProgressState = verified
+        ? 'verified'
+        : completed.length > 0
+          ? 'partial'
+          : weekQuizzes.length > 0
+            ? 'submitted'
+            : 'not_started';
+      return {
+        id,
+        task,
+        goalType: 'chapter_quiz',
+        state,
+        verified,
+        manuallyMarked: false,
+        staleMarkReconciled: !verified && rawMarked,
+        progressCount: completed.length,
+        displayCount: Math.min(targetCount, completed.length),
+        targetCount,
+        progressLabel: verified
+          ? `${targetCount}/${targetCount} ${targetCount === 1 ? 'quiz' : 'quizzes'} completed · Verified`
+          : `${completed.length}/${targetCount} ${targetCount === 1 ? 'quiz' : 'quizzes'} completed`,
+        allowManualToggle: false,
+      };
+    }
+
+    if (id === 'mock' || /full mock/i.test(lowerTask)) {
+      const weekMocks = mockEvents.filter(m => inWeek(m.dateKey));
+      const valid = weekMocks.filter(m => m.isCompleteMock !== false && Number(m.answeredCount ?? 1) > 0);
+      const verified = valid.length >= 1;
+      const state: WeeklyGoalProgressState = verified
+        ? 'verified'
+        : weekMocks.length > 0
+          ? 'submitted'
+          : 'not_started';
+      return {
+        id,
+        task,
+        goalType: 'full_mock',
+        state,
+        verified,
+        manuallyMarked: false,
+        staleMarkReconciled: !verified && rawMarked,
+        progressCount: valid.length,
+        displayCount: Math.min(1, valid.length),
+        targetCount: 1,
+        progressLabel: verified
+          ? '1/1 full mock submitted · Verified'
+          : weekMocks.length > 0
+            ? 'Submitted with 0 answered questions'
+            : '0/1 full mock completed',
+        allowManualToggle: false,
+      };
+    }
+
+    if (id === 'review' || /review missed|retry missed|revision queue|demonstrate recovery/i.test(lowerTask)) {
+      const needsIndep = /demonstrate recovery/i.test(lowerTask);
+      const matching = reviewEvents.filter(r => inWeek(r.dateKey) && (!needsIndep || r.kind === 'independent_recovery'));
+      const verified = matching.length >= 1;
+      return {
+        id,
+        task,
+        goalType: needsIndep ? 'demonstrate_recovery' : 'review_missed',
+        state: verified ? 'verified' : 'not_started',
+        verified,
+        manuallyMarked: false,
+        staleMarkReconciled: !verified && rawMarked,
+        progressCount: matching.length,
+        displayCount: Math.min(1, matching.length),
+        targetCount: 1,
+        progressLabel: verified ? 'Verified' : '0/1 verified review completed',
+        allowManualToggle: false,
+      };
+    }
+
+    if (id === 'lesson' || /complete a lesson|learning module/i.test(lowerTask)) {
+      const targetCount = parseGoalTargetCount(task, 1);
+      const done = lessonEvents.filter(l => inWeek(l.dateKey));
+      const started = partialLessons.filter(l => inWeek(l.dateKey));
+      const verified = done.length >= targetCount;
+      const state: WeeklyGoalProgressState = verified
+        ? 'verified'
+        : done.length > 0
+          ? 'partial'
+          : started.length > 0
+            ? 'started'
+            : 'not_started';
+      return {
+        id,
+        task,
+        goalType: 'lesson',
+        state,
+        verified,
+        manuallyMarked: false,
+        staleMarkReconciled: !verified && rawMarked,
+        progressCount: done.length,
+        displayCount: Math.min(targetCount, done.length),
+        targetCount,
+        progressLabel: verified
+          ? `${targetCount}/${targetCount} lesson completed · Verified`
+          : started.length > 0 && done.length === 0
+            ? 'Started · complete required modules'
+            : `${done.length}/${targetCount} lesson completed`,
+        allowManualToggle: false,
+      };
+    }
+
+    return {
+      id,
+      task,
+      goalType: 'custom',
+      state: rawMarked ? 'completed' : 'not_started',
+      verified: false,
+      manuallyMarked: rawMarked,
+      staleMarkReconciled: false,
+      progressCount: rawMarked ? 1 : 0,
+      displayCount: rawMarked ? 1 : 0,
+      targetCount: 1,
+      progressLabel: rawMarked ? 'Marked done' : '',
+      allowManualToggle: true,
+    };
+  });
+
+  const byId: Record<string, WeeklyGoalEvaluation> = {};
+  for (const item of items) byId[item.id] = item;
+  const verifiedCount = items.filter(i => i.verified).length;
+  const doneCount = items.filter(i => i.verified || i.manuallyMarked).length;
+  return { items, byId, verifiedCount, doneCount };
 }

@@ -4,6 +4,11 @@ import { getApiBase } from '../../lib/utils';
 import catalogue from './paperCatalogue.json';
 
 export const { years, chapters } = catalogue;
+export const pendingPapers = (
+  'pendingPapers' in catalogue && Array.isArray((catalogue as { pendingPapers?: unknown[] }).pendingPapers)
+    ? (catalogue as { pendingPapers: Array<{ year: number; exam: string; title: string; expectedQuestions: number; status: string; officialSource: string; note: string }> }).pendingPapers
+    : []
+);
 export const totalQuestions = years.reduce((sum, y) => sum + y.count, 0);
 export type Selection = {
   id: string; title: string; size: number; pro: boolean;
@@ -20,9 +25,16 @@ export const byChapter = ({ id, title, count, subject }: typeof chapters[number]
   ({ id: 'pyq_chap_' + id, chapterId: id, title, subject, size: count, pro: true });
 export const mixed: Selection = { id: 'pyq_recom_iat', title: 'Mixed IAT practice', pro: true, size: totalQuestions };
 
-type Recent = { id: string; mockTitle: string; questions: number; accuracy: string; date: string };
+type Recent = {
+  id: string; mockTitle: string; questions: number; answeredQuestions?: number;
+  correctQuestions?: number; wrongQuestions?: number; skippedQuestions?: number;
+  accuracy: string; marks?: number; maxMarks?: number; coverage?: number;
+  practiceMode?: string | null; date: string;
+};
 type Summary = {
-  questionsSolved: number; accuracy: string; yearsAttempted: number; strongestSubject: string;
+  questionsSolved: number; questionsAnswered?: number; uniqueQuestionsSeen?: number;
+  questionsSeen?: number; totalResponses?: number; accuracy: string;
+  yearsAttempted: number; strongestSubject: string;
 };
 const validPercent = (value: string) => /^(100|\d{1,2})%$/.test(value);
 export function parseSummary(value: unknown) {
@@ -31,8 +43,21 @@ export function parseSummary(value: unknown) {
   requireData(response?.success && count(s?.questionsSolved) && count(s.yearsAttempted) &&
     (validPercent(s.accuracy) || s.accuracy === 'No Evidence') && Array.isArray(response.recentSessions));
   const recent = response.recentSessions.filter(r => r && typeof r.id === 'string' && /^[\w-]+$/.test(r.id) &&
-    typeof r.mockTitle === 'string' && count(r.questions) && validPercent(r.accuracy) && Number.isFinite(Date.parse(r.date)));
-  return { ...s, accuracy: validPercent(s.accuracy) ? s.accuracy : null, recent };
+    typeof r.mockTitle === 'string' && count(r.questions) &&
+    (validPercent(r.accuracy) || r.accuracy === 'No Evidence') && Number.isFinite(Date.parse(r.date)));
+  const questionsAnswered = count(s.questionsAnswered) ? s.questionsAnswered! : s.questionsSolved;
+  const uniqueQuestionsSeen = count(s.uniqueQuestionsSeen)
+    ? s.uniqueQuestionsSeen!
+    : count(s.questionsSeen)
+      ? s.questionsSeen!
+      : Math.max(questionsAnswered, s.questionsSolved);
+  return {
+    ...s,
+    questionsAnswered,
+    uniqueQuestionsSeen,
+    accuracy: validPercent(s.accuracy) ? s.accuracy : null,
+    recent,
+  };
 }
 
 export type Question = { id: string; subject: string; year: number; question: string; image?: string | null; options: string[] };
@@ -67,12 +92,17 @@ export async function postSession(action: 'start' | 'submit', body: object, owne
 
 type Answer = {
   question_id: string; question_order: number; question: string; image?: string | null; subject: string; options: string[];
-  difficulty?: string; time_taken_seconds?: number;
+  difficulty?: string; time_taken_seconds?: number; chapterId?: string | null; chapter?: string | null; topicId?: string | null;
   correct_answer: number; selected_answer: number; is_correct: boolean; explanation: string | null;
+};
+type SubjectBreakdownRow = {
+  subject: string; total: number; attempted: number; correct: number; wrong: number; skipped: number;
+  accuracy: number | null; marks: number; maxMarks: number;
 };
 type Result = {
   id: string; mockId: string; mockTitle: string; correct: number; wrong: number; skipped: number;
-  totalQuestions: number; totalTimeSeconds: number;
+  totalQuestions: number; totalTimeSeconds: number; marks?: number; maxMarks?: number;
+  coverage?: number; practiceMode?: string | null; subjectBreakdown?: SubjectBreakdownRow[];
 };
 export function parseResult(input: unknown, id: string) {
   const payload = input as { success: boolean; mockResult: Result; attempts: Answer[] };

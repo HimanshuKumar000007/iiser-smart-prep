@@ -107,6 +107,11 @@ function buildActionableCoverageGaps({
 
   const totalSkippedTopics = chapterGroups.reduce((s, g) => s + g.topics.length, 0);
   const totalSkippedQuestions = chapterGroups.reduce((s, g) => s + g.skippedCount, 0);
+  const subsequentlyAssessedQuestions = chapterGroups.reduce(
+    (s, g) => s + g.topics.filter((t) => t.subsequentlyAssessed).reduce((ts, t) => ts + Number(t.skippedCount || 1), 0),
+    0
+  );
+  const pendingSkippedQuestions = Math.max(0, totalSkippedQuestions - subsequentlyAssessedQuestions);
   const pendingSkippedTopics = Math.max(0, totalSkippedTopics - subsequentlyAssessedTopics);
   const latestCov = latestMock?.coverage ?? null;
   const latestAcc = latestMock?.accuracy ?? null;
@@ -118,7 +123,11 @@ function buildActionableCoverageGaps({
 
   if (totalSkippedTopics > 0 && latestCov !== null && latestCov < 60) {
     const targetCov = Math.min(75, Math.max(60, Math.round(latestCov + 20)));
-    guidanceMessage = `You left ${totalSkippedQuestions} questions unattempted (current coverage: ${Math.round(latestCov)}%${latestAcc != null ? ` at ${Math.round(latestAcc)}% attempted accuracy` : ""}). Aim to expand coverage toward ${targetCov}% across the priority chapters below while keeping high attempted precision and avoiding random guessing.`;
+    const verifiedNote =
+      subsequentlyAssessedQuestions > 0
+        ? ` (${subsequentlyAssessedQuestions} subsequently verified · ${pendingSkippedQuestions} remaining coverage gap${pendingSkippedQuestions === 1 ? "" : "s"})`
+        : "";
+    guidanceMessage = `You originally left ${totalSkippedQuestions} questions unattempted${verifiedNote} (current coverage: ${Math.round(latestCov)}%${latestAcc != null ? ` at ${Math.round(latestAcc)}% attempted accuracy` : ""}). Aim to expand coverage toward ${targetCov}% across the priority chapters below while keeping high attempted precision and avoiding random guessing.`;
   }
 
   return {
@@ -126,6 +135,9 @@ function buildActionableCoverageGaps({
     pendingSkippedTopics,
     subsequentlyAssessedTopics,
     totalSkippedQuestions,
+    originallySkippedQuestions: totalSkippedQuestions,
+    subsequentlyAssessedQuestions,
+    pendingSkippedQuestions,
     totalChaptersWithGaps: chapterGroups.length,
     recommendedCount,
     guidanceMessage,

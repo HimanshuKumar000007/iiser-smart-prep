@@ -217,7 +217,9 @@ function TopicMeta({
       </div>
       <span className="wa-meta">
         {row.historicalOnly
-          ? `${row.subject} · ${row.chapterTitle} · Answered right in latest formal quiz (${row.missedCount} earlier miss${row.missedCount === 1 ? '' : 'es'})`
+          ? activeRecoveryStatus === 'RETENTION_VERIFIED'
+            ? `${row.subject} · ${row.chapterTitle} · Retention confirmed across later-day assessments (${row.missedCount} earlier miss${row.missedCount === 1 ? '' : 'es'})`
+            : `${row.subject} · ${row.chapterTitle} · Answered right in latest formal quiz (${row.missedCount} earlier miss${row.missedCount === 1 ? '' : 'es'})`
           : `${row.subject} · ${row.chapterTitle}${sourceHint} · ${row.missedCount} miss${row.missedCount === 1 ? '' : 'es'} · ${evidenceText}${showLimitedSuffix ? ' (limited evidence)' : ''}${row.due ? ' · Revision due now' : ''}`}
       </span>
     </div>
@@ -281,6 +283,10 @@ export function WeakAreasPage(props: Props) {
     [subsequentlyVerifiedSkipped, subject],
   );
 
+  const verifiedSkippedQuestionsCount = useMemo(
+    () => verifiedSkippedFiltered.reduce((sum, item) => sum + (item.skippedCount || 1), 0),
+    [verifiedSkippedFiltered],
+  );
   const coverageGrouped = useMemo(
     () =>
       groupSkippedCoverageGaps(skippedFiltered, {
@@ -288,12 +294,9 @@ export function WeakAreasPage(props: Props) {
         latestMockCoverage: prep.data?.breakdown?.questionCoverage ?? null,
         latestMockAccuracy: prep.data?.breakdown?.attemptedAccuracy ?? null,
         weakSubjects: new Set(activeFiltered.map(a => a.subject)),
+        subsequentlyVerifiedCount: verifiedSkippedQuestionsCount,
       }),
-    [skippedFiltered, pro, prep.data?.breakdown?.questionCoverage, prep.data?.breakdown?.attemptedAccuracy, activeFiltered],
-  );
-  const verifiedSkippedQuestionsCount = useMemo(
-    () => verifiedSkippedFiltered.reduce((sum, item) => sum + (item.skippedCount || 1), 0),
-    [verifiedSkippedFiltered],
+    [skippedFiltered, pro, prep.data?.breakdown?.questionCoverage, prep.data?.breakdown?.attemptedAccuracy, activeFiltered, verifiedSkippedQuestionsCount],
   );
   const historicalSkippedQuestionsTotal = coverageGrouped.totalQuestions + verifiedSkippedQuestionsCount;
 
@@ -680,9 +683,9 @@ export function WeakAreasPage(props: Props) {
             <div>
               <h2>3. Unassessed or skipped topics</h2>
               <span>
-                {historicalSkippedQuestionsTotal} skipped question{historicalSkippedQuestionsTotal === 1 ? '' : 's'} across{' '}
-                {coverageGrouped.chapterGroups.length} chapter{coverageGrouped.chapterGroups.length === 1 ? '' : 's'} · Never counted as mistakes
-                {verifiedSkippedQuestionsCount > 0 ? ` · ${verifiedSkippedQuestionsCount} subsequently verified` : ''}
+                {verifiedSkippedQuestionsCount > 0
+                  ? `${historicalSkippedQuestionsTotal} originally skipped · ${verifiedSkippedQuestionsCount} subsequently verified · ${coverageGrouped.totalQuestions} remaining coverage gap${coverageGrouped.totalQuestions === 1 ? '' : 's'} · Never counted as mistakes`
+                  : `${historicalSkippedQuestionsTotal} originally skipped across ${coverageGrouped.chapterGroups.length} chapter${coverageGrouped.chapterGroups.length === 1 ? '' : 's'} · Never counted as mistakes`}
               </span>
             </div>
             {coverageGrouped.chapterGroups.length > coverageGrouped.priorityChapters.length && (
@@ -765,10 +768,12 @@ export function WeakAreasPage(props: Props) {
                       </span>
                     )}
                   </div>
-                  <div className="wa-value">
-                    <strong>{chapterHistoricalSkipped} skipped</strong>
+                      <div className="wa-value">
+                    <strong>{chapterHistoricalSkipped} originally skipped</strong>
                     <span style={{ display: 'block', background: 'none', height: 'auto', marginTop: 2 }}>
-                      {verifiedInChapter.length > 0 ? `${group.topics.length} remaining` : 'unassessed'}
+                      {verifiedInChapter.length > 0
+                        ? `${verifiedInChapter.reduce((s, v) => s + (v.skippedCount || 1), 0)} verified · ${group.skippedCount} remaining`
+                        : 'unassessed'}
                     </span>
                   </div>
                   <div className="wa-actions">

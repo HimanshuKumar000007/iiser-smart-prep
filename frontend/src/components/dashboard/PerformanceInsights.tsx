@@ -119,7 +119,7 @@ export function PerformanceInsights({ dashboardData, onNavigate }: Props) {
   const refresh = () => all.forEach(r => void r.refresh());
   const current = data?.current;
   const stats = [
-    { title: 'Questions seen', value: data?.questions?.toLocaleString('en-IN'), icon: ListChecks, tone: 'sky' },
+    { title: 'Questions solved', value: data?.questions?.toLocaleString('en-IN'), icon: ListChecks, tone: 'sky' },
     { title: 'Full mocks', value: mocks.data?.length, icon: ClipboardCheck, tone: 'violet' },
     { title: 'Study streak', value: data?.streak == null ? null : data.streak + (data.streak === 1 ? ' day' : ' days'), icon: Flame, tone: 'peach' },
   ];
@@ -265,8 +265,12 @@ export function PerformanceInsights({ dashboardData, onNavigate }: Props) {
       <section className="is-card sky">
         <h2><FileText size={19}/>Previous papers</h2>
         <p>Accuracy on answered PYQs</p>
-        <div className="pf-selected"><strong>{papers.data?.accuracy ?? '—'}</strong>
-          <small>{papers.data ? papers.data.questionsSolved + ' questions seen' : papers.loading ? 'Syncing…' : 'Unavailable'}</small>
+        <div className="pf-selected"><strong>{papers.data?.accuracy === null ? '—' : (papers.data?.accuracy ?? '—')}</strong>
+          <small>
+            {papers.data
+              ? `${papers.data.questionsAnswered} solved${papers.data.uniqueQuestionsSeen !== papers.data.questionsAnswered ? ` · ${papers.data.uniqueQuestionsSeen} seen` : ''}`
+              : papers.loading ? 'Syncing…' : 'Unavailable'}
+          </small>
         </div>
         {papers.data?.recent[0] && <button className="pp-line pp-topic" onClick={() => onNavigate('pyqs:results:' + papers.data!.recent[0].id)}>
           <span>{papers.data.recent[0].mockTitle}<small>Latest set · {reportDate(papers.data.recent[0].date)}</small></span><ChevronRight size={16}/>

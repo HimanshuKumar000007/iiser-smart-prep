@@ -1765,7 +1765,7 @@ export function LessonReader({
             </div>
 
             {/* Stats Row */}
-            <div className="flex justify-center gap-6 text-xs text-white/50">
+            <div className="flex flex-wrap justify-center gap-6 text-xs text-white/50">
               <div className="text-center">
                 <span className="text-white font-bold block text-base">{questions.length}</span>
                 <span>Questions</span>
@@ -1777,10 +1777,18 @@ export function LessonReader({
               </div>
               <div className="w-px h-10 bg-white/10" />
               <div className="text-center">
-                <span className="text-white font-bold block text-base">80%</span>
-                <span>Mastery Target</span>
+                <span className="text-white font-bold block text-base">80%+</span>
+                <span>Recommended Target</span>
+              </div>
+              <div className="w-px h-10 bg-white/10" />
+              <div className="text-center">
+                <span className="text-white font-bold block text-base">90%+</span>
+                <span>Mastered Threshold</span>
               </div>
             </div>
+            <p className="text-[11px] text-white/45 max-w-md mx-auto leading-relaxed">
+              Aim for <strong className="text-white/75">80%+</strong> for a solid chapter pass. Unlocking <strong className="text-white/75">Mastered</strong> status requires <strong className="text-white/75">90%+</strong> accuracy in 3 qualifying attempts across 2+ study days (at least 24h apart).
+            </p>
 
             {/* Previous Attempts Info */}
             {loadingMastery ? (

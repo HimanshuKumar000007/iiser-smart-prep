@@ -69,7 +69,48 @@ const {
   isPyqAttempt,
   normalizeChapterId,
   normalizeTopicId,
+  computeIatMarks,
+  resolveQuestionResponseState,
 } = require("./services/assessmentClassifier");
+const {
+  normalizePracticeMode,
+  buildCanonicalPyqSummary,
+  buildWeeklyGoalEvidence,
+} = require("./services/weeklyGoalProgress");
+const {
+  BASE_IISER_SYSTEM_PROMPT,
+  buildAiTutorMessages,
+} = require("./services/aiTutorPrompt");
+
+const pyqSessionModes = new Map();
+function rememberPyqSessionMode(id, mode) {
+  const norm = normalizePracticeMode(mode);
+  if (!id || !norm) return;
+  pyqSessionModes.set(String(id), norm);
+  if (pyqSessionModes.size > 2000) {
+    const firstKey = pyqSessionModes.keys().next().value;
+    if (firstKey) pyqSessionModes.delete(firstKey);
+  }
+}
+function isOptionalColumnError(err) {
+  if (!err) return false;
+  const code = String(err.code || "");
+  const msg = String(err.message || err.details || err.hint || "").toLowerCase();
+  return code === "42703" || code === "PGRST204" || (msg.includes("column") && msg.includes("does not exist")) || msg.includes("schema cache");
+}
+async function insertWithOptionalCols(table, rows, optionalCols = []) {
+  const list = Array.isArray(rows) ? rows : [rows];
+  const { error } = await supabase.from(table).insert(list);
+  if (!error) return null;
+  if (!isOptionalColumnError(error) || optionalCols.length === 0) return error;
+  const stripped = list.map((row) => {
+    const copy = { ...row };
+    for (const col of optionalCols) delete copy[col];
+    return copy;
+  });
+  const { error: retryErr } = await supabase.from(table).insert(stripped);
+  return retryErr || null;
+}
 
 
 // Middleware
@@ -1704,17 +1745,7 @@ const chatUsage = new Map();
 const DAILY_LIMIT = 30;
 const MAX_TOKENS = 1500; // ample tokens for complete derivations & step-by-step solutions
 
-const IISER_SYSTEM_PROMPT = `You are an expert AI tutor specialized exclusively for the IISER IAT (Indian Institutes of Science Education and Research Aptitude Test).
-Help students with Physics, Chemistry, Mathematics and Biology at Class 11-12 level.
-Rules:
-- Format all mathematical equations using standard LaTeX: inline math with \\( ... \\) and display equations centered on their own lines using \\[ ... \\]. Never add trailing backslashes before \\] or at the end of formulas.
-- For multiple choice questions, cleanly format options on separate lines as (A), (B), (C), (D) followed by **Answer:** and **Explanation:**.
-- Keep answers structured, rigorous, and easy to read.
-- Use step-by-step numbered steps for numerical problem solving and derivations.
-- Ensure complete derivations without cutting off early.
-- Focus strictly on IISER IAT relevant curriculum and problem solving.
-- Be encouraging, scientific, and supportive.
-- If asked something unrelated to studies, politely redirect to IAT topics.`;
+const IISER_SYSTEM_PROMPT = BASE_IISER_SYSTEM_PROMPT;
 
 // ── Smart AI Insights (Isolated Module) ───────────────────
 require("./ai_insights")(app, authMiddleware);
@@ -1741,66 +1772,18 @@ app.post("/api/ai-chat", async (req, res) => {
       }
     }
 
-    // ── Build messages with enforced system prompt & user performance context ───
-    const { messages, userContext } = req.body;
+    // ── Build messages with enforced system prompt, scientific guardrails, mode & user context ───
+    const { messages, userContext, style, subject } = req.body;
     if (!messages || !Array.isArray(messages)) {
       return res.status(400).json({ error: "messages array required" });
     }
 
-    let dynamicSystemPrompt = IISER_SYSTEM_PROMPT;
-
-    if (userContext && typeof userContext === 'object') {
-      const {
-        studentName,
-        overallAccuracy,
-        totalAttempts,
-        streakDays,
-        overallReadiness,
-        subjectPerformance,
-        weakAreas,
-        completedLessons,
-        daysLeft,
-        level
-      } = userContext;
-
-      let perfSummary = `\n\n--- REAL-TIME STUDENT PREPARATION & PERFORMANCE DATA ---`;
-      if (studentName) perfSummary += `\n- Student Name: ${studentName}`;
-      if (daysLeft) perfSummary += `\n- Target Exam: IISER IAT 2027 (${daysLeft} Days Remaining)`;
-      if (level) perfSummary += `\n- Current Prep Level: ${level}`;
-      if (overallReadiness !== undefined) perfSummary += `\n- Overall IAT Readiness Score: ${overallReadiness}%`;
-      if (overallAccuracy !== undefined) perfSummary += `\n- Overall Question Accuracy: ${overallAccuracy}% across ${totalAttempts || 0} attempted questions`;
-      if (streakDays !== undefined) perfSummary += `\n- Active Study Streak: ${streakDays} days`;
-
-      if (subjectPerformance && typeof subjectPerformance === 'object') {
-        const subList = Object.entries(subjectPerformance)
-          .map(([sub, acc]) => `${sub}: ${acc}%`)
-          .join(', ');
-        perfSummary += `\n- Subject Accuracies: ${subList}`;
-      }
-
-      if (Array.isArray(weakAreas) && weakAreas.length > 0) {
-        perfSummary += `\n- Identified Weak Chapters / Topics: ${weakAreas.slice(0, 8).join(', ')}`;
-      }
-
-      if (Array.isArray(completedLessons) && completedLessons.length > 0) {
-        perfSummary += `\n- Completed Syllabus Lessons: ${completedLessons.slice(0, 8).join(', ')}`;
-      }
-
-      perfSummary += `\n\nCOACHING & PERSONALIZATION DIRECTIVE:
-- You have direct, real-time visibility into this student's actual test metrics above.
-- When the student asks questions like "how is my preparation?", "what should I focus on?", "what is my weak area?", "test me on my weakness", or asks for study advice, ALWAYS reference their exact statistics, weakest subjects, and accuracy percentages.
-- Tailor question difficulty and derivations to strengthen their specific weak chapters.
-- Act as their dedicated, intelligent personal IISER mentor who genuinely knows their progress.`;
-
-      dynamicSystemPrompt += perfSummary;
-    }
-
-    // Strip any system messages from client, inject our dynamic prompt
-    const userMessages = messages.filter(m => m.role !== "system");
-    const fullMessages = [
-      { role: "system", content: dynamicSystemPrompt },
-      ...userMessages
-    ];
+    const fullMessages = buildAiTutorMessages({
+      messages,
+      userContext,
+      explicitMode: style,
+      explicitSubject: subject,
+    });
 
     // ── Call NVIDIA AI (or DeepSeek fallback) ─────────
     const nvidiaKey = process.env.NVIDIA_API_KEY;
@@ -2178,13 +2161,14 @@ app.get("/api/dashboard-summary", authMiddleware, async (req, res) => {
       throw userError;
     }
 
-    // 2. Fetch mock results, quiz attempts, per-question mock attempts, lesson sessions, and revisions in parallel
-    const [mockResultsRes, quizAttemptsRes, mockQuestionRes, lessonSessionsRes, revisionsRes] = await Promise.all([
+    // 2. Fetch mock results, quiz attempts, per-question mock attempts, lesson sessions, revisions & recovery events in parallel
+    const [mockResultsRes, quizAttemptsRes, mockQuestionRes, lessonSessionsRes, revisionsRes, recoveryEventsRes] = await Promise.all([
       supabase.from("mock_results").select("*").eq("user_id", user_id).order("created_at", { ascending: false }),
       supabase.from("chapter_quiz_attempts").select("*").eq("user_id", user_id),
-      supabase.from("mock_question_attempts").select("mock_result_id, subject, selected_answer, is_correct, mock_id").eq("user_id", user_id),
+      supabase.from("mock_question_attempts").select("mock_result_id, question_id, subject, selected_answer, is_correct, mock_id").eq("user_id", user_id),
       supabase.from("student_lesson_sessions").select("*").eq("user_id", user_id),
-      supabase.from("student_revisions").select("*").eq("user_id", user_id).eq("status", "completed")
+      supabase.from("student_revisions").select("*").eq("user_id", user_id).eq("status", "completed"),
+      recoveryLifecycleService.fetchUserRecoveryEvents(supabase, user_id)
     ]);
 
     if (mockResultsRes.error) throw mockResultsRes.error;
@@ -2196,6 +2180,17 @@ app.get("/api/dashboard-summary", authMiddleware, async (req, res) => {
       .filter(qa => qa && qa.mock_id !== 'quick_mock' && !(qa.mock_id && qa.mock_id.startsWith('qm_')));
     const lessonSessions = (!lessonSessionsRes.error && lessonSessionsRes.data) ? lessonSessionsRes.data : [];
     const revisions = (!revisionsRes.error && revisionsRes.data) ? revisionsRes.data : [];
+    const recoveryEvents = Array.isArray(recoveryEventsRes) ? recoveryEventsRes : [];
+
+    const weekly_goal_evidence = buildWeeklyGoalEvidence({
+      mockResults: results,
+      mockQuestionAttempts,
+      quizAttempts,
+      lessonSessions,
+      revisions,
+      recoveryEvents,
+      inMemoryModes: pyqSessionModes,
+    });
 
     // 3. Separate mock tests from lessons
     const lessonResults = results.filter(r =>
@@ -2342,6 +2337,7 @@ app.get("/api/dashboard-summary", authMiddleware, async (req, res) => {
       overall_assessed_accuracy,
       overall_assessed_questions,
       pyq_attempts,
+      weekly_goal_evidence,
       streak_days,
       streak: {
         currentStreak: streakInfo.currentStreak,
@@ -4448,6 +4444,7 @@ app.get("/api/student/pyq-summary", authMiddleware, async (req, res) => {
     }
 
     const pyqQuestions = require("./data/pyqQuestions.json");
+    const learningCatalog = require("./data/learningCatalog.json");
 
     // Fetch user attempts & results for PYQ sessions (mock_id starts with pyq_)
     const [resultsRes, attemptsRes] = await Promise.all([
@@ -4458,117 +4455,19 @@ app.get("/api/student/pyq-summary", authMiddleware, async (req, res) => {
     if (resultsRes.error) throw resultsRes.error;
     if (attemptsRes.error) throw attemptsRes.error;
 
-    const pyqResults = (resultsRes.data || []).filter(r => r.mock_id && r.mock_id.startsWith("pyq_"));
-    const pyqAttempts = (attemptsRes.data || []).filter(a => a.mock_id && a.mock_id.startsWith("pyq_"));
-
-    // 1. Questions Solved
-    const questionsSolved = pyqAttempts.length;
-
-    // 2. PYQ Accuracy
-    const correctCount = pyqAttempts.filter(a => a.is_correct === true).length;
-    const totalAnswered = pyqAttempts.filter(a => a.selected_answer !== null && a.selected_answer !== undefined && a.selected_answer !== -1).length;
-    const accuracy = totalAnswered > 0 ? `${Math.round((correctCount / totalAnswered) * 100)}%` : "No Evidence";
-
-    // 3. Years Attempted (distinct attempted exam-year combinations)
-    const attemptedYearsSet = new Set();
-    pyqAttempts.forEach(attempt => {
-      const q = pyqQuestions.find(quest => quest.id === attempt.question_id);
-      if (q) {
-        attemptedYearsSet.add(`${q.exam}_${q.year}`);
-      }
+    const canonical = buildCanonicalPyqSummary({
+      mockResults: resultsRes.data || [],
+      mockQuestionAttempts: attemptsRes.data || [],
+      pyqQuestions,
+      learningCatalog,
+      inMemoryModes: pyqSessionModes,
     });
-    const yearsAttempted = attemptedYearsSet.size;
-
-    // 4. Strongest Subject (gated by at least 5 attempts in that subject)
-    const subjectStats = {};
-    pyqAttempts.forEach(attempt => {
-      const subj = attempt.subject;
-      if (!subj) return;
-      if (!subjectStats[subj]) {
-        subjectStats[subj] = { correct: 0, total: 0 };
-      }
-      subjectStats[subj].total++;
-      if (attempt.is_correct) {
-        subjectStats[subj].correct++;
-      }
-    });
-
-    let strongestSubject = "Not Enough Data";
-    let bestAcc = -1;
-    Object.keys(subjectStats).forEach(subj => {
-      const stats = subjectStats[subj];
-      if (stats.total >= 5) {
-        const subjAcc = stats.correct / stats.total;
-        if (subjAcc > bestAcc) {
-          bestAcc = subjAcc;
-          strongestSubject = subj;
-        }
-      }
-    });
-
-    // 5. Recent Sessions (from mock_results)
-    const recentSessions = pyqResults
-      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-      .slice(0, 5)
-      .map(r => {
-        const answered = r.correct + r.wrong;
-        return {
-          id: r.id,
-          mockId: r.mock_id,
-          mockTitle: r.mock_title,
-          date: r.created_at,
-          questions: r.total_questions,
-          accuracy: answered > 0 ? `${Math.round((r.correct / answered) * 100)}%` : "0%",
-          time: Math.round(r.time_taken / 60), // in minutes
-          status: "COMPLETED"
-        };
-      });
-
-    // 6. High-Frequency PYQ Topics
-    const chapterYears = {};
-    const totalExamYears = {};
-    pyqQuestions.forEach(q => {
-      if (!totalExamYears[q.exam]) {
-        totalExamYears[q.exam] = new Set();
-      }
-      totalExamYears[q.exam].add(q.year);
-
-      const key = `${q.exam}_${q.chapterId}`;
-      if (!chapterYears[key]) {
-        chapterYears[key] = { exam: q.exam, chapterId: q.chapterId, years: new Set() };
-      }
-      chapterYears[key].years.add(q.year);
-    });
-
-    const learningCatalog = require("./data/learningCatalog.json");
-    const sortedFreqTopics = Object.values(chapterYears)
-      .map(c => {
-        const totalAvailable = totalExamYears[c.exam].size;
-        const appeared = c.years.size;
-        const chapterTitle = learningCatalog[c.chapterId]?.chapterTitle || c.chapterId;
-        return {
-          chapterId: c.chapterId,
-          chapterTitle,
-          exam: c.exam,
-          appeared,
-          totalYears: totalAvailable,
-          ratio: appeared / totalAvailable,
-          freqText: `${appeared}/${totalAvailable} Years`
-        };
-      })
-      .sort((a, b) => b.ratio - a.ratio || b.appeared - a.appeared)
-      .slice(0, 5);
 
     res.json({
       success: true,
-      summary: {
-        questionsSolved,
-        accuracy,
-        yearsAttempted,
-        strongestSubject
-      },
-      recentSessions,
-      highFrequencyTopics: sortedFreqTopics.length > 0 ? sortedFreqTopics : null
+      summary: canonical.summary,
+      recentSessions: canonical.recentSessions,
+      highFrequencyTopics: canonical.highFrequencyTopics,
     });
 
   } catch (error) {
@@ -4695,6 +4594,7 @@ app.post("/api/pyq/session/start", authMiddleware, starterOrPro(isFreePaperReque
     }));
 
     const sessionId = require("crypto").randomUUID();
+    rememberPyqSessionMode(sessionId, practiceMode);
 
     res.json({
       success: true,
@@ -4721,6 +4621,7 @@ app.post("/api/pyq/session/submit", authMiddleware, starterOrPro(isFreePaperSubm
       submissionId,
       mockId,
       mockTitle,
+      practiceMode,
       startedAt,
       completedAt,
       answers
@@ -4732,6 +4633,9 @@ app.post("/api/pyq/session/submit", authMiddleware, starterOrPro(isFreePaperSubm
 
     // 1. Idempotency Check
     const parentId = submissionId || require("crypto").randomUUID();
+    const resolvedPracticeMode = normalizePracticeMode(practiceMode) || pyqSessionModes.get(String(parentId)) || null;
+    if (resolvedPracticeMode) rememberPyqSessionMode(parentId, resolvedPracticeMode);
+
     const { data: existingParent, error: parentErr } = await supabase
       .from("mock_results")
       .select("*")
@@ -4751,22 +4655,30 @@ app.post("/api/pyq/session/submit", authMiddleware, starterOrPro(isFreePaperSubm
       const totalTimeSeconds = existingParent.time_taken || 0;
       const answeredQuestions = correct + wrong;
       const accuracy = answeredQuestions > 0 ? Math.round((correct / answeredQuestions) * 100) : 0;
+      const coverage = totalQuestions > 0 ? Math.round((answeredQuestions / totalQuestions) * 100) : 0;
+      const marks = existingParent.marks ?? computeIatMarks(correct, wrong);
 
       return res.json({
         success: true,
         mockResultId: existingParent.id,
         score: existingParent.score,
+        marks,
+        maxMarks: totalQuestions * 4,
         totalQuestions,
         accuracy,
+        coverage,
         correct,
         wrong,
         skipped,
-        totalTimeSeconds
+        totalTimeSeconds,
+        practiceMode: normalizePracticeMode(existingParent.practice_mode) || resolvedPracticeMode,
       });
     }
 
-    // 2. Validate and score answers on server side
+    // 2. Validate and score answers on server side (reject duplicate questionIds within a submission)
     const pyqQuestions = require("./data/pyqQuestions.json");
+    const pyqById = new Map(pyqQuestions.map(q => [q.id, q]));
+    const seenQIds = new Set();
     let correct = 0;
     let wrong = 0;
     let skipped = 0;
@@ -4776,13 +4688,23 @@ app.post("/api/pyq/session/submit", authMiddleware, starterOrPro(isFreePaperSubm
 
     for (let i = 0; i < answers.length; i++) {
       const ans = answers[i];
-      const origQuestion = pyqQuestions.find(q => q.id === ans.questionId);
+      if (!ans || !ans.questionId || seenQIds.has(ans.questionId)) {
+        return res.status(400).json({ error: `Duplicate or invalid questionId in submission: ${ans?.questionId}` });
+      }
+      seenQIds.add(ans.questionId);
+
+      const origQuestion = pyqById.get(ans.questionId);
       if (!origQuestion) {
         return res.status(400).json({ error: `Question with ID ${ans.questionId} not found in database` });
       }
 
-      const isAnswered = ans.selectedAnswer !== null && ans.selectedAnswer !== undefined && ans.selectedAnswer !== -1;
-      const isCorrect = isAnswered && ans.selectedAnswer === origQuestion.correct;
+      const rawSel = ans.selectedAnswer;
+      const isAnswered = rawSel !== null && rawSel !== undefined && Number(rawSel) >= 0;
+      if (isAnswered && (!Number.isInteger(Number(rawSel)) || Number(rawSel) >= (origQuestion.options?.length || 4))) {
+        return res.status(400).json({ error: `Invalid selectedAnswer for ${ans.questionId}` });
+      }
+      const isCorrect = isAnswered && Number(rawSel) === origQuestion.correct;
+      const responseState = !isAnswered ? "skipped" : isCorrect ? "correct" : "incorrect";
 
       if (!isAnswered) {
         skipped++;
@@ -4792,7 +4714,7 @@ app.post("/api/pyq/session/submit", authMiddleware, starterOrPro(isFreePaperSubm
         wrong++;
       }
 
-      totalTimeSeconds += (ans.timeTakenSeconds || 0);
+      totalTimeSeconds += Math.max(0, Number(ans.timeTakenSeconds) || 0);
 
       questionAttempts.push({
         mock_result_id: parentId,
@@ -4803,47 +4725,57 @@ app.post("/api/pyq/session/submit", authMiddleware, starterOrPro(isFreePaperSubm
         topic_id: origQuestion.topicId,
         subject: origQuestion.subject,
         difficulty: origQuestion.difficulty,
-        selected_answer: ans.selectedAnswer === -1 ? null : ans.selectedAnswer,
+        selected_answer: isAnswered ? Number(rawSel) : null,
         correct_answer: origQuestion.correct,
         is_correct: isCorrect,
-        time_taken_seconds: ans.timeTakenSeconds || 0,
+        response_state: responseState,
+        time_taken_seconds: Math.max(0, Number(ans.timeTakenSeconds) || 0),
         estimated_time_seconds: 60, // default estimate
         question_order: i + 1
       });
     }
 
     const score = correct;
+    const marks = computeIatMarks(correct, wrong);
+    const maxMarks = answers.length * 4;
     const answeredQuestions = correct + wrong;
     const accuracy = answeredQuestions > 0 ? Math.round((correct / answeredQuestions) * 100) : 0;
+    const coverage = answers.length > 0 ? Math.round((answeredQuestions / answers.length) * 100) : 0;
 
-    const firstQuestion = pyqQuestions.find(q => q.id === answers[0].questionId);
+    const firstQuestion = pyqById.get(answers[0].questionId);
     const subject = firstQuestion ? firstQuestion.subject : "Mixed";
     const difficulty = firstQuestion ? firstQuestion.difficulty : "Mixed";
 
-    // 3. Database inserts
-    const { error: insertParentErr } = await supabase
-      .from("mock_results")
-      .insert([{
-        id: parentId,
-        user_id: userId,
-        mock_id: mockId,
-        mock_title: mockTitle || "PYQ Practice",
-        score,
-        total_questions: answers.length,
-        correct,
-        wrong,
-        skipped,
-        time_taken: totalTimeSeconds,
-        subject,
-        difficulty,
-        created_at: completedAt || new Date().toISOString()
-      }]);
+    // 3. Database inserts (with safe fallback if optional metadata columns are not yet present in DB)
+    const parentRow = {
+      id: parentId,
+      user_id: userId,
+      mock_id: mockId,
+      mock_title: mockTitle || "PYQ Practice",
+      assessment_type: ASSESSMENT_TYPES.PYQ_PRACTICE,
+      ...(resolvedPracticeMode ? { practice_mode: resolvedPracticeMode } : {}),
+      score,
+      marks,
+      total_questions: answers.length,
+      correct,
+      wrong,
+      skipped,
+      time_taken: totalTimeSeconds,
+      subject,
+      difficulty,
+      created_at: completedAt || new Date().toISOString()
+    };
+    const insertParentErr = await insertWithOptionalCols("mock_results", [parentRow], [
+      "assessment_type",
+      "practice_mode",
+      "marks",
+    ]);
 
     if (insertParentErr) throw insertParentErr;
 
-    const { error: insertChildrenErr } = await supabase
-      .from("mock_question_attempts")
-      .insert(questionAttempts);
+    const insertChildrenErr = await insertWithOptionalCols("mock_question_attempts", questionAttempts, [
+      "response_state",
+    ]);
 
     if (insertChildrenErr) {
       // rollback parent record
@@ -4858,12 +4790,16 @@ app.post("/api/pyq/session/submit", authMiddleware, starterOrPro(isFreePaperSubm
       success: true,
       mockResultId: parentId,
       score,
+      marks,
+      maxMarks,
       totalQuestions: answers.length,
       accuracy,
+      coverage,
       correct,
       wrong,
       skipped,
-      totalTimeSeconds
+      totalTimeSeconds,
+      practiceMode: resolvedPracticeMode,
     });
 
   } catch (error) {
