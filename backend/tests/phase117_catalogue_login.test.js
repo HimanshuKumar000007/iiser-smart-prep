@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
+const path = require("node:path");
 const express = require("express");
 const Module = require("node:module");
 const bcrypt = require("bcrypt");
@@ -340,4 +341,14 @@ test("Issues 3 & 4 Integration: server keep-alive, /api/catalogue/stats, /api/he
     console.error = origErr;
     cleanup();
   }
+});
+
+test("Issue 3 Deployment Safety: getCatalogueStats works inside backend-only container without frontend/ directory", () => {
+  const missingFrontendDir = path.join(__dirname, "__missing_frontend_dir__");
+  const fullStats = getCatalogueStats({ fresh: true });
+  const backendOnlyStats = getCatalogueStats({ fresh: true, frontendDir: missingFrontendDir });
+  assert.deepEqual(backendOnlyStats, fullStats);
+  assert.equal(backendOnlyStats.dashboardQuickMocks.activeChapters, 70);
+  assert.equal(backendOnlyStats.webQuickLibrary.totalDrills, 319);
+  assert.equal(backendOnlyStats.pyqs.pendingPapersCount, 2);
 });

@@ -15,6 +15,7 @@ const { getCatalogueStats } = require("../backend/services/catalogueStatsService
 
 const ROOT = path.resolve(__dirname, "..");
 const TARGET = path.join(ROOT, "frontend/src/data/catalogueStats.ts");
+const BACKEND_SNAPSHOT = path.join(ROOT, "backend/data/catalogueFrontendSnapshot.json");
 
 const stats = getCatalogueStats({ fresh: true });
 const outDir = path.dirname(TARGET);
@@ -96,4 +97,11 @@ export const CATALOGUE_STATS: CatalogueStats = ${JSON.stringify(stats, null, 2)}
 `;
 
 fs.writeFileSync(TARGET, content, "utf8");
-console.log("Synced frontend/src/data/catalogueStats.ts:", JSON.stringify(stats, null, 2));
+
+const snapshotPayload = {
+  generatedFrom: "scripts/sync_catalogue_stats.mjs",
+  webQuickLibrary: stats.webQuickLibrary,
+  pendingPapersCount: stats.pyqs.pendingPapersCount,
+};
+fs.writeFileSync(BACKEND_SNAPSHOT, JSON.stringify(snapshotPayload, null, 2) + "\n", "utf8");
+console.log("Synced frontend/src/data/catalogueStats.ts & backend/data/catalogueFrontendSnapshot.json:", JSON.stringify(stats, null, 2));

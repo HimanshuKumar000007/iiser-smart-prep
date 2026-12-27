@@ -22,6 +22,16 @@ function readJsonFresh(filePath) {
   return JSON.parse(fs.readFileSync(filePath, "utf8"));
 }
 
+function readFrontendSnapshot(dataDir) {
+  const snapshotPath = path.join(dataDir, "catalogueFrontendSnapshot.json");
+  if (!fs.existsSync(snapshotPath)) return null;
+  try {
+    return readJsonFresh(snapshotPath);
+  } catch {
+    return null;
+  }
+}
+
 function normalizeSubjectDisplay(raw) {
   const s = String(raw || "").trim().toLowerCase();
   if (s === "physics") return "Physics";
@@ -125,7 +135,10 @@ function computeCatalogueStats(options = {}) {
   const mockCatalog = readJsonFresh(path.join(dataDir, "mockCatalog.json"));
   const pyqQuestions = readJsonFresh(path.join(dataDir, "pyqQuestions.json"));
   const recoveryBank = readJsonFresh(path.join(dataDir, "recoveryVerificationBank.json"));
-  const paperCatalogue = readJsonFresh(path.join(frontendDir, "src/components/dashboard/paperCatalogue.json"));
+  const paperCataloguePath = path.join(frontendDir, "src/components/dashboard/paperCatalogue.json");
+  const hasFrontendPaperCatalogue = fs.existsSync(paperCataloguePath);
+  const paperCatalogue = hasFrontendPaperCatalogue ? readJsonFresh(paperCataloguePath) : null;
+  const frontendSnapshot = readFrontendSnapshot(dataDir);
 
   const { isFreeQuick, isFreeLesson, isFreePaperRequest } = require("./starterAccess");
   const { isFreeMock } = require("./mockAccess");
@@ -266,12 +279,15 @@ function computeCatalogueStats(options = {}) {
     }
   }
 
-  const pendingPapersCount = Array.isArray(paperCatalogue?.pendingPapers)
+  const pendingPapersCount = paperCatalogue && Array.isArray(paperCatalogue.pendingPapers)
     ? paperCatalogue.pendingPapers.length
-    : 0;
+    : Number(frontendSnapshot?.pendingPapersCount || 0);
 
-  // 5. Web Quick Library
-  const webQuickLibrary = computeWebQuickLibraryStats(frontendDir);
+  // 5. Web Quick Library (live frontend config in monorepo, or synced backend/data snapshot in backend-only deploy)
+  const webCfgPath = path.join(frontendDir, "mock_test", "quick_mocks_config.js");
+  const webQuickLibrary = fs.existsSync(webCfgPath)
+    ? computeWebQuickLibraryStats(frontendDir)
+    : frontendSnapshot?.webQuickLibrary || computeWebQuickLibraryStats(frontendDir);
 
   return {
     generatedFrom: "backend/services/catalogueStatsService.js",

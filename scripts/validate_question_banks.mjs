@@ -313,6 +313,20 @@ export function validateCatalogueSync(errList = []) {
     }
   }
 
+  // 2b. Verify backend/data/catalogueFrontendSnapshot.json stays synced for backend-only deploys (Railway)
+  const snapshotPath = path.join(ROOT, 'backend', 'data', 'catalogueFrontendSnapshot.json');
+  if (!fs.existsSync(snapshotPath)) {
+    errList.push(`[CatalogueSync] Missing backend snapshot file: ${snapshotPath} — run: node scripts/sync_catalogue_stats.mjs`);
+  } else {
+    const snap = JSON.parse(fs.readFileSync(snapshotPath, 'utf8'));
+    if (
+      JSON.stringify(snap.webQuickLibrary) !== JSON.stringify(backendStats.webQuickLibrary) ||
+      Number(snap.pendingPapersCount) !== Number(backendStats.pyqs.pendingPapersCount)
+    ) {
+      errList.push('[CatalogueSync] backend/data/catalogueFrontendSnapshot.json is out of sync — run: node scripts/sync_catalogue_stats.mjs');
+    }
+  }
+
   // 3. Guard public HTML marketing surfaces against stale inflated / contradictory counts
   const htmlChecks = [
     {
