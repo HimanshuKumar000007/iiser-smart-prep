@@ -119,7 +119,7 @@ export function PerformanceInsights({ dashboardData, onNavigate }: Props) {
   const refresh = () => all.forEach(r => void r.refresh());
   const current = data?.current;
   const stats = [
-    { title: 'Questions solved', value: data?.questions?.toLocaleString('en-IN'), icon: ListChecks, tone: 'sky' },
+    { title: 'Questions attempted', value: data?.questions?.toLocaleString('en-IN'), icon: ListChecks, tone: 'sky' },
     { title: 'Full mocks', value: mocks.data?.length, icon: ClipboardCheck, tone: 'violet' },
     { title: 'Study streak', value: data?.streak == null ? null : data.streak + (data.streak === 1 ? ' day' : ' days'), icon: Flame, tone: 'peach' },
   ];
@@ -268,7 +268,7 @@ export function PerformanceInsights({ dashboardData, onNavigate }: Props) {
         <div className="pf-selected"><strong>{papers.data?.accuracy === null ? '—' : (papers.data?.accuracy ?? '—')}</strong>
           <small>
             {papers.data
-              ? `${papers.data.questionsAnswered} solved${papers.data.uniqueQuestionsSeen !== papers.data.questionsAnswered ? ` · ${papers.data.uniqueQuestionsSeen} seen` : ''}`
+              ? `${papers.data.questionsAnswered} attempted${papers.data.uniqueQuestionsSeen !== papers.data.questionsAnswered ? ` · ${papers.data.uniqueQuestionsSeen} seen` : ''}`
               : papers.loading ? 'Syncing…' : 'Unavailable'}
           </small>
         </div>

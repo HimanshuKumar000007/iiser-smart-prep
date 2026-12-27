@@ -83,6 +83,30 @@ const {
 } = require("./services/aiTutorPrompt");
 const { getCatalogueStats } = require("./services/catalogueStatsService");
 const { recordAuthEvent, getAuthMetricsSnapshot } = require("./services/authMetricsService");
+const {
+  signSessionJwt,
+  verifyAuthJwt,
+  hashPasswordResetToken,
+  constantTimeSecretMatch,
+  normalizeEmail,
+  resolveClientIp,
+  resolveEntitlementSnapshot,
+  createBoundedRateLimiter,
+} = require("./services/authSecurityService");
+const {
+  PRO_PASS_OFFER,
+  resolveAuthoritativeOffer,
+  verifyCheckoutSignature,
+  verifyWebhookSignature,
+  validateCapturedPaymentTerms,
+  resolveOrderOwner,
+  recordOrderCreated,
+  activateCapturedPaymentAtomic,
+  handleFailedPayment,
+  handleRefundReversal,
+  claimWebhookEvent,
+  finishWebhookEvent,
+} = require("./services/paymentLifecycleService");
 
 async function runWithTimeout(promise, timeoutMs = 8000, timeoutCode = "UPSTREAM_TIMEOUT") {
   let timerId = null;
@@ -163,6 +187,8 @@ async function insertWithOptionalCols(table, rows, optionalCols = []) {
 
 
 // Middleware
+app.set("trust proxy", 1);
+
 app.use((req, res, next) => {
   console.log(`Incoming request from Origin: ${req.headers.origin} | Method: ${req.method} | Path: ${req.path}`);
   next();
@@ -173,8 +199,14 @@ app.use(cors({
   origin: true, // 👈 Reflects the request origin
   credentials: true
 }));
-app.use("/api/razorpay-webhook", express.raw({ type: "*/*" }));
-app.use(express.json());
+app.use("/api/razorpay-webhook", express.raw({ type: "*/*", limit: "256kb" }));
+app.use(express.json({ limit: "2mb" }));
+app.use((err, req, res, next) => {
+  if (err && err.type === "entity.parse.failed") {
+    return res.status(400).json({ error: "Invalid JSON payload" });
+  }
+  return next(err);
+});
 
 const leaderboardRoutes = require('./routes/leaderboard');
 app.use('/', leaderboardRoutes);
@@ -254,7 +286,7 @@ function authMiddleware(req, res, next) {
   }
 
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    const payload = verifyAuthJwt(token);
     req.user = payload; // Attach user info to request
     next();
   } catch (err) {
@@ -262,23 +294,21 @@ function authMiddleware(req, res, next) {
   }
 }
 
+const IAT_2027_GUARANTEED_UNTIL = PRO_PASS_OFFER.guaranteedUntilIso || "2027-07-15T23:59:59+05:30";
 const PLANS = {
-  monthly: { amount: 399, durationDays: 30, description: "Pro Plan — 1 Month (Legacy)" },
-  six_month: { amount: 499, durationDays: 180, description: "Pro Plan — 6 Months (Legacy)" },
-  annual: { amount: 599, durationDays: 365, description: "Pro Plan — Valid Until IAT 2027" }
+  annual: { amount: 599, durationDays: 365, description: PRO_PASS_OFFER.description }
 };
 
 function getEffectivePlan(planId) {
-  const basePlan = PLANS[planId];
-  if (!basePlan) return null;
-
-  const isAnnual = planId === "annual";
+  const offer = resolveAuthoritativeOffer(planId);
+  if (!offer) return null;
   return {
-    ...basePlan,
-    amount: isAnnual ? 599 : basePlan.amount,
-    originalAmount: isAnnual ? 899 : basePlan.amount,
-    discountPercent: isAnnual ? 33 : 0,
-    isSale: isAnnual
+    amount: offer.amountInr,
+    durationDays: offer.durationDays,
+    description: offer.description,
+    originalAmount: offer.originalAmountInr,
+    discountPercent: offer.discountPercent,
+    isSale: offer.isSale
   };
 }
 
@@ -291,7 +321,7 @@ async function requirePro(req, res, next) {
 
     const { data: user, error } = await supabase
       .from("users")
-      .select("plan, is_pro, plan_expiry")
+      .select("plan, is_pro, plan_expiry, created_at")
       .eq("id", userId)
       .single();
 
@@ -303,15 +333,8 @@ async function requirePro(req, res, next) {
       });
     }
 
-    const plan = (user.plan || "").toUpperCase();
-    const isProPlan = plan === "PRO" || plan === "MONTHLY" || plan === "SIX_MONTH" || plan === "ANNUAL";
-    const isPro = user.is_pro === true || isProPlan;
-    
-    // Expiration check: expiresAt <= current server time -> EXPIRED
-    const now = new Date();
-    const hasExpired = user.plan_expiry && new Date(user.plan_expiry).getTime() <= now.getTime();
-
-    if (!isPro || hasExpired) {
+    const entitlement = resolveEntitlementSnapshot(user);
+    if (!entitlement.isPro) {
       return res.status(403).json({
         success: false,
         code: "PRO_REQUIRED",
@@ -347,47 +370,83 @@ const lessonAccess = starterOrPro(body => isFreeLesson(body.chapterId, body.subj
 const quizAccess = starterOrPro(body => isFreeLesson(body.chapter_id, body.subject));
 
 // ===============================
-// ⏳ RATE LIMITING MIDDLEWARES
+// ⏳ RATE LIMITING MIDDLEWARES (Bounded LRU + Composite Keys)
 // ===============================
-const rateLimitTrackers = new Map();
+const loginRateLimiter = createBoundedRateLimiter({
+  name: "login",
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 30,
+  message: "Too many login attempts. Please try again after 15 minutes.",
+  keyFn: (req) => {
+    const ip = resolveClientIp(req);
+    const email = normalizeEmail(req.body?.email);
+    return email ? [`ip:${ip}`, `acct:${email}`] : [`ip:${ip}`];
+  },
+  onLimit: (req) => {
+    recordAuthEvent({ route: req.path || "/api/login", status: 429, latencyMs: 0, outcome: "rate_limited" });
+  },
+});
 
-function createRateLimiter(name, windowMs, maxRequests, message) {
-  if (!rateLimitTrackers.has(name)) {
-    rateLimitTrackers.set(name, new Map());
-  }
-  const tracker = rateLimitTrackers.get(name);
-  
-  return (req, res, next) => {
-    // Bypass rate limiting for test users to keep E2E tests fully green
-    const testUsers = ["2c1dab78-afb2-450e-ad16-4eefd2fe64e6", "3d2e5f6a-1122-3344-5566-778899aabbcc"];
-    if (req.user && testUsers.includes(req.user.id)) {
-      return next();
-    }
-    const ip = req.ip || req.headers["x-forwarded-for"] || req.socket.remoteAddress;
-    const now = Date.now();
-    const client = tracker.get(ip) || { count: 0, resetAt: now + windowMs };
+const signupRateLimiter = createBoundedRateLimiter({
+  name: "signup",
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 15,
+  message: "Too many signup attempts from this network. Please try again later.",
+});
 
-    if (now > client.resetAt) {
-      client.count = 1;
-      client.resetAt = now + windowMs;
-    } else {
-      client.count++;
-    }
+const forgotPasswordRateLimiter = createBoundedRateLimiter({
+  name: "forgot_password",
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 8,
+  message: "Too many password reset requests. Please try again later.",
+  keyFn: (req) => {
+    const ip = resolveClientIp(req);
+    const email = normalizeEmail(req.body?.email);
+    return email ? [`ip:${ip}`, `acct:${email}`] : [`ip:${ip}`];
+  },
+  onLimit: () => {
+    recordAuthEvent({ route: "/api/forgot-password", status: 429, latencyMs: 0, outcome: "rate_limited" });
+  },
+});
 
-    tracker.set(ip, client);
+const resetPasswordRateLimiter = createBoundedRateLimiter({
+  name: "reset_password",
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 12,
+  message: "Too many password reset attempts. Please try again later.",
+});
 
-    if (client.count > maxRequests) {
-      if (name === "login") {
-        recordAuthEvent({ route: req.path || "/api/login", status: 429, latencyMs: 0, outcome: "rate_limited" });
-      }
-      return res.status(429).json({ error: message || "Too many requests. Please try again later." });
-    }
-    next();
-  };
-}
+const changePasswordRateLimiter = createBoundedRateLimiter({
+  name: "change_password",
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 12,
+  message: "Too many password change attempts. Please try again later.",
+  keyFn: (req) => [req.user?.id || req.user?.userId || resolveClientIp(req)],
+});
 
-const loginRateLimiter = createRateLimiter("login", 15 * 60 * 1000, 30, "Too many login attempts. Please try again after 15 minutes.");
-const quizSubmitRateLimiter = createRateLimiter("quiz_submit", 60 * 1000, 10, "Too many submissions. Please wait a minute before trying again.");
+const paymentActionRateLimiter = createBoundedRateLimiter({
+  name: "payment_action",
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 20,
+  message: "Too many payment attempts. Please wait a few minutes before retrying.",
+  keyFn: (req) => [req.user?.id || req.user?.userId || resolveClientIp(req)],
+});
+
+const adminSecretRateLimiter = createBoundedRateLimiter({
+  name: "admin_secret",
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 10,
+  message: "Too many admin requests. Please try again later.",
+});
+
+const quizSubmitRateLimiter = createBoundedRateLimiter({
+  name: "quiz_submit",
+  windowMs: 60 * 1000,
+  maxRequests: 10,
+  message: "Too many submissions. Please wait a minute before trying again.",
+  keyFn: (req) => [req.user?.id || req.user?.userId || resolveClientIp(req)],
+  bypassInTestOnly: true,
+});
 
 // ===============================
 // ✅ SUBMIT TEST API (PROTECTED)
@@ -413,18 +472,24 @@ app.post("/api/check-mock-access", authMiddleware, async (req, res) => {
       return res.json({ access: true });
     }
 
-    // 🔍 Get user plan from DB (SOURCE OF TRUTH)
+    const userId = req.user.id || req.user.userId;
+    if (!userId) {
+      return res.status(401).json({ access: false });
+    }
+
+    // 🔍 Get user entitlement from DB (SOURCE OF TRUTH)
     const { data, error } = await supabase
       .from("users")
-      .select("plan")
-      .eq("email", req.user.email)
+      .select("plan, is_pro, plan_expiry, created_at")
+      .eq("id", userId)
       .single();
 
     if (error || !data) {
       return res.status(401).json({ access: false });
     }
 
-    if (data.plan === "PRO") {
+    const entitlement = resolveEntitlementSnapshot(data);
+    if (entitlement.isPro) {
       return res.json({ access: true });
     }
 
@@ -439,7 +504,7 @@ app.post("/api/check-mock-access", authMiddleware, async (req, res) => {
 // ===============================
 // ✅ SIGNUP API
 // ===============================
-app.post("/api/signup", async (req, res) => {
+app.post("/api/signup", signupRateLimiter, async (req, res) => {
   const startedAt = Date.now();
   const track = (status, outcome, extra = {}) =>
     recordAuthEvent({ route: "/api/signup", status, latencyMs: Date.now() - startedAt, outcome, ...extra });
@@ -507,12 +572,8 @@ app.post("/api/signup", async (req, res) => {
       });
     }
 
-    // Create JWT — use 'id' consistently (same as login)
-    const token = jwt.sign(
-      { id: data.id, email: data.email, plan: data.plan },
-      process.env.JWT_SECRET,
-      { expiresIn: "7d" }
-    );
+    // Create JWT — explicit HS256 & same payload shape as login
+    const token = signSessionJwt({ id: data.id, email: data.email, plan: data.plan });
 
     track(200, "ok");
     res.json({
@@ -542,199 +603,141 @@ app.get("/api/sale-status", (req, res) => {
   });
 });
 
-app.post("/api/create-order", authMiddleware, async (req, res) => {
+app.post("/api/create-order", authMiddleware, paymentActionRateLimiter, async (req, res) => {
   try {
-    const userId = req.user.id;
-    const userEmail = req.user.email;
-    const { planId = "annual" } = req.body;
+    const userId = req.user.id || req.user.userId;
+    const userEmail = normalizeEmail(req.user.email);
+    const requestedPlanId = req.body?.planId || "annual";
 
     if (!userId || !userEmail) {
       return res.status(400).json({ error: "User identity missing from token. Please log out and log back in." });
     }
 
-    const plan = getEffectivePlan(planId);
-    if (!plan) {
+    const offer = resolveAuthoritativeOffer(requestedPlanId);
+    if (!offer) {
       return res.status(400).json({ error: "Invalid planId selected" });
     }
 
     const options = {
-      amount: plan.amount * 100, // paise (e.g. 59900 paise for IAT 2027 annual plan)
-      currency: "INR",
+      amount: offer.amountPaise,
+      currency: offer.currency,
       receipt: "receipt_" + Date.now(),
       notes: {
-        user_id: userId,
+        user_id: String(userId),
         email: userEmail,
-        planId: planId,
-        isSale: plan.isSale ? "true" : "false"
+        planId: offer.planId,
+        isSale: offer.isSale ? "true" : "false"
       }
     };
 
     const order = await razorpay.orders.create(options);
+    await recordOrderCreated({ supabase, order, userId, userEmail });
 
-    console.log(`Order created: ${order.id} for user ${userEmail} (${userId}), plan=${planId}, amount=₹${plan.amount}${plan.isSale ? ' (SALE APPLIED)' : ''}`);
+    console.log(`Order created: ${order.id} for user ${userEmail} (${userId}), plan=${offer.planId}, amount=₹${offer.amountInr}`);
 
-    // Return all fields for Razorpay SDK
-    res.json({
+    return res.json({
       key: process.env.RAZORPAY_KEY_ID,
       order_id: order.id,
       amount: order.amount,
       currency: order.currency,
-      plan_amount_inr: plan.amount,
-      is_sale: plan.isSale
+      plan_amount_inr: offer.amountInr,
+      is_sale: offer.isSale
     });
 
   } catch (err) {
-    console.error("create-order error:", err);
-    res.status(500).json({ error: "Order creation failed" });
+    console.error("create-order error:", err?.message || err);
+    return res.status(500).json({ error: "Order creation failed" });
   }
 });
 
 
-app.post("/api/verify-payment", authMiddleware, async (req, res) => {
+app.post("/api/verify-payment", authMiddleware, paymentActionRateLimiter, async (req, res) => {
   const {
     razorpay_order_id,
     razorpay_payment_id,
     razorpay_signature
-  } = req.body;
+  } = req.body || {};
 
   if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
     return res.status(400).json({ success: false, error: "Missing payment fields" });
   }
 
-  const body = razorpay_order_id + "|" + razorpay_payment_id;
+  const validSig = verifyCheckoutSignature({
+    orderId: razorpay_order_id,
+    paymentId: razorpay_payment_id,
+    signature: razorpay_signature,
+    keySecret: process.env.RAZORPAY_KEY_SECRET
+  });
 
-  const expectedSignature = crypto
-    .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
-    .update(body.toString())
-    .digest("hex");
-
-  if (expectedSignature !== razorpay_signature) {
-    console.warn(`⚠️ Signature mismatch for order ${razorpay_order_id} by ${req.user.email}`);
+  if (!validSig) {
+    console.warn(`⚠️ Signature mismatch for order ${razorpay_order_id} by ${req.user?.email}`);
     return res.status(400).json({ success: false, error: "Payment signature invalid" });
   }
 
   try {
     const userId = req.user.id || req.user.userId;
-    const userEmail = req.user.email;
+    const userEmail = normalizeEmail(req.user.email);
 
-    // Idempotency: check if payment already logged
-    const { data: existingPayment } = await supabase
-      .from("payments")
-      .select("razorpay_payment_id")
-      .eq("razorpay_payment_id", razorpay_payment_id)
-      .maybeSingle();
-
-    if (existingPayment) {
-      console.log(`Payment ${razorpay_payment_id} already processed — returning success`);
-      return res.json({ success: true, plan: "PRO" });
-    }
-
-    // 1. Fetch order details from Razorpay to get the canonical planId securely
-    let planId = "annual";
-    let paymentAmount = 59900;
-    let currency = "INR";
+    // Fetch authoritative order and payment entities directly from Razorpay (fail closed on verification outage)
+    let rzpOrder;
+    let rzpPayment;
     try {
-      const order = await razorpay.orders.fetch(razorpay_order_id);
-      if (order && order.notes && order.notes.planId) {
-        planId = order.notes.planId;
-      }
-      if (order && order.amount) {
-        paymentAmount = order.amount;
-      }
-      if (order && order.currency) {
-        currency = order.currency;
-      }
+      [rzpOrder, rzpPayment] = await Promise.all([
+        razorpay.orders.fetch(razorpay_order_id),
+        razorpay.payments.fetch(razorpay_payment_id),
+      ]);
     } catch (rzpErr) {
-      console.warn("Could not fetch order from Razorpay, falling back to defaults:", rzpErr.message);
-    }
-
-    const plan = PLANS[planId] || PLANS.annual;
-    let durationMs = plan.durationDays * 24 * 60 * 60 * 1000;
-    // Guaranteed access until IAT 2027 (at least July 15, 2027) for annual plan
-    const iat2027Target = new Date("2027-07-15T23:59:59+05:30").getTime();
-    const nowMs = Date.now();
-    if (planId === "annual" && (nowMs + durationMs < iat2027Target)) {
-      durationMs = iat2027Target - nowMs;
-    }
-
-    // 2. Fetch current user plan details to support extension on renewal
-    const { data: currentUser, error: fetchErr } = await supabase
-      .from("users")
-      .select("plan, plan_expiry, is_pro")
-      .eq("id", userId)
-      .single();
-
-    if (fetchErr) throw fetchErr;
-
-    let newExpiryDate = null;
-    const now = new Date();
-
-    if (currentUser.is_pro && currentUser.plan_expiry) {
-      const currentExpiry = new Date(currentUser.plan_expiry);
-      if (currentExpiry.getTime() > now.getTime()) {
-        newExpiryDate = new Date(currentExpiry.getTime() + durationMs);
-      } else {
-        newExpiryDate = new Date(now.getTime() + durationMs);
-      }
-    } else if (currentUser.is_pro && !currentUser.plan_expiry) {
-      newExpiryDate = null; // Legacy user remains lifetime
-    } else {
-      newExpiryDate = new Date(now.getTime() + durationMs);
-    }
-
-    const newExpiryString = newExpiryDate ? newExpiryDate.toISOString() : null;
-
-    // 3. Update user subscription status in DB
-    const { error: updateError } = await supabase
-      .from("users")
-      .update({
-        plan: planId,
-        is_pro: true,
-        payment_id: razorpay_payment_id,
-        plan_expiry: newExpiryString
-      })
-      .eq("id", userId);
-
-    if (updateError) {
-      console.error(`❌ CRITICAL: DB upgrade failed for ${userEmail}:`, updateError);
-      return res.status(500).json({
+      console.error("Razorpay verification fetch failed:", rzpErr?.message || rzpErr);
+      return res.status(502).json({
         success: false,
-        error: "Payment received but account upgrade failed. Please contact support with your payment ID: " + razorpay_payment_id
+        error: "Could not confirm payment state with Razorpay. Please retry in a moment.",
+        retryable: true
       });
     }
 
-    // 4. Log payment for audit trail
-    try {
-      const { error: logErr } = await supabase.from("payments").upsert([{
-        email: userEmail,
-        user_id: userId,
-        razorpay_order_id,
-        razorpay_payment_id,
-        amount: paymentAmount,
-        currency: currency,
-        status: "captured",
-        source: "verify-payment"
-      }], { onConflict: "razorpay_payment_id", ignoreDuplicates: true });
-      if (logErr) console.error("Payment log upsert failed (non-critical):", logErr);
-    } catch (logErr) {
-      console.error("Payment log upsert failed (non-critical):", logErr);
+    const owner = await resolveOrderOwner({ supabase, razorpayOrder: rzpOrder, orderId: razorpay_order_id });
+    if (owner.userId && String(owner.userId) !== String(userId)) {
+      return res.status(403).json({ success: false, error: "Payment order belongs to another account." });
     }
 
-    // 🎉 Send congratulation email (non-blocking)
-    resend.emails.send({
-      from: "IISER Smart Prep <noreply@iisersmartprep.space>",
-      to: userEmail,
-      subject: "🎉 Welcome to PRO — You're All Set!",
-      html: `
+    const termsCheck = validateCapturedPaymentTerms({
+      amountPaise: rzpPayment?.amount,
+      currency: rzpPayment?.currency,
+      status: rzpPayment?.status,
+      expectedOrderId: razorpay_order_id,
+      actualOrderId: rzpPayment?.order_id,
+    });
+    if (!termsCheck.ok) {
+      return res.status(400).json({ success: false, code: termsCheck.code, error: termsCheck.error });
+    }
+
+    const activation = await activateCapturedPaymentAtomic({
+      supabase,
+      userId,
+      userEmail,
+      orderId: razorpay_order_id,
+      paymentId: razorpay_payment_id,
+      amountPaise: Number(rzpPayment.amount),
+      currency: String(rzpPayment.currency).toUpperCase(),
+      source: "verify-payment",
+    });
+
+    if (activation.activated && !activation.alreadyProcessed && resend && userEmail) {
+      const expText = activation.planExpiry ? new Date(activation.planExpiry).toLocaleDateString() : "Lifetime";
+      resend.emails.send({
+        from: "IISER Smart Prep <noreply@iisersmartprep.space>",
+        to: userEmail,
+        subject: "🎉 Welcome to PRO — You're All Set!",
+        html: `
         <div style="font-family:'Segoe UI',Arial,sans-serif;max-width:560px;margin:auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;">
           <div style="background:linear-gradient(135deg,#6366f1 0%,#8b5cf6 100%);padding:40px 32px;text-align:center;">
             <div style="font-size:3rem;margin-bottom:8px;">🚀</div>
             <h1 style="color:white;font-size:1.6rem;margin:0;font-weight:800;letter-spacing:-0.5px;">You're officially PRO!</h1>
-            <p style="color:rgba(255,255,255,0.85);margin:8px 0 0;font-size:0.95rem;">Plan: ${plan.description}</p>
+            <p style="color:rgba(255,255,255,0.85);margin:8px 0 0;font-size:0.95rem;">Plan: ${PRO_PASS_OFFER.description}</p>
           </div>
           <div style="padding:32px;">
             <p style="color:#0f172a;font-size:1rem;line-height:1.7;margin:0 0 20px;">
-              Congratulations! Your payment was successful and your account has been upgraded to <strong>PRO — ${plan.description}</strong>. Expiry: ${newExpiryString ? new Date(newExpiryString).toLocaleDateString() : "Lifetime"} 🎯
+              Congratulations! Your payment was successful and your account has been upgraded to <strong>PRO — ${PRO_PASS_OFFER.description}</strong>. Expiry: ${expText} 🎯
             </p>
             <div style="text-align:center;margin-bottom:24px;">
               <a href="https://iisersmartprep.space/dashboard-react/index.html"
@@ -749,18 +752,25 @@ app.post("/api/verify-payment", authMiddleware, async (req, res) => {
           </div>
         </div>
       `
-    }).catch(emailErr => {
-      console.error("Congratulation email failed (non-critical):", emailErr);
+      }).catch(emailErr => {
+        console.error("Congratulation email failed (non-critical):", emailErr);
+      });
+    }
+
+    return res.json({
+      success: true,
+      plan: "PRO",
+      alreadyProcessed: Boolean(activation.alreadyProcessed),
+      recovered: Boolean(activation.recoveredInterruptedActivation),
+      planExpiry: activation.planExpiry || null
     });
 
-    console.log(`✅ PRO upgrade successful for: ${userEmail}, plan=${planId}`);
-    return res.json({ success: true, plan: "PRO" });
-
   } catch (dbErr) {
-    console.error("❌ CRITICAL DB Error in verify-payment:", dbErr);
-    return res.status(500).json({
+    console.error("❌ CRITICAL Error in verify-payment:", dbErr?.message || dbErr);
+    const status = Number.isInteger(dbErr?.status) ? dbErr.status : 500;
+    return res.status(status).json({
       success: false,
-      error: "Account upgrade failed. Payment was received. Contact support with payment ID: " + razorpay_payment_id
+      error: dbErr?.message || ("Account upgrade failed. Payment was received. Contact support with payment ID: " + razorpay_payment_id)
     });
   }
 });
@@ -769,131 +779,149 @@ app.post("/api/verify-payment", authMiddleware, async (req, res) => {
 // 🚨 RAZORPAY WEBHOOK
 // =======================
 app.post("/api/razorpay-webhook", async (req, res) => {
-  console.log("🔥 Webhook hit");
+  const eventId = typeof req.headers["x-razorpay-event-id"] === "string"
+    ? req.headers["x-razorpay-event-id"].trim()
+    : null;
+  let claimedEvent = false;
 
   try {
     const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+    if (!webhookSecret) {
+      console.error("❌ RAZORPAY_WEBHOOK_SECRET is not configured");
+      return res.status(500).json({ success: false, error: "Webhook secret not configured" });
+    }
     const signature = req.headers["x-razorpay-signature"];
-
-    // req.body is a raw Buffer from express.raw()
-    const expectedSignature = crypto
-      .createHmac("sha256", webhookSecret)
-      .update(req.body) // Buffer — correct for HMAC
-      .digest("hex");
-
-    // ❌ Signature invalid
-    if (expectedSignature !== signature) {
+    if (!verifyWebhookSignature({ rawBodyBuffer: req.body, signature, webhookSecret })) {
       console.warn("⚠️ Invalid webhook signature — rejected");
       return res.status(400).json({ success: false });
     }
 
-    // Parse the raw body into JSON for event handling
-    const event = JSON.parse(req.body.toString());
-    console.log("Webhook event:", event.event);
+    let event;
+    try {
+      const rawText = Buffer.isBuffer(req.body) ? req.body.toString("utf8") : JSON.stringify(req.body || {});
+      event = JSON.parse(rawText);
+    } catch {
+      return res.status(400).json({ success: false, error: "Invalid webhook JSON" });
+    }
 
-    // 🎯 Payment success event
-    if (event.event === "payment.captured" || event.event === "order.paid") {
+    const eventType = event?.event || "";
+    const paymentEntity = event?.payload?.payment?.entity || null;
+    const orderEntity = event?.payload?.order?.entity || null;
+    const refundEntity = event?.payload?.refund?.entity || null;
+    const orderId = paymentEntity?.order_id || orderEntity?.id || null;
+    const paymentId = paymentEntity?.id || refundEntity?.payment_id || null;
 
-      const payment = event.payload.payment.entity;
-      const paymentId = payment.id;
-
-      const userId   = payment.notes?.user_id;
-      const userEmail = payment.notes?.email;
-
-      if (!userId && !userEmail) {
-        console.error("❌ Webhook: No user_id or email in notes — cannot upgrade", payment.notes);
-        return res.status(200).send("OK"); // Always 200 to Razorpay
+    if (eventId) {
+      const claim = await claimWebhookEvent({
+        supabase,
+        eventId,
+        eventType,
+        orderId,
+        paymentId,
+        rawBodyBuffer: req.body,
+      });
+      if (claim.duplicate) {
+        return res.status(200).send("OK");
       }
+      claimedEvent = claim.persisted;
+    }
 
-      // Idempotency check:
-      const { data: existingPayment } = await supabase
-        .from("payments")
-        .select("razorpay_payment_id")
-        .eq("razorpay_payment_id", paymentId)
-        .maybeSingle();
-
-      if (existingPayment) {
-        console.log(`Webhook: Payment ${paymentId} already captured — skipping`);
+    if (eventType === "payment.captured" || eventType === "order.paid") {
+      if (!paymentEntity || !paymentId) {
+        if (claimedEvent) await finishWebhookEvent({ supabase, eventId, status: "ignored", errorMessage: "missing_payment_entity" });
         return res.status(200).send("OK");
       }
 
-      const planId = payment.notes?.planId || "annual";
-      const plan = PLANS[planId] || PLANS.annual;
-      const durationMs = plan.durationDays * 24 * 60 * 60 * 1000;
-
-      // Query current plan_expiry
-      let queryUser = supabase.from("users").select("plan_expiry, is_pro");
-      if (userEmail) {
-        queryUser = queryUser.eq("email", userEmail);
-      } else {
-        queryUser = queryUser.eq("id", userId);
-      }
-      const { data: currentUser } = await queryUser.maybeSingle();
-
-      let newExpiryDate = null;
-      const now = new Date();
-
-      if (currentUser && currentUser.is_pro && currentUser.plan_expiry) {
-        const currentExpiry = new Date(currentUser.plan_expiry);
-        if (currentExpiry.getTime() > now.getTime()) {
-          newExpiryDate = new Date(currentExpiry.getTime() + durationMs);
-        } else {
-          newExpiryDate = new Date(now.getTime() + durationMs);
-        }
-      } else if (currentUser && currentUser.is_pro && !currentUser.plan_expiry) {
-        newExpiryDate = null; // Legacy user remains lifetime
-      } else {
-        newExpiryDate = new Date(now.getTime() + durationMs);
-      }
-
-      const newExpiryString = newExpiryDate ? newExpiryDate.toISOString() : null;
-
-      let updateQuery = supabase.from("users").update({
-        plan: planId,
-        is_pro: true,
-        payment_id: paymentId,
-        plan_expiry: newExpiryString
+      const termsCheck = validateCapturedPaymentTerms({
+        amountPaise: paymentEntity.amount,
+        currency: paymentEntity.currency,
+        status: paymentEntity.status || "captured",
+        expectedOrderId: orderId,
+        actualOrderId: paymentEntity.order_id,
       });
 
-      if (userEmail) {
-        updateQuery = updateQuery.eq("email", userEmail);
-        console.log(`Webhook upgrading by email: ${userEmail}`);
-      } else {
-        updateQuery = updateQuery.eq("id", userId);
-        console.log(`Webhook upgrading by id: ${userId}`);
+      if (!termsCheck.ok) {
+        console.warn(`⚠️ Webhook rejected invalid payment terms (${termsCheck.code}) for ${paymentId}`);
+        if (claimedEvent) await finishWebhookEvent({ supabase, eventId, status: "rejected", errorMessage: termsCheck.code });
+        return res.status(200).send("OK");
       }
 
-      const { error } = await updateQuery;
+      let owner = {
+        userId: paymentEntity.notes?.user_id ? String(paymentEntity.notes.user_id) : null,
+        email: normalizeEmail(paymentEntity.notes?.email),
+      };
 
-      if (error) {
-        console.error("❌ Webhook Supabase update error:", error);
-      } else {
-        console.log(`✅ Webhook: User upgraded to PRO — email=${userEmail}, id=${userId}, plan=${planId}`);
-
-        // Log payment for audit trail
-        try {
-          const { error: logErr } = await supabase.from("payments").upsert([{
-            email: userEmail,
-            user_id: userId,
-            razorpay_payment_id: paymentId,
-            razorpay_order_id: payment.order_id,
-            amount: payment.amount,
-            currency: payment.currency,
-            status: "captured",
-            source: "webhook"
-          }], { onConflict: "razorpay_payment_id", ignoreDuplicates: true });
-          if (logErr) console.error("Payment log upsert failed (non-critical):", logErr);
-        } catch (logErr) {
-          console.error("Payment log upsert failed (non-critical):", logErr);
+      if (!owner.userId && !owner.email && orderId) {
+        owner = await resolveOrderOwner({ supabase, razorpayOrder: orderEntity, orderId });
+        if (!owner.userId && !owner.email && typeof razorpay?.orders?.fetch === "function") {
+          try {
+            const fetchedOrder = await razorpay.orders.fetch(orderId);
+            owner = await resolveOrderOwner({ supabase, razorpayOrder: fetchedOrder, orderId });
+          } catch {
+            // Non-fatal; handled below
+          }
         }
       }
+
+      if (!owner.userId && !owner.email) {
+        console.error("❌ Webhook: No user_id or email resolvable for captured payment", paymentId);
+        if (claimedEvent) await finishWebhookEvent({ supabase, eventId, status: "failed", errorMessage: "missing_owner" });
+        return res.status(200).send("OK");
+      }
+
+      await activateCapturedPaymentAtomic({
+        supabase,
+        userId: owner.userId,
+        userEmail: owner.email,
+        orderId: orderId || paymentEntity.order_id || null,
+        paymentId,
+        amountPaise: Number(paymentEntity.amount),
+        currency: String(paymentEntity.currency).toUpperCase(),
+        source: "webhook",
+        eventId,
+      });
+
+      if (claimedEvent) await finishWebhookEvent({ supabase, eventId, status: "processed" });
+      return res.status(200).send("OK");
     }
 
-    res.status(200).send("OK");
+    if (eventType === "payment.failed") {
+      await handleFailedPayment({
+        supabase,
+        orderId,
+        paymentId,
+        userId: paymentEntity?.notes?.user_id || null,
+        userEmail: paymentEntity?.notes?.email || null,
+        reason: paymentEntity?.error_description || paymentEntity?.error_code || "payment_failed",
+      });
+      if (claimedEvent) await finishWebhookEvent({ supabase, eventId, status: "processed" });
+      return res.status(200).send("OK");
+    }
 
+    if (eventType === "refund.created" || eventType === "refund.processed" || eventType === "payment.refunded") {
+      const payAmt = Number(paymentEntity?.amount || 0);
+      const refAmt = Number(refundEntity?.amount || paymentEntity?.amount_refunded || 0);
+      const isFullRefund = !payAmt || !refAmt || refAmt >= payAmt;
+      if (isFullRefund && paymentId) {
+        await handleRefundReversal({
+          supabase,
+          paymentId,
+          refundId: refundEntity?.id || null,
+          eventId,
+        });
+      }
+      if (claimedEvent) await finishWebhookEvent({ supabase, eventId, status: "processed" });
+      return res.status(200).send("OK");
+    }
+
+    if (claimedEvent) await finishWebhookEvent({ supabase, eventId, status: "ignored" });
+    return res.status(200).send("OK");
   } catch (err) {
-    console.error("Webhook error:", err);
-    res.status(200).send("OK"); // Always 200 — Razorpay retries on non-200
+    console.error("Webhook error:", err?.message || err);
+    if (claimedEvent && eventId) {
+      await finishWebhookEvent({ supabase, eventId, status: "failed", errorMessage: err?.message || "webhook_error" });
+    }
+    return res.status(200).send("OK"); // Prevent infinite Razorpay retry storm after logging failure
   }
 });
 
@@ -948,46 +976,18 @@ app.post("/api/login", loginRateLimiter, async (req, res) => {
     }
 
     // 3️⃣ Evaluate Pro entitlement in-memory (no extra DB queries)
-    const rawPlan = (user.plan || "").toUpperCase();
-    const isProPlan = rawPlan === "PRO" || rawPlan === "MONTHLY" || rawPlan === "SIX_MONTH" || rawPlan === "ANNUAL";
-    const isPro = user.is_pro === true || isProPlan;
-    const now = new Date();
+    const entitlement = resolveEntitlementSnapshot(user);
+    const resolvedPlan = entitlement.plan;
 
-    let status = "FREE";
-    let hasExpired = false;
-    let daysRemaining = 0;
+    // 4️⃣ Create token with explicit HS256 algorithm
+    const token = signSessionJwt({
+      id: user.id,
+      name: user.name || "",
+      email: user.email,
+      plan: resolvedPlan
+    });
 
-    if (isPro) {
-      if (user.plan_expiry) {
-        const expiry = new Date(user.plan_expiry);
-        if (expiry.getTime() > now.getTime()) {
-          status = "ACTIVE";
-          daysRemaining = Math.max(0, Math.ceil((expiry.getTime() - now.getTime()) / (24 * 60 * 60 * 1000)));
-        } else {
-          status = "EXPIRED";
-          hasExpired = true;
-        }
-      } else {
-        status = "ACTIVE";
-        daysRemaining = 9999;
-      }
-    }
-
-    const resolvedPlan = (isPro && !hasExpired) ? "PRO" : "FREE";
-
-    // 4️⃣ Create token with user name included
-    const token = jwt.sign(
-      {
-        id: user.id,
-        name: user.name || "",
-        email: user.email,
-        plan: resolvedPlan
-      },
-      process.env.JWT_SECRET,
-      { expiresIn: "7d" }
-    );
-
-    // 5️⃣ Send complete user response (eliminates need for /api/me and /api/check-pro-status roundtrips)
+    // 5️⃣ Send complete user response
     track(200, "ok");
     res.json({
       message: "Login successful",
@@ -998,11 +998,11 @@ app.post("/api/login", loginRateLimiter, async (req, res) => {
         name: user.name || "",
         email: user.email,
         plan: resolvedPlan,
-        is_pro: isPro && !hasExpired,
-        planId: user.plan || null,
-        planExpiry: user.plan_expiry || null,
-        status,
-        daysRemaining
+        is_pro: entitlement.is_pro,
+        planId: entitlement.planId,
+        planExpiry: entitlement.expiresAt,
+        status: entitlement.status,
+        daysRemaining: entitlement.daysRemaining
       }
     });
 
@@ -1136,44 +1136,16 @@ const handleGoogleAuth = async (req, res) => {
     }
 
     // 4️⃣ Evaluate Pro status
-    const rawPlan = (user.plan || "").toUpperCase();
-    const isProPlan = rawPlan === "PRO" || rawPlan === "MONTHLY" || rawPlan === "SIX_MONTH" || rawPlan === "ANNUAL";
-    const isPro = user.is_pro === true || isProPlan;
-    const now = new Date();
+    const entitlement = resolveEntitlementSnapshot(user);
+    const resolvedPlan = entitlement.plan;
 
-    let status = "FREE";
-    let hasExpired = false;
-    let daysRemaining = 0;
-
-    if (isPro) {
-      if (user.plan_expiry) {
-        const expiry = new Date(user.plan_expiry);
-        if (expiry.getTime() > now.getTime()) {
-          status = "ACTIVE";
-          daysRemaining = Math.max(0, Math.ceil((expiry.getTime() - now.getTime()) / (24 * 60 * 60 * 1000)));
-        } else {
-          status = "EXPIRED";
-          hasExpired = true;
-        }
-      } else {
-        status = "ACTIVE";
-        daysRemaining = 9999;
-      }
-    }
-
-    const resolvedPlan = (isPro && !hasExpired) ? "PRO" : "FREE";
-
-    // 5️⃣ Sign standard 7-day JWT token
-    const token = jwt.sign(
-      {
-        id: user.id,
-        name: user.name || googleName,
-        email: user.email,
-        plan: resolvedPlan
-      },
-      process.env.JWT_SECRET,
-      { expiresIn: "7d" }
-    );
+    // 5️⃣ Sign standard 7-day JWT token (explicit HS256)
+    const token = signSessionJwt({
+      id: user.id,
+      name: user.name || googleName,
+      email: user.email,
+      plan: resolvedPlan
+    });
 
     track(200, "ok");
     res.json({
@@ -1186,11 +1158,11 @@ const handleGoogleAuth = async (req, res) => {
         name: user.name || googleName,
         email: user.email,
         plan: resolvedPlan,
-        is_pro: isPro && !hasExpired,
-        planId: user.plan || null,
-        planExpiry: user.plan_expiry || null,
-        status,
-        daysRemaining
+        is_pro: entitlement.is_pro,
+        planId: entitlement.planId,
+        planExpiry: entitlement.expiresAt,
+        status: entitlement.status,
+        daysRemaining: entitlement.daysRemaining
       }
     });
 
@@ -1282,7 +1254,7 @@ app.post('/api/user-feedback', async (req, res) => {
       try {
         const token = authHeader.split(' ')[1];
         if (token) {
-          const decoded = jwt.verify(token, process.env.JWT_SECRET);
+          const decoded = verifyAuthJwt(token);
           if (decoded.email && !userEmail) userEmail = decoded.email;
           if (decoded.name && !userName) userName = decoded.name;
         }
@@ -1359,7 +1331,7 @@ app.post('/api/user-feedback', async (req, res) => {
 // =======================
 // 🔐 FORGOT PASSWORD API
 // =======================
-app.post('/api/forgot-password', async (req, res) => {
+app.post('/api/forgot-password', forgotPasswordRateLimiter, async (req, res) => {
   const reqStart = Date.now();
   try {
     const email = String(req.body?.email || '').trim().toLowerCase();
@@ -1407,16 +1379,17 @@ app.post('/api/forgot-password', async (req, res) => {
 
     const user = users[0];
 
-    // 2️⃣ Generate secure random token
+    // 2️⃣ Generate secure random token & store only its SHA-256 digest in DB
     const resetToken = crypto.randomBytes(32).toString("hex");
+    const resetTokenHash = hashPasswordResetToken(resetToken);
     const expiry = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
 
-    // 3️⃣ Store token in DB
+    // 3️⃣ Store hashed token in DB
     const { error: updateErr } = await runWithTimeout(
       supabase
         .from("users")
         .update({
-          reset_token: resetToken,
+          reset_token: resetTokenHash,
           reset_token_expiry: expiry.toISOString()
         })
         .eq("id", user.id),
@@ -1435,7 +1408,12 @@ app.post('/api/forgot-password', async (req, res) => {
       return res.status(500).json({ error: "Server error. Please try again." });
     }
 
-    // 4️⃣ Send email via Resend (HTTPS API — works on Railway)
+    if (!resend) {
+      recordAuthEvent({ route: '/api/forgot-password', status: 503, latencyMs: Date.now() - reqStart, outcome: 'email_unconfigured' });
+      return res.status(503).json({ error: "Password reset email service is temporarily unavailable." });
+    }
+
+    // 4️⃣ Send email via Resend (raw token goes ONLY in the outbound link)
     const resetLink = `https://iisersmartprep.space/reset-password?token=${resetToken}`;
 
     const { error: emailErr } = await runWithTimeout(
@@ -1490,7 +1468,7 @@ app.post('/api/forgot-password', async (req, res) => {
 // =======================
 // 🔁 RESET PASSWORD API
 // =======================
-app.post("/api/reset-password", async (req, res) => {
+app.post("/api/reset-password", resetPasswordRateLimiter, async (req, res) => {
   const reqStart = Date.now();
   try {
     const { token, newPassword } = req.body || {};
@@ -1498,17 +1476,23 @@ app.post("/api/reset-password", async (req, res) => {
       recordAuthEvent({ route: '/api/reset-password', status: 400, latencyMs: Date.now() - reqStart, outcome: 'bad_request' });
       return res.status(400).json({ error: "Token and new password required" });
     }
-    if (String(newPassword).length < 6) {
+    if (String(newPassword).length < 8) {
       recordAuthEvent({ route: '/api/reset-password', status: 400, latencyMs: Date.now() - reqStart, outcome: 'bad_request' });
-      return res.status(400).json({ error: "Password must be at least 6 characters long." });
+      return res.status(400).json({ error: "Password must be at least 8 characters long." });
     }
 
-    // 1️⃣ Find user with valid token
+    const tokenHash = hashPasswordResetToken(token);
+    if (!tokenHash) {
+      recordAuthEvent({ route: '/api/reset-password', status: 400, latencyMs: Date.now() - reqStart, outcome: 'invalid_token' });
+      return res.status(400).json({ error: "Invalid or expired token" });
+    }
+
+    // 1️⃣ Find user by hashed reset token (do not accept legacy plaintext reset tokens)
     const { data: users, error } = await runWithTimeout(
       supabase
         .from("users")
         .select("id, reset_token_expiry")
-        .eq("reset_token", String(token).trim())
+        .eq("reset_token", tokenHash)
         .limit(1),
       8000
     );
@@ -1531,29 +1515,51 @@ app.post("/api/reset-password", async (req, res) => {
 
     const user = users[0];
 
-    // 2️⃣ Check expiry manually (IMPORTANT)
-    if (new Date(user.reset_token_expiry) < new Date()) {
+    // 2️⃣ Enforce expiry uniformly without leaking existence/state difference
+    if (!user.reset_token_expiry || new Date(user.reset_token_expiry) < new Date()) {
       recordAuthEvent({ route: '/api/reset-password', status: 400, latencyMs: Date.now() - reqStart, outcome: 'expired_token' });
-      return res.status(400).json({ error: "Token expired" });
+      return res.status(400).json({ error: "Invalid or expired token" });
     }
 
     // 3️⃣ Hash new password
     const hashedPassword = await bcrypt.hash(String(newPassword), 10);
 
-    // 4️⃣ Update password & clear token
-    const { error: updateError } = await runWithTimeout(
+    // 4️⃣ Atomically update password & consume single-use token (compare-and-clear on tokenHash)
+    let updateRes = await runWithTimeout(
       supabase
         .from("users")
         .update({
           password: hashedPassword,
           reset_token: null,
-          reset_token_expiry: null
+          reset_token_expiry: null,
+          password_reset_required: false,
         })
-        .eq("id", user.id),
+        .eq("id", user.id)
+        .eq("reset_token", tokenHash)
+        .select("id"),
       8000
     );
+    if (updateRes.error && isOptionalColumnError(updateRes.error)) {
+      updateRes = await runWithTimeout(
+        supabase
+          .from("users")
+          .update({
+            password: hashedPassword,
+            reset_token: null,
+            reset_token_expiry: null,
+          })
+          .eq("id", user.id)
+          .eq("reset_token", tokenHash)
+          .select("id"),
+        8000
+      );
+    }
 
-    if (updateError) throw updateError;
+    if (updateRes.error) throw updateRes.error;
+    if (!Array.isArray(updateRes.data) || updateRes.data.length === 0) {
+      recordAuthEvent({ route: '/api/reset-password', status: 400, latencyMs: Date.now() - reqStart, outcome: 'replayed_token' });
+      return res.status(400).json({ error: "Invalid or expired token" });
+    }
 
     recordAuthEvent({ route: '/api/reset-password', status: 200, latencyMs: Date.now() - reqStart, outcome: 'ok' });
     res.json({ message: "Password reset successful" });
@@ -1576,15 +1582,18 @@ app.post("/api/reset-password", async (req, res) => {
 });
 
 // 🔐 CHANGE PASSWORD API (PROTECTED)
-app.post("/api/change-password", authMiddleware, async (req, res) => {
+app.post("/api/change-password", authMiddleware, changePasswordRateLimiter, async (req, res) => {
   try {
     const userId = req.user.id || req.user.userId;
     if (!userId) {
       return res.status(401).json({ error: "Unauthorized access" });
     }
-    const { currentPassword, newPassword } = req.body;
+    const { currentPassword, newPassword } = req.body || {};
     if (!currentPassword || !newPassword) {
       return res.status(400).json({ error: "Current password and new password are required" });
+    }
+    if (String(newPassword).length < 8) {
+      return res.status(400).json({ error: "New password must be at least 8 characters long." });
     }
 
     // 1. Fetch user from DB
@@ -1599,19 +1608,25 @@ app.post("/api/change-password", authMiddleware, async (req, res) => {
     }
 
     // 2. Verify current password
-    const isMatch = await bcrypt.compare(currentPassword, user.password);
+    const isMatch = typeof user.password === "string" && user.password.length > 0
+      ? await bcrypt.compare(String(currentPassword), user.password)
+      : false;
     if (!isMatch) {
       return res.status(400).json({ error: "Incorrect current password" });
     }
 
     // 3. Hash new password
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    const hashedPassword = await bcrypt.hash(String(newPassword), 10);
 
     // 4. Update password in DB
-    const { error: updateError } = await supabase
+    let { error: updateError } = await supabase
       .from("users")
-      .update({ password: hashedPassword })
+      .update({ password: hashedPassword, password_reset_required: false })
       .eq("id", userId);
+    if (updateError && isOptionalColumnError(updateError)) {
+      const retry = await supabase.from("users").update({ password: hashedPassword }).eq("id", userId);
+      updateError = retry.error;
+    }
 
     if (updateError) {
       throw updateError;
@@ -1816,7 +1831,7 @@ app.get("/api/me", async (req, res) => {
       return res.status(401).json({ error: "No token" });
     }
     const token = authHeader.split(" ")[1];
-    decoded = jwt.verify(token, process.env.JWT_SECRET);
+    decoded = verifyAuthJwt(token);
   } catch (err) {
     track(401, "invalid_token");
     return res.status(401).json({ error: "Invalid token" });
@@ -1851,88 +1866,92 @@ app.get("/api/me", async (req, res) => {
 // =======================
 app.get("/api/check-pro-status", authMiddleware, async (req, res) => {
   try {
-    const { data, error } = await supabase
-      .from("users")
-      .select("email, plan, is_pro, plan_expiry, created_at")
-      .eq("email", req.user.email)
-      .single();
+    const userId = req.user.id || req.user.userId;
+    const normalizedEmail = normalizeEmail(req.user.email);
+    let data = null;
+    let error = null;
+
+    if (userId) {
+      const byId = await supabase
+        .from("users")
+        .select("email, plan, is_pro, plan_expiry, created_at")
+        .eq("id", userId)
+        .maybeSingle();
+      data = byId.data;
+      error = byId.error;
+    }
+    if (!data && normalizedEmail) {
+      const byEmail = await lookupUserByEmail(
+        "email, plan, is_pro, plan_expiry, created_at",
+        normalizedEmail
+      );
+      data = byEmail.users?.[0] || null;
+      if (!error) error = byEmail.error;
+    }
 
     if (error || !data) {
       return res.status(404).json({ error: "User not found" });
     }
 
-    const plan = (data.plan || "").toUpperCase();
-    const isProPlan = plan === "PRO" || plan === "MONTHLY" || plan === "SIX_MONTH" || plan === "ANNUAL";
-    const isPro = data.is_pro === true || isProPlan;
-    const now = new Date();
-    
-    let status = "FREE";
-    let hasExpired = false;
-    let daysRemaining = 0;
-
-    if (isPro) {
-      if (data.plan_expiry) {
-        const expiry = new Date(data.plan_expiry);
-        if (expiry.getTime() > now.getTime()) {
-          status = "ACTIVE";
-          daysRemaining = Math.max(0, Math.ceil((expiry.getTime() - now.getTime()) / (24 * 60 * 60 * 1000)));
-        } else {
-          status = "EXPIRED";
-          hasExpired = true;
-        }
-      } else {
-        status = "ACTIVE";
-        daysRemaining = 9999;
-      }
-    }
-
-    const entitlement = {
-      isPro: isPro && !hasExpired,
-      status,
-      planId: data.plan || null,
-      startedAt: data.created_at || null,
-      expiresAt: data.plan_expiry || null,
-      daysRemaining,
-      plan: (isPro && !hasExpired) ? "PRO" : "FREE",
-      is_pro: isPro && !hasExpired
-    };
-
-    res.json(entitlement);
+    const entitlement = resolveEntitlementSnapshot(data);
+    return res.json({
+      isPro: entitlement.isPro,
+      status: entitlement.status,
+      planId: entitlement.planId,
+      startedAt: entitlement.startedAt,
+      expiresAt: entitlement.expiresAt,
+      daysRemaining: entitlement.daysRemaining,
+      plan: entitlement.plan,
+      is_pro: entitlement.is_pro,
+    });
   } catch (err) {
     console.error("check-pro-status error:", err);
-    res.status(500).json({ error: "Server error" });
+    return res.status(500).json({ error: "Server error" });
   }
 });
 
 // =======================
 // 🔧 ADMIN: MANUALLY FIX PRO USERS
-// (for users who paid but weren't upgraded)
 // =======================
-app.post("/api/admin/fix-pro", async (req, res) => {
-  const { adminKey, email } = req.body;
+app.post("/api/admin/fix-pro", adminSecretRateLimiter, async (req, res) => {
+  const { adminKey, email } = req.body || {};
 
-  // Simple secret gate — set ADMIN_SECRET in .env
-  if (adminKey !== process.env.ADMIN_SECRET) {
+  // Require configured ADMIN_SECRET and constant-time match (prevents undefined === undefined bypass)
+  if (!constantTimeSecretMatch(adminKey, process.env.ADMIN_SECRET)) {
     return res.status(403).json({ error: "Forbidden" });
   }
 
-  if (!email) {
+  const normalizedEmail = normalizeEmail(email);
+  if (!normalizedEmail) {
     return res.status(400).json({ error: "email required" });
   }
 
   try {
-    const { error } = await supabase
+    const { users } = await lookupUserByEmail("id, email", normalizedEmail);
+    const targetUser = users?.[0];
+    if (!targetUser) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    let { error } = await supabase
       .from("users")
-      .update({ plan: "PRO", is_pro: true })
-      .eq("email", email);
+      .update({ plan: "PRO", is_pro: true, entitlement_source: "admin_grant" })
+      .eq("id", targetUser.id);
+    if (error && isOptionalColumnError(error)) {
+      const retry = await supabase
+        .from("users")
+        .update({ plan: "PRO", is_pro: true })
+        .eq("id", targetUser.id);
+      error = retry.error;
+    }
 
     if (error) throw error;
 
-    console.log(`Admin manually upgraded ${email} to PRO`);
-    res.json({ success: true, message: `${email} upgraded to PRO` });
+    console.log(`Admin manually upgraded ${targetUser.email} to PRO`);
+    return res.json({ success: true, message: `${targetUser.email} upgraded to PRO` });
   } catch (err) {
     console.error("Admin fix-pro error:", err);
-    res.status(500).json({ error: "Failed to upgrade user" });
+    return res.status(500).json({ error: "Failed to upgrade user" });
   }
 });
 
@@ -2129,57 +2148,13 @@ app.post("/api/ai-chat", async (req, res) => {
 // 📊 PHASE 2: MOCK RESULT & PROGRESS TRACKING APIs
 // ========================================================
 
-// 1️⃣ SAVE MOCK RESULT (PROTECTED)
+// 1️⃣ SAVE MOCK RESULT — Disabled legacy client-scored write surface
 app.post("/api/save-result", authMiddleware, async (req, res) => {
-  try {
-    const {
-      mock_id,
-      mock_title,
-      score,
-      total_questions,
-      correct,
-      wrong,
-      skipped,
-      time_taken,
-      subject,
-      difficulty
-    } = req.body;
-
-    // user_id from JWT — never trust the frontend body
-    const user_id = req.user.id || req.user.userId;
-
-    if (!user_id || !mock_id || score === undefined) {
-      return res.status(400).json({ error: "Missing required fields" });
-    }
-
-    const { data, error } = await supabase
-      .from("mock_results")
-      .insert([{
-        user_id,
-        mock_id,
-        mock_title,
-        score,
-        total_questions,
-        correct,
-        wrong,
-        skipped,
-        time_taken,
-        subject,
-        difficulty
-      }])
-      .select();
-
-    if (error) throw error;
-
-    // Update aggregated user_stats table
-    await updateUserStats(user_id);
-
-    res.json({ success: true, data: data[0] });
-
-  } catch (error) {
-    console.error("Save result error:", error);
-    res.status(500).json({ error: "Failed to save mock result" });
-  }
+  return res.status(403).json({
+    success: false,
+    code: "CLIENT_SCORING_DISABLED",
+    error: "Direct client score submission is disabled. Submit answers via server-graded assessment endpoints."
+  });
 });
 
 // 1.5️⃣ SUBMIT COMPLETED MOCK TEST (PROTECTED)
@@ -2338,7 +2313,10 @@ app.get("/api/mock/results/:resultId/analysis", authMiddleware, async (req, res)
 // 2️⃣ GET USER PROGRESS — all attempts (PROTECTED)
 app.get("/api/user-progress/:user_id", authMiddleware, async (req, res) => {
   try {
-    const user_id = req.user.id || req.user.userId; // Always from JWT
+    const user_id = req.user.id || req.user.userId;
+    if (req.params.user_id && String(req.params.user_id) !== String(user_id)) {
+      return res.status(403).json({ error: "Forbidden: cannot inspect another student's progress" });
+    }
     const { limit = 50 } = req.query;
 
     const { data, error } = await supabase
@@ -2363,6 +2341,9 @@ app.get("/api/user-progress/:user_id", authMiddleware, async (req, res) => {
 app.get("/api/user-stats/:user_id", authMiddleware, async (req, res) => {
   try {
     const user_id = req.user.id || req.user.userId;
+    if (req.params.user_id && String(req.params.user_id) !== String(user_id)) {
+      return res.status(403).json({ error: "Forbidden: cannot inspect another student's statistics" });
+    }
 
     const { data: rawResults, error } = await supabase
       .from("mock_results")
@@ -2644,6 +2625,9 @@ app.get("/api/dashboard-summary", authMiddleware, async (req, res) => {
 app.get("/api/subject-performance/:user_id", authMiddleware, async (req, res) => {
   try {
     const user_id = req.user.id || req.user.userId;
+    if (req.params.user_id && String(req.params.user_id) !== String(user_id)) {
+      return res.status(403).json({ error: "Forbidden: cannot inspect another student's performance" });
+    }
 
     const { data, error } = await supabase
       .from("mock_results")
@@ -5126,7 +5110,6 @@ app.post("/api/recovery/guided-retry", authMiddleware, async (req, res) => {
       sourceAssessmentId,
       sourceQuestionId,
       selectedAnswer,
-      isCorrect,
       idempotencyKey,
     } = req.body || {};
 
@@ -5134,7 +5117,15 @@ app.post("/api/recovery/guided-retry", authMiddleware, async (req, res) => {
       return res.status(400).json({ error: "Missing chapterId or topicId" });
     }
 
-    const passed = Boolean(isCorrect);
+    const graded = await recoveryLifecycleService.gradeGuidedRetryQuestion({
+      supabase,
+      userId,
+      chapterId,
+      sourceAssessmentId,
+      sourceQuestionId,
+      selectedAnswer,
+    });
+    const passed = graded.isCorrect;
     const eventType = passed
       ? recoveryLifecycleService.RECOVERY_EVENT_TYPES.GUIDED_RETRY_PASSED
       : recoveryLifecycleService.RECOVERY_EVENT_TYPES.GUIDED_RETRY_FAILED;
@@ -5152,7 +5143,8 @@ app.post("/api/recovery/guided-retry", authMiddleware, async (req, res) => {
       isCorrect: passed,
       idempotencyKey,
       metadata: {
-        selectedAnswer: selectedAnswer ?? null,
+        selectedAnswer: graded.selectedAnswer,
+        gradingSource: graded.gradingSource,
         note: passed
           ? "Guided retry passed after reviewing explanation; awaiting fresh independent verification."
           : "Guided retry attempted without mastery confirmation yet.",
@@ -5165,6 +5157,8 @@ app.post("/api/recovery/guided-retry", authMiddleware, async (req, res) => {
       duplicate: result.duplicate,
       tableMissing: Boolean(result.tableMissing),
       event: result.event,
+      isCorrect: passed,
+      gradingSource: graded.gradingSource,
       recoveryStatus: passed
         ? recoveryLifecycleService.RECOVERY_STATES.GUIDED_RETRY_PASSED
         : recoveryLifecycleService.RECOVERY_STATES.NEEDS_REVIEW,
@@ -5174,7 +5168,9 @@ app.post("/api/recovery/guided-retry", authMiddleware, async (req, res) => {
     });
   } catch (err) {
     console.error("POST /api/recovery/guided-retry error:", err);
-    return res.status(500).json({ error: "Failed to record guided retry" });
+    return res.status(Number.isInteger(err?.status) ? err.status : 500).json({
+      error: err?.message || "Failed to record guided retry"
+    });
   }
 });
 

@@ -180,18 +180,23 @@ function calculatePerformanceInsights({
     sources.orchestrator = "error";
   }
 
-  // 4. Questions Solved definition: unique answered chapter quiz / PYQ / mock questions (excludes explicit skips & Quick Mocks)
+  // 4. Questions Attempted definition: unique answered chapter quiz / PYQ / mock questions (excludes explicit skips & Quick Mocks)
+  // JSON field `questionsSolved` is retained alongside `questionsAttempted` for backward API compatibility.
   const isAnsweredRow = (q) => q && q.question_id && q.selected_answer !== null && q.selected_answer !== undefined && Number(q.selected_answer) >= 0;
-  const uniqueSlsQuestions = new Set(questionAttempts.filter(isAnsweredRow).map(q => `${q.chapter_id || 'ch'}_${q.question_id}`));
-  const uniqueMockQuestions = new Set(mockQuestionAttempts.filter(q => isAnsweredRow(q) && !isQuickMockId(q.mock_id)).map(q => `${q.mock_id || q.mock_title || 'mock'}_${q.question_id}`));
+  const answeredSlsRows = questionAttempts.filter(isAnsweredRow);
+  const answeredMockRows = mockQuestionAttempts.filter(q => isAnsweredRow(q) && !isQuickMockId(q.mock_id));
+  const uniqueSlsQuestions = new Set(answeredSlsRows.map(q => `${q.chapter_id || 'ch'}_${q.question_id}`));
+  const uniqueMockQuestions = new Set(answeredMockRows.map(q => `${q.mock_id || q.mock_title || 'mock'}_${q.question_id}`));
   const questionsSolved = uniqueSlsQuestions.size + uniqueMockQuestions.size;
 
   const uniqueSlsSeenQuestions = new Set(questionAttempts.filter(q => q && q.question_id).map(q => `${q.chapter_id || 'ch'}_${q.question_id}`));
   const uniqueMockSeenQuestions = new Set(mockQuestionAttempts.filter(q => q && q.question_id && !isQuickMockId(q.mock_id)).map(q => `${q.mock_id || q.mock_title || 'mock'}_${q.question_id}`));
   const uniqueQuestionsSeen = uniqueSlsSeenQuestions.size + uniqueMockSeenQuestions.size;
-  const totalAnsweredResponses =
-    questionAttempts.filter(isAnsweredRow).length +
-    mockQuestionAttempts.filter(q => isAnsweredRow(q) && !isQuickMockId(q.mock_id)).length;
+  const totalAnsweredResponses = answeredSlsRows.length + answeredMockRows.length;
+  const correctAnswers = answeredSlsRows.filter(q => q.is_correct === true).length + answeredMockRows.filter(q => q.is_correct === true).length;
+  const incorrectAnswers = Math.max(0, totalAnsweredResponses - correctAnswers);
+  const skippedQuestions = Math.max(0, uniqueQuestionsSeen - questionsSolved);
+  const coveragePct = uniqueQuestionsSeen > 0 ? Math.round((questionsSolved / uniqueQuestionsSeen) * 100) : 0;
   const pyqSummary = buildCanonicalPyqSummary({
     mockResults: pyqResults,
     mockQuestionAttempts,
@@ -776,8 +781,13 @@ function calculatePerformanceInsights({
       readiness: readinessScore,
       readinessState,
       questionsSolved,
+      questionsAttempted: questionsSolved,
       uniqueQuestionsAnswered: questionsSolved,
       uniqueQuestionsSeen,
+      skippedQuestions,
+      coveragePct,
+      correctAnswers,
+      incorrectAnswers,
       totalAnsweredResponses,
       distinctQuestionsAttempted: slsAnalyticsRes?.analytics?.overall?.distinctQuestionsAttempted ?? questionsSolved,
       totalResponses: slsAnalyticsRes?.analytics?.overall?.totalQuestionsAttempted ?? 0,

@@ -327,6 +327,17 @@ export function validateCatalogueSync(errList = []) {
     }
   }
 
+  // 2c. Verify backend/data/mockPapersAnswerKey.json exists and covers all full mock papers
+  const answerKeyPath = path.join(ROOT, 'backend', 'data', 'mockPapersAnswerKey.json');
+  if (!fs.existsSync(answerKeyPath)) {
+    errList.push(`[CatalogueSync] Missing server answer key snapshot: ${answerKeyPath} — run: node scripts/sync_server_answer_keys.mjs`);
+  } else {
+    const keyData = JSON.parse(fs.readFileSync(answerKeyPath, 'utf8'));
+    if (Number(keyData.paperCount) !== Number(backendStats.fullMocks.totalPapers)) {
+      errList.push(`[CatalogueSync] backend/data/mockPapersAnswerKey.json paperCount (${keyData.paperCount}) != fullMocks.totalPapers (${backendStats.fullMocks.totalPapers}) — run: node scripts/sync_server_answer_keys.mjs`);
+    }
+  }
+
   // 3. Guard public HTML marketing surfaces against stale inflated / contradictory counts
   const htmlChecks = [
     {

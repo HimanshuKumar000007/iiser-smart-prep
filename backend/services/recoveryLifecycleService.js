@@ -105,7 +105,9 @@ function loadFreeAndPracticeBanks() {
   const fullMockQuestionIdsByMockKey = new Map();
   try {
     const mockDir = path.join(__dirname, "../../frontend/src/data/mockTests");
-    const files = fs.readdirSync(mockDir).filter((f) => /^iat_full_\d+\.json$/.test(f)).sort();
+    const files = fs.existsSync(mockDir)
+      ? fs.readdirSync(mockDir).filter((f) => /^iat_full_\d+\.json$/.test(f)).sort()
+      : [];
     for (const file of files) {
       const matchNum = Number(file.match(/\d+/)[0]);
       const data = JSON.parse(fs.readFileSync(path.join(mockDir, file), "utf8"));
@@ -122,7 +124,28 @@ function loadFreeAndPracticeBanks() {
       fullMocks.push({ file, mockNum: matchNum, prefix, isFree: matchNum === 1, questions: qs });
     }
   } catch {
-    // ignore if mockTests unavailable
+    // Fallback below when frontend source tree is absent (e.g. Railway backend-only deploy)
+  }
+
+  if (fullMocks.length === 0) {
+    try {
+      const keyBundle = require("../data/mockPapersAnswerKey.json");
+      const papers = keyBundle?.papers || {};
+      for (const [testId, paper] of Object.entries(papers).sort(([a], [b]) => a.localeCompare(b))) {
+        const matchNum = Number((testId.match(/\d+/) || [0])[0]);
+        if (!matchNum) continue;
+        const prefix = `iat_full_${String(matchNum).padStart(2, "0")}`;
+        const qs = Object.values(paper?.questions || {});
+        const idList = qs
+          .filter((q) => q && q.id !== undefined && q.id !== null)
+          .map((q) => `${prefix}::${q.id}`);
+        fullMockQuestionIdsByMockKey.set(prefix.toUpperCase(), idList);
+        fullMockQuestionIdsByMockKey.set(prefix.toLowerCase(), idList);
+        fullMocks.push({ file: `${prefix}.json`, mockNum: matchNum, prefix, isFree: matchNum === 1, questions: qs });
+      }
+    } catch {
+      // ignore if answer key bundle also unavailable
+    }
   }
 
   let quickQuestions = {};
@@ -164,10 +187,12 @@ function loadFreeAndPracticeBanks() {
     for (const q of fm.questions) {
       if (!q || q.id === undefined || q.id === null) continue;
       const fullId = `${fm.prefix}::${q.id}`;
-      const stemHash = hashStemFingerprint(q.question);
-      stemHashByQuestionId.set(fullId, stemHash);
-      if (fm.mockNum === 1) {
-        stemHashByQuestionId.set(String(q.id), stemHash);
+      const stemHash = q.question ? hashStemFingerprint(q.question) : (q.stemHash || "");
+      if (stemHash) {
+        stemHashByQuestionId.set(fullId, stemHash);
+        if (fm.mockNum === 1) {
+          stemHashByQuestionId.set(String(q.id), stemHash);
+        }
       }
       questionById.set(fullId, {
         ...q,
@@ -997,6 +1022,102 @@ function gradeIndependentRecoveryQuestion({
   };
 }
 
+async function gradeGuidedRetryQuestion({
+  supabase,
+  userId,
+  chapterId,
+  sourceAssessmentId,
+  sourceQuestionId,
+  selectedAnswer,
+} = {}) {
+  const sel = Number(selectedAnswer);
+  if (!Number.isInteger(sel) || sel < 0 || sel > 3) {
+    const err = new Error("Valid selectedAnswer (0-3) is required for guided retry.");
+    err.status = 400;
+    throw err;
+  }
+
+  let authoritativeCorrect = null;
+  let gradingSource = null;
+
+  if (sourceQuestionId !== undefined && sourceQuestionId !== null) {
+    const q = lookupRecoveryQuestionById(String(sourceQuestionId));
+    if (q && Number.isInteger(q.correct)) {
+      authoritativeCorrect = q.correct;
+      gradingSource = q.sourceType || "server_bank";
+    }
+  }
+
+  if (authoritativeCorrect === null && chapterId && sourceQuestionId !== undefined && sourceQuestionId !== null) {
+    try {
+      const chapterCatalog = require("../data/chapterQuizCatalog.json");
+      const normChap = String(chapterId).replace(/^lesson_/, "").trim();
+      const qEntry = chapterCatalog?.[normChap]?.questions?.[String(sourceQuestionId)];
+      if (qEntry && Number.isInteger(qEntry.correctAnswerIndex)) {
+        authoritativeCorrect = qEntry.correctAnswerIndex;
+        gradingSource = "chapter_quiz_catalog";
+      }
+    } catch {
+      // Ignore if catalog absent
+    }
+  }
+
+  if (authoritativeCorrect === null && supabase && userId && sourceQuestionId !== undefined && sourceQuestionId !== null) {
+    try {
+      let mockQ = supabase
+        .from("mock_question_attempts")
+        .select("correct_answer")
+        .eq("user_id", userId)
+        .eq("question_id", Number.isFinite(Number(sourceQuestionId)) ? Number(sourceQuestionId) : String(sourceQuestionId));
+      if (sourceAssessmentId) {
+        mockQ = mockQ.eq("mock_result_id", sourceAssessmentId);
+      }
+      const { data: mockRows } = await mockQ.limit(1);
+      const firstMock = Array.isArray(mockRows) ? mockRows[0] : mockRows;
+      if (firstMock && Number.isInteger(firstMock.correct_answer)) {
+        authoritativeCorrect = firstMock.correct_answer;
+        gradingSource = "recorded_mock_attempt";
+      }
+    } catch {
+      // Non-fatal
+    }
+  }
+
+  if (authoritativeCorrect === null && supabase && userId && sourceQuestionId !== undefined && sourceQuestionId !== null) {
+    try {
+      let quizQ = supabase
+        .from("question_attempts")
+        .select("correct_answer")
+        .eq("user_id", userId)
+        .eq("question_id", String(sourceQuestionId));
+      if (chapterId) {
+        quizQ = quizQ.eq("chapter_id", String(chapterId).replace(/^lesson_/, "").trim());
+      }
+      const { data: quizRows } = await quizQ.limit(1);
+      const firstQuiz = Array.isArray(quizRows) ? quizRows[0] : quizRows;
+      if (firstQuiz && Number.isInteger(firstQuiz.correct_answer)) {
+        authoritativeCorrect = firstQuiz.correct_answer;
+        gradingSource = "recorded_quiz_attempt";
+      }
+    } catch {
+      // Non-fatal
+    }
+  }
+
+  if (authoritativeCorrect === null) {
+    const err = new Error("Unable to verify guided retry answer key on server.");
+    err.status = 400;
+    throw err;
+  }
+
+  return {
+    selectedAnswer: sel,
+    correctAnswer: authoritativeCorrect,
+    isCorrect: sel === authoritativeCorrect,
+    gradingSource,
+  };
+}
+
 module.exports = {
   RECOVERY_STATES,
   RECOVERY_STATE_LABELS,
@@ -1015,5 +1136,6 @@ module.exports = {
   findIndependentRecoveryQuestion,
   lookupRecoveryQuestionById,
   gradeIndependentRecoveryQuestion,
+  gradeGuidedRetryQuestion,
   isFreeLesson,
 };

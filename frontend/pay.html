@@ -5,61 +5,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-    <title>Pay Test</title>
-
-    <!-- Favicon Setup -->
-    <link rel="icon" href="/favicon.ico">
-    <link rel="icon" href="/favicon-96x96.png" type="image/png">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <link rel="manifest" href="/site.webmanifest">
-    <meta name="theme-color" content="#000000">
-
-    <!-- Google Analytics -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-WHHM4FTNHG"></script>
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag() { dataLayer.push(arguments); }
-        gtag('js', new Date());
-        gtag('config', 'G-WHHM4FTNHG');
-    </script>
+    <title>Redirecting — IISER SmartPrep</title>
+    <meta http-equiv="refresh" content="0;url=/mock_test/full_mock_test_homepage.html">
 </head>
-
 <body>
-    <button onclick="pay()">Pay ₹1</button>
-
-    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-    <script src="/config.js"></script>
-    <script src="/assets/js/mixpanel-tracker.js"></script>
-    <script>
-        async function pay() {
-            const res = await fetch("https://api.iisersmartprep.space/api/create-order", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                }
-            });
-
-            const data = await res.json();
-            console.log("ORDER DATA:", data);
-
-            const options = {
-                key: data.key,
-                amount: data.amount,
-                currency: data.currency,
-                order_id: data.order_id,
-                name: "IISER Smart Prep",
-                description: "Pro Plan",
-
-                handler: function (response) {
-                    alert("Payment successful 🎉");
-                }
-            };
-
-            const rzp = new Razorpay(options);
-            rzp.open();
-        }
-    </script>
+    <script>window.location.replace('/mock_test/full_mock_test_homepage.html');</script>
+    <p>Redirecting to <a href="/mock_test/full_mock_test_homepage.html">IISER SmartPrep Pro Pass</a>...</p>
 </body>
-
 </html>

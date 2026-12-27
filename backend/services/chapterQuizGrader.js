@@ -29,6 +29,7 @@ function gradeChapterQuizQuestions({
 } = {}) {
   const normalizedChapter = String(chapterId || "").replace(/^lesson_/, "").trim();
   const chapterCatalog = catalog?.[normalizedChapter]?.questions || {};
+  const hasAuthoritativeChapterBank = Object.keys(chapterCatalog).length > 0;
 
   let correctCount = 0;
   let wrongCount = 0;
@@ -38,6 +39,11 @@ function gradeChapterQuizQuestions({
 
   const gradedQuestions = (Array.isArray(questions) ? questions : []).map((q, i) => {
     const catalogEntry = q?.question_id ? chapterCatalog[q.question_id] : null;
+    if (hasAuthoritativeChapterBank && !catalogEntry) {
+      const err = new Error(`Unknown question_id "${q?.question_id}" for chapter "${normalizedChapter}"`);
+      err.status = 400;
+      throw err;
+    }
     const clientCorrectIdx = q?.correctAnswerIndex;
     const authoritativeCorrectIdx =
       catalogEntry && Number.isInteger(catalogEntry.correctAnswerIndex)

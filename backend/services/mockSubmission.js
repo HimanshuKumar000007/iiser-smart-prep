@@ -64,9 +64,15 @@ async function submitMock(userId, payload) {
       throw { status: 400, message: `Invalid correctAnswer index for question ${ans.questionId}: must be between 0 and 3` };
     }
 
+    if (startedAt && completedAt && !isNaN(Date.parse(startedAt)) && !isNaN(Date.parse(completedAt))) {
+      if (new Date(completedAt) < new Date(startedAt)) {
+        throw { status: 400, message: "completedAt cannot be earlier than startedAt" };
+      }
+    }
+
     // Validate selectedAnswer format
     if (ans.selectedAnswer !== undefined && ans.selectedAnswer !== null) {
-      if (typeof ans.selectedAnswer !== "number" || ans.selectedAnswer < -1) {
+      if (typeof ans.selectedAnswer !== "number" || !Number.isInteger(ans.selectedAnswer) || ans.selectedAnswer < -1 || ans.selectedAnswer > 3) {
         throw { status: 400, message: `Invalid selectedAnswer for question ${ans.questionId}` };
       }
     }
@@ -91,6 +97,9 @@ async function submitMock(userId, payload) {
     if (parentErr) throw parentErr;
 
     if (existingParent) {
+      if (existingParent.user_id !== userId || existingParent.mock_id !== mockId) {
+        throw { status: 409, message: "This submission ID is already in use." };
+      }
       const correct = existingParent.correct;
       const wrong = existingParent.wrong;
       const skipped = existingParent.skipped;

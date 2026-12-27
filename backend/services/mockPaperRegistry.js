@@ -11,6 +11,7 @@ const path = require("path");
 const { normalizeChapterId, normalizeTopicId, isSkippedSelection } = require("./assessmentClassifier");
 
 const MOCK_TESTS_DIR = path.join(__dirname, "../../frontend/src/data/mockTests");
+const SERVER_ANSWER_KEY_PATH = path.join(__dirname, "../data/mockPapersAnswerKey.json");
 const VERSIONS_PATH = path.join(__dirname, "../data/mockQuestionVersions.json");
 
 let cachedPapersById = null;
@@ -42,30 +43,53 @@ function loadVersionRegistry() {
 function loadAllPapers() {
   if (cachedPapersById) return cachedPapersById;
   cachedPapersById = new Map();
-  if (!fs.existsSync(MOCK_TESTS_DIR)) return cachedPapersById;
-
-  const files = fs.readdirSync(MOCK_TESTS_DIR).filter((f) => /^iat_full_\d+\.json$/i.test(f));
-  for (const file of files) {
-    try {
-      const raw = JSON.parse(fs.readFileSync(path.join(MOCK_TESTS_DIR, file), "utf8"));
-      const paperId = canonicalMockKey(raw.testId || file.replace(/\.json$/i, ""));
-      const questions = Array.isArray(raw) ? raw : (raw.questions || []);
-      const qMap = new Map();
-      for (const q of questions) {
-        if (q && q.id !== undefined && q.id !== null) {
-          qMap.set(String(q.id), q);
+  if (fs.existsSync(MOCK_TESTS_DIR)) {
+    const files = fs.readdirSync(MOCK_TESTS_DIR).filter((f) => /^iat_full_\d+\.json$/i.test(f));
+    for (const file of files) {
+      try {
+        const raw = JSON.parse(fs.readFileSync(path.join(MOCK_TESTS_DIR, file), "utf8"));
+        const paperId = canonicalMockKey(raw.testId || file.replace(/\.json$/i, ""));
+        const questions = Array.isArray(raw) ? raw : (raw.questions || []);
+        const qMap = new Map();
+        for (const q of questions) {
+          if (q && q.id !== undefined && q.id !== null) {
+            qMap.set(String(q.id), q);
+          }
         }
+        cachedPapersById.set(paperId, {
+          testId: paperId,
+          paperVersion: raw.paperVersion || "v1",
+          duration: raw.duration || 180,
+          totalMarks: raw.totalMarks || questions.length * 4,
+          questions,
+          questionsById: qMap,
+        });
+      } catch (err) {
+        console.error(`[mockPaperRegistry] Failed reading ${file}:`, err.message);
       }
-      cachedPapersById.set(paperId, {
-        testId: paperId,
-        paperVersion: raw.paperVersion || "v1",
-        duration: raw.duration || 180,
-        totalMarks: raw.totalMarks || questions.length * 4,
-        questions,
-        questionsById: qMap,
-      });
+    }
+    if (cachedPapersById.size > 0) return cachedPapersById;
+  }
+
+  // Fallback for backend-only deployments (e.g. Railway without sibling frontend/ directory)
+  if (fs.existsSync(SERVER_ANSWER_KEY_PATH)) {
+    try {
+      const serverSnap = JSON.parse(fs.readFileSync(SERVER_ANSWER_KEY_PATH, "utf8"));
+      for (const [paperKey, paperObj] of Object.entries(serverSnap?.papers || {})) {
+        const canonicalId = canonicalMockKey(paperKey);
+        const qObj = paperObj?.questions || {};
+        const qMap = new Map(Object.entries(qObj));
+        cachedPapersById.set(canonicalId, {
+          testId: canonicalId,
+          paperVersion: paperObj.paperVersion || "v1",
+          duration: paperObj.duration || 180,
+          totalMarks: paperObj.totalMarks || qMap.size * 4,
+          questions: Array.from(qMap.values()),
+          questionsById: qMap,
+        });
+      }
     } catch (err) {
-      console.error(`[mockPaperRegistry] Failed reading ${file}:`, err.message);
+      console.error("[mockPaperRegistry] Failed reading server answer key snapshot:", err.message);
     }
   }
   return cachedPapersById;
@@ -91,6 +115,11 @@ function resolveAuthoritativeMockAnswer(mockId, rawAnswer, fallbackIndex = 0) {
   const paper = getPaperSpec(mockId);
   const qKey = String(rawAnswer?.questionId ?? rawAnswer?.question_id ?? "");
   const qSpec = paper ? paper.questionsById.get(qKey) : null;
+  if (paper && !qSpec) {
+    const err = new Error(`Question ${qKey} does not exist in authoritative paper ${paper.testId}`);
+    err.status = 400;
+    throw err;
+  }
   const versionMeta = paper ? getQuestionVersionMetadata(paper.testId, qKey) : null;
 
   const selectedAnswer = rawAnswer?.selectedAnswer !== undefined

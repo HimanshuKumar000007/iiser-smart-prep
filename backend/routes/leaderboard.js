@@ -2,9 +2,11 @@ const express = require('express');
 const { createClient } = require('@supabase/supabase-js');
 const router = express.Router();
 
+const { verifyAuthJwt } = require('../services/authSecurityService');
+
 const supabase = createClient(
   process.env.SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_KEY
+  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY
 );
 
 // GET /api/leaderboard/:period
@@ -32,18 +34,18 @@ router.get('/api/leaderboard/:period', async (req, res) => {
 
       if (error) throw error;
 
-      // Get user names
+      // Get public display names only (never select or expose student emails)
       const userIds = stats.map(s => s.user_id);
       const { data: users } = await supabase
         .from('users')
-        .select('id, name, email')
+        .select('id, name')
         .in('id', userIds);
 
-      leaderboard = stats.map(stat => {
+      leaderboard = stats.map((stat, idx) => {
         const user = users?.find(u => u.id === stat.user_id);
         return {
-          user_id: stat.user_id,
-          name: user?.name || user?.email?.split('@')[0] || 'Anonymous',
+          rank: idx + 1,
+          name: user?.name || 'IAT Aspirant',
           best_score: stat.best_score,
           accuracy: Math.round(stat.avg_score || 0),
           attempts: stat.total_mocks
@@ -76,26 +78,26 @@ router.get('/api/leaderboard/:period', async (req, res) => {
         }
       });
 
-      // Get user names
+      // Get public display names only (never select or expose student emails)
       const userIds = Object.keys(userScores);
       const { data: users } = await supabase
         .from('users')
-        .select('id, name, email')
+        .select('id, name')
         .in('id', userIds);
 
       leaderboard = userIds
         .map(uid => {
           const user = users?.find(u => u.id === uid);
           return {
-            user_id: uid,
-            name: user?.name || user?.email?.split('@')[0] || 'Anonymous',
+            name: user?.name || 'IAT Aspirant',
             best_score: userScores[uid],
             accuracy: 0, // Would need to calculate from mock_results
             attempts: 0 // Would need to count from mock_results
           };
         })
         .sort((a, b) => b.best_score - a.best_score)
-        .slice(0, limit);
+        .slice(0, limit)
+        .map((entry, idx) => ({ rank: idx + 1, ...entry }));
     }
 
     res.json({ data: leaderboard, success: true });
@@ -106,10 +108,24 @@ router.get('/api/leaderboard/:period', async (req, res) => {
 });
 
 // GET /api/leaderboard/user-rank/:userId
-// Returns user's rank, score, and percentile
+// Returns authenticated student's own rank, score, and percentile
 router.get('/api/leaderboard/user-rank/:userId', async (req, res) => {
   try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+    let decoded;
+    try {
+      decoded = verifyAuthJwt(authHeader.split(' ')[1]);
+    } catch {
+      return res.status(401).json({ error: 'Invalid or expired token' });
+    }
+    const authUserId = decoded.id || decoded.userId;
     const { userId } = req.params;
+    if (!authUserId || String(authUserId) !== String(userId)) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
     const { period = 'all' } = req.query;
 
     let userRankData = null;
@@ -211,11 +227,11 @@ router.get('/api/leaderboard/user-rank/:userId', async (req, res) => {
     // Get user name
     const { data: userData } = await supabase
       .from('users')
-      .select('name, email')
+      .select('name')
       .eq('id', userId)
       .single();
 
-    const userName = userData?.name || userData?.email?.split('@')[0] || 'You';
+    const userName = userData?.name || 'You';
 
     res.json({
       data: {

@@ -220,14 +220,19 @@ function buildCanonicalPyqSummary({
 
   return {
     summary: {
-      // Standardised definitions: solved === unique answered PYQs (excluding skipped)
+      // Standardised terminology: attempted (correct + incorrect, excluding skipped) vs solved/correct
       questionsSolved: questionsAnswered,
+      questionsAttempted: questionsAnswered,
       questionsAnswered,
+      correctAnswers: sessionEvents.reduce((sum, s) => sum + (s.correctCount || 0), 0),
+      incorrectAnswers: sessionEvents.reduce((sum, s) => sum + (s.wrongCount || 0), 0),
+      skippedQuestions: sessionEvents.reduce((sum, s) => sum + (s.skippedCount || 0), 0),
       uniqueQuestionsSeen,
       questionsSeen: uniqueQuestionsSeen,
       totalAnsweredResponses,
       totalResponses: pyqAttempts.length,
       questionsSkippedOnly: Math.max(0, uniqueQuestionsSeen - questionsAnswered),
+      coveragePct: uniqueQuestionsSeen > 0 ? Math.round((questionsAnswered / uniqueQuestionsSeen) * 100) : 0,
       accuracy,
       yearsAttempted: answeredYearSet.size,
       strongestSubject,

@@ -131,7 +131,7 @@ export function PYQHub({ route, entitlement, onNavigate, nextAction }: Props) {
           </svg><strong>{data?.accuracy ?? '—'}</strong></div>
           <div><h2>PYQ accuracy</h2><p>{loading ? 'Syncing…' : 'Answered only'}</p></div>
         </div>
-        <dl><div><dt>Questions solved</dt><dd>{data?.questionsAnswered ?? '—'}{data && data.uniqueQuestionsSeen !== data.questionsAnswered ? <small> · {data.uniqueQuestionsSeen} seen</small> : null}</dd></div>
+        <dl><div><dt>Questions attempted</dt><dd>{data?.questionsAnswered ?? '—'}{data && data.uniqueQuestionsSeen !== data.questionsAnswered ? <small> · {data.uniqueQuestionsSeen} seen</small> : null}</dd></div>
           <div><dt>Years tried</dt><dd>{data?.yearsAttempted ?? '—'}<small> / {years.length}</small></dd></div></dl>
       </section>
     </div>

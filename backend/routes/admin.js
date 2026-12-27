@@ -1,7 +1,21 @@
 const express = require('express');
 const router = express.Router();
-const jwt = require('jsonwebtoken');
 const { createClient } = require('@supabase/supabase-js');
+const {
+  verifyAuthJwt,
+  signSessionJwt,
+  constantTimeSecretMatch,
+  createBoundedRateLimiter,
+  resolveClientIp,
+} = require('../services/authSecurityService');
+
+const adminAuthRateLimiter = createBoundedRateLimiter({
+  name: 'admin_auth',
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 15,
+  keyFn: (req) => [resolveClientIp(req)],
+  message: 'Too many admin authentication attempts. Please try again later.',
+});
 
 // Isolated Supabase Client using backend service-role credentials
 const supabase = createClient(
@@ -27,15 +41,15 @@ function adminAuthMiddleware(req, res, next) {
 
   const token = parts[1];
 
-  // Direct secret support for automated scripting / emergency access
-  if (process.env.ADMIN_SECRET && token === process.env.ADMIN_SECRET) {
+  // Direct secret support for automated scripting / emergency access (timing-safe)
+  if (process.env.ADMIN_SECRET && constantTimeSecretMatch(token, process.env.ADMIN_SECRET)) {
     req.admin = { role: 'admin', type: 'secret_key' };
     return next();
   }
 
   // Verify Admin JWT
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    const payload = verifyAuthJwt(token);
     if (payload.role !== 'admin' || payload.scope !== 'smartprep_admin') {
       return res.status(403).json({ error: 'Insufficient admin privileges' });
     }
@@ -49,29 +63,28 @@ function adminAuthMiddleware(req, res, next) {
 // ------------------------------------------------------------------
 // 🔑 ADMIN AUTH: LOGIN
 // ------------------------------------------------------------------
-router.post('/auth/login', async (req, res) => {
+router.post('/auth/login', adminAuthRateLimiter, async (req, res) => {
   try {
-    const { secretKey } = req.body;
+    const { secretKey } = req.body || {};
     const expectedSecret = process.env.ADMIN_SECRET;
 
-    if (!expectedSecret) {
+    if (!expectedSecret || !expectedSecret.trim()) {
       console.error('[Admin Auth] ADMIN_SECRET is not configured in backend environment.');
       return res.status(500).json({ error: 'Admin authentication is temporarily misconfigured.' });
     }
 
-    if (!secretKey || secretKey.trim() !== expectedSecret.trim()) {
+    if (!constantTimeSecretMatch(secretKey, expectedSecret)) {
       return res.status(401).json({ error: 'Invalid admin credentials' });
     }
 
     // Issue short-lived admin token (12 hours)
-    const adminToken = jwt.sign(
+    const adminToken = signSessionJwt(
       {
         role: 'admin',
         scope: 'smartprep_admin',
         authenticatedAt: new Date().toISOString()
       },
-      process.env.JWT_SECRET,
-      { expiresIn: '12h' }
+      '12h'
     );
 
     res.json({
@@ -706,15 +719,30 @@ router.post('/set-plan', adminAuthMiddleware, async (req, res) => {
       expiryDate = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString();
     }
 
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('users')
       .update({
         plan: isPro ? 'PRO' : 'FREE',
         is_pro: isPro,
-        plan_expiry: expiryDate
+        plan_expiry: expiryDate,
+        entitlement_source: isPro ? 'admin_grant' : 'free',
       })
       .eq('email', email.trim().toLowerCase())
       .select('email, plan, is_pro, plan_expiry');
+
+    if (error && /entitlement_source/i.test(String(error.message || ''))) {
+      const retry = await supabase
+        .from('users')
+        .update({
+          plan: isPro ? 'PRO' : 'FREE',
+          is_pro: isPro,
+          plan_expiry: expiryDate,
+        })
+        .eq('email', email.trim().toLowerCase())
+        .select('email, plan, is_pro, plan_expiry');
+      data = retry.data;
+      error = retry.error;
+    }
 
     if (error) throw error;
 
