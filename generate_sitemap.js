@@ -5,8 +5,15 @@ const { execFileSync } = require('child_process');
 const base = 'https://iisersmartprep.space';
 const today = new Date().toISOString().split('T')[0];
 
-// Commits from bulk metadata/canonical sweeps that touched many unchanged files at once
-const BULK_SWEEP_COMMITS = new Set(['8cc0c220', '2470f07f', 'e8ed8dd0']);
+// Commits from bulk metadata/canonical/link-cleanup sweeps that touched many unchanged files at once
+const BULK_SWEEP_COMMITS = new Set([
+  '8cc0c220',
+  '2470f07f',
+  'e8ed8dd0',
+  '706bde0a',
+  '0da714bb',
+  '96294aa7',
+]);
 
 const corePages = [
   { loc: '/', priority: '1.0', changefreq: 'daily' },
@@ -127,9 +134,39 @@ function getRealLastMod(filePath) {
   return fs.statSync(filePath).mtime.toISOString().split('T')[0];
 }
 
+function decodeHtmlEntities(str) {
+  return String(str || '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'");
+}
+
+function loadRedirectSources() {
+  const redPath = path.join(__dirname, 'frontend', '_redirects');
+  if (!fs.existsSync(redPath)) return new Set();
+  const sources = new Set();
+  for (const raw of fs.readFileSync(redPath, 'utf8').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const [src] = line.split(/\s+/);
+    if (src && !src.includes('*')) sources.add(src);
+  }
+  return sources;
+}
+
+const redirectSources = loadRedirectSources();
+
 function validatePageForSitemap(page, fullUrl, lastmod) {
   if (/\.html$/i.test(page.loc)) {
     throw new Error(`Sitemap URL must be extensionless, found: ${page.loc}`);
+  }
+  if (/[?#]/.test(page.loc)) {
+    throw new Error(`Sitemap URL must not contain query or hash parameters: ${page.loc}`);
+  }
+  if (redirectSources.has(page.loc)) {
+    throw new Error(`Sitemap URL collides with a _redirects rule: ${page.loc}`);
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(lastmod)) {
     throw new Error(`Invalid lastmod "${lastmod}" for ${page.loc}`);
@@ -148,9 +185,10 @@ function validatePageForSitemap(page, fullUrl, lastmod) {
   const canonicalMatch =
     html.match(/<link\s+[^>]*rel=["']canonical["'][^>]*href=["']([^"']+)["']/i) ||
     html.match(/<link\s+[^>]*href=["']([^"']+)["'][^>]*rel=["']canonical["']/i);
-  if (!canonicalMatch || canonicalMatch[1] !== fullUrl) {
+  const decodedCanonical = canonicalMatch ? decodeHtmlEntities(canonicalMatch[1].trim()) : 'MISSING';
+  if (decodedCanonical !== fullUrl) {
     throw new Error(
-      `Canonical mismatch for ${page.loc}: expected "${fullUrl}", got "${canonicalMatch ? canonicalMatch[1] : 'MISSING'}"`
+      `Canonical mismatch for ${page.loc}: expected "${fullUrl}", got "${decodedCanonical}"`
     );
   }
 }
@@ -175,8 +213,6 @@ allPages.forEach(p => {
   xml += '  <url>\n';
   xml += '    <loc>' + escapeXml(fullUrl) + '</loc>\n';
   xml += '    <lastmod>' + lastmod + '</lastmod>\n';
-  xml += '    <priority>' + p.priority + '</priority>\n';
-  xml += '    <changefreq>' + p.changefreq + '</changefreq>\n';
   xml += '  </url>\n\n';
 });
 

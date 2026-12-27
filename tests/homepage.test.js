@@ -11,7 +11,7 @@ const js = read('assets/js/homepage.js');
 
 test('Homepage retains the recovery title, description, H1, canonical and indexability', () => {
   assert.ok(html.includes('<title>IISER IAT 2027 Preparation | Mock Tests, PYQs &amp; Study Plans</title>'));
-  assert.ok(html.includes('<meta name="description" content="Prepare for IISER IAT 2027 with 45+ full-length mock tests, previous year papers, concept notes, and a personalized study plan."'));
+  assert.ok(html.includes('<meta name="description" content="Prepare for IISER IAT 2027 with 45 full-length mock tests, previous year papers, concept notes, and a personalized study plan."'));
   assert.ok(html.includes('<link rel="canonical" href="https://iisersmartprep.space/"'));
   assert.match(html, /<meta name="robots" content="index, follow,/);
   const headings = [...html.matchAll(/<h1\b[^>]*>(.*?)<\/h1>/gis)];
