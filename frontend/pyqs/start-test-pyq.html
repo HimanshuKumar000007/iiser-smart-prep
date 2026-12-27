@@ -756,7 +756,7 @@
             if (!token) {
                 alert("Please login first");
                 const currentUrl = encodeURIComponent(window.location.href);
-                window.location.href = `../login.html?redirect=${currentUrl}`;
+                window.location.href = `/login?redirect=${currentUrl}`;
                 return;
             }
 
@@ -775,13 +775,13 @@
                         // Session expired
                         // localStorage.removeItem("IAT_TOKEN"); // Don't wipe immediately, maybe just warn?
                         // alert("Session expired. Please login again.");
-                        // window.location.href = '/login.html';
+                        // window.location.href = '/login';
                         // return;
 
                         // Actually, if 401, we shouldn't proceed.
                         localStorage.removeItem("IAT_TOKEN");
                         alert("Session expired. Please login again.");
-                        window.location.href = '/login.html';
+                        window.location.href = '/login';
                         return;
                     }
                     // For other errors (500 etc), we might want to let them thru if it's a free test?
@@ -943,7 +943,7 @@
                 // Auth Check
                 const token = localStorage.getItem("IAT_TOKEN");
                 if (!token) {
-                    window.location.href = '/login.html';
+                    window.location.href = '/login';
                     return;
                 }
 

@@ -10,9 +10,11 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { validateChapterQuizzes } from './validate_chapter_quizzes.mjs';
 
+const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export const FIGURE_STEM_RE = /\b(shown above|shown below|shown in|in the figure|adjacent figure|given figure|following figure|see figure|figure\s+[a-z0-9]|circuit shown|circuit diagram|graph shown|graph above|diagram below|diagram above|diagram shows|given graph|following graph|given diagram|above figure|figure shows|referred diagram|refer to the figure|in the diagram|diagram of|represented in the graph|below shows|image-based|provided below|curves?\s+a\b|shaded\s+(?:surface|region))\b/i;
@@ -277,10 +279,110 @@ export function validateAllBanks() {
   };
 }
 
+export function validateCatalogueSync(errList = []) {
+  const { getCatalogueStats } = require(path.join(ROOT, 'backend', 'services', 'catalogueStatsService.js'));
+  const backendStats = getCatalogueStats({ fresh: true });
+
+  // 1. Verify CONTENT_COMING_SOON quick mock slots never advertise non-zero question counts
+  const qmCatalogPath = path.join(ROOT, 'backend', 'data', 'quickMockCatalog.json');
+  const qmCatalog = JSON.parse(fs.readFileSync(qmCatalogPath, 'utf8'));
+  for (const subj of Object.values(qmCatalog)) {
+    for (const ch of subj.chapters || []) {
+      for (const m of ch.mocks || []) {
+        if ((m.availabilityStatus === 'CONTENT_COMING_SOON' || Number(m.availableQuestionCount || 0) === 0) && Number(m.questionCount || 0) > 0) {
+          errList.push(`[CatalogueSync] ${m.id}: CONTENT_COMING_SOON slot still advertises questionCount=${m.questionCount} instead of 0`);
+        }
+      }
+    }
+  }
+
+  // 2. Verify frontend/src/data/catalogueStats.ts matches live backendStats verbatim
+  const tsStatsPath = path.join(ROOT, 'frontend', 'src', 'data', 'catalogueStats.ts');
+  if (!fs.existsSync(tsStatsPath)) {
+    errList.push(`[CatalogueSync] Missing generated file: ${tsStatsPath}`);
+  } else {
+    const tsContent = fs.readFileSync(tsStatsPath, 'utf8');
+    const match = tsContent.match(/export const CATALOGUE_STATS: CatalogueStats = (\{[\s\S]*\}) as const;/);
+    if (!match) {
+      errList.push('[CatalogueSync] Unable to parse CATALOGUE_STATS JSON payload in frontend/src/data/catalogueStats.ts');
+    } else {
+      const tsStats = JSON.parse(match[1]);
+      if (JSON.stringify(tsStats) !== JSON.stringify(backendStats)) {
+        errList.push('[CatalogueSync] frontend/src/data/catalogueStats.ts is out of sync with backend/services/catalogueStatsService.js — run: node scripts/sync_catalogue_stats.mjs');
+      }
+    }
+  }
+
+  // 3. Guard public HTML marketing surfaces against stale inflated / contradictory counts
+  const htmlChecks = [
+    {
+      file: 'frontend/index.html',
+      forbidden: [/All available sets<\/td>/i, /in every available dashboard chapter/i],
+      required: [
+        new RegExp(`All ${backendStats.fullMocks.totalPapers} full-length IAT mock tests`),
+        new RegExp(`${backendStats.webQuickLibrary.totalDrills} quick`),
+        new RegExp(`${backendStats.dashboardQuickMocks.activeSets} active`),
+        new RegExp(`${backendStats.pyqs.verifiedQuestions} interactive IAT PYQs`),
+      ],
+    },
+    {
+      file: 'frontend/features.html',
+      forbidden: [/600\+/, /420\+ PYQs Free/i],
+      required: [
+        new RegExp(`${backendStats.fullMocks.totalPapers} full-length`),
+        new RegExp(`${backendStats.dashboardQuickMocks.activeSets} active dashboard chapter`),
+        new RegExp(`${backendStats.webQuickLibrary.totalDrills} Quick Library drills`),
+        new RegExp(`${backendStats.smartLessons.totalChapters} interactive`),
+        new RegExp(`${backendStats.pyqs.verifiedQuestions} interactive`),
+      ],
+    },
+    {
+      file: 'frontend/mock_test/full_mock_test_homepage.html',
+      forbidden: [/600\+/],
+      required: [
+        new RegExp(`${backendStats.fullMocks.totalPapers} mock papers`),
+        new RegExp(`${backendStats.dashboardQuickMocks.activeChapters} active`),
+        new RegExp(`${backendStats.pyqs.verifiedQuestions} interactive PYQs`),
+      ],
+    },
+    {
+      file: 'frontend/pyqs/pyq.html',
+      forbidden: [/600\+/, /150\+ Verified PYQs/i, /420\+ PYQs Free/i, /\/login\.html\?/],
+      required: [
+        new RegExp(`${backendStats.pyqs.verifiedQuestions}`),
+        new RegExp(`${backendStats.pyqs.verifiedPapers} verified IAT archive papers|${backendStats.pyqs.verifiedPapers} Official IAT Papers`, 'i'),
+        new RegExp(`${backendStats.pyqs.bySubject.Physics} Verified PYQs`),
+      ],
+    },
+  ];
+
+  for (const check of htmlChecks) {
+    const abs = path.join(ROOT, check.file);
+    if (!fs.existsSync(abs)) {
+      errList.push(`[CatalogueSync] Missing HTML file ${check.file}`);
+      continue;
+    }
+    const content = fs.readFileSync(abs, 'utf8');
+    for (const pat of check.forbidden) {
+      if (pat.test(content)) {
+        errList.push(`[CatalogueSync] ${check.file} still contains stale/forbidden pattern ${pat}`);
+      }
+    }
+    for (const reqPat of check.required) {
+      if (!reqPat.test(content)) {
+        errList.push(`[CatalogueSync] ${check.file} is missing required aligned count matching ${reqPat}`);
+      }
+    }
+  }
+
+  return { errors: errList, backendStats };
+}
+
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {
   const { errors, fullCount, mockFileCount, qmCount, qmSetCount, pyqCount, recCount } = validateAllBanks();
   const chapterQuizRes = await validateChapterQuizzes({ checkCatalogSync: true });
-  const allErrors = [...errors, ...chapterQuizRes.errors];
+  const catSyncRes = validateCatalogueSync([]);
+  const allErrors = [...errors, ...chapterQuizRes.errors, ...catSyncRes.errors];
   if (allErrors.length > 0) {
     console.error(`❌ Question bank validation FAILED with ${allErrors.length} error(s):`);
     for (const err of allErrors.slice(0, 60)) {
@@ -289,6 +391,6 @@ if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === imp
     process.exit(1);
   }
   console.log(
-    `✅ Question bank validation PASSED: ${fullCount} Full Mock Qs (${mockFileCount} papers), ${qmCount} Quick Mock Qs (${qmSetCount} sets), ${pyqCount} PYQs, ${recCount} Recovery Verification Qs, ${chapterQuizRes.totalQuestions} Chapter Quiz Qs (${chapterQuizRes.chapterCount} chapters).`
+    `✅ Question bank validation PASSED: ${fullCount} Full Mock Qs (${mockFileCount} papers), ${qmCount} Quick Mock Qs (${qmSetCount} sets), ${pyqCount} PYQs, ${recCount} Recovery Verification Qs, ${chapterQuizRes.totalQuestions} Chapter Quiz Qs (${chapterQuizRes.chapterCount} chapters), Catalogue Sync OK (${catSyncRes.backendStats.dashboardQuickMocks.activeChapters}/${catSyncRes.backendStats.dashboardQuickMocks.totalSyllabusChapters} QM active chapters, ${catSyncRes.backendStats.webQuickLibrary.totalDrills} library drills).`
   );
 }

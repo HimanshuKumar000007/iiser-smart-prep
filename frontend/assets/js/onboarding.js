@@ -480,7 +480,7 @@ function unlockDashboard() {
   }
 
   // Redirect to login/signup page directly
-  window.location.href = 'login.html?mode=signup&redirect=dashboard-react/index.html';
+  window.location.href = '/login?mode=signup&redirect=dashboard-react/index.html';
 }
 
 // Export to window for global access when bundled as a module

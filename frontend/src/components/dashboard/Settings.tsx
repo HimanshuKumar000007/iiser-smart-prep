@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { currentUser } from '../../data/mockData';
 import { getApiBase } from '../../lib/utils';
+import { CATALOGUE_STATS } from '../../data/catalogueStats';
 import { useTheme, Theme } from '../../context/ThemeContext';
 import { useEntitlement } from '../../hooks/useEntitlement';
 import { Analytics } from '../../lib/analytics';
@@ -477,19 +478,19 @@ export function Settings({ onNavigate }: SettingsProps) {
                 <>
                   <li>
                     <Check size={16} aria-hidden="true" />
-                    <span>All 45 full-length IAT mock tests (180 min · 60 Qs each)</span>
+                    <span>All {CATALOGUE_STATS.fullMocks.totalPapers} full-length IAT mock tests (180 min · 60 Qs each)</span>
                   </li>
                   <li>
                     <Check size={16} aria-hidden="true" />
-                    <span>275 active chapter quick sets &amp; 319 Quick Library drills</span>
+                    <span>{CATALOGUE_STATS.dashboardQuickMocks.activeSets} active chapter quick sets ({CATALOGUE_STATS.dashboardQuickMocks.activeChapters} of {CATALOGUE_STATS.dashboardQuickMocks.totalSyllabusChapters} chapters) &amp; {CATALOGUE_STATS.webQuickLibrary.totalDrills} Quick Library drills</span>
                   </li>
                   <li>
                     <Check size={16} aria-hidden="true" />
-                    <span>420 interactive PYQs (2017–2024) with step solutions</span>
+                    <span>{CATALOGUE_STATS.pyqs.verifiedQuestions} interactive PYQs across {CATALOGUE_STATS.pyqs.verifiedPapers} papers ({CATALOGUE_STATS.pyqs.verifiedYears[0]}–{CATALOGUE_STATS.pyqs.verifiedYears[CATALOGUE_STATS.pyqs.verifiedYears.length - 1]}) with step solutions</span>
                   </li>
                   <li>
                     <Check size={16} aria-hidden="true" />
-                    <span>Complete Smart Lessons, Formula Vault &amp; AI Doubt Solver</span>
+                    <span>All {CATALOGUE_STATS.smartLessons.totalChapters} Smart Lessons chapters, Formula Vault &amp; AI Doubt Solver</span>
                   </li>
                 </>
               ) : (

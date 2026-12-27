@@ -739,7 +739,7 @@
             if (!token) {
                 alert("Please login first");
                 const currentUrl = encodeURIComponent(window.location.href);
-                window.location.href = `../../login.html?redirect=${currentUrl}`;
+                window.location.href = `/login?redirect=${currentUrl}`;
                 return;
             }
 
@@ -754,7 +754,7 @@
                 } else if (res.status === 401) {
                     localStorage.removeItem("IAT_TOKEN");
                     alert("Session expired. Please login again.");
-                    window.location.href = '/login.html';
+                    window.location.href = '/login';
                     return;
                 }
             } catch (err) {

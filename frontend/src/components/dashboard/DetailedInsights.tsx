@@ -640,7 +640,7 @@ export function DetailedInsights(props: Props) {
         ) : (
           fault && !readinessSyncing && <span>{stale && !expired && 'Showing last synced results. '}{fault}</span>
         )}
-        {expired ? <a className="is-link" href="/login.html?redirect=%2Fdashboard-react%2F">Sign in <ArrowRight size={16}/></a> :
+        {expired ? <a className="is-link" href="/login?redirect=%2Fdashboard-react%2F">Sign in <ArrowRight size={16}/></a> :
           <button className="is-link" disabled={busy} onClick={refresh}>
             <RefreshCw size={15}/> {busy ? 'Syncing…' : fault || quizSaveInsightsError ? 'Retry sync' : 'Refresh insights'}
           </button>}

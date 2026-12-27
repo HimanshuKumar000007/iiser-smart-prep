@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { getApiBase } from '../../lib/utils';
 import { getStoredStudentEmail } from '../../lib/studentSession';
+import { CATALOGUE_STATS } from '../../data/catalogueStats';
 import './accountPages.css';
 
 interface FAQItem {
@@ -23,14 +24,16 @@ interface FAQItem {
   a: string;
 }
 
+const { fullMocks, dashboardQuickMocks: qmStats, webQuickLibrary: libStats, pyqs, smartLessons } = CATALOGUE_STATS;
+
 const FAQS: FAQItem[] = [
   {
     q: 'How are IISER SmartPrep mock tests structured?',
-    a: 'SmartPrep provides 45 full-length IAT mocks (60 questions across Physics, Chemistry, Mathematics, and Biology in 180 minutes with +4 / -1 marking), alongside 275 active dashboard chapter quick sets (312 planned across 78 chapters), 319 Quick Library drills (40 mixed + 279 topic tests) and 420 previous-year questions from 2017–2024.',
+    a: `SmartPrep provides ${fullMocks.totalPapers} full-length IAT mocks (60 questions across Physics, Chemistry, Mathematics, and Biology in 180 minutes with +4 / -1 marking), alongside ${qmStats.activeSets} active dashboard chapter quick sets (${qmStats.plannedSetSlots} planned across ${qmStats.totalSyllabusChapters} chapters), ${libStats.totalDrills} Quick Library drills (${libStats.mixedQuickMocks} mixed + ${libStats.chapterDrills} topic tests across ${libStats.chapterCount} chapters) and ${pyqs.verifiedQuestions} previous-year questions across ${pyqs.verifiedPapers} papers (${pyqs.verifiedYears[0]}–${pyqs.verifiedYears[pyqs.verifiedYears.length - 1]}).`,
   },
   {
     q: 'What is included in the Free Plan vs Pro Pass?',
-    a: 'Free accounts include Full Mock 01, Quick Mock Set 1 across 70 active dashboard chapters (plus 18 library drills), the IAT 2017 paper and one Smart Lessons chapter per subject. Upgrading once to the ₹599 Pro Pass unlocks all 45 full-length mocks, all 275 active chapter quick sets & 319 Quick Library drills, 420 interactive PYQs, complete Smart Lessons, and the AI Doubt Solver.',
+    a: `Free accounts include Full Mock 01, Quick Mock Set 1 across ${qmStats.activeChapters} active dashboard chapters (plus ${libStats.freeDrills} library drills), the IAT ${pyqs.verifiedYears[0]} paper and one Smart Lessons chapter per subject. Upgrading once to the ₹599 Pro Pass unlocks all ${fullMocks.totalPapers} full-length mocks, all ${qmStats.activeSets} active chapter quick sets & ${libStats.totalDrills} Quick Library drills, ${pyqs.verifiedQuestions} interactive PYQs, all ${smartLessons.totalChapters} Smart Lessons chapters, and the AI Doubt Solver.`,
   },
   {
     q: 'My payment completed, but Pro access has not updated yet.',

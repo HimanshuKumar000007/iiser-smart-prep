@@ -20,6 +20,7 @@ import {
 import { useEntitlement } from '../../hooks/useEntitlement';
 import { getApiBase } from '../../lib/utils';
 import { Analytics } from '../../lib/analytics';
+import { CATALOGUE_STATS } from '../../data/catalogueStats';
 import './accountPages.css';
 
 interface SubscriptionProps {
@@ -38,19 +39,21 @@ const PRO_PLAN = {
   description: 'Complete access to mocks, past papers, Smart Notes, and AI study support.',
 };
 
+const { fullMocks, dashboardQuickMocks: qmStats, webQuickLibrary: libStats, pyqs, smartLessons } = CATALOGUE_STATS;
+
 const STARTER_FEATURES = [
-  '1 free full-length IAT mock test (Full Mock 01)',
-  'Quick Mock Set 1 across 70 active chapters (plus 18 library drills)',
-  'IAT 2017 paper with all 60 questions',
+  `${fullMocks.freePapers} free full-length IAT mock test (Full Mock 01)`,
+  `Quick Mock Set 1 across ${qmStats.activeChapters} active chapters (plus ${libStats.freeDrills} library drills)`,
+  `IAT ${pyqs.verifiedYears[0]} paper with all ${pyqs.freeQuestions} questions`,
   'Master Formula Sheet across PCMB',
-  'The first Smart Lessons chapter in each of the four subjects',
+  `First starter chapter per subject (${smartLessons.freeStarterChapters} free chapters of ${smartLessons.totalChapters})`,
 ];
 
 const PRO_HIGHLIGHTS = [
-  'All 45 full-length IAT mock tests (180 min · 60 questions)',
-  '275 active chapter sets (312 planned) & 319 Quick Library tests',
-  '420 interactive IAT PYQs across 7 papers (2017–2024)',
-  'Detailed Smart Notes, revision notes & interactive concept maps',
+  `All ${fullMocks.totalPapers} full-length IAT mock tests (180 min · 60 questions)`,
+  `${qmStats.activeSets} active chapter sets (${qmStats.plannedSetSlots} planned across ${qmStats.totalSyllabusChapters} chapters) & ${libStats.totalDrills} Quick Library drills`,
+  `${pyqs.verifiedQuestions} interactive IAT PYQs across ${pyqs.verifiedPapers} papers (${pyqs.verifiedYears[0]}–${pyqs.verifiedYears[pyqs.verifiedYears.length - 1]})`,
+  `Detailed Smart Notes, revision notes & interactive concept maps (${smartLessons.totalChapters} chapters · ${smartLessons.chapterQuizQuestions.toLocaleString()} quiz Qs)`,
   'Exam Readiness Engine, weak-chapter flags & mock score trends',
   'AI Doubt Solver & Smart Coach (30 requests/IP/day UTC shared pool)',
 ];
@@ -58,13 +61,13 @@ const PRO_HIGHLIGHTS = [
 const PRO_PILLARS = [
   {
     title: 'Full & chapter mock suite',
-    desc: '45 full-length tests, 275 active dashboard chapter sets (312 planned across 78 chapters), and 319 Quick Library drills (40 mixed + 279 topic sets).',
+    desc: `${fullMocks.totalPapers} full-length tests, ${qmStats.activeSets} active dashboard chapter sets (${qmStats.plannedSetSlots} planned across ${qmStats.totalSyllabusChapters} chapters), and ${libStats.totalDrills} Quick Library drills (${libStats.mixedQuickMocks} mixed + ${libStats.chapterDrills} topic sets).`,
     tone: 'sky',
     Icon: FileText,
   },
   {
-    title: 'Past IAT papers (2017–2024)',
-    desc: '420 previous-year questions in a timed or chapter-focused practice mode with mark review.',
+    title: `Past IAT papers (${pyqs.verifiedYears[0]}–${pyqs.verifiedYears[pyqs.verifiedYears.length - 1]})`,
+    desc: `${pyqs.verifiedQuestions} previous-year questions across ${pyqs.verifiedPapers} papers in a timed or chapter-focused practice mode with mark review.`,
     tone: 'violet',
     Icon: Clock,
   },
@@ -105,7 +108,7 @@ const PRICING_FAQS = [
   },
   {
     q: 'What does Free Starter already include?',
-    a: 'Every registered student gets Full Mock 01, Quick Mock Set 1 in each available chapter, the IAT 2017 paper, the first Smart Lessons chapter in each subject and the Master Formula Sheet.',
+    a: `Every registered student gets Full Mock 01, Quick Mock Set 1 across ${qmStats.activeChapters} active chapters (plus ${libStats.freeDrills} library drills), the IAT ${pyqs.verifiedYears[0]} paper, the first Smart Lessons chapter in each subject and the Master Formula Sheet.`,
   },
   {
     q: 'What AI limits apply after upgrading?',
@@ -465,9 +468,9 @@ export function Subscription({ returnTo, onNavigate }: SubscriptionProps) {
               <div>
                 <h4>Examination practice</h4>
                 <ul className="ac-feature-list">
-                  <li><Check size={15} aria-hidden="true" /><span>45 full-length IAT mocks (60 questions in 180 minutes)</span></li>
-                  <li><Check size={15} aria-hidden="true" /><span>275 active chapter sets (312 planned) &amp; 319 Quick Library drills (40 mixed + 279 topic)</span></li>
-                  <li><Check size={15} aria-hidden="true" /><span>420 interactive PYQs across 7 past IAT papers</span></li>
+                  <li><Check size={15} aria-hidden="true" /><span>{fullMocks.totalPapers} full-length IAT mocks (60 questions in 180 minutes)</span></li>
+                  <li><Check size={15} aria-hidden="true" /><span>{qmStats.activeSets} active chapter sets ({qmStats.plannedSetSlots} planned) &amp; {libStats.totalDrills} Quick Library drills ({libStats.mixedQuickMocks} mixed + {libStats.chapterDrills} topic)</span></li>
+                  <li><Check size={15} aria-hidden="true" /><span>{pyqs.verifiedQuestions} interactive PYQs across {pyqs.verifiedPapers} past IAT papers</span></li>
                 </ul>
               </div>
               <div>

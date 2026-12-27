@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, ArrowUpRight, ChevronRight, LockKeyhole, RefreshCw, Search, X } from 'lucide-react';
 import { useStudentResource } from '../../hooks/useStudentResource';
+import { CATALOGUE_STATS } from '../../data/catalogueStats';
 import { subjects } from './insightData';
 import { parseChapters, type Chapter } from './mockLibrary';
 import {
@@ -68,14 +69,18 @@ export function QuickMockModal({ subject, select, pro, start, upgrade, initialCh
   }, [initialChapter, data, onHandled, pro]);
   const selected = chapter?.mocks[variant];
   const available = pro || selected?.variant === 1;
+  const qmStats = CATALOGUE_STATS.dashboardQuickMocks;
+  const libStats = CATALOGUE_STATS.webQuickLibrary;
+  const subjectKey = subject as keyof typeof qmStats.bySubjectSyllabusChapters;
+  const subjectSyllabusChapters = qmStats.bySubjectSyllabusChapters[subjectKey] ?? (data?.length ?? 0);
   const chapters = data?.filter(c => c.chapterTitle.toLowerCase().includes(query.toLowerCase().trim())) ?? [];
   const totalSubjectSets = data?.reduce((sum, c) => sum + c.mocks.length, 0) ?? 0;
   return (
     <section className="is-card mc-quick">
       <h2>Quick mocks <span className="mc-count" style={{ marginLeft: 8 }}>Practice only</span></h2>
       <p>
-        Choose a chapter for a 30-minute practice set of 16 questions with instant scoring and solutions (not saved to test history or mastery).
-        {data && ` ${data.length} ${subject} chapters · ${totalSubjectSets} sets (275 active across 78 chapters).`}
+        Choose a chapter for a 30-minute practice set of {qmStats.questionsPerSet} questions with instant scoring and solutions (not saved to test history or mastery).
+        {data && ` ${data.length} active of ${subjectSyllabusChapters} ${subject} chapters · ${totalSubjectSets} sets (${qmStats.activeSets} active across ${qmStats.activeChapters} of ${qmStats.totalSyllabusChapters} syllabus chapters).`}
         {!pro && ' Set 1 is free in every active chapter.'}
       </p>
       <SubjectChoices select={select} subject={subject}/>
@@ -109,7 +114,7 @@ export function QuickMockModal({ subject, select, pro, start, upgrade, initialCh
             {!unlocked && <LockKeyhole size={15}/>}<ChevronRight size={17}/>
           </button>;
         }) : <div className="mc-empty">No matching sets.{query && <button onClick={() => setQuery('')} className="mc-link">Clear search</button>}</div>}
-      <a className="mc-link" href="/mock_test/quick_mock_homepage?filter=misc#library-workspace">Explore 40 mixed &amp; 279 library drills (319)<ArrowUpRight size={16}/></a>
+      <a className="mc-link" href="/mock_test/quick_mock_homepage?filter=misc#library-workspace">Explore {libStats.mixedQuickMocks} mixed &amp; {libStats.chapterDrills} library drills ({libStats.totalDrills})<ArrowUpRight size={16}/></a>
       {chapter && selected && <MockDialog title={chapter.chapterTitle} close={() => { setChapter(undefined); setResolutionNotice(null); }}>
         {resolutionNotice && resolutionNotice.matchType !== 'exact' && (
           <p className="mc-fallback-note" role="note" style={{

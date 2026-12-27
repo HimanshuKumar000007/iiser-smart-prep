@@ -80,6 +80,7 @@ const quickMockCatalog = require('../data/quickMockCatalog.json');
 const quickMockQuestions = require('../data/quickMockQuestions.json');
 const learningCatalog = require('../data/learningCatalog.json');
 const { isFreeQuick } = require('../services/starterAccess');
+const { getCatalogueStats } = require('../services/catalogueStatsService');
 
 function getQuickMockMeta(chapterId) {
   const fromLearning = learningCatalog && learningCatalog[chapterId];
@@ -115,10 +116,12 @@ router.get('/api/quick-mocks/catalog', authMiddleware, async (req, res) => {
     }
 
     const chaptersList = quickMockCatalog[subKey] || [];
+    const catalogStats = getCatalogueStats().dashboardQuickMocks;
     res.json({
       success: true,
       subject,
-      chapters: chaptersList
+      chapters: chaptersList,
+      catalogStats,
     });
   } catch (err) {
     console.error("GET /api/quick-mocks/catalog error:", err);

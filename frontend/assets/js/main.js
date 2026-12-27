@@ -108,7 +108,7 @@
 
             if (!token) {
                 // User not logged in, redirect to login page
-                window.location.href = '/login.html';
+                window.location.href = '/login';
             } else if (plan !== "PRO") {
                 // User logged in but not PRO, scroll to pricing
                 const pricingSection = document.getElementById("pricing");
@@ -129,7 +129,7 @@
 
             if (!token) {
                 // User not logged in, redirect to login page
-                window.location.href = '/login.html';
+                window.location.href = '/login';
             } else if (plan !== "PRO") {
                 // User logged in but not PRO, scroll to pricing
                 const pricingSection = document.getElementById("pricing");

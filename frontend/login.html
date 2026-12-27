@@ -22,12 +22,26 @@
         return fallback;
       }
     }
+    function resolveFinalNavigationUrl(dest) {
+      if (!dest || typeof dest !== 'string') return '/dashboard-react/index.html';
+      if (dest.startsWith('/') || /^https?:\/\//i.test(dest)) return dest;
+      return '/' + dest.replace(/^\/+/, '');
+    }
     window.safeRedirectTarget = safeRedirectTarget;
+    window.resolveFinalNavigationUrl = resolveFinalNavigationUrl;
     (function() {
-      var token = localStorage.getItem('IAT_TOKEN');
+      var token = '';
+      try {
+        token = localStorage.getItem('IAT_TOKEN') || '';
+      } catch (_) {
+        token = '';
+      }
       if (token && token !== 'undefined' && token !== 'null' && token.trim() !== '') {
-        const redirect = new URLSearchParams(window.location.search).get('redirect');
-        window.location.replace(safeRedirectTarget(redirect));
+        var redirect = null;
+        try {
+          redirect = new URLSearchParams(window.location.search).get('redirect');
+        } catch (_) {}
+        window.location.replace(resolveFinalNavigationUrl(safeRedirectTarget(redirect)));
       }
     })();
   </script>
@@ -66,7 +80,8 @@
     gtag('config', 'G-WHHM4FTNHG');
   </script>
 
-  <!-- Mixpanel Analytics -->
+  <!-- Mixpanel Analytics (disable session recording on auth forms) -->
+  <script>window.__SP_DISABLE_SESSION_RECORDING = true;</script>
   <script src="/config.js"></script>
   <script src="/assets/js/mixpanel-tracker.js"></script>
 </head>
@@ -295,7 +310,166 @@
   </footer>
 
   <script>
-    const API_BASE = typeof API_BASE_URL !== 'undefined' ? API_BASE_URL : 'https://api.iisersmartprep.space/api';
+    function resolveSafeApiBase() {
+      try {
+        if (typeof API_BASE_URL === 'string' && API_BASE_URL.trim()) {
+          return API_BASE_URL.trim().replace(/\/+$/, '');
+        }
+        if (window.APP_CONFIG && typeof window.APP_CONFIG.API_BASE_URL === 'string' && window.APP_CONFIG.API_BASE_URL.trim()) {
+          return window.APP_CONFIG.API_BASE_URL.trim().replace(/\/+$/, '');
+        }
+      } catch (_) {}
+      return 'https://api.iisersmartprep.space/api';
+    }
+    const API_BASE = resolveSafeApiBase();
+    const AUTH_REQUEST_TIMEOUT_MS = 12000;
+    const authInFlight = { login: false, signup: false, google: false };
+
+    function parseJsonSafe(rawText) {
+      if (!rawText || typeof rawText !== 'string') return null;
+      try {
+        return JSON.parse(rawText);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function isTransientStatus(status, data) {
+      if (status === 502 || status === 503 || status === 504) return true;
+      if (status >= 500 && status < 600) return true;
+      return Boolean(data && data.retryable === true && status !== 429 && status !== 401 && status !== 400);
+    }
+
+    function buildAuthError(message, { status = 0, retryable = false, code = 'AUTH_ERROR' } = {}) {
+      const err = new Error(message || 'Authentication failed.');
+      err.status = status;
+      err.retryable = Boolean(retryable);
+      err.code = code;
+      return err;
+    }
+
+    function classifyAuthFailure({ status = 0, data = null, err = null } = {}) {
+      if (err && err.name === 'AbortError') {
+        return buildAuthError(
+          'Connection timed out while contacting the authentication server. Please try again.',
+          { status: 0, retryable: true, code: 'TIMEOUT' }
+        );
+      }
+      if (!status) {
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          return buildAuthError(
+            'You appear to be offline. Reconnect to the internet and try again.',
+            { status: 0, retryable: true, code: 'OFFLINE' }
+          );
+        }
+        return buildAuthError(
+          'Network connection was interrupted before the server responded. Please check your connection and try again.',
+          { status: 0, retryable: true, code: 'NETWORK_ERROR' }
+        );
+      }
+      if (status === 429) {
+        return buildAuthError(
+          (data && data.error) || 'Too many login attempts. Please wait a few minutes and try again.',
+          { status, retryable: false, code: 'RATE_LIMITED' }
+        );
+      }
+      if (status === 401 || status === 400 || status === 403 || status === 409 || status === 422) {
+        return buildAuthError(
+          (data && data.error) || 'Invalid credentials or request.',
+          { status, retryable: false, code: 'CLIENT_ERROR' }
+        );
+      }
+      if (isTransientStatus(status, data)) {
+        return buildAuthError(
+          (data && data.error) || 'Authentication service is temporarily unavailable. Please try again in a moment.',
+          { status, retryable: true, code: 'UPSTREAM_UNAVAILABLE' }
+        );
+      }
+      return buildAuthError(
+        (data && data.error) || 'Authentication failed. Please try again.',
+        { status, retryable: false, code: 'HTTP_ERROR' }
+      );
+    }
+
+    async function postAuthWithResilience(endpoint, payload, options = {}) {
+      const idempotent = Boolean(options.idempotent);
+      const maxRetries = idempotent ? Math.min(1, Number(options.maxRetries ?? 1)) : 0;
+      const timeoutMs = Number(options.timeoutMs || AUTH_REQUEST_TIMEOUT_MS);
+      const retryDelayMs = Number(options.retryDelayMs ?? 650);
+      const onRetry = typeof options.onRetry === 'function' ? options.onRetry : null;
+
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        throw classifyAuthFailure({ status: 0 });
+      }
+
+      let lastError = null;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        const controller = typeof AbortController === 'function' ? new AbortController() : null;
+        const timer = setTimeout(() => {
+          if (controller) controller.abort();
+        }, timeoutMs);
+
+        try {
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: JSON.stringify(payload),
+            ...(controller ? { signal: controller.signal } : {})
+          });
+          clearTimeout(timer);
+
+          const rawText = typeof res.text === 'function'
+            ? await res.text()
+            : JSON.stringify(await res.json());
+          const data = parseJsonSafe(rawText);
+
+          if (res.ok && data && typeof data === 'object') {
+            return { res, data };
+          }
+
+          if (res.ok && !data) {
+            throw buildAuthError(
+              'Received an unexpected server response. Please try again.',
+              { status: res.status || 502, retryable: true, code: 'INVALID_RESPONSE' }
+            );
+          }
+
+          const classified = classifyAuthFailure({ status: res.status, data });
+          if (!classified.retryable || attempt >= maxRetries) {
+            throw classified;
+          }
+          lastError = classified;
+        } catch (err) {
+          clearTimeout(timer);
+          const classified = (err && typeof err.retryable === 'boolean')
+            ? err
+            : classifyAuthFailure({ status: err?.status || 0, err });
+          if (!classified.retryable || attempt >= maxRetries) {
+            throw classified;
+          }
+          lastError = classified;
+        }
+
+        if (onRetry) {
+          try { onRetry(attempt + 1, lastError); } catch (_) {}
+        }
+        await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+      }
+
+      throw lastError || buildAuthError('Authentication failed. Please try again.');
+    }
+
+    window.__spAuthResilience = {
+      AUTH_REQUEST_TIMEOUT_MS,
+      authInFlight,
+      resolveSafeApiBase,
+      classifyAuthFailure,
+      postAuthWithResilience,
+      resolveFinalNavigationUrl,
+    };
 
     function switchTab(tab) {
       const isLogin = tab === 'login';
@@ -430,18 +604,30 @@
 
     async function handleLogin(e) {
       e.preventDefault();
+      if (authInFlight.login) return;
       hideMsg('login-error');
-      const email = document.getElementById('login-email').value.trim();
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
       const password = document.getElementById('login-password').value;
+      if (!email || !password) {
+        return showMsg('login-error', 'Please enter both your email address and password.');
+      }
+
+      authInFlight.login = true;
+      let navigated = false;
       setLoading('login-btn', 'login-spin', 'login-btn-text', true, 'Logging in...');
       try {
-        const res = await fetch(`${API_BASE}/login`, {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({email, password})
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Login failed');
+        const { data } = await postAuthWithResilience(
+          `${API_BASE}/login`,
+          { email, password },
+          {
+            idempotent: true,
+            maxRetries: 1,
+            onRetry: () => {
+              setLoading('login-btn', 'login-spin', 'login-btn-text', true, 'Reconnecting...');
+            }
+          }
+        );
+
         clearOldProgressData();
         localStorage.setItem('IAT_TOKEN', data.token);
 
@@ -464,13 +650,16 @@
         setLoading('login-btn', 'login-spin', 'login-btn-text', true, 'Redirecting...');
 
         if (!data.user?.name) {
+          const meController = typeof AbortController === 'function' ? new AbortController() : null;
+          const meTimer = setTimeout(() => { if (meController) meController.abort(); }, 4000);
           fetch(`${API_BASE}/me`, {
-            headers: { 'Authorization': 'Bearer ' + data.token }
+            headers: { 'Authorization': 'Bearer ' + data.token },
+            ...(meController ? { signal: meController.signal } : {})
           }).then(r => r.ok ? r.json() : null).then(profileData => {
             if (profileData && profileData.name) {
               localStorage.setItem('currentUser', profileData.name);
             }
-          }).catch(() => {});
+          }).catch(() => {}).finally(() => clearTimeout(meTimer));
         }
 
         if (window.smartPrepAnalytics) {
@@ -487,37 +676,44 @@
         }
 
         const redirect = new URLSearchParams(window.location.search).get('redirect');
-        window.location.href = await syncPendingOnboardingAndResolveDestination(data.token, redirect, false);
+        const dest = await syncPendingOnboardingAndResolveDestination(data.token, redirect, false);
+        navigated = true;
+        window.location.href = resolveFinalNavigationUrl(dest);
       } catch (err) {
         if (window.smartPrepAnalytics) {
           try {
-            window.smartPrepAnalytics.track('Login Failed', { error: err.message });
+            window.smartPrepAnalytics.track('Login Failed', { errorCode: err?.code || 'AUTH_ERROR' });
           } catch (_) {}
         }
-        showMsg('login-error', err.message, 'error');
+        showMsg('login-error', err?.message || 'Unable to log in. Please try again.', 'error');
         setLoading('login-btn', 'login-spin', 'login-btn-text', false, 'Log in');
+      } finally {
+        if (!navigated) authInFlight.login = false;
       }
     }
 
     async function handleSignup(e) {
       e.preventDefault();
+      if (authInFlight.signup) return;
       hideMsg('signup-error');
       hideMsg('signup-success');
       const name = document.getElementById('signup-name').value.trim();
-      const email = document.getElementById('signup-email').value.trim();
+      const email = document.getElementById('signup-email').value.trim().toLowerCase();
       const password = document.getElementById('signup-password').value;
       const confirm = document.getElementById('signup-confirm').value;
       if (password !== confirm) return showMsg('signup-error', 'Passwords do not match.');
       if (password.length < 8) return showMsg('signup-error', 'Password must be at least 8 characters.');
+
+      authInFlight.signup = true;
+      let navigated = false;
       setLoading('signup-btn', 'signup-spin', 'signup-btn-text', true, 'Creating account...');
       try {
-        const res = await fetch(`${API_BASE}/signup`, {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({name, email, password})
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Signup failed');
+        // Non-idempotent signup NEVER auto-retries to avoid duplicate registration ambiguity
+        const { data } = await postAuthWithResilience(
+          `${API_BASE}/signup`,
+          { name, email, password },
+          { idempotent: false, maxRetries: 0 }
+        );
         clearOldProgressData();
         localStorage.setItem('IAT_TOKEN', data.token);
         if (name) localStorage.setItem('currentUser', name);
@@ -532,25 +728,32 @@
         const plan = (data.user?.plan || 'FREE').toUpperCase();
         localStorage.setItem('IAT_PLAN', plan);
         if (window.smartPrepAnalytics) {
-          window.smartPrepAnalytics.identify(email, {
-            $email: email,
-            $name: name,
-            Plan: plan,
-            'Signup Date': new Date().toISOString()
-          });
-          window.smartPrepAnalytics.track('User Signed Up', { method: 'email' });
-          window.smartPrepAnalytics.track('Sign Up', { method: 'email' });
+          try {
+            window.smartPrepAnalytics.identify(email, {
+              $email: email,
+              $name: name,
+              Plan: plan,
+              'Signup Date': new Date().toISOString()
+            });
+            window.smartPrepAnalytics.track('User Signed Up', { method: 'email' });
+            window.smartPrepAnalytics.track('Sign Up', { method: 'email' });
+          } catch (_) {}
         }
         showMsg('signup-success', 'Account created. Redirecting to your workspace...', 'success');
         const redirect = new URLSearchParams(window.location.search).get('redirect');
         const dest = await syncPendingOnboardingAndResolveDestination(data.token, redirect, true);
-        setTimeout(() => { window.location.href = dest; }, 600);
+        navigated = true;
+        setTimeout(() => { window.location.href = resolveFinalNavigationUrl(dest); }, 600);
       } catch (err) {
         if (window.smartPrepAnalytics) {
-          window.smartPrepAnalytics.track('Signup Failed', { error: err.message });
+          try {
+            window.smartPrepAnalytics.track('Signup Failed', { errorCode: err?.code || 'SIGNUP_ERROR' });
+          } catch (_) {}
         }
-        showMsg('signup-error', err.message, 'error');
+        showMsg('signup-error', err?.message || 'Unable to create your account right now. Please try again.', 'error');
         setLoading('signup-btn', 'signup-spin', 'signup-btn-text', false, 'Create free account');
+      } finally {
+        if (!navigated) authInFlight.signup = false;
       }
     }
 
@@ -623,8 +826,10 @@
     }
 
     async function handleGoogleCredentialResponse(response) {
-      if (!response || !response.credential) return;
+      if (!response || !response.credential || authInFlight.google) return;
 
+      authInFlight.google = true;
+      let navigated = false;
       hideMsg('login-error');
       hideMsg('signup-error');
 
@@ -634,20 +839,23 @@
       showMsg(activeErrorId, 'Verifying Google authentication...', 'info');
 
       try {
-        const res = await fetch(`${API_BASE}/auth/google`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ credential: response.credential })
-        });
-
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Google sign-in failed.');
+        const { data } = await postAuthWithResilience(
+          `${API_BASE}/auth/google`,
+          { credential: response.credential },
+          {
+            idempotent: true,
+            maxRetries: 1,
+            onRetry: () => {
+              showMsg(activeErrorId, 'Connection interrupted. Retrying Google sign-in...', 'info');
+            }
+          }
+        );
 
         clearOldProgressData();
         localStorage.setItem('IAT_TOKEN', data.token);
 
         const userName = data.user?.name || data.name || (data.user?.email || '').split('@')[0];
-        const userEmail = data.user?.email || '';
+        const userEmail = (data.user?.email || '').trim().toLowerCase();
 
         if (userName) localStorage.setItem('currentUser', userName);
         if (userEmail) localStorage.setItem('currentUserEmail', userEmail);
@@ -688,13 +896,16 @@
         showMsg(activeErrorId, 'Success. Redirecting to your workspace...', 'success');
         const redirect = new URLSearchParams(window.location.search).get('redirect');
         const dest = await syncPendingOnboardingAndResolveDestination(data.token, redirect, Boolean(data.isNewUser));
+        navigated = true;
         setTimeout(() => {
-          window.location.href = dest;
+          window.location.href = resolveFinalNavigationUrl(dest);
         }, 400);
 
       } catch (err) {
-        console.error('Google Auth Failed:', err);
-        showMsg(activeErrorId, err.message || 'Google sign-in failed. Please try again.', 'error');
+        console.error('Google Auth Failed:', err?.code || 'AUTH_ERROR');
+        showMsg(activeErrorId, err?.message || 'Google sign-in failed. Please try again.', 'error');
+      } finally {
+        if (!navigated) authInFlight.google = false;
       }
     }
 

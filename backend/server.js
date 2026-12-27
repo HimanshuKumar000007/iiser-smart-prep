@@ -17,7 +17,7 @@ app.get("/", (req, res) => {
 });
 
 app.get("/health", (req, res) => {
-  res.json({ status: "ok" });
+  res.json({ status: "ok", uptimeSeconds: Math.round(process.uptime()) });
 });
 
 // (Moved /api/config below middleware)
@@ -81,6 +81,55 @@ const {
   BASE_IISER_SYSTEM_PROMPT,
   buildAiTutorMessages,
 } = require("./services/aiTutorPrompt");
+const { getCatalogueStats } = require("./services/catalogueStatsService");
+const { recordAuthEvent, getAuthMetricsSnapshot } = require("./services/authMetricsService");
+
+async function runWithTimeout(promise, timeoutMs = 8000, timeoutCode = "UPSTREAM_TIMEOUT") {
+  let timerId = null;
+  try {
+    return await Promise.race([
+      Promise.resolve(promise),
+      new Promise((_, reject) => {
+        timerId = setTimeout(() => {
+          const err = new Error(`Request timed out after ${timeoutMs}ms`);
+          err.code = timeoutCode;
+          reject(err);
+        }, timeoutMs);
+        if (timerId.unref) timerId.unref();
+      }),
+    ]);
+  } finally {
+    if (timerId) clearTimeout(timerId);
+  }
+}
+
+async function lookupUserByEmail(selectFields, rawEmail, timeoutMs = 8000) {
+  const trimmed = String(rawEmail || "").trim();
+  const normalized = trimmed.toLowerCase();
+  if (!trimmed) return { users: [], error: null, timedOut: false };
+  try {
+    const primary = await runWithTimeout(
+      supabase.from("users").select(selectFields).eq("email", normalized).limit(1),
+      timeoutMs
+    );
+    if (primary.error) return { users: [], error: primary.error, timedOut: false };
+    if (Array.isArray(primary.data) && primary.data.length > 0) {
+      return { users: primary.data, error: null, timedOut: false };
+    }
+    if (trimmed !== normalized) {
+      const legacy = await runWithTimeout(
+        supabase.from("users").select(selectFields).eq("email", trimmed).limit(1),
+        timeoutMs
+      );
+      if (legacy.error) return { users: [], error: legacy.error, timedOut: false };
+      return { users: Array.isArray(legacy.data) ? legacy.data : [], error: null, timedOut: false };
+    }
+    return { users: [], error: null, timedOut: false };
+  } catch (err) {
+    const timedOut = err && err.code === "UPSTREAM_TIMEOUT";
+    return { users: [], error: err, timedOut };
+  }
+}
 
 const pyqSessionModes = new Map();
 function rememberPyqSessionMode(id, mode) {
@@ -151,6 +200,25 @@ app.get("/api/config", (req, res) => {
   res.json({
     razorpayKey: process.env.RAZORPAY_KEY_ID,
     googleClientId: process.env.GOOGLE_CLIENT_ID || "789129344852-5tavad9unkkjt0dvoa55bs7b5fv8e0ge.apps.googleusercontent.com"
+  });
+});
+
+// Public authoritative catalogue statistics (derived from published manifests + entitlement rules)
+app.get("/api/catalogue/stats", (req, res) => {
+  res.setHeader("Cache-Control", "public, max-age=300");
+  return res.json({
+    success: true,
+    stats: getCatalogueStats(),
+  });
+});
+
+// Non-PII operational telemetry for auth latency, 5xx, and timeouts
+app.get("/api/health/metrics", (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  return res.json({
+    success: true,
+    status: "ok",
+    auth: getAuthMetricsSnapshot(),
   });
 });
 
@@ -309,6 +377,9 @@ function createRateLimiter(name, windowMs, maxRequests, message) {
     tracker.set(ip, client);
 
     if (client.count > maxRequests) {
+      if (name === "login") {
+        recordAuthEvent({ route: req.path || "/api/login", status: 429, latencyMs: 0, outcome: "rate_limited" });
+      }
       return res.status(429).json({ error: message || "Too many requests. Please try again later." });
     }
     next();
@@ -369,43 +440,72 @@ app.post("/api/check-mock-access", authMiddleware, async (req, res) => {
 // ✅ SIGNUP API
 // ===============================
 app.post("/api/signup", async (req, res) => {
+  const startedAt = Date.now();
+  const track = (status, outcome, extra = {}) =>
+    recordAuthEvent({ route: "/api/signup", status, latencyMs: Date.now() - startedAt, outcome, ...extra });
   try {
-    const { name, email, password } = req.body;
+    const cleanName = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+    const password = typeof req.body?.password === "string" ? req.body.password : "";
 
     if (!email || !password) {
+      track(400, "missing_fields");
       return res.status(400).json({ error: "Email & password required" });
     }
+    if (password.length < 8) {
+      track(400, "weak_password");
+      return res.status(400).json({ error: "Password must be at least 8 characters." });
+    }
 
-    // Check existing user
-    const { data: existing } = await supabase
-      .from("users")
-      .select("id")
-      .eq("email", email)
-      .single();
+    // Check existing user with bounded timeout
+    const { users: existingUsers, error: checkErr, timedOut } = await lookupUserByEmail("id", email);
+    if (checkErr) {
+      track(503, timedOut ? "upstream_timeout" : "supabase_error", { supabaseError: !timedOut, upstreamTimeout: timedOut });
+      return res.status(503).json({
+        error: "Signup service is temporarily unavailable. Please try again in a moment.",
+        retryable: true,
+      });
+    }
 
-    if (existing) {
+    if (existingUsers.length > 0) {
+      track(409, "user_exists");
       return res.status(409).json({ error: "User already exists" });
     }
 
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Insert user
-    const { data, error } = await supabase
-      .from("users")
-      .insert([
-        {
-          name: name || "",
-          email,
-          password: hashedPassword,
-          plan: "FREE",
-          plan_expiry: null
-        }
-      ])
-      .select()
-      .single();
+    // Insert user with bounded timeout
+    const insertRes = await runWithTimeout(
+      supabase
+        .from("users")
+        .insert([
+          {
+            name: cleanName,
+            email,
+            password: hashedPassword,
+            plan: "FREE",
+            plan_expiry: null
+          }
+        ])
+        .select()
+        .single(),
+      8000
+    ).catch((err) => ({ data: null, error: err }));
 
-    if (error) throw error;
+    const { data, error } = insertRes || {};
+    if (error) {
+      if (String(error.code || "") === "23505" || String(error.message || "").toLowerCase().includes("duplicate")) {
+        track(409, "user_exists");
+        return res.status(409).json({ error: "User already exists" });
+      }
+      const isTimeout = error.code === "UPSTREAM_TIMEOUT";
+      track(503, isTimeout ? "upstream_timeout" : "supabase_error", { supabaseError: !isTimeout, upstreamTimeout: isTimeout });
+      return res.status(503).json({
+        error: "Signup service is temporarily unavailable. Please try again in a moment.",
+        retryable: true,
+      });
+    }
 
     // Create JWT — use 'id' consistently (same as login)
     const token = jwt.sign(
@@ -414,17 +514,21 @@ app.post("/api/signup", async (req, res) => {
       { expiresIn: "7d" }
     );
 
+    track(200, "ok");
     res.json({
       message: "Signup successful",
       token,
       user: {
+        id: data.id,
+        name: data.name || cleanName,
         email: data.email,
         plan: data.plan
       }
     });
 
   } catch (err) {
-    console.error(err);
+    console.error("Signup unexpected error:", err?.message || err);
+    track(500, "unexpected_error");
     res.status(500).json({ error: "Signup failed" });
   }
 });
@@ -797,30 +901,49 @@ app.post("/api/razorpay-webhook", async (req, res) => {
 // LOGIN API
 // =======================
 app.post("/api/login", loginRateLimiter, async (req, res) => {
+  const startedAt = Date.now();
+  const track = (status, outcome, extra = {}) =>
+    recordAuthEvent({ route: "/api/login", status, latencyMs: Date.now() - startedAt, outcome, ...extra });
   try {
-    const { email, password } = req.body;
+    const email = typeof req.body?.email === "string" ? req.body.email.trim() : "";
+    const password = typeof req.body?.password === "string" ? req.body.password : "";
 
     if (!email || !password) {
+      track(400, "missing_fields");
       return res.status(400).json({ error: "Email and password required" });
     }
 
-    // 1️⃣ Find user
-    const { data: users, error } = await supabase
-      .from("users")
-      .select("id, name, email, password, plan, is_pro, plan_expiry, created_at")
-      .eq("email", email)
-      .limit(1);
+    // 1️⃣ Find user with bounded timeout and explicit DB-outage separation
+    const { users, error, timedOut } = await lookupUserByEmail(
+      "id, name, email, password, plan, is_pro, plan_expiry, created_at",
+      email
+    );
 
-    if (error || users.length === 0) {
+    if (error) {
+      track(503, timedOut ? "upstream_timeout" : "supabase_error", {
+        supabaseError: !timedOut,
+        upstreamTimeout: timedOut,
+      });
+      return res.status(503).json({
+        error: "Authentication service is temporarily unavailable. Please try again in a moment.",
+        retryable: true,
+      });
+    }
+
+    if (!Array.isArray(users) || users.length === 0) {
+      track(401, "invalid_credentials");
       return res.status(401).json({ error: "Invalid credentials" });
     }
 
     const user = users[0];
 
     // 2️⃣ Compare password
-    const isMatch = await bcrypt.compare(password, user.password);
+    const isMatch = typeof user.password === "string" && user.password.length > 0
+      ? await bcrypt.compare(password, user.password)
+      : false;
 
     if (!isMatch) {
+      track(401, "invalid_credentials");
       return res.status(401).json({ error: "Invalid credentials" });
     }
 
@@ -865,6 +988,7 @@ app.post("/api/login", loginRateLimiter, async (req, res) => {
     );
 
     // 5️⃣ Send complete user response (eliminates need for /api/me and /api/check-pro-status roundtrips)
+    track(200, "ok");
     res.json({
       message: "Login successful",
       token,
@@ -883,8 +1007,9 @@ app.post("/api/login", loginRateLimiter, async (req, res) => {
     });
 
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "Login failed" });
+    console.error("Login unexpected error:", err?.message || err);
+    track(500, "unexpected_error");
+    res.status(500).json({ error: "Login failed", retryable: true });
   }
 });
 
@@ -892,47 +1017,82 @@ app.post("/api/login", loginRateLimiter, async (req, res) => {
 // 🌐 GOOGLE AUTH API (Login & Signup)
 // =======================
 const handleGoogleAuth = async (req, res) => {
+  const startedAt = Date.now();
+  const track = (status, outcome, extra = {}) =>
+    recordAuthEvent({ route: "/api/auth/google", status, latencyMs: Date.now() - startedAt, outcome, ...extra });
   try {
-    const { credential } = req.body;
+    const { credential } = req.body || {};
 
     if (!credential) {
+      track(400, "missing_credential");
       return res.status(400).json({ error: "Google credential token is required." });
     }
 
-    // 1️⃣ Verify Google ID Token with Google's public tokeninfo endpoint
+    // 1️⃣ Verify Google ID Token with bounded timeout
     const googleVerifyUrl = `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`;
-    const googleRes = await fetch(googleVerifyUrl);
+    const googleCtrl = new AbortController();
+    const googleTimer = setTimeout(() => googleCtrl.abort(), 8000);
+    let googleRes;
+    try {
+      googleRes = await fetch(googleVerifyUrl, { signal: googleCtrl.signal });
+    } catch (fetchErr) {
+      clearTimeout(googleTimer);
+      const isTimeout = fetchErr && fetchErr.name === "AbortError";
+      track(503, isTimeout ? "google_timeout" : "google_network_error", { upstreamTimeout: true });
+      return res.status(503).json({
+        error: "Google verification timed out. Please try again in a moment.",
+        retryable: true,
+      });
+    } finally {
+      clearTimeout(googleTimer);
+    }
+
+    if (googleRes.status >= 500) {
+      track(503, "google_upstream_5xx", { upstreamTimeout: false });
+      return res.status(503).json({
+        error: "Google sign-in is temporarily unavailable. Please try again.",
+        retryable: true,
+      });
+    }
 
     if (!googleRes.ok) {
+      track(401, "invalid_credentials");
       return res.status(401).json({ error: "Invalid Google credential token." });
     }
 
-    const payload = await googleRes.json();
+    const payload = await googleRes.json().catch(() => null);
+    if (!payload) {
+      track(502, "google_invalid_json");
+      return res.status(502).json({ error: "Google verification failed. Please try again.", retryable: true });
+    }
 
     // Verify audience matches expected Client ID
     const expectedClientId = process.env.GOOGLE_CLIENT_ID || "789129344852-5tavad9unkkjt0dvoa55bs7b5fv8e0ge.apps.googleusercontent.com";
     if (payload.aud !== expectedClientId) {
-      console.warn("Google token audience mismatch:", payload.aud, "vs expected:", expectedClientId);
+      track(401, "audience_mismatch");
       return res.status(401).json({ error: "Google token audience mismatch." });
     }
 
     const email = (payload.email || "").toLowerCase().trim();
     if (!email) {
+      track(400, "missing_email");
       return res.status(400).json({ error: "Google account does not have a valid email address." });
     }
 
     const googleName = payload.name || payload.given_name || email.split("@")[0];
 
-    // 2️⃣ Check if user already exists
-    const { data: users, error: selectError } = await supabase
-      .from("users")
-      .select("id, name, email, plan, is_pro, plan_expiry, created_at")
-      .eq("email", email)
-      .limit(1);
+    // 2️⃣ Check if user already exists (normalized + bounded timeout)
+    const { users, error: selectError, timedOut: selectTimedOut } = await lookupUserByEmail(
+      "id, name, email, plan, is_pro, plan_expiry, created_at",
+      email
+    );
 
     if (selectError) {
-      console.error("Supabase user select error:", selectError);
-      return res.status(500).json({ error: "Database error during authentication." });
+      track(503, selectTimedOut ? "upstream_timeout" : "supabase_error", {
+        supabaseError: !selectTimedOut,
+        upstreamTimeout: selectTimedOut,
+      });
+      return res.status(503).json({ error: "Authentication service temporarily unavailable.", retryable: true });
     }
 
     let user = users && users.length > 0 ? users[0] : null;
@@ -959,8 +1119,8 @@ const handleGoogleAuth = async (req, res) => {
         .single();
 
       if (insertError) {
-        console.error("Supabase user creation error:", insertError);
-        return res.status(500).json({ error: "Failed to create user account with Google." });
+        track(503, "supabase_insert_error", { supabaseError: true });
+        return res.status(503).json({ error: "Failed to create user account with Google. Please try again.", retryable: true });
       }
 
       user = newUser;
@@ -1015,6 +1175,7 @@ const handleGoogleAuth = async (req, res) => {
       { expiresIn: "7d" }
     );
 
+    track(200, "ok");
     res.json({
       message: isNewUser ? "Signup successful" : "Login successful",
       token,
@@ -1034,8 +1195,9 @@ const handleGoogleAuth = async (req, res) => {
     });
 
   } catch (err) {
-    console.error("Google Auth error:", err);
-    res.status(500).json({ error: "Google authentication failed. Please try again." });
+    console.error("Google Auth error:", err?.message || err);
+    track(500, "unexpected_error");
+    res.status(500).json({ error: "Google authentication failed. Please try again.", retryable: true });
   }
 };
 
@@ -1198,19 +1360,48 @@ app.post('/api/user-feedback', async (req, res) => {
 // 🔐 FORGOT PASSWORD API
 // =======================
 app.post('/api/forgot-password', async (req, res) => {
+  const reqStart = Date.now();
   try {
-    const { email } = req.body;
-    if (!email) return res.status(400).json({ error: "Email required" });
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    if (!email) {
+      recordAuthEvent({ route: '/api/forgot-password', status: 400, latencyMs: Date.now() - reqStart, outcome: 'bad_request' });
+      return res.status(400).json({ error: "Email required" });
+    }
 
-    // 1️⃣ Check user exists in our custom users table
-    const { data: users, error: findErr } = await supabase
-      .from("users")
-      .select("id, email")
-      .eq("email", email)
-      .limit(1);
+    // 1️⃣ Check user exists in our custom users table (case-insensitive normalized lookup with timeout)
+    const { users, error: findErr, timedOut } = await lookupUserByEmail('id, email', email, 8000);
 
-    if (findErr || !users || users.length === 0) {
+    if (timedOut) {
+      recordAuthEvent({
+        route: '/api/forgot-password',
+        status: 503,
+        latencyMs: Date.now() - reqStart,
+        outcome: 'upstream_timeout',
+        upstreamTimeout: true,
+      });
+      return res.status(503).json({
+        error: 'Password reset service timed out while checking your account. Please try again.',
+        retryable: true,
+      });
+    }
+
+    if (findErr) {
+      recordAuthEvent({
+        route: '/api/forgot-password',
+        status: 503,
+        latencyMs: Date.now() - reqStart,
+        outcome: 'db_unavailable',
+        supabaseError: true,
+      });
+      return res.status(503).json({
+        error: 'Authentication database temporarily unavailable. Please try again shortly.',
+        retryable: true,
+      });
+    }
+
+    if (!users || users.length === 0) {
       // Don't reveal if email exists — security best practice
+      recordAuthEvent({ route: '/api/forgot-password', status: 200, latencyMs: Date.now() - reqStart, outcome: 'ok_unknown' });
       return res.json({ success: true });
     }
 
@@ -1221,27 +1412,38 @@ app.post('/api/forgot-password', async (req, res) => {
     const expiry = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
 
     // 3️⃣ Store token in DB
-    const { error: updateErr } = await supabase
-      .from("users")
-      .update({
-        reset_token: resetToken,
-        reset_token_expiry: expiry.toISOString()
-      })
-      .eq("id", user.id);
+    const { error: updateErr } = await runWithTimeout(
+      supabase
+        .from("users")
+        .update({
+          reset_token: resetToken,
+          reset_token_expiry: expiry.toISOString()
+        })
+        .eq("id", user.id),
+      8000
+    );
 
     if (updateErr) {
-      console.error("Failed to store reset token:", updateErr);
+      console.error("Failed to store reset token:", updateErr.message || updateErr.code || "DB_ERROR");
+      recordAuthEvent({
+        route: '/api/forgot-password',
+        status: 500,
+        latencyMs: Date.now() - reqStart,
+        outcome: 'server_error',
+        supabaseError: true,
+      });
       return res.status(500).json({ error: "Server error. Please try again." });
     }
 
     // 4️⃣ Send email via Resend (HTTPS API — works on Railway)
-    const resetLink = `https://iisersmartprep.space/reset-password.html?token=${resetToken}`;
+    const resetLink = `https://iisersmartprep.space/reset-password?token=${resetToken}`;
 
-    const { error: emailErr } = await resend.emails.send({
-      from: "IISER Smart Prep <noreply@iisersmartprep.space>",
-      to: user.email,
-      subject: "Reset Your Password — IISER Smart Prep",
-      html: `
+    const { error: emailErr } = await runWithTimeout(
+      resend.emails.send({
+        from: "IISER Smart Prep <noreply@iisersmartprep.space>",
+        to: user.email,
+        subject: "Reset Your Password — IISER Smart Prep",
+        html: `
         <div style="font-family:Arial,sans-serif;max-width:500px;margin:auto;padding:24px;border-radius:12px;border:1px solid #e2e8f0;">
           <h2 style="color:#2563eb;">🔐 Reset Your Password</h2>
           <p>Hello,</p>
@@ -1254,19 +1456,33 @@ app.post('/api/forgot-password', async (req, res) => {
           <p style="color:#94a3b8;font-size:0.8rem;">IISER Smart Prep | iisersmartprep.space</p>
         </div>
       `
-    });
+      }),
+      8000
+    );
 
     if (emailErr) {
-      console.error("Resend email error:", emailErr);
+      console.error("Resend email error:", emailErr.message || emailErr.name || "EMAIL_ERROR");
+      recordAuthEvent({ route: '/api/forgot-password', status: 500, latencyMs: Date.now() - reqStart, outcome: 'email_error' });
       return res.status(500).json({ error: "Failed to send reset email. Please try again." });
     }
 
-    console.log(`✅ Password reset email sent to: ${user.email}`);
+    recordAuthEvent({ route: '/api/forgot-password', status: 200, latencyMs: Date.now() - reqStart, outcome: 'ok' });
     return res.json({ success: true });
 
   } catch (err) {
-    console.error("Forgot password error:", err);
-    res.status(500).json({ error: "Failed to send reset email. Please try again." });
+    const isTimeout = err?.code === 'UPSTREAM_TIMEOUT';
+    console.error("Forgot password error:", err?.code || err?.message || "UNKNOWN_ERROR");
+    recordAuthEvent({
+      route: '/api/forgot-password',
+      status: isTimeout ? 503 : 500,
+      latencyMs: Date.now() - reqStart,
+      outcome: isTimeout ? 'upstream_timeout' : 'server_error',
+      upstreamTimeout: isTimeout,
+    });
+    res.status(isTimeout ? 503 : 500).json({
+      error: isTimeout ? "Password reset service timed out. Please try again." : "Failed to send reset email. Please try again.",
+      retryable: true,
+    });
   }
 });
 
@@ -1275,20 +1491,41 @@ app.post('/api/forgot-password', async (req, res) => {
 // 🔁 RESET PASSWORD API
 // =======================
 app.post("/api/reset-password", async (req, res) => {
+  const reqStart = Date.now();
   try {
-    const { token, newPassword } = req.body;
+    const { token, newPassword } = req.body || {};
     if (!token || !newPassword) {
+      recordAuthEvent({ route: '/api/reset-password', status: 400, latencyMs: Date.now() - reqStart, outcome: 'bad_request' });
       return res.status(400).json({ error: "Token and new password required" });
+    }
+    if (String(newPassword).length < 6) {
+      recordAuthEvent({ route: '/api/reset-password', status: 400, latencyMs: Date.now() - reqStart, outcome: 'bad_request' });
+      return res.status(400).json({ error: "Password must be at least 6 characters long." });
     }
 
     // 1️⃣ Find user with valid token
-    const { data: users, error } = await supabase
-      .from("users")
-      .select("id, reset_token_expiry")
-      .eq("reset_token", token)
-      .limit(1);
+    const { data: users, error } = await runWithTimeout(
+      supabase
+        .from("users")
+        .select("id, reset_token_expiry")
+        .eq("reset_token", String(token).trim())
+        .limit(1),
+      8000
+    );
 
-    if (error || !users || users.length === 0) {
+    if (error) {
+      recordAuthEvent({
+        route: '/api/reset-password',
+        status: 503,
+        latencyMs: Date.now() - reqStart,
+        outcome: 'db_unavailable',
+        supabaseError: true,
+      });
+      return res.status(503).json({ error: "Authentication service temporarily unavailable. Please try again.", retryable: true });
+    }
+
+    if (!users || users.length === 0) {
+      recordAuthEvent({ route: '/api/reset-password', status: 400, latencyMs: Date.now() - reqStart, outcome: 'invalid_token' });
       return res.status(400).json({ error: "Invalid or expired token" });
     }
 
@@ -1296,29 +1533,45 @@ app.post("/api/reset-password", async (req, res) => {
 
     // 2️⃣ Check expiry manually (IMPORTANT)
     if (new Date(user.reset_token_expiry) < new Date()) {
+      recordAuthEvent({ route: '/api/reset-password', status: 400, latencyMs: Date.now() - reqStart, outcome: 'expired_token' });
       return res.status(400).json({ error: "Token expired" });
     }
 
     // 3️⃣ Hash new password
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    const hashedPassword = await bcrypt.hash(String(newPassword), 10);
 
     // 4️⃣ Update password & clear token
-    const { error: updateError } = await supabase
-      .from("users")
-      .update({
-        password: hashedPassword,
-        reset_token: null,
-        reset_token_expiry: null
-      })
-      .eq("id", user.id);
+    const { error: updateError } = await runWithTimeout(
+      supabase
+        .from("users")
+        .update({
+          password: hashedPassword,
+          reset_token: null,
+          reset_token_expiry: null
+        })
+        .eq("id", user.id),
+      8000
+    );
 
     if (updateError) throw updateError;
 
+    recordAuthEvent({ route: '/api/reset-password', status: 200, latencyMs: Date.now() - reqStart, outcome: 'ok' });
     res.json({ message: "Password reset successful" });
 
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "Reset failed" });
+    const isTimeout = err?.code === 'UPSTREAM_TIMEOUT';
+    console.error("Reset password error:", err?.code || err?.message || "UNKNOWN_ERROR");
+    recordAuthEvent({
+      route: '/api/reset-password',
+      status: isTimeout ? 503 : 500,
+      latencyMs: Date.now() - reqStart,
+      outcome: isTimeout ? 'upstream_timeout' : 'server_error',
+      upstreamTimeout: isTimeout,
+    });
+    res.status(isTimeout ? 503 : 500).json({
+      error: isTimeout ? "Password reset service timed out. Please try again." : "Reset failed",
+      retryable: isTimeout,
+    });
   }
 });
 
@@ -1552,24 +1805,44 @@ app.post("/api/user/study-plan", authMiddleware, async (req, res) => {
 // 👤 GET USER INFO API
 // =======================
 app.get("/api/me", async (req, res) => {
+  const startedAt = Date.now();
+  const track = (status, outcome, extra = {}) =>
+    recordAuthEvent({ route: "/api/me", status, latencyMs: Date.now() - startedAt, outcome, ...extra });
+  let decoded;
   try {
     const authHeader = req.headers.authorization;
-    if (!authHeader) return res.status(401).json({ error: "No token" });
-
+    if (!authHeader) {
+      track(401, "missing_token");
+      return res.status(401).json({ error: "No token" });
+    }
     const token = authHeader.split(" ")[1];
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    const { data, error } = await supabase
-      .from("users")
-      .select("email, name, plan, is_pro, plan_expiry, created_at, payment_id")
-      .eq("email", decoded.email)
-      .single();
-
-    if (error) throw error;
-
-    res.json(data);
+    decoded = jwt.verify(token, process.env.JWT_SECRET);
   } catch (err) {
-    res.status(401).json({ error: "Invalid token" });
+    track(401, "invalid_token");
+    return res.status(401).json({ error: "Invalid token" });
+  }
+
+  try {
+    const { users, error, timedOut } = await lookupUserByEmail(
+      "email, name, plan, is_pro, plan_expiry, created_at, payment_id",
+      decoded.email
+    );
+    if (error) {
+      track(503, timedOut ? "upstream_timeout" : "supabase_error", {
+        supabaseError: !timedOut,
+        upstreamTimeout: timedOut,
+      });
+      return res.status(503).json({ error: "Profile service temporarily unavailable", retryable: true });
+    }
+    if (!users.length) {
+      track(404, "not_found");
+      return res.status(404).json({ error: "User not found" });
+    }
+    track(200, "ok");
+    return res.json(users[0]);
+  } catch (err) {
+    track(500, "unexpected_error");
+    return res.status(500).json({ error: "Failed to load profile" });
   }
 });
 
@@ -5158,9 +5431,16 @@ app.post("/api/recovery/independent-check", authMiddleware, async (req, res) => 
 
 // ========================================================
 
-app.listen(PORT, () => {
+const httpServer = app.listen(PORT, () => {
   console.log("Server running on port", PORT);
 });
+
+if (httpServer && typeof httpServer === "object") {
+  // Exceed upstream proxy idle timeout (e.g. Railway Envoy ~60s) to avoid mid-request TCP RST / ERR_CONNECTION_CLOSED
+  httpServer.keepAliveTimeout = 65000;
+  httpServer.headersTimeout = 66000;
+  httpServer.requestTimeout = 30000;
+}
 
 process.on("unhandledRejection", (reason, promise) => {
   console.error("Unhandled Rejection at:", promise, "reason:", reason);

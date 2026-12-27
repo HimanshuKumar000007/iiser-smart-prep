@@ -48,7 +48,7 @@ function DashboardApp() {
       const next = localStorage.getItem('IAT_TOKEN');
       if (owner === next) return;
       sessionStorage.removeItem('smartprep_active_chat');
-      window.location.replace(next ? '/dashboard-react/?returnTo=dashboard' : '/login.html?redirect=%2Fdashboard-react%2F');
+      window.location.replace(next ? '/dashboard-react/?returnTo=dashboard' : '/login?redirect=%2Fdashboard-react%2F');
     }
     window.addEventListener('storage', checkAccount);
     window.addEventListener('pageshow', checkAccount);
@@ -478,7 +478,7 @@ function DashboardApp() {
   const handleNavigate = (view: string) => {
     const token = localStorage.getItem('IAT_TOKEN');
     if (!token) {
-      const loginUrl = `/login.html?redirect=${encodeURIComponent(window.location.origin + '/dashboard-react.html?returnTo=' + view)}`;
+      const loginUrl = `/login?redirect=${encodeURIComponent(window.location.origin + '/dashboard-react.html?returnTo=' + view)}`;
       window.location.href = loginUrl;
       return;
     }

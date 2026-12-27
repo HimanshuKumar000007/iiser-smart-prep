@@ -104,7 +104,7 @@ export function useEntitlement() {
         lastFetchFailed = true;
         if (res.status === 401) {
           clearStudentSession();
-          window.location.replace('/login.html?redirect=' + encodeURIComponent(window.location.pathname + window.location.search));
+          window.location.replace('/login?redirect=' + encodeURIComponent(window.location.pathname + window.location.search));
           return;
         }
         publishEntitlement({

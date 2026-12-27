@@ -72,7 +72,7 @@
 
   var initConfig = {
     autocapture: true,
-    record_sessions_percent: 100,
+    record_sessions_percent: window.__SP_DISABLE_SESSION_RECORDING ? 0 : 100,
     persistence: "localStorage",
     ignore_dnt: true,
     batch_requests: true,
