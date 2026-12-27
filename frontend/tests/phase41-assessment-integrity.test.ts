@@ -261,8 +261,9 @@ describe('Phase 4.1 — Topic taxonomy, math formatting & evidence intelligence'
     expect(resultsSrc).toContain('formatTopicLabel(');
     expect(resultsSrc).toContain('question accuracy:');
     expect(dashHomeSrc).toContain("'Lesson done'");
-    expect(dashHomeSrc).toContain("'Quiz accuracy'");
-    expect(dashHomeSrc).toContain("'% quiz accuracy'");
+    expect(dashHomeSrc).toContain("'Mock accuracy'");
+    expect(insightsSrc).toContain('Quiz accuracy');
+    expect(dashHomeSrc).toContain('subjectAccuracy(row)');
     expect(insightsSrc).toContain('Insufficient evidence for overall readiness');
     expect(weakSrc).toContain('Concepts worth revisiting');
   });

@@ -205,7 +205,7 @@ describe('Phase 3.1 — Hero & Smart Coach recommendation priority', () => {
     const hero = resolveHeroRecommendation({ plan: null, dashboardData: makeEmptyDashboard(), started: false, planReady: false });
     expect(hero.state).toBe('A_SUGGESTED_START');
     expect(hero.prefix).toBe('Suggested starting point');
-    expect(hero.ctaLabel).toBe('Start learning');
+    expect(hero.ctaLabel).toBe('Start lesson');
   });
 
   test('16-22: after Math Sets completion, stale 100% RESUME_ACTIVE_LESSON cannot override confirmed Physics task', () => {
@@ -247,12 +247,12 @@ describe('Phase 3.1 — Hero & Smart Coach recommendation priority', () => {
     expect(action.reason).toContain('6 of 12 modules');
   });
 
-  test('State 4 & 19: completed lesson with quiz pending offers Take chapter quiz when no scheduled task remains', () => {
+  test('State 4 & 19: completed lesson with quiz pending offers Start chapter quiz when no scheduled task remains', () => {
     const dashboardData = makeEmptyDashboard({ completed_lessons: ['lesson_math_sets'], completed_lessons_count: 1 });
     const hero = resolveHeroRecommendation({ plan: null, dashboardData, slsData: makeEmptySls(), started: true, planReady: false, isPro: false });
     expect(hero.state).toBe('F_QUIZ_PENDING');
     expect(hero.prefix).toBe('Check your understanding');
-    expect(hero.ctaLabel).toBe('Take chapter quiz');
+    expect(hero.ctaLabel).toBe('Start chapter quiz');
     expect(hero.route).toBe('/smart-lessons/math_sets::quiz');
   });
 

@@ -1,14 +1,14 @@
 import { useCallback, useId, useMemo, useState } from 'react';
 import {
   ArrowRight, ArrowUpRight, ChartNoAxesCombined, ChevronDown,
-  CircleHelp, ClipboardCheck, Clock3, Compass, Gauge, ListChecks, RefreshCw, Target,
+  CircleHelp, Clock3, Compass, Gauge, RefreshCw, Target,
 } from 'lucide-react';
 import type { DashboardData } from '../../hooks/useDashboardData';
 import type { StudentActionPlan } from '../../hooks/useStudentActionPlan';
 import { SESSION, useStudentResource } from '../../hooks/useStudentResource';
 import type { SlsDashboardData } from '../../types/sls';
 import {
-  baseline, diagnostic, getReviews, getWeakAreaCollections, parseAnalysis, parseHistory, reportDate,
+  diagnostic, getReviews, getWeakAreaCollections, parseAnalysis, parseHistory, reportDate,
   subjects, type Analysis, type Attempt,
 } from './insightData';
 import { parsePerformance, readinessExplanation, readinessTarget, usePreparation } from './performanceData';
@@ -39,21 +39,11 @@ type Props = {
 
 function Start({ navigate }: { navigate: Navigate }) {
   return <div className="ir-start is-card" id="weak-area-report" tabIndex={-1}>
-    <div>
-      <span className="ir-label"><Compass size={17}/> IAT readiness</span>
-      <h2>Discover your IAT readiness</h2>
-      <p>Take your first full mock to understand your performance across all four subjects, or start with a chapter quiz for an early estimate.</p>
-      <div className="ir-buttons">
-        <button className="ir-primary" onClick={() => navigate(diagnostic)}>Take free diagnostic mock <ArrowRight size={17} aria-hidden="true"/></button>
-        <button className="is-link" onClick={() => navigate('smart_lessons')}>Explore Smart Lessons <ArrowUpRight size={16} aria-hidden="true"/></button>
-      </div>
-    </div>
-    <div className="ir-paper">
-      <span className="is-tile sky"><ClipboardCheck/></span>
-      <strong>Full Mock 01</strong>
-      <span>Free with your account</span>
-      <span><ListChecks size={16}/>{baseline.questions} questions</span>
-      <span><Clock3 size={16}/>{baseline.duration} minutes</span>
+    <h2><Gauge/> Preparation readiness</h2>
+    <p>Chapter quizzes show which concepts need practice. Your first full mock across all four subjects gives you a provisional IAT readiness estimate.</p>
+    <div className="ir-buttons">
+      <button className="is-link" onClick={() => navigate(diagnostic)}>View free mock details <ArrowRight size={16}/></button>
+      <button className="is-link" onClick={() => navigate('smart_lessons')}>Explore Smart Lessons <ArrowUpRight size={16}/></button>
     </div>
   </div>;
 }
@@ -108,8 +98,8 @@ function Readiness({ analysis, paper, preparation, pending, failed, syncing, qui
           </dl>
         </div> : <div>
           <p>{pending ? 'Loading subject accuracy…' : failed ? 'Subject results are unavailable.' :
-            'Take a full mock to compare accuracy across all four subjects.'}</p>
-          {!pending && !failed && <button className="is-link" onClick={() => navigate(diagnostic)}>Start full mock <ArrowRight size={16}/></button>}
+            'No subject breakdown is available for this attempt.'}</p>
+          {!pending && !failed && <button className="is-link" onClick={() => navigate('mock_tests:history')}>View mock history <ArrowRight size={16}/></button>}
         </div>}
       </div>
       <details>
@@ -123,30 +113,17 @@ function Readiness({ analysis, paper, preparation, pending, failed, syncing, qui
           <p>Your total is {paper.marks}/240. Each correct answer earns 4 marks, a wrong answer loses 1 and a skip scores 0.</p>
         </>}
       </details>
-    </> : hasQuizOnlyEvidence && preparation ? <div className="ir-empty">
-      <h3>Insufficient evidence for overall readiness</h3>
-      <p>
-        {preparation.quizAccuracy != null
-          ? `You scored ${preparation.quizAccuracy}% across chapter quiz questions (${preparation.assessedSubjectsCount} of 4 subjects assessed). `
-          : 'You completed a chapter quiz. '}
-        Overall IAT readiness is withheld until you complete a 4-subject full mock.
-      </p>
-      <small>Free Full Mock 01 · {baseline.questions} questions · {baseline.duration} min</small>
-      <button className="is-link" onClick={() => navigate(diagnostic)}>Take free diagnostic mock <ArrowRight size={16} aria-hidden="true"/></button>
+    </> : pending || !preparation?.complete ? <div className="ir-empty" role="status">
+      <p>{pending ? 'Checking your baseline…' : 'Readiness is unavailable. Refresh insights to try again.'}</p>
+    </div> : <div className="ir-empty">
+      <h3>{hasQuizOnlyEvidence ? 'Insufficient evidence for overall readiness' : 'What counts towards readiness?'}</h3>
+      {hasQuizOnlyEvidence && preparation.quizAccuracy != null &&
+        <p>Quiz accuracy · {preparation.quizAccuracy}% across {preparation.assessedSubjectsCount} of {subjects.length} subjects.</p>}
+      <p>Your first full mock across all four subjects gives you a provisional estimate. Later mocks show how consistently you perform.</p>
       <details>
         <summary><CircleHelp size={16}/> How is this calculated?</summary>
         <p>{readinessExplanation}</p>
       </details>
-    </div> : <div className="ir-empty">
-      <h3>{pending ? 'Checking your baseline…' : (syncing || preparation?.complete === false) ? 'Updating your learning insights…' : preparation?.state === 'LEARNING_STARTED' ? 'Assessment needed for readiness' : 'Discover your IAT readiness'}</h3>
-      <p>{pending ? 'Loading your progress.' :
-        preparation?.state === 'LEARNING_STARTED'
-          ? 'You have started completing lessons. Take a chapter quiz or diagnostic full mock to start measuring your readiness.'
-          : 'Take your first full mock across all four subjects, or start with a chapter quiz to assess individual chapters.'}</p>
-      {!pending && !failed && <>
-        <small>Free Full Mock 01 · {baseline.questions} questions · {baseline.duration} min</small>
-        <button className="is-link" onClick={() => navigate(diagnostic)}>Take free diagnostic mock <ArrowRight size={16} aria-hidden="true"/></button>
-      </>}
     </div>}
   </section>;
 }
@@ -171,7 +148,7 @@ function Coach({
   plan: StudentActionPlan | null;
   planReady: boolean;
   weekSessions: PlannedSessionSummary[];
-  todaySessions: PlannedSessionSummary[];
+  todaySessions: (PlannedSessionSummary & { reason?: string; objective?: string })[];
   overdueSessions?: PlannedSessionSummary[];
   preparation?: ReturnType<typeof parsePerformance> | null;
   paper?: Attempt;
@@ -197,6 +174,14 @@ function Coach({
     remainingMinutesToday: remainingMinutesToday > 0 ? remainingMinutesToday : null,
   });
   const primary = coach.primary;
+  const scheduled = primary.source === 'STUDY_PLAN';
+  const session = scheduled ? todaySessions.find(s => !s.done && s.route === primary.route) : undefined;
+  const fullMock = primary.activityType === 'FULL_MOCK' || primary.route === 'mock_tests';
+  const mockReason = paper
+    ? `You scored ${paper.marks}/240 on your last full mock. Another timed paper will show whether your marks and question coverage are improving.`
+    : 'A timed paper shows how you divide your time across four subjects and which questions you leave unanswered.';
+  const showRecovery = coach.conceptToRevisit || coach.dueRevisions?.length || coach.overdueTasks?.length ||
+    coach.recoveryPriorities?.subjectPriorities.length;
   const coachTodayKey = istDateKey(new Date());
   const dailyActivity = summarizeDailyLearningActivity({
     dashboardData: data,
@@ -230,7 +215,7 @@ function Coach({
       <p>Checking your confirmed study plan and progress.</p>
     </div> : <>
       <div className="ir-meta">
-        <span className="ir-label">{coach.primary.source === 'STUDY_PLAN' ? 'Next scheduled activity' : coach.classificationLabel}</span>
+        <span className="ir-label">{scheduled ? 'In today’s plan' : coach.classificationLabel}</span>
         {typeof primary.estimatedMinutes === 'number' && Number.isFinite(primary.estimatedMinutes) && primary.estimatedMinutes > 0 &&
           <span><Clock3 size={15}/> {primary.estimatedMinutes} min scheduled</span>}
       </div>
@@ -252,20 +237,20 @@ function Coach({
           )}
         </div>
       )}
-      <h3>{primary.heading}</h3>
-      <p>{primary.reason}</p>
+      <h3>{fullMock ? 'Why a full mock?' : primary.heading}</h3>
+      <p>{fullMock && scheduled ? mockReason : session?.reason || session?.objective || primary.reason}</p>
       <div className="ir-buttons">
-        <button className="ir-primary" onClick={() => navigate(primary.route)}>
-          {primary.ctaLabel}<ArrowRight size={16}/>
-        </button>
+        {scheduled && <button className="is-link" onClick={viewPlan}>View today’s plan <ArrowRight size={16}/></button>}
         {coach.recentQuizChapterId && coach.recentQuizSubject && coach.recentQuizChapterId !== primary.chapterId && (pro !== false || freeLessonIds.has(coach.recentQuizChapterId)) ? (
           <button className="is-link" onClick={() => navigate(`/smart-lessons/${coach.recentQuizChapterId}`)}>
             Review {coach.recentQuizSubject} <ArrowUpRight size={16}/>
           </button>
-        ) : (
+        ) : !scheduled && (
           <button className="is-link" onClick={() => navigate('path')}>View My Path <ArrowUpRight size={16}/></button>
         )}
       </div>
+      {!!showRecovery && <details className="ir-coach-reviews">
+        <summary>Revision and recovery <ChevronDown size={15}/></summary>
       {coach.conceptToRevisit && (() => {
         const list = coach.recentMissedTopics?.length ? coach.recentMissedTopics : [coach.conceptToRevisit];
         const activeList = list.filter(c => !c.historicalOnly);
@@ -392,16 +377,16 @@ function Coach({
           </button>
         </div>
       )}
+      </details>}
       {coach.optionalQuiz && (
-        <div className="ir-optional-row" style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line, rgba(148,163,184,0.22))' }}>
-          <span className="ir-label">{coach.optionalQuiz.prefix}</span>
-          <p style={{ marginTop: 4 }}>{coach.optionalQuiz.reason}</p>
-          <button className="is-link" style={{ marginTop: 6 }} onClick={() => navigate(coach.optionalQuiz!.route)}>
-            {coach.optionalQuiz.ctaLabel} ({coach.optionalQuiz.chapterTitle}) <ArrowRight size={15}/>
+        <div className="ir-optional-row">
+          <button className="is-link" onClick={() => navigate(coach.optionalQuiz!.route)}>
+            Optional quiz · {coach.optionalQuiz.chapterTitle} <ArrowRight size={15}/>
           </button>
         </div>
       )}
-      <p style={{ marginTop: 10, fontSize: '0.78rem', opacity: 0.72 }}>{coach.evidenceNote}</p>
+      {!!(data?.total_attempts || lessons.analytics?.analytics?.overall.totalAttempts) &&
+        <small className="ir-evidence">{coach.evidenceNote}</small>}
     </>}
   </section>;
 }
@@ -468,9 +453,9 @@ function Topics({ lessons, failed, navigate, pro, preparation }: {
         </button>
       )}
     </> : <div className="ir-empty">
-      <h3>{failed || invalid ? 'Topic results unavailable' : measured ? 'You’re on track' : 'We’re still learning about your preparation.'}</h3>
+      <h3>{failed || invalid ? 'Topic results unavailable' : measured ? 'You’re on track' : 'Find concepts to review'}</h3>
       <p>{failed || invalid ? 'Try syncing again to see your quiz results.' : measured ?
-        'Your assessed topics have no missed questions right now.' : 'Complete a chapter quiz or full mock to identify concepts that need more practice.'}</p>
+        'Your assessed topics have no missed questions right now.' : 'After a chapter quiz, missed questions appear here with links to the concepts to revise.'}</p>
       <button className="is-link" onClick={() => navigate('smart_lessons')}>Explore Smart Lessons <ArrowRight size={16}/></button>
     </div>}
     {([['Revision', reviews], ['Chapter mastery progress', mastery]] as const).map(([label, items]) => items.length > 0 &&
@@ -530,7 +515,7 @@ function Trend({ papers }: { papers: Attempt[] }) {
   </div>;
 }
 
-function Performance({ papers, error, navigate }: { papers: Attempt[]; error: boolean; navigate: Navigate }) {
+function Performance({ papers, error, navigate, hasOtherResults }: { papers: Attempt[]; error: boolean; navigate: Navigate; hasOtherResults: boolean }) {
   const recent = papers.slice(-5);
   const latest = recent.at(-1);
   const best = useMemo(() => papers.reduce((top, p) => Math.max(top, p.marks), -60), [papers]);
@@ -552,11 +537,10 @@ function Performance({ papers, error, navigate }: { papers: Attempt[]; error: bo
         Review latest attempt <ArrowUpRight size={16}/>
       </button>
     </> : <div className="ir-empty">
-      <h3>{error ? 'Mock history unavailable' : 'Your first full mock sets the baseline'}</h3>
-      <p>{error ? 'Your marks couldn’t be verified.' : 'After two full mocks you can compare your marks here. Quick tests and chapter quizzes stay separate.'}</p>
-      <button className="is-link" onClick={() => navigate('mock_tests')}>Browse mock tests <ArrowRight size={16}/></button>
+      <h3>{error ? 'Mock history unavailable' : 'No full mock scores yet'}</h3>
+      <p>{error ? 'Your marks couldn’t be verified.' : 'Your first score sets the baseline. From your second full mock, you can compare marks over time.'}</p>
     </div>}
-    <button className="is-link ir-report" onClick={() => navigate('analytics')}>View detailed performance <ArrowRight size={16}/></button>
+    {(latest || hasOtherResults) && <button className="is-link ir-report" onClick={() => navigate('analytics')}>View detailed performance <ArrowRight size={16}/></button>}
   </section>;
 }
 
@@ -617,7 +601,8 @@ export function DetailedInsights(props: Props) {
   const quizSaveInsightsError = Boolean(
     quizCountAhead && (preparation.error || preparation.data?.complete === false || summaryError)
   );
-  const activity = !!(preparation.data?.current != null || data?.total_attempts || data?.completed_lessons_count || plan?.hasData ||
+  const hasOtherResults = !!(data?.quiz_questions_answered || data?.pyq_attempts);
+  const activity = !!(todaySessions.length || hasOtherResults || preparation.data?.current != null || data?.total_attempts || data?.completed_lessons_count || plan?.hasData ||
     lessons.analytics?.analytics.overall.totalAttempts || lessons.weaknesses?.hasData ||
     lessons.mastery?.hasData || lessons.revision?.hasData);
   const waiting = busy && !activity;
@@ -671,7 +656,7 @@ export function DetailedInsights(props: Props) {
         />
         <Topics lessons={lessons} failed={!!errors.weaknesses} navigate={onNavigate} pro={pro} preparation={preparation.data}/>
         {loadingHistory ? <div className="is-card ir-status" role="status">Loading full mock history…</div> :
-          <Performance papers={history.data ?? []} error={!!(history.error || summaryError)} navigate={onNavigate}/>}
+          <Performance papers={history.data ?? []} error={!!(history.error || summaryError)} hasOtherResults={hasOtherResults} navigate={onNavigate}/>}
       </div>}
     </>}
   </section>;

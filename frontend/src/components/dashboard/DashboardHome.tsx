@@ -12,18 +12,13 @@ import { StudyAssistant } from './Hero';
 import { resolveHeroRecommendation } from './heroRecommendation';
 import { getLessonDurationMeta } from './learningState';
 import { useStudyCountdown } from './studyTarget';
-import { subjects } from './insightData';
-import { libraryData } from './lessonLibrary';
+import { lessonProgress, mockAccuracy, subjectAccuracy } from './dashboardMetrics';
+import { libraryData, subjectFor } from './lessonLibrary';
 import {
   computePlannerScheduleForToday,
   duration,
   istDateKey,
 } from './aiPathGenerator';
-import { LESSONS_DATA } from '../../data/lessons';
-
-const subjectCards = subjects.map(({ name, tone }) => ({
-  name, tone, count: LESSONS_DATA.filter(lesson => lesson.subject === name).length,
-}));
 
 type HomeProps = {
   student: string;
@@ -62,7 +57,7 @@ function activities(plan: StudentActionPlan | null): Activity[] {
     const review = task.type.includes('REVI');
     result.push({
       id: task.id, topic: task.chapterTitle ?? undefined, title: task.chapterTitle || task.title, route, label: task.ctaLabel,
-      detail: [task.subject, task.ctaLabel].filter(Boolean).join(' · '),
+      detail: [task.subject, route.endsWith('::quiz') ? 'Chapter quiz' : test ? 'Mock test' : review ? 'Revision' : route === 'pyqs' ? 'Past papers' : task.ctaLabel].filter(Boolean).join(' · '),
       icon: test ? ClipboardCheck : review ? RotateCcw : BookOpen,
       tone: test ? 'violet' : review ? 'mint' : 'sky',
     });
@@ -117,22 +112,15 @@ export function DashboardHome({
   const next = tasks[0];
   const firstName = student.trim().split(/\s+/)[0];
   const showName = firstName.length > 0 && firstName.length <= 16 && !['Student', 'Aspirant'].includes(firstName);
-  const accuracy = data?.total_attempts
-    ? Math.round(data.accuracy) + '%'
-    : data?.overall_assessed_accuracy != null
-      ? Math.round(data.overall_assessed_accuracy) + '%'
-      : '—';
-  const accuracyLabel = data?.total_attempts
-    ? 'Mock accuracy'
-    : data?.quiz_attempts_count
-      ? 'Quiz accuracy'
-      : 'Accuracy';
+  const synced = unavailable ? null : data;
+  const doneToday = todaySessions.filter(task => task.done).length;
   const days = useStudyCountdown();
   const stats = [
     { label: 'Day streak', value: data?.streak_days, icon: Flame, tone: 'peach', route: 'path' },
     { label: data?.completed_lessons_count === 1 ? 'Lesson done' : 'Lessons done', value: data?.completed_lessons_count, icon: BookOpen, tone: 'sky', route: 'smart_lessons' },
     { label: 'Mock attempts', value: data?.total_attempts, icon: ClipboardCheck, tone: 'violet', route: 'mock_tests:history' },
-    { label: accuracyLabel, value: accuracy, icon: Target, tone: 'mint', route: 'analytics' },
+    { label: 'Mock accuracy', value: synced ? mockAccuracy(synced) : undefined, icon: Target, tone: 'mint', route: 'analytics',
+      hint: 'Correct answers divided by all answered full mock questions. Skips, chapter quizzes, quick mocks and PYQs are excluded.' },
   ];
 
   function open(activity: Activity) {
@@ -153,68 +141,66 @@ export function DashboardHome({
             </em></h1>
             <p className="is-next" aria-live="polite">
               {heroWaiting ? 'Finding your next study step…' : <>{heroRec.prefix}{heroRec.title ? <> <b>{heroRec.title}</b></> : null}</>}
+              {!heroWaiting && heroRec.metadata && <span className="is-activity-meta">{heroRec.metadata}</span>}
             </p>
             <div className="is-actions">
               <button className="is-primary" onClick={() => onNavigate(heroRec.route)} disabled={heroWaiting}>
                 {heroWaiting ? 'Loading plan' : heroRec.ctaLabel}<ArrowRight size={18} aria-hidden="true"/>
               </button>
-              <button onClick={() => onNavigate('path')}>My study path <ChevronRight size={17} aria-hidden="true"/></button>
+              {heroRec.route !== 'path' && <button onClick={() => onNavigate('path')}>My study path <ChevronRight size={17} aria-hidden="true"/></button>}
             </div>
           </div>
           <img className="is-art" alt="" width="760" height="292" src="/assets/dashboard/observatory.svg" />
         </div>
-        {hasStats && <div className="is-stats" aria-label="Study overview">
-          {stats.map(({ label, value, icon: Icon, tone, route }) => (
-            <button key={label} onClick={() => onNavigate(route)}>
+        <div className="is-stats" aria-label="Study overview" aria-busy={loading}>
+          {stats.map(({ label, value, icon: Icon, tone, route, hint }) => (
+            <button key={label} onClick={() => onNavigate(route)} title={hint} aria-description={hint}>
               <span className={'is-tile ' + tone}><Icon/></span>
-              <span><strong>{value ?? '—'}</strong>{label}</span>
+              <span>{loading ? <span className="is-loading" role="status">Loading…</span> :
+                <strong className={!synced || value == null || (typeof value === 'string' && !value.endsWith('%')) ? 'is-stat-note' : undefined}>
+                  {synced ? value ?? 'Unavailable' : 'Unavailable'}
+                </strong>}{label}</span>
             </button>
           ))}
-        </div>}
+        </div>
       </section>
 
       <section className="is-subjects" aria-labelledby="subjects-heading">
         <div className="is-section-heading">
           <h2 id="subjects-heading">My subjects</h2>
-          {hasStats && <button className="is-link is-weak-link" onClick={() => onNavigate('weak_areas')}>
+          {hasStats ? <button className="is-link is-weak-link" onClick={() => onNavigate('weak_areas')}>
             <Target size={16} aria-hidden="true"/>Weak areas
+          </button> : synced && <button className="is-link is-weak-link" onClick={() => onNavigate('smart_lessons')}>
+            All lessons <ArrowRight size={16}/>
           </button>}
           {unavailable ? (
             <div role="status" className="is-sync">
               Progress not synced
               <button className="is-link" onClick={onRetry}><RotateCcw size={14}/> Retry</button>
             </div>
-          ) : hasStats ? (
-            <select aria-label="Subject metric" value={measure} onChange={e => setMeasure(e.target.value)}>
+          ) : (
+            <select aria-label="Subject metric" value={measure} disabled={loading} onChange={e => setMeasure(e.target.value)}>
               <option value="lessons">Lessons</option><option value="accuracy">Accuracy</option>
             </select>
-          ) : (
-            <button className="is-link" onClick={() => onNavigate('smart_lessons')}>All lessons <ArrowRight size={16}/></button>
           )}
         </div>
         <div className="is-subject-grid">
-          {subjectCards.map(({ name, tone, count }) => {
-            const row = data?.subject_performance?.find(r => r.subject.toLowerCase() === name.toLowerCase());
-            const lessons = !hasStats || measure === 'lessons';
-            const hasSubjectAssessment = Boolean((row?.attempts ?? 0) > 0 || (row?.quizAttempts ?? 0) > 0);
-            const percent = !hasStats ? null : lessons ? data?.lessonProgressMap[name] :
-              hasSubjectAssessment && row ? Math.round(row.accuracy) : null;
-            const detail = percent == null ? (lessons ? count + ' chapters' : 'No attempts') :
-              percent + (lessons
-                ? '% complete'
-                : (row?.attempts ?? 0) === 0 && (row?.quizAttempts ?? 0) > 0
-                  ? '% quiz accuracy'
-                  : '% accuracy');
+          {library.groups.map(({ name, tone, count, rows }) => {
+            const lessons = measure === 'lessons';
+            const row = data?.subject_performance.find(r => subjectFor(r.subject)?.name === name);
+            const { detail, percent, context } = loading || !synced
+              ? { detail: loading ? 'Loading…' : 'Unavailable', percent: null, context: undefined }
+              : lessons ? lessonProgress(count, rows.length) : subjectAccuracy(row);
             return (
               <button key={name} className={tone} onClick={() => onNavigate(lessons ? 'smart_lessons:' + name : 'analytics')}
-                aria-label={name + ', ' + detail + (lessons ? ', open lessons' : ', open performance')}>
-                <span>
-                  <strong>{name}</strong>
+                aria-label={[name, context, detail, lessons ? 'open lessons' : 'open performance'].filter(Boolean).join(', ')}>
+                <strong>{name}</strong>
+                <span className="is-subject-detail">
+                  {context && <small>{context}</small>}
                   <small>{detail}</small>
-                  {percent == null ? <ArrowRight size={18} aria-hidden="true" /> :
-                    <span className="is-track" aria-hidden="true"><i style={{ width: percent + '%' }} /></span>}
                 </span>
                 <img alt="" src={'/assets/dashboard/' + name.toLowerCase() + '.svg'} width="112" height="112" />
+                {percent != null && <span className="is-track" aria-hidden="true"><i style={{ width: percent + '%' }} /></span>}
               </button>
             );
           })}
@@ -231,13 +217,17 @@ export function DashboardHome({
           </div>
           {!pathWaiting && planner.phase !== 'sync_failed' && !planReady && (
             <div className="is-plan-setup">
-              <p className="is-plan-desc">
-                Tell us how much time you have and where you are in your preparation. Get a weekly plan built around you.
-              </p>
-              <button type="button" className="is-plan-cta" onClick={() => onNavigate('path')}>
+              <p className="is-plan-desc">Choose your subjects and study hours for a weekly schedule.</p>
+              <button type="button" className="is-link" onClick={() => onNavigate('path')}>
                 <span>Create my study plan</span>
                 <ArrowRight size={17} aria-hidden="true" />
               </button>
+            </div>
+          )}
+          {planReady && todaySessions.length > 0 && (
+            <div className="is-plan-progress">
+              <span>{doneToday} of {todaySessions.length} complete</span>
+              <span className="is-track" aria-hidden="true"><i style={{ width: doneToday / todaySessions.length * 100 + '%' }}/></span>
             </div>
           )}
           <div className="is-tasks" aria-busy={pathWaiting || planning}>

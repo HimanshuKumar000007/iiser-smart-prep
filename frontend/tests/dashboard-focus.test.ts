@@ -50,7 +50,7 @@ test('resolveHeroRecommendation selects honest State A/B/C/D labels without fabr
   assert.equal(stateA.state, 'A_SUGGESTED_START');
   assert.equal(stateA.prefix, 'Suggested starting point');
   assert.equal(stateA.title, 'Units, Measurements & Error Analysis');
-  assert.equal(stateA.ctaLabel, 'Start learning');
+  assert.equal(stateA.ctaLabel, 'Start lesson');
 
   // State B — Genuine unfinished lesson/quiz
   const stateB = resolveHeroRecommendation({
@@ -75,6 +75,7 @@ test('resolveHeroRecommendation selects honest State A/B/C/D labels without fabr
   assert.equal(stateB.state, 'B_CONTINUE_LEARNING');
   assert.equal(stateB.prefix, 'Continue learning');
   assert.equal(stateB.title, 'Motion in a Straight Line');
+  assert.equal(stateB.ctaLabel, 'Continue activity');
 
   // State D — Genuine revision due
   const stateD = resolveHeroRecommendation({
@@ -99,6 +100,7 @@ test('resolveHeroRecommendation selects honest State A/B/C/D labels without fabr
   });
   assert.equal(stateD.state, 'D_RECOMMENDED_REVISION');
   assert.equal(stateD.prefix, 'Recommended revision');
+  assert.equal(stateD.ctaLabel, 'Start revision');
   assert.equal(stateD.title, 'Some Basic Concepts of Chemistry');
 
   // State C — Confirmed study plan scheduled activity
@@ -128,8 +130,10 @@ test('My Path first-time setup and readiness guidance strings stay consistent ac
 
   assert(pathTsx.includes('Your IISER journey <em>starts here.</em>'));
   assert(pathTsx.includes('Choose your study hours, subjects and goals.'));
-  assert(insights.includes('Take free diagnostic mock'));
-  assert(insights.includes('Take your first full mock to understand your performance across all four subjects, or start with a chapter quiz for an early estimate.'));
+  assert(insights.includes('View free mock details'));
+  assert(insights.includes('Your first full mock across all four subjects gives you a provisional IAT readiness estimate.'));
+  assert(!insights.includes('Take free diagnostic mock'));
+  assert(!insights.includes('navigate(primary.route)'));
   assert(perf.includes('Complete a chapter quiz for an early estimate or take a full mock for a more complete assessment.'));
   assert(weak.includes('Discover your focus areas'));
   assert(weak.includes('Complete a chapter quiz or full mock to find topics that need more practice.'));
