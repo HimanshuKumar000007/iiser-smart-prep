@@ -42,7 +42,7 @@ describe('IISER IAT vs JEE Main 2027 Guide Verification Suite', () => {
     assert.match(html, /IISER Seat Matrix 2026 &mdash; Reference for 2027 Aspirants/);
     assert.match(html, /no sectional cutoffs/i);
     assert.match(html, /from 240 to 180/i);
-    assert.match(html, /2027 exam date awaits formal schedule announcement/i);
+    assert.match(html, /Sunday, June 6, 2027/i);
     assert.match(html, /Your JEE PCM preparation already builds a strong base across three IAT sections/);
     assert.match(html, /Methodology &amp; Limitations:/);
     assert.match(html, /text-based heuristic/);

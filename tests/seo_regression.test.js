@@ -298,19 +298,26 @@ describe('Phase 1 Technical SEO & Routing Regression Suite', () => {
       'login.html', 'signup.html', 'forgot-password.html', 'reset-password.html',
       'onboarding.html', 'pay.html', 'admin.html', 'admin/index.html',
       'dashboard-react.html', 'dashboard-react/index.html', 'ai_tutor.html',
-      '404.html', '12.html', 'landing.html', 'blog.html', 'news.html', 'iiser-iat-pyq.html',
+      '404.html', '12.html', 'landing.html', 'news.html', 'iiser-iat-pyq.html',
       'pyqs/pyq-2019.html', 'pyqs/pyq-2022.html', 'pyqs/pyq-2023.html', 'pyqs/pyq-2024.html',
       'pyqs/view-paper.html', 'pyqs/start-test-pyq.html', 'pyqs/result-pyq.html',
       'mock_test/start_test.html', 'mock_test/result.html',
       'mock_test/subject-wise-quick-mock-test/debug_loader.html',
       'mock_test/subject-wise-quick-mock-test/start_test.html',
       'mock_test/subject-wise-quick-mock-test/result.html',
-      'news/how-to-crack-iat-in-3-months.html',
       'news/iiser-iat-preparation-strategy.html',
       'news/iiser-iat-syllabus-2026.html',
-      'news/independence-day-special-sale-iat-2027.html',
       ...Array.from({ length: 28 }, (_, i) => `chapter${i + 1}.html`),
     ];
+
+    const expectedShadowedRemoved = [
+      'blog.html',
+      'news/how-to-crack-iat-in-3-months.html',
+      'news/independence-day-special-sale-iat-2027.html',
+    ];
+    for (const rel of expectedShadowedRemoved) {
+      assert.ok(!fs.existsSync(path.join(FE, rel)), `Shadowed redirect stub must not exist on disk: ${rel}`);
+    }
 
     const sitemapSet = new Set(sitemapEntries.map(e => new URL(e.loc).pathname));
     for (const rel of expectedNoindex) {
@@ -341,9 +348,87 @@ describe('Phase 1 Technical SEO & Routing Regression Suite', () => {
 
     // _headers rules present
     const headerPatterns = new Set(headerRules.map(h => h.pattern));
-    for (const required of ['/assets/taste/*', '/admin/*', '/dashboard-react/*', '/mock_test/audit_ids.js', '/mock_test/compare_output.txt']) {
+    for (const required of ['/assets/taste/*', '/admin/*', '/dashboard-react/*', '/dist/*', '/.homepage-template*', '/forgot-password.htm', '/mock_test/audit_ids.js', '/mock_test/compare_output.txt']) {
       assert.ok(headerPatterns.has(required), `Missing _headers X-Robots-Tag rule for ${required}`);
     }
+  });
+
+  test('catalogue manifest, 100% JSON-LD coverage, official IAT 2027 facts, entity separation & encoding hygiene', () => {
+    const manifest = JSON.parse(fs.readFileSync(path.join(FE, 'assets/data/catalogue-manifest.json'), 'utf8'));
+    assert.equal(manifest.officialExam2027.confirmed.examDate, '2027-06-06');
+    assert.equal(manifest.officialExam2027.confirmed.totalQuestions, 60);
+    assert.equal(manifest.officialExam2027.confirmed.durationMinutes, 180);
+    assert.equal(manifest.officialExam2027.confirmed.maxMarks, 240);
+    assert.equal(manifest.officialExam2027.confirmed.correctMarks, 4);
+    assert.equal(manifest.officialExam2027.confirmed.incorrectMarks, -1);
+    assert.equal(manifest.officialExam2027.confirmed.unansweredMarks, 0);
+    assert.equal(manifest.officialExam2027.confirmed.sectionalCutoff, false);
+    assert.equal(manifest.fullMocks.totalPapers, 45);
+    assert.equal(manifest.fullMocks.standard15x4Papers, 43);
+    assert.equal(manifest.fullMocks.subjectOffsetPapers.length, 2);
+    assert.equal(manifest.webQuickLibrary.totalDrills, 319);
+    assert.equal(manifest.webQuickLibrary.chapterDrills, 279);
+    assert.equal(manifest.pyqs.verifiedPapers, 7);
+    assert.equal(manifest.pyqs.freePapers, 1);
+    assert.equal(manifest.formulaSheet.totalFormulas, 344);
+
+    assert.doesNotMatch(sitemapXml, /<priority>|<changefreq>/);
+
+    const seenTitles = new Map();
+    const seenDescs = new Map();
+    for (const entry of sitemapEntries) {
+      const urlPath = new URL(entry.loc).pathname;
+      const html = fs.readFileSync(resolveFrontendHtml(urlPath), 'utf8');
+
+      // Valid parseable JSON-LD on every sitemap URL
+      const ldBlocks = [...html.matchAll(/<script\s+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
+      assert.ok(ldBlocks.length >= 1, `Missing JSON-LD on ${entry.loc}`);
+      for (const blk of ldBlocks) {
+        assert.doesNotThrow(() => JSON.parse(blk[1]), `Invalid JSON-LD on ${entry.loc}`);
+      }
+
+      // Unique title & meta description across all 108 URLs
+      const t = unescapeXml(extractTitle(html));
+      const d = unescapeXml(extractDescription(html));
+      assert.ok(!seenTitles.has(t), `Duplicate title "${t}" on ${urlPath} and ${seenTitles.get(t)}`);
+      seenTitles.set(t, urlPath);
+      assert.ok(!seenDescs.has(d), `Duplicate description on ${urlPath} and ${seenDescs.get(d)}`);
+      seenDescs.set(d, urlPath);
+
+      // No raw unencoded & inside short-notes hrefs
+      const shortNoteHrefs = [...html.matchAll(/href="(\/smart_notes\/subjects\/short-notes\/[^"]*)"/g)].map(m => m[1]);
+      for (const h of shortNoteHrefs) {
+        assert.doesNotMatch(h, /&(?!amp;)/, `Unencoded & in href on ${urlPath}: ${h}`);
+      }
+    }
+
+    // Entity separation from sciprep.in in sameAs
+    for (const rel of ['index.html', 'about.html']) {
+      const html = fs.readFileSync(path.join(FE, rel), 'utf8');
+      assert.doesNotMatch(html, /"sameAs"\s*:\s*\[[^\]]*sciprep\.in/i, `sameAs conflation on ${rel}`);
+    }
+
+    // Key factual accuracy & disclosure checks
+    const mockGuide = fs.readFileSync(path.join(FE, 'news/iiser-iat-mock-test.html'), 'utf8');
+    assert.doesNotMatch(mockGuide, /\b284\b/);
+    assert.match(mockGuide, /June 6, 2027/);
+    assert.match(mockGuide, /14P \/ 14C \/ 15M \/ 17B/);
+
+    const fullMocksHome = fs.readFileSync(path.join(FE, 'mock_test/full_mock_test_homepage.html'), 'utf8');
+    assert.match(fullMocksHome, /June 6, 2027/);
+    assert.match(fullMocksHome, /15P, 15C, 14M and 16B/);
+    assert.match(fullMocksHome, /14P, 14C, 15M and 17B/);
+
+    const subjMocks = fs.readFileSync(path.join(FE, 'news/iiser-subject-wise-mock-test.html'), 'utf8');
+    assert.doesNotMatch(subjMocks, /\+3\/-1|120\/180|40\+ out of 45|30–36\/45/);
+    assert.match(subjMocks, /June 6, 2027/);
+    assert.match(subjMocks, /240 marks/);
+
+    const newsPyq = fs.readFileSync(path.join(FE, 'news/iiser-iat-pyq.html'), 'utf8');
+    const newsPyqText = newsPyq.replace(/<[^>]+>/g, '');
+    assert.match(newsPyqText, /IAT 2017 \(60 questions\) is free/);
+    assert.match(newsPyqText, /IAT 2017 is free with a student account/);
+    assert.doesNotMatch(newsPyq, /Free access to all archived IAT PYQs/i);
   });
 
   describe('Cloudflare Pages Routing, Redirects & 404 HTTP Verification', () => {

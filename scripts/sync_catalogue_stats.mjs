@@ -16,6 +16,92 @@ const { getCatalogueStats } = require("../backend/services/catalogueStatsService
 const ROOT = path.resolve(__dirname, "..");
 const TARGET = path.join(ROOT, "frontend/src/data/catalogueStats.ts");
 const BACKEND_SNAPSHOT = path.join(ROOT, "backend/data/catalogueFrontendSnapshot.json");
+const PUBLIC_MANIFEST = path.join(ROOT, "frontend/assets/data/catalogue-manifest.json");
+
+function inspectFullMockDistributions(frontendDir) {
+  const dataDir = path.join(frontendDir, "mock_test", "data");
+  const files = fs
+    .readdirSync(dataDir)
+    .filter((f) => /^mock\d+\.json$/.test(f))
+    .sort();
+  let standard15x4Papers = 0;
+  const subjectOffsetPapers = [];
+  for (const file of files) {
+    const num = Number(file.match(/\d+/)[0]);
+    const id = `IAT_FULL_${String(num).padStart(2, "0")}`;
+    const raw = JSON.parse(fs.readFileSync(path.join(dataDir, file), "utf8"));
+    const qs = Array.isArray(raw) ? raw : raw.questions || [];
+    const counts = { physics: 0, chemistry: 0, mathematics: 0, biology: 0 };
+    for (const q of qs) {
+      const s = String(q.subject || q.section || "").trim().toLowerCase();
+      if (Object.prototype.hasOwnProperty.call(counts, s)) counts[s]++;
+    }
+    if (
+      qs.length === 60 &&
+      counts.physics === 15 &&
+      counts.chemistry === 15 &&
+      counts.mathematics === 15 &&
+      counts.biology === 15
+    ) {
+      standard15x4Papers++;
+    } else {
+      subjectOffsetPapers.push({ id, file, totalQuestions: qs.length, ...counts });
+    }
+  }
+  return {
+    totalFilesChecked: files.length,
+    standard15x4Papers,
+    subjectOffsetPapers,
+  };
+}
+
+function inspectFormulaSheet(frontendDir) {
+  const sheetPath = path.join(frontendDir, "news", "iiser-iat-formula-sheet.html");
+  if (!fs.existsSync(sheetPath)) {
+    return { totalFormulas: 0, totalChapterCards: 0, bySubjectCards: {} };
+  }
+  const html = fs.readFileSync(sheetPath, "utf8");
+  const totalFormulas = (html.match(/<li\s+class="formula-item"/g) || []).length;
+  const bySubjectCards = {
+    Physics: (html.match(/class="formula-card physics"/g) || []).length,
+    Chemistry: (html.match(/class="formula-card chemistry"/g) || []).length,
+    Mathematics: (html.match(/class="formula-card math"/g) || []).length,
+    Biology: (html.match(/class="formula-card biology"/g) || []).length,
+  };
+  const totalChapterCards = Object.values(bySubjectCards).reduce((s, n) => s + n, 0);
+  return { totalFormulas, totalChapterCards, bySubjectCards };
+}
+
+const OFFICIAL_IAT_2027 = {
+  sourceUrl: "https://www.iiseradmission.in/faqs",
+  lastVerifiedDate: "2026-12-27",
+  confirmed: {
+    examDate: "2027-06-06",
+    examDateDisplay: "Sunday, June 6, 2027",
+    mode: "Computer-Based Test (CBT)",
+    totalQuestions: 60,
+    questionsPerSubject: 15,
+    durationMinutes: 180,
+    maxMarks: 240,
+    marksPerSubject: 60,
+    correctMarks: 4,
+    incorrectMarks: -1,
+    unansweredMarks: 0,
+    equalSubjectWeightage: true,
+    sectionalCutoff: false,
+    provisionalTotalSeats: 2343,
+    minClass12AggregatePercent: { generalObcEws: 60, scStPwd: 55 },
+    seatAcceptanceFeeInr: { generalObcEwsPwdKm: 35000, scSt: 17500 },
+  },
+  pendingOnOfficialPortal: [
+    "Exam timings (shift hours)",
+    "Application opening and closing dates",
+    "Admit card, answer key, and result declaration dates",
+    "Full IAT 2027 information brochure",
+    "Per-campus and category-wise 2027 seat matrix breakdown",
+    "2027 round-wise closing ranks",
+  ],
+};
 
 const stats = getCatalogueStats({ fresh: true });
 const outDir = path.dirname(TARGET);
@@ -104,4 +190,25 @@ const snapshotPayload = {
   pendingPapersCount: stats.pyqs.pendingPapersCount,
 };
 fs.writeFileSync(BACKEND_SNAPSHOT, JSON.stringify(snapshotPayload, null, 2) + "\n", "utf8");
-console.log("Synced frontend/src/data/catalogueStats.ts & backend/data/catalogueFrontendSnapshot.json:", JSON.stringify(stats, null, 2));
+
+const publicManifestDir = path.dirname(PUBLIC_MANIFEST);
+if (!fs.existsSync(publicManifestDir)) fs.mkdirSync(publicManifestDir, { recursive: true });
+const fullMockDistributions = inspectFullMockDistributions(path.join(ROOT, "frontend"));
+const formulaSheet = inspectFormulaSheet(path.join(ROOT, "frontend"));
+const publicManifest = {
+  generatedFrom: "scripts/sync_catalogue_stats.mjs",
+  officialExam2027: OFFICIAL_IAT_2027,
+  fullMocks: {
+    ...stats.fullMocks,
+    ...fullMockDistributions,
+  },
+  webQuickLibrary: stats.webQuickLibrary,
+  dashboardQuickMocks: stats.dashboardQuickMocks,
+  smartLessons: stats.smartLessons,
+  pyqs: stats.pyqs,
+  formulaSheet,
+  recoveryVerification: stats.recoveryVerification,
+};
+fs.writeFileSync(PUBLIC_MANIFEST, JSON.stringify(publicManifest, null, 2) + "\n", "utf8");
+
+console.log("Synced catalogueStats.ts, catalogueFrontendSnapshot.json & frontend/assets/data/catalogue-manifest.json:", JSON.stringify(publicManifest, null, 2));

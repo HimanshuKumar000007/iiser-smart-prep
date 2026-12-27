@@ -34,7 +34,8 @@ function getRedirects() {
 const REDIRECTS = getRedirects();
 
 function resolveRouteOnDisk(rawHref) {
-  const clean = rawHref.split('#')[0].split('?')[0];
+  const decoded = rawHref.replace(/&amp;/g, '&');
+  const clean = decoded.split('#')[0].split('?')[0];
   if (!clean || clean === '/') return fs.existsSync(path.join(FE, 'index.html'));
   if (REDIRECTS.has(clean)) return true;
   const trimmed = clean.replace(/^\//, '').replace(/\/$/, '');
