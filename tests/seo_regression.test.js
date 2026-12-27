@@ -420,9 +420,13 @@ describe('Phase 1 Technical SEO & Routing Regression Suite', () => {
     assert.match(fullMocksHome, /14P, 14C, 15M and 17B/);
 
     const subjMocks = fs.readFileSync(path.join(FE, 'news/iiser-subject-wise-mock-test.html'), 'utf8');
-    assert.doesNotMatch(subjMocks, /\+3\/-1|120\/180|40\+ out of 45|30–36\/45/);
+    assert.doesNotMatch(subjMocks, /\+3\s*\/\s*[-−–]1|120\/180|40\+ out of 45|30–36\/45/);
     assert.match(subjMocks, /June 6, 2027/);
     assert.match(subjMocks, /240 marks/);
+
+    const notif = fs.readFileSync(path.join(FE, 'news/iat-2026-notification.html'), 'utf8');
+    assert.doesNotMatch(notif, /IAT 2026 Pass|₹399/);
+    assert.doesNotMatch(notif, /\.fade-in-up\s*\{\s*opacity:\s*0/);
 
     const newsPyq = fs.readFileSync(path.join(FE, 'news/iiser-iat-pyq.html'), 'utf8');
     const newsPyqText = newsPyq.replace(/<[^>]+>/g, '');
