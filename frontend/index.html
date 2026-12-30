@@ -8,6 +8,48 @@
     <link rel="icon" href="favicon-96x96.png" type="image/png" />
     <script>
       (() => {
+        function hasActiveToken() {
+          try {
+            const raw = localStorage.getItem('IAT_TOKEN');
+            if (!raw) return false;
+            const token = raw.trim();
+            if (!token || token === 'undefined' || token === 'null' || token === 'guest_session_iat_2027') return false;
+            const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+            if (token === 'dev-bypass-token' && !isLocal) return false;
+            const parts = token.split('.');
+            if (parts.length === 3) {
+              try {
+                let b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+                while (b64.length % 4) b64 += '=';
+                const jsonStr = typeof TextDecoder !== 'undefined'
+                  ? new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)))
+                  : atob(b64);
+                const payload = JSON.parse(jsonStr);
+                if (payload && typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now()) {
+                  localStorage.removeItem('IAT_TOKEN');
+                  return false;
+                }
+              } catch {
+                // Keep token if payload decoding fails; backend verification remains authoritative.
+              }
+            }
+            return true;
+          } catch {
+            return false;
+          }
+        }
+        function redirectIfLoggedIn() {
+          if (hasActiveToken()) {
+            window.location.replace('/dashboard-react/');
+            return true;
+          }
+          return false;
+        }
+        window.addEventListener('pageshow', (event) => {
+          if (event.persisted) redirectIfLoggedIn();
+        });
+        if (redirectIfLoggedIn()) return;
+
         const root = document.documentElement;
         let savedTheme;
         try {

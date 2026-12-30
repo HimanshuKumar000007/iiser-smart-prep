@@ -7,33 +7,68 @@
   <title>Redirecting to Sign Up | IISER SmartPrep</title>
   <script>
     (function () {
-      try {
-        var token = (localStorage.getItem('IAT_TOKEN') || '').trim();
-        if (token && token !== 'undefined' && token !== 'null') {
+      function safeTarget(raw) {
+        var fallback = '/dashboard-react/';
+        if (!raw || typeof raw !== 'string') return fallback;
+        var decoded = raw;
+        try { decoded = decodeURIComponent(raw); } catch (_) { decoded = raw; }
+        decoded = decoded.trim();
+        if (!decoded || /[\x00-\x1f\x7f\\]/.test(decoded) || decoded.startsWith('//')) return fallback;
+        if (/^[a-zA-Z][a-zA-Z\d+.-]*:/.test(decoded) && !/^https?:\/\//i.test(decoded)) return fallback;
+        try {
+          var parsed = new URL(decoded, window.location.origin);
+          if (parsed.origin !== window.location.origin || parsed.username || parsed.password) return fallback;
+          if (/^\/(?:index|landing|login|signup|onboarding)(?:\.html)?\/?$/i.test(parsed.pathname) || parsed.pathname === '/') return fallback;
+          var pathOut = parsed.pathname + parsed.search + parsed.hash;
+          return (pathOut.startsWith('/') && !pathOut.startsWith('//')) ? pathOut : fallback;
+        } catch (_) {
+          return fallback;
+        }
+      }
+      function hasActiveToken() {
+        try {
+          var raw = localStorage.getItem('IAT_TOKEN');
+          if (!raw) return false;
+          var token = raw.trim();
+          if (!token || token === 'undefined' || token === 'null' || token === 'guest_session_iat_2027') return false;
+          var isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+          if (token === 'dev-bypass-token' && !isLocal) return false;
           var parts = token.split('.');
-          var validJwt = parts.length !== 3;
           if (parts.length === 3) {
             try {
               var b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
               while (b64.length % 4 !== 0) b64 += '=';
-              var payload = JSON.parse(atob(b64));
-              validJwt = !(typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now());
-            } catch (_) { validJwt = true; }
+              var jsonStr = typeof TextDecoder !== 'undefined'
+                ? new TextDecoder().decode(Uint8Array.from(atob(b64), function(c) { return c.charCodeAt(0); }))
+                : atob(b64);
+              var payload = JSON.parse(jsonStr);
+              if (payload && typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now()) {
+                localStorage.removeItem('IAT_TOKEN');
+                return false;
+              }
+            } catch (_) {}
           }
-          if (validJwt) {
-            var params = new URLSearchParams(window.location.search);
-            var explicit = params.get('redirect');
-            window.location.replace(explicit && explicit.startsWith('/') && !explicit.startsWith('//') && explicit !== '/' && explicit !== '/index.html' ? explicit : '/dashboard-react/');
-            return;
-          }
+          return true;
+        } catch (_) {
+          return false;
         }
-      } catch (_) {}
-      var urlParams = new URLSearchParams(window.location.search);
-      var redirect = urlParams.get('redirect');
-      var target = (redirect && redirect !== 'dashboard-react/index.html' && redirect !== '/dashboard-react/index.html' && redirect !== '/dashboard-react/' && redirect !== '/' && redirect !== '/index.html')
-        ? '/login?mode=signup&redirect=' + encodeURIComponent(redirect)
-        : '/login?mode=signup';
-      window.location.replace(target);
+      }
+      function route() {
+        var urlParams = new URLSearchParams(window.location.search);
+        var redirect = urlParams.get('redirect');
+        if (hasActiveToken()) {
+          window.location.replace(safeTarget(redirect));
+          return;
+        }
+        var target = (redirect && redirect !== 'dashboard-react/index.html' && redirect !== '/dashboard-react/index.html' && redirect !== '/dashboard-react/' && redirect !== '/' && redirect !== '/index.html')
+          ? '/login?mode=signup&redirect=' + encodeURIComponent(redirect)
+          : '/login?mode=signup';
+        window.location.replace(target);
+      }
+      window.addEventListener('pageshow', function(event) {
+        if (event.persisted) route();
+      });
+      route();
     })();
   </script>
 </head>
