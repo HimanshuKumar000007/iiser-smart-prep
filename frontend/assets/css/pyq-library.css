@@ -1,0 +1,216 @@
+/* Extend the public homepage components only on the archive. */
+.pyq-page {
+  --success: #007553;
+  --sheet-shadow: 0 16px 36px -16px #16345538, 0 3px 8px #1634550a;
+}
+.pyq-page.dark { --success: #8fe2c1; --sheet-shadow: 0 14px 34px #07112252 }
+.pyq-page .sp-nav [aria-current] { color: var(--blue) }
+@media (min-width: 1024px) {
+  /* Keep the account links in place while the theme control initialises. */
+  @media (scripting: enabled) {
+    .pyq-page .sp-actions:has(#themeToggleBtn[hidden])::before { content: ""; flex: 0 0 44px }
+  }
+  .pyq-page .sp-nav [aria-current] { box-shadow: inset 0 -2px var(--blue) }
+}
+.pyq-crumb {
+  display: flex; align-items: center; gap: .7em; margin-bottom: 9px;
+  font-size: .78rem; color: var(--muted);
+}
+.pyq-crumb a { padding-block: 4px }
+.pyq-crumb a:hover, .paper-row a:hover, .cover-bottom a:hover {
+  color: var(--blue); text-decoration: underline; text-underline-offset: 4px;
+}
+.pyq-page .opening { grid-template-columns: minmax(0,56fr) minmax(0,44fr) }
+.pyq-page .intro { padding-block: 10px 22px; min-width: 0 }
+#pyq-title { font-size: clamp(2rem,3.85vw,3.375rem); line-height: 1.08; margin-block: .2em .5em }
+#pyq-title em { animation: none; text-transform: lowercase }
+#pyq-title em::after { content: "." }
+.pyq-page .intro .lead { max-width: 60ch; text-wrap: pretty }
+.pyq-page .sp-ctas { margin-top: 18px; flex-wrap: wrap }
+.pyq-page .start-note { margin-top: 10px }
+
+/* Two non-interactive sheets behind the live cover. */
+.paper-stack {
+  position: relative; isolation: isolate; width: min(82%, 410px);
+  justify-self: center; margin-block: 46px 36px;
+}
+.paper-stack::before, .paper-stack::after, .paper-cover {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 16px; box-shadow: var(--sheet-shadow);
+}
+.paper-stack::before, .paper-stack::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  transform: rotate(-7deg) translate(-3%, -1%); background: var(--soft);
+}
+.paper-stack::after { transform: rotate(6deg) translate(3%, -1%); background: var(--paper) }
+.paper-cover {
+  position: relative; padding: 0 clamp(18px, 2vw, 28px);
+  background: linear-gradient(115deg, var(--surface) 65%, color-mix(in srgb, var(--soft) 34%, var(--surface)));
+}
+.paper-clip {
+  position: absolute; top: -18px; right: 11%; width: 30px; transform: rotate(9deg);
+  fill: none; stroke: var(--blue); stroke-width: 3.6; stroke-linecap: round;
+  filter: drop-shadow(1px 2px 1px #10205030);
+}
+.paper-cover .sp-brand { padding-block: 17px; border-bottom: 1px solid var(--line); font-size: 1rem }
+.cover-heading { padding-block: 17px; line-height: 1.4 }
+.cover-heading > p:first-child { font-size: .92rem; font-weight: 600; color: var(--blue) }
+.cover-heading h2 { font-size: clamp(1.3rem, 2vw, 1.75rem); margin-block: .18em .22em }
+.cover-meta { color: var(--muted); font-size: .84rem; display: flex; flex-wrap: wrap; gap: .45em }
+.cover-subjects {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px;
+  font-weight: 500; font-size: clamp(.78rem, 1vw, .9rem); list-style: none; padding: 0 0 21px;
+}
+.cover-subjects li { display: flex; align-items: center; gap: .62em }
+.pyq-page .physics { --tint: #dff2ff; --icon: #006add }
+.pyq-page .subject-icon {
+  color: var(--icon); background: var(--tint); flex: none;
+  width: 2.45em; height: 2.45em; border-radius: .72em; padding: .35em;
+  stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round;
+  box-shadow: inset 0 1px 1px #fff8, inset 0 -2px 4px color-mix(in srgb,currentColor 9%,transparent);
+}
+.cover-bottom, .cover-picker { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between }
+.cover-bottom { padding-block: 10px; border-top: 1px dashed var(--line) }
+.cover-bottom a, #authSheet .text-link { color: var(--blue) }
+.cover-picker { font-size: .84rem; color: var(--muted); font-variant-numeric: tabular-nums }
+.cover-picker button { color: var(--ink); border-radius: 10px }
+.cover-picker button:hover { background: var(--soft) }
+.cover-picker svg { width: 18px }
+#prev-paper svg { transform: rotate(180deg) }
+
+/* A single list, including when arriving from the guide or returning from login. */
+.pyq-page .catalogue { padding-block: 24px 42px; scroll-margin-top: -1.5rem }
+.pyq-page .catalogue .lead { margin-top: 8px; max-width: 82ch }
+.paper-list {
+  padding: 0; margin-top: 18px; background: var(--surface); list-style: none;
+  border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 8px 28px #0b375309;
+  text-align: left; font-variant-numeric: tabular-nums;
+}
+.paper-row {
+  display: grid; align-items: center; gap: 8px 14px;
+  grid-template-columns: 2.1fr 1fr 1.15fr 1.1fr .8fr;
+  padding: 14px clamp(16px, 2.15vw, 30px); scroll-margin-top: 58px;
+  font-size: clamp(.84rem, 1.06vw, .94rem);
+}
+.paper-row:first-child { border-radius: 15px 15px 0 0 }
+.paper-row:last-child { border-radius: 0 0 15px 15px }
+.paper-row + .paper-row { border-top: 1px solid var(--line) }
+.paper-row:hover { background: var(--paper) }
+.paper-row.is-selected, .paper-row:has(a:focus-visible) {
+  background: var(--soft); box-shadow: inset 4px 0 var(--blue);
+}
+.paper-row h3 { font-size: clamp(.95rem, 1.28vw, 1.1rem); letter-spacing: -.018em; font-weight: 600 }
+.paper-row h3 a, .paper-access, .paper-subjects { display: flex; align-items: center }
+.paper-row h3 a { min-height: 44px; gap: .75em; width: fit-content }
+.paper-row h3 svg {
+  width: 2.28em; height: 2.28em; padding: .5em; color: var(--blue);
+  background: var(--soft); border-radius: .58em; stroke-width: 1.7;
+}
+.paper-count { color: var(--muted) }
+.paper-subjects { gap: 5px }
+.paper-subjects span {
+  font-size: .82em; font-weight: 600; width: 2em; height: 2em; border-radius: .5em;
+  display: grid; place-items: center; color: var(--icon); background: var(--tint);
+}
+.paper-subjects .biology { color: #983f0c }
+.paper-subjects .physics { color: #005cae }
+.paper-access { font-size: .94em; font-weight: 500; gap: .45em }
+.paper-access svg { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.paper-access.free { color: var(--success); font-weight: 600 }
+.pyq-page .paper-row .text-link { margin-top: 0; justify-self: end; min-width: 7em; justify-content: space-between }
+#authSheet form { display: flex; align-items: center; justify-content: space-between }
+#authSheet h2 { font-size: 1.25rem }
+#authSheet p { color: var(--muted); margin-block: 12px 20px }
+#authSheet a { width: 100% }
+
+/* Keep the first paper visible on shorter desktops. */
+@media (min-width: 1041px) and (max-height: 800px) {
+  #pyq-title { font-size: clamp(2.6rem, 3.55vw, 3.1rem) }
+  .pyq-page .intro { padding-block: 8px 18px }
+  .pyq-page .catalogue { padding-top: 20px }
+  .pyq-page .catalogue .lead { margin-top: 5px }
+  .paper-list { margin-top: 14px }
+  .paper-row { padding-block: 10px }
+}
+@media (min-width: 800px) and (max-width: 1040px) {
+  .paper-stack { width: 91% }
+  .cover-bottom .text-link { font-size: .82rem; gap: 4px }
+  .paper-stack::before { transform: rotate(-4deg) }
+  .paper-stack::after { transform: rotate(4deg) }
+  .cover-subjects { column-gap: 0; grid-template-columns: 1.1fr 1fr }
+  .paper-row { column-gap: 10px; grid-template-columns: 2fr .86fr 1fr 1fr .85fr }
+}
+@media (min-width: 800px) and (max-width: 955px) {
+  .paper-row h3 svg { display: none }
+}
+@media (max-width: 799px) {
+  .pyq-page .opening { grid-template-columns: minmax(0,1fr) }
+  .pyq-page .intro { padding-block: 8px 17px; width: 100% }
+  .pyq-crumb { justify-content: center; margin-bottom: 7px; font-size: .75rem }
+  #pyq-title { font-size: clamp(1.65rem, 8.05vw, 2.95rem); margin-block: .28em .63em }
+  .pyq-page .intro .lead { max-width: 50ch; text-wrap: balance }
+  .paper-stack { display: none }
+  .pyq-page .inventory > div { padding-block: 10px }
+  .pyq-page .catalogue { padding-block: 18px 30px }
+  .paper-list { margin-top: 12px }
+}
+@media (max-width: 639px) {
+  .pyq-page .catalogue h2 { font-size: clamp(1.48rem, 6.8vw, 1.75rem) }
+  .pyq-page .catalogue h2 em { display: block; margin: .1em 0 0 }
+  .pyq-page .catalogue .lead { margin-top: 6px }
+}
+@media (max-width: 360px) {
+  .paper-row { padding-inline: 12px }
+  .pyq-page .sp-ctas a { flex-basis: auto; padding-inline: .6em }
+}
+/* Reflow when enlarged text no longer fits the usual viewport breakpoints. */
+.pyq-page body { container: archive / inline-size; overflow-wrap: anywhere }
+.pyq-page .opening { container: opening / inline-size }
+@container opening (width < 44rem) {
+  .paper-stack { display: none }
+  .pyq-page .intro { grid-column: 1 / -1 }
+}
+@container archive (width < 63rem) {
+  .pyq-page .sp-head, .pyq-page .sp-head > nav { flex-wrap: wrap; row-gap: 8px }
+  .pyq-page .sp-head > nav { min-width: min(100%, 48em) }
+  .pyq-page .sp-head > nav .sp-actions { flex-wrap: wrap }
+  .pyq-page .sp-head .sp-list { max-width: calc(100vw - 48px) }
+}
+@container archive (width < 50rem) {
+  .paper-row { grid-template-columns: minmax(0,1fr) auto; gap: 0 10px; padding-block: 6px }
+  .paper-row .text-link { font-size: .86rem }
+  .paper-row h3 { grid-column: 1 / -1 }
+  .paper-subjects { grid-row: 2; grid-column: 2; justify-self: end }
+  .paper-access { grid-column: 1 }
+}
+@container archive (35rem <= width < 50rem) {
+  .paper-row { grid-template-columns: auto 1fr auto }
+  .paper-row h3 { grid-column: 1 / 3 }
+  .paper-subjects { justify-self: start; margin-left: 10px }
+  .paper-access { grid-area: 1 / 3; justify-self: end }
+  .paper-row .text-link { grid-area: 2 / 3 }
+}
+@container archive (width < 35rem) {
+  .pyq-page .sp-coverage { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 4px }
+}
+@container archive (width < 19rem) {
+  .pyq-page .sp-brand { white-space: normal }
+  .pyq-crumb a, .pyq-page .edition span { flex: none }
+  .pyq-page .catalogue h2 em { margin-top: .25em }
+  .pyq-page .sp-head .sp-brand { width: 100% }
+  .pyq-page .sp-head .sp-login { margin-left: 0; margin-right: auto }
+  .pyq-page .edition::before, .pyq-page .edition::after, .pyq-page .swash { display: none }
+  #pyq-title em { white-space: normal }
+  .pyq-page .sp-coverage, .pyq-page .paper-row {
+    grid-template-columns: minmax(0,1fr);
+  }
+  .paper-subjects { grid-area: auto; justify-self: start; margin-block: .5em }
+  .pyq-page .paper-row .text-link { justify-self: start }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pyq-page { scroll-behavior: smooth }
+  .paper-row { transition: background-color .18s, box-shadow .18s }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pyq-page :is(.text-link,.sp-button) svg { transition: none; transform: none }
+}

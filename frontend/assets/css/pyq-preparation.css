@@ -1,0 +1,214 @@
+/* The archive shares the homepage's typography, products, FAQs and footer. */
+#preparation-strategy, #related-resources { background: var(--paper) }
+#product-experience, .pyq-page .faq { background: var(--surface) }
+.prep-actions, .prep-directory {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px;
+}
+.pyq-study :is(.step-panel,.review-actions) .text-link,
+.pyq-study .strategy-guide, .review-path a, .prep-directory a { color: var(--blue) }
+.pyq-study :is(.text-link,.review-path a,.prep-directory a):hover { text-decoration: underline; text-underline-offset: .24em }
+.prep-flow { max-width: 68rem; margin-inline: auto }
+.prep-step h3 { display: flex; align-items: center; gap: 12px; font-size: 1rem; font-weight: 600; line-height: 1.4; letter-spacing: -.015em; margin-block: 18px }
+.prep-step small {
+  display: block; font-size: .84rem; font-weight: 400; letter-spacing: 0;
+  line-height: 1.5; margin-top: 3px; color: var(--muted);
+}
+.prep-flow.guided {
+  display: grid; grid-template-columns: minmax(0, .83fr) minmax(0, 1.17fr);
+  gap: 6px clamp(24px, 4vw, 62px);
+}
+.guided .prep-step { display: contents }
+.guided h3 { grid-column: 1; margin: 0 }
+.guided h3 button {
+  display: flex; width: 100%; height: 100%; align-items: center; gap: 15px;
+  text-align: left; letter-spacing: inherit; min-height: 75px; padding: 12px 16px;
+  border: 1px solid transparent; border-radius: 15px; scroll-margin-block-start: 18px;
+}
+.step-number {
+  flex: none;
+  display: grid; place-items: center; width: 2.5rem; aspect-ratio: 1;
+  color: var(--blue); background: var(--soft); border-radius: 12px; font-size: .94rem;
+}
+.guided h3 button::after {
+  content: ""; width: .54em; height: .54em; flex: none; margin: 0 4px 0 auto;
+  border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); opacity: 0;
+}
+.guided h3 button:hover, .guided [aria-expanded=true] { background: var(--surface); color: var(--blue) }
+.guided h3 button:hover::after, .guided [aria-expanded=true]::after { opacity: 1 }
+.guided h3 [aria-expanded=true] { border-color: var(--line); box-shadow: 0 8px 24px -13px #1a548e40 }
+.guided [aria-expanded=true] .step-number { background: var(--blue); color: var(--surface) }
+.step-panel, .review-window {
+  min-width: 0; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 18px; box-shadow: var(--sheet-shadow);
+}
+.step-panel {
+  grid-area: 1 / 2 / 6 / 3; display: flex; flex-direction: column; justify-content: center;
+  align-items: flex-start; padding: clamp(22px,2.3vw,34px); font-size: .93rem; line-height: 1.7;
+}
+.step-panel h4, .review-window h3 {
+  font-size: clamp(1.15rem,1.65vw,1.4rem); line-height: 1.32; letter-spacing: -.025em;
+}
+.step-panel h4 + p, .review-window h3 + p { margin-top: 10px; color: var(--muted) }
+.step-panel > :is(a,.prep-actions) { margin-top: 16px }
+.prep-checklist { list-style: none; padding: 0; margin-top: 18px }
+.prep-checklist li { position: relative; padding: 0 0 0 1.75em }
+.prep-checklist li + li { margin-top: 10px }
+.prep-checklist li::before {
+  content: ""; position: absolute; left: 1px; top: .46em; height: .63em; width: .32em;
+  transform: rotate(45deg); border: solid var(--success); border-width: 0 2px 2px 0;
+}
+.strategy-guide { display: flex; width: fit-content; margin: 18px auto 0; text-align: center }
+.prep-note, .motion-review { width: 100%; background: var(--paper); border-radius: 12px; margin-top: 16px; padding: 16px 20px }
+.prep-note p, .motion-review p, .step-panel details p { font-size: .87rem; margin-top: 4px }
+.step-panel summary {
+  min-height: 44px; display: flex; align-items: center; gap: 10px;
+  font-size: .87rem; color: var(--blue); font-weight: 600;
+}
+.step-panel details[open] svg { transform: rotate(180deg) }
+.motion-review { display: grid; grid-template-columns: 43% minmax(0,1fr); gap: 20px; align-items: center }
+.motion-review svg { display: block; width: 100% }
+.motion-review p { margin: 0 }
+.motion-review strong { display: block }
+.step-panel .mistake-types { margin: 6px 0 -12px }
+.step-panel .prep-meta { margin-top: 10px; color: var(--muted); font-size: .8rem }
+
+/* A read-only example. Real revision paths lead out of the preview. */
+.review-layout {
+  display: grid; grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr);
+  column-gap: 6%; row-gap: 22px; align-items: center;
+}
+.review-intro { align-self: end }
+.review-intro .study-heading { text-align: left; margin: 0 }
+.review-intro .study-heading em { display: block; margin: .12em 0 0 }
+.review-intro .study-heading h2 + p { text-wrap: pretty; line-height: 1.75; margin-top: 17px }
+.review-invite { font-size: .91rem; font-weight: 500; line-height: 1.65; margin-top: 12px }
+.review-actions { align-self: start }
+.review-window { grid-area: 1 / 2 / 3 / 3; overflow: clip; font-size: .93rem; line-height: 1.65 }
+.review-band {
+  display: flex; flex-wrap: wrap; gap: 6px 9px; align-items: center; background: #102847; color: #fff;
+  padding: 14px 22px; line-height: 1.5;
+}
+.review-band svg { width: 26px; height: 26px; color: #8dd1ff }
+.review-band span { font-size: .79rem; color: #d2eaff; margin-left: auto }
+.review-switch { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); border-bottom: 1px solid var(--line) }
+.review-switch button { min-height: 48px; font-size: .9rem; font-weight: 600; padding: 10px 5px; color: var(--muted) }
+.review-switch button:hover { color: var(--blue) }
+.review-switch [aria-selected=true] { color: var(--blue); box-shadow: inset 0 -3px; background: var(--paper) }
+.review-window :is(button,article):focus-visible { outline-offset: -4px }
+.review-context { display: flex; align-items: center; gap: 10px; padding: 20px 24px 0; font-size: .85rem; font-weight: 600 }
+.review-context span { color: var(--muted) }
+.review-window article { padding: 14px 24px 22px }
+.review-window.is-interactive article { min-height: 18.2rem }
+.review-window h3 { font-size: 1.16rem }
+.reaction, .mole-diagram { margin-block: 15px; border-radius: 10px; background: var(--paper); text-align: center; padding: 13px }
+.reaction { font-size: 1.05rem; font-weight: 500 }
+.review-result { display: flex; align-items: center; gap: 4px 18px; border-top: 1px solid var(--line); padding: 9px 0; flex-wrap: wrap }
+.review-result span { font-size: .83rem; font-weight: 600; width: 8rem; color: #a33f08 }
+.dark .review-result span { color: #ffc08f }
+.review-result.right span { color: var(--success) }
+.mole-diagram, .review-path a { display: flex; justify-content: space-evenly; align-items: center; gap: 12px }
+.mole-diagram strong { display: block; font-size: .8rem; margin-top: 3px }
+.mole-diagram i { display: inline-block; height: .75rem; width: .75rem; border-radius: 50%; background: var(--blue); margin-inline: 2px }
+.mole-diagram div:last-child i { background: var(--success) }
+.mole-diagram svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2; flex: none }
+.review-path { margin-top: 15px }
+.review-path a { border-top: 1px solid var(--line); justify-content: space-between; font-weight: 600; font-size: .87rem; min-height: 46px; padding: 8px 0 }
+#related-resources .product-grid { gap: clamp(14px,1.6vw,22px); margin: 0 }
+#related-resources .product { grid-template-rows: auto auto 1fr auto }
+#related-resources .product > span { color: var(--accent); font-weight: 600; font-size: .85rem; padding-top: 12px; border-top: 1px solid var(--line) }
+#related-resources .product p { color: var(--muted); font-weight: 400; line-height: 1.65; text-wrap: pretty }
+.prep-directory { margin-top: 22px; gap: 4px 26px; justify-content: center }
+.prep-directory a { display: inline-flex; align-items: center; gap: .55em; min-height: 44px; font-size: .865rem; font-weight: 600 }
+.pyq-page .faq-item p a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px }
+#start-practice .sp-wrap { grid-template-columns: minmax(0,1fr) 32%; padding-block: clamp(32px,3.5vw,48px) }
+.closing-telescope { display: block; width: 100%; height: auto; max-height: 15rem }
+#start-practice h2 em { display: inline }
+#start-practice .lead { max-width: 59ch; margin-top: 14px }
+#start-practice .sp-button { margin: 0 }
+#start-practice .prep-actions { margin-top: 22px }
+#start-practice .text-link { color: #a2daff }
+#start-practice .text-link:hover { color: white }
+#start-practice :focus-visible, .sp-footer :focus-visible { outline-color: #a2daff }
+
+@container study (width < 60rem) {
+  .review-layout { column-gap: 4%; grid-template-columns: minmax(0,.78fr) minmax(0,1.22fr) }
+  .review-band span { margin-left: 0; flex-basis: 100% }
+  .motion-review { padding-inline: 12px; gap: 12px }
+  .guided h3 button { padding: 10px; gap: 10px }
+  #related-resources .product-grid { grid-template-columns: repeat(2,minmax(0,1fr)) }
+}
+@container study (width < 48rem) {
+  .prep-flow.guided, .review-layout { display: block }
+  .guided .prep-step { display: block; border-block-start: 1px solid var(--line) }
+  .guided .prep-step:last-child { border-block-end: 1px solid var(--line) }
+  .guided h3 button { padding: 12px 8px; border-radius: 10px }
+  .guided h3 button::after { opacity: 1; transform: rotate(135deg); width: .45rem; height: .45rem }
+  .guided h3 [aria-expanded=true]::after { transform: rotate(-45deg) }
+  .guided h3 [aria-expanded=true] { border-color: transparent; box-shadow: none; background: transparent }
+  .step-panel { margin-block: 0 14px; padding: 20px; box-shadow: none; font-size: .9rem }
+  .review-window { margin-top: 20px }
+  .review-intro .study-heading, .review-invite { text-align: center }
+  .review-intro .study-heading h2 + p { margin-top: 12px }
+  .review-actions { justify-content: center; margin-top: 20px }
+  .review-invite { font-size: .85rem }
+  .review-window.is-interactive article { min-height: 19rem }
+}
+@container study (width < 36rem) {
+  .guided h3 button { font-size: .92rem; gap: 10px; padding-inline: 0 }
+  .step-number { width: 2.1rem; font-size: .83rem }
+  .prep-step small, .step-panel .prep-meta { font-size: .79rem }
+  .step-panel { padding: 16px }
+  .step-panel .prep-note { padding: 14px }
+  .motion-review { grid-template-columns: 1fr }
+  .motion-review svg { max-width: 14rem; margin-inline: auto }
+  .review-band { padding: 14px 16px }
+  .review-context { flex-wrap: wrap; gap: 5px; padding: 16px 16px 0 }
+  .review-window article { padding: 12px 16px 18px; font-size: .89rem }
+  .review-window h3 { font-size: 1.05rem }
+  .review-switch button { font-size: .83rem }
+  .review-result { flex-direction: column; align-items: flex-start }
+  .review-result span { width: auto }
+  .review-window.is-interactive article { min-height: 23.75rem }
+  .prep-actions { gap: 6px 14px }
+  .prep-actions a, .strategy-guide { font-size: .84rem }
+  #related-resources .product-grid { grid-template-columns: minmax(0,1fr) }
+  #related-resources .product { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 0 12px; padding: 16px }
+  #related-resources .product h3 { margin: 0; font-size: 1rem; padding-right: 20px; align-self: center }
+  #related-resources .product h3 svg { top: 15px; right: 13px }
+  #related-resources .product p { grid-column: 2; margin: 4px 0 0; font-size: .84rem; line-height: 1.5 }
+  #related-resources .product > span { grid-column: 2; padding-top: 8px; border-top: 0; font-size: .8rem }
+  .prep-directory { display: grid; grid-template-columns: minmax(0,1fr); gap: 0; margin-top: 16px }
+  .prep-directory a { justify-content: space-between; border-bottom: 1px solid var(--line); padding-block: 8px }
+}
+@container study (width < 21rem) {
+  .step-panel { padding: 13px }
+  .review-switch button { font-size: .76rem; padding-inline: 2px }
+  .review-actions { flex-direction: column }
+  .review-window.is-interactive article { min-height: 24rem }
+  #related-resources .product p, #related-resources .product > span { grid-column: 1/-1 }
+  #related-resources .product p { margin-top: 10px }
+}
+@container study (width < 16rem) {
+  .review-switch { grid-template-columns: 1fr }
+  .guided h3 button::after { display: none }
+  .guided h3 button { flex-direction: column; align-items: flex-start }
+  #related-resources .product { grid-template-columns: 1fr }
+  #related-resources .product h3 { padding: 6px 0 0 }
+  .mole-diagram { flex-direction: column }
+  .mole-diagram svg { transform: rotate(90deg) }
+}
+@media (max-width: 760px) {
+  #start-practice .prep-actions { justify-content: center }
+  .closing-telescope { width: 132px; margin: 0 auto 12px }
+}
+@container archive (width < 18rem) {
+  .pyq-page .foot-links, .pyq-page .foot-legal { grid-template-columns: minmax(0,1fr) }
+  .foot-legal a, .foot-brand .sp-brand { white-space: normal }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .guided h3 button, .review-switch button { transition: background-color .18s, color .18s, box-shadow .18s }
+  .guided .step-panel, .review-window.is-interactive article { animation: study-reveal .18s ease-out }
+}
+@media (forced-colors:active) {
+  .guided [aria-expanded=true], .review-switch [aria-selected=true] { outline: 2px solid Highlight; outline-offset: -3px }
+}

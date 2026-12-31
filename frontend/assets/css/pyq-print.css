@@ -1,0 +1,30 @@
+/* Use only the requested two sheets. Grayscale even in dark mode. */
+@page { size: A4; margin: 15mm 16mm }
+#mini-answers, .mini-preview, .mini-actions { display: none !important }
+body[data-mini-print] > :not(main,.sp-symbols),
+body[data-mini-print] main > :not(#sample-paper),
+body[data-mini-print] #sample-paper :is(.mini-layout,summary,button),
+body[data-mini-print=answers] #mini-questions { display: none !important }
+body[data-mini-print=answers] #mini-answers { display: block !important }
+html.pyq-page:has([data-mini-print]), body[data-mini-print] {
+  color-scheme: light; background: white; color: #111; container-type: normal;
+  --ink: #111; --muted: #333; --surface: white; --blue: #111; --line: #aaa;
+}
+body[data-mini-print] :is(main,#sample-paper,.sp-wrap,.paper-disclosure,.mini-pages,.mini-page) {
+  display: block; margin: 0; padding: 0; width: 100%; max-width: none;
+  border: 0; container-type: normal; background: white; box-shadow: none;
+}
+body[data-mini-print] .mini-page { font: 11pt/1.5 Arial,sans-serif }
+.mini-page + .mini-page { break-before: page }
+.mini-page .mini-top { font-size: 10pt; border-bottom: 1pt solid; padding-bottom: 3mm }
+.mini-page .sp-brand { font-size: 14pt; font-family: Poppins,sans-serif }
+.mini-page h3 { font: 600 16pt/1.2 Poppins,sans-serif; margin: 4mm 0 2mm }
+.mini-page > p { font-size: 10pt; margin: 1mm 0 }
+.mini-page h4 { font-size: 12pt; margin: 4.5mm 0 2mm; padding: 0 0 1mm; break-after: avoid }
+.mini-page .mini-set { font: inherit }
+.mini-page .mini-set > li { break-inside: avoid }
+.mini-page .mini-set > li + li { margin-top: 4mm }
+.mini-page .mini-item ol { grid-template-columns: 1fr 1fr; margin-top: 1.8mm; row-gap: .6mm }
+.mini-page .mini-key { margin-top: 4mm; grid-template-columns: repeat(12,1fr) }
+.mini-page .mini-key span { font-size: 10pt; padding: 1mm }
+.mini-page .mini-credit { font-size: 9pt; margin-top: 6mm; padding-top: 3mm; border-top: .5pt solid }

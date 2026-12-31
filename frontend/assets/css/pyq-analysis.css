@@ -1,0 +1,218 @@
+/* Shared with the library's subject explorer and the homepage. */
+#sample-paper, #revision-ideas { background: var(--surface) }
+#historical-analysis { background: var(--paper) }
+.paper-kicker {
+  color: var(--blue); font-weight: 600; font-size: .77rem; line-height: 1.5;
+  text-transform: uppercase; letter-spacing: .13em; margin-bottom: 10px;
+}
+.history-jump, #analysis-method a { color: var(--blue); text-decoration: underline; text-underline-offset: .2em }
+.mini-layout {
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(0,.94fr);
+  align-items: center; gap: clamp(36px,6vw,92px); margin: 8px 0 32px;
+}
+.mini-intro .study-heading { text-align: left; margin-bottom: 20px }
+.mini-intro .study-heading h2 + p { text-wrap: pretty; max-width: 58ch; line-height: 1.75 }
+.mini-intro .study-heading em { display: block; margin: .1em 0 0 }
+.mini-intro h3 { font-size: 1.08rem; letter-spacing: -.02em }
+.mini-intro > p, .mini-top, .mini-caption { font-size: .84rem; color: var(--muted); margin-top: 5px }
+.mini-intro ul, .mini-actions, .mini-nav, .mini-nav > div, .mini-top {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px;
+}
+.mini-intro ul { list-style: none; margin: 12px 0 18px; padding: 0; font-size: .88rem; font-weight: 500; gap: 6px 12px }
+.mini-intro li + li { border-left: 1px solid var(--line); padding-left: 12px }
+.mini-actions .text-link, .mini-nav .text-link, .revision-list a, .paper-disclosure summary:hover { color: var(--blue) }
+.mini-intro .mini-caption { font-size: .78rem; margin-top: 10px }
+.mini-preview {
+  isolation: isolate; position: relative; background: var(--paper); box-shadow: var(--sheet-shadow);
+  border: 1px solid var(--line); border-radius: 14px; transform: rotate(1deg);
+  margin: 6px 12px 6px 0; padding: clamp(20px,2.25vw,30px);
+}
+.mini-preview::before {
+  content: ""; position: absolute; inset: 0; transform: rotate(-1deg) translate(-5px,-5px);
+  border-radius: inherit; background: var(--surface); border: 1px solid var(--line); z-index: -1;
+}
+.mini-preview > * { transform: rotate(-1deg) }
+.mini-preview ol { width: 100% }
+.mini-top, .mini-nav { justify-content: space-between; margin: 0 }
+.mini-top { border-bottom: 1px solid var(--line); padding-bottom: 14px; font-size: .8rem; font-weight: 500 }
+.mini-top .sp-brand { font-size: 1.02rem; white-space: normal; color: var(--ink) }
+#mini-example { font-size: .96rem; line-height: 1.68; padding-block: 18px; min-height: 16.4rem }
+#mini-example strong { display: block; color: var(--blue); font-size: .81rem; font-weight: 600; margin-bottom: 6px }
+.mini-item ol, #mini-example ol {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 5px 2em; padding-left: 1.65em; margin-top: 12px;
+}
+.mini-item li::marker, #mini-example li::marker { color: var(--muted); font-weight: 600 }
+.mini-nav { border-top: 1px dashed var(--line); padding-top: 10px; gap: 5px }
+.mini-nav > div { gap: 8px; font-size: .83rem; color: var(--muted); font-variant-numeric: tabular-nums }
+.mini-nav [data-step] {
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  border: 1px solid var(--line); color: var(--ink);
+}
+.mini-nav [data-step]:hover { background: var(--soft); color: var(--blue) }
+[data-step="-1"] svg { transform: rotate(90deg) }
+[data-step="1"] svg { transform: rotate(-90deg) }
+.paper-disclosure { border-top: 1px solid var(--line) }
+.paper-disclosure summary {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding-block: 16px; font-size: 1rem; font-weight: 600;
+}
+.paper-disclosure summary svg { color: var(--blue) }
+.paper-disclosure[open] summary svg, .expand-history[aria-expanded=true] svg { transform: rotate(180deg) }
+.paper-disclosure > button { display: flex; margin: 8px auto 24px }
+.mini-pages { max-width: 54rem; margin: 0 auto }
+.mini-page { padding: clamp(16px,3vw,40px); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 24px }
+.mini-page h3 { margin-top: 18px; font-size: 1.3rem }
+.mini-page h4 { margin: 22px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line); font-size: 1.08rem }
+.mini-page > p { font-size: .86rem; color: var(--muted); margin-top: 6px }
+.mini-page .mini-credit { margin-top: 24px; font-size: .76rem }
+.mini-set { list-style: none; padding: 0; font-size: .96rem; line-height: 1.65 }
+.mini-set > li + li { margin-top: 20px }
+.mini-set > li > b { display: block; margin-bottom: 4px }
+.mini-key { display: grid; grid-template-columns: repeat(12,1fr); margin-top: 18px; border: 1px solid var(--line) }
+.mini-key span { padding: 6px; font-size: .85rem; text-align: center }
+.mini-key b { display: block; color: var(--blue) }
+
+/* One table per subject contains both the bars and the year matrix. */
+.history-panel { padding: 24px var(--inset) 8px; font-variant-numeric: tabular-nums }
+.history-panel h3, .revision-list h3 { font-size: clamp(1.1rem,1.6vw,1.34rem); letter-spacing: -.025em; line-height: 1.35 }
+.history-panel p, .history-guide, #analysis-method p { font-size: .88rem; line-height: 1.65; color: var(--muted) }
+.history-panel p { margin: 5px 0 16px }
+.history-panel strong, .history-guide strong { font-weight: 600; color: var(--ink) }
+.history-scroll { max-width: 100%; overflow: auto; scrollbar-color: var(--muted) var(--paper) }
+.history-scroll table { width: 100%; min-width: 60rem; font-size: .85rem; border-spacing: 0; line-height: 1.45 }
+.history-scroll caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.history-scroll :is(th,td) { text-align: center; padding: 9px 6px; border-bottom: 1px solid var(--line) }
+.history-scroll thead th, .history-scroll tfoot { font-size: .79rem; font-weight: 500; background: var(--paper); color: var(--muted) }
+.history-scroll th:first-child { text-align: left; width: 25%; padding-left: 12px; font-weight: 600 }
+.history-scroll thead th:nth-child(2) { width: 17% }
+.history-scroll tfoot tr:first-child th::after { content: " · all chapters"; font-weight: 400 }
+.history-scroll thead th:nth-child(n+5):nth-child(-n+11) { width: 4.85% }
+.history-scroll tbody th { padding-block: 4px }
+.history-scroll th button { display: flex; gap: 10px; align-items: center; width: 100%; min-height: 42px; text-align: left; font-weight: 500 }
+.history-scroll th button::before { content: "+"; line-height: 1; color: var(--accent); font-size: 1.2em }
+.history-scroll th button[aria-expanded=true]::before { content: "−" }
+.history-scroll th button[aria-expanded=true], .history-scroll th button:hover { color: var(--accent) }
+.history-scroll :focus-visible { outline-offset: -2px }
+.frequency { display: flex; align-items: center; gap: .7em; font-weight: 600; color: var(--accent) }
+.frequency::before {
+  content: ""; flex: 1; border-radius: 4px; height: .55rem;
+  background: linear-gradient(to right,var(--accent) var(--share),color-mix(in srgb,var(--accent) 10%,var(--surface)) var(--share));
+}
+.history-scroll tbody td:nth-child(n+5):nth-child(-n+11) { color: var(--muted) }
+.history-scroll tbody td[class^=heat] {
+  background: color-mix(in srgb,var(--accent) var(--strength,10%),var(--surface)); font-weight: 600; color: var(--ink);
+}
+.heat-2 { --strength: 21% }
+.heat-3 { --strength: 30% }
+.history-scroll a { color: var(--blue); display: inline-flex; align-items: center; min-height: 32px; gap: 5px; font-size: .82rem; font-weight: 600 }
+.history-scroll .history-detail td { padding: 0; text-align: left }
+.history-detail div { padding: 16px; font-size: .82rem; color: var(--muted); background: var(--paper) }
+.history-detail strong { display: block; margin-bottom: 6px; font-size: .92rem }
+.history-detail ul { padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 }
+.history-detail li { flex: 1 1 5em; padding-left: 10px; border-left: 2px solid var(--line) }
+.history-detail b { display: block; color: var(--ink) }
+.history-panel .expand-history { display: flex; margin: 6px auto 0; color: var(--blue) }
+.history-panel .year-view { display: none; color: var(--blue) }
+.history-guide { padding: 16px var(--inset); border-top: 1px solid var(--line); font-size: .82rem }
+.history-guide p + p, #analysis-method p + p { margin-top: 6px }
+.revision-list {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 6%;
+  padding: 0; list-style: none; margin-bottom: 20px;
+}
+.revision-list li { display: flex; gap: 16px; border-top: 1px solid var(--line); padding: 22px 0 10px }
+.revision-list h3 { font-size: 1.05rem }
+.revision-list span { color: var(--muted); font-size: .82rem }
+.revision-list p { margin: 8px 0 0; font-size: .91rem; line-height: 1.65 }
+#analysis-method > div { max-width: 92ch; padding-bottom: 14px }
+
+@container study (width < 62rem) {
+  .history-panel .year-view { display: inline-flex; margin-bottom: 6px }
+  .show-matrix table { min-width: calc(min(13rem,48cqw) + 30rem); table-layout: fixed }
+  .show-matrix :is(thead,tbody) tr > :nth-child(n+2):nth-child(-n+4),
+  .show-matrix tfoot td:nth-child(2), .show-matrix tfoot td:nth-child(3) { display: none }
+  .show-matrix thead th:last-child { width: 6rem }
+  .show-matrix thead th:nth-child(n+5):nth-child(-n+11) { width: auto; white-space: nowrap }
+  .show-matrix .history-scroll th button { gap: 5px }
+  .show-matrix .history-scroll tr:not(.history-detail) th:first-child { padding-left: 5px; width: min(13rem,48cqw) }
+  .show-matrix .history-detail div { position: sticky; left: 0 }
+  .show-matrix .year-view::after { content: "Scroll for more years →"; font-size: .77rem; font-weight: 400; color: var(--muted) }
+  .show-matrix .year-view { flex-wrap: wrap; justify-content: flex-start; gap: 4px 12px; text-align: left }
+  .history-panel p { margin-bottom: 0 }
+  .history-scroll tr:not(.history-detail) th:first-child {
+    position: sticky; left: 0; width: min(12rem,40cqw); background: var(--surface); box-shadow: 1px 0 var(--line);
+  }
+  .history-panel:not(.show-matrix):has(.year-view) table { min-width: 0 }
+  .history-panel:not(.show-matrix):has(.year-view) tr:not(.history-detail) th:first-child { position: static; width: 40%; box-shadow: none }
+  .history-panel:not(.show-matrix):has(.year-view) :is(thead,tbody) tr > :nth-child(n+5):nth-child(-n+11),
+  .history-panel:not(.show-matrix):has(.year-view) tfoot td:nth-child(n+4):nth-child(-n+10) { display: none }
+  .history-panel:not(.show-matrix):has(.year-view) thead th:nth-child(2) { width: 24% }
+  .history-detail div { max-width: calc(100cqw - 2 * var(--inset)) }
+}
+@container study (width < 54rem) {
+  .mini-layout { grid-template-columns: minmax(0,1fr); gap: 22px; margin-bottom: 24px }
+  .mini-preview { margin: 6px 8px }
+  #mini-example { min-height: auto }
+  .mini-key { grid-template-columns: repeat(6,1fr) }
+  .revision-list { grid-template-columns: minmax(0,1fr) }
+}
+@container study (width < 38rem) {
+  /* Keep the final year clear of the sticky column. Notes remain in each drill-down. */
+  .show-matrix { --slots: 3 }
+  .show-matrix table {
+    --title-size: min(13rem,48cqw);
+    --year-size: max(3rem,(100cqw - 2 * var(--inset) - 2px - var(--title-size)) / var(--slots));
+    min-width: calc(var(--title-size) + 7 * var(--year-size));
+  }
+  .show-matrix tr:not(.history-detail) > :last-child { display: none }
+  .mini-top { padding-bottom: 10px }
+  .mini-top .sp-brand { font-size: .92rem }
+  .mini-nav .text-link, .mini-nav > div, .mini-top { font-size: .78rem }
+  .mini-nav > div { gap: 5px }
+  .mini-intro ul { font-size: .81rem; gap: 4px 8px }
+  .mini-intro li + li { padding-left: 8px }
+  .mini-item ol, #mini-example ol { column-gap: 1.6em }
+  #mini-example { font-size: .89rem; padding-block: 12px; min-height: 16.2rem }
+  .mini-preview { padding: 17px 20px 12px 14px }
+  .mini-actions { gap: 4px 14px }
+  .mini-actions button { font-size: .84rem }
+  .mini-intro .mini-caption { margin-top: 4px }
+  .mini-set { font-size: .9rem }
+  .paper-disclosure summary { font-size: .92rem }
+  .history-panel { padding-top: 18px }
+  .history-panel p { font-size: .83rem }
+  .history-panel:not(.show-matrix):has(.year-view) table,
+  .history-panel:not(.show-matrix):has(.year-view) :is(tbody,tfoot) { display: block }
+  .history-panel:not(.show-matrix):has(.year-view) thead { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden }
+  .history-panel:not(.show-matrix):has(.year-view) tr {
+    display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; gap: 5px;
+    border-top: 1px solid var(--line); padding-block: 8px;
+  }
+  .history-panel:not(.show-matrix):has(.year-view) tr > :is(td,th) { padding: 0; border: 0; text-align: left; font-size: .79rem }
+  .history-panel:not(.show-matrix):has(.year-view) tr:not(.history-detail) th:first-child,
+  .history-panel:not(.show-matrix):has(.year-view) td:nth-child(2), .history-panel .history-detail td {
+    grid-column: 1/-1; width: 100%; font-size: .88rem;
+  }
+  .history-panel:not(.show-matrix):has(.year-view) tbody tr:not(.history-detail) td:nth-child(4)::after { content: attr(data-unit) }
+  .history-panel:not(.show-matrix):has(.year-view) tbody tr:not(.history-detail) td:nth-child(3)::after { content: " share" }
+  .history-panel:not(.show-matrix):has(.year-view) tbody th button { min-height: 34px }
+  .history-panel:not(.show-matrix):has(.year-view) tfoot tr { display: flex; flex-wrap: wrap; padding-inline: 8px }
+  .history-panel:not(.show-matrix):has(.year-view) tfoot tr:not(.history-detail) th:first-child { width: auto; background: none }
+  .history-panel:not(.show-matrix):has(.year-view) tfoot td:nth-child(2) { width: auto; margin-left: auto }
+  .history-panel:not(.show-matrix):has(.year-view) tfoot td:nth-child(n+3) { display: none }
+  .revision-list li { gap: 10px }
+}
+@container study (width < 23rem) {
+  .show-matrix { --slots: 2 }
+  .mini-intro li + li { border: 0; padding-left: 0 }
+  .mini-intro ul { gap: 4px 14px }
+  .mini-item ol { grid-template-columns: minmax(0,1fr) }
+  .mini-key { grid-template-columns: repeat(4,1fr) }
+}
+@container study (width < 20rem) {
+  .mini-nav { justify-content: center }
+  #mini-example ol { grid-template-columns: minmax(0,1fr) }
+  .history-panel:not(.show-matrix):has(.year-view) tr { grid-template-columns: 1fr 1fr }
+  .history-panel:not(.show-matrix):has(.year-view) td:last-child { grid-column: 1/-1 }
+  .revision-list li { flex-direction: column }
+}

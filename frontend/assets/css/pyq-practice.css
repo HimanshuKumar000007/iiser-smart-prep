@@ -1,0 +1,271 @@
+/* Public practice and archive directory. Both use homepage tokens and SVG symbols. */
+.pyq-study {
+  padding-block: clamp(32px, 3.6vw, 52px);
+  border-bottom: 1px solid var(--line);
+  scroll-margin-top: -1.5rem;
+}
+.pyq-study > .sp-wrap { container: study / inline-size }
+#interactive-practice { background: linear-gradient(var(--surface), var(--paper)) }
+#subject-explorer { background: linear-gradient(var(--paper), var(--surface)) }
+.study-heading { text-align: center; margin-bottom: clamp(18px, 2vw, 28px) }
+.study-heading h2 { font-size: clamp(1.75rem, 2.8vw, 2.25rem); letter-spacing: -.036em; line-height: 1.14 }
+.study-heading h2 em {
+  color: #006fda; display: inline-block; margin-left: .08em;
+  font: italic 400 1.21em/.95 "Instrument Serif", "Times New Roman", serif;
+  letter-spacing: -.006em; word-spacing: .015em; -webkit-text-stroke: .018em;
+}
+.dark .study-heading h2 em { color: #74c9ff }
+.study-heading h2 + p {
+  font-size: clamp(.875rem, 1.1vw, .95rem); color: var(--muted); margin-top: 12px; text-wrap: balance;
+}
+.study-surface {
+  --inset: clamp(20px, 2.35vw, 34px);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+  box-shadow: var(--sheet-shadow);
+}
+.study-surface :is(.physics,.chemistry,.maths,.biology) { --accent: var(--icon) }
+.study-surface .biology { --accent: #a33f08 }
+.dark .study-surface :is(.physics,.chemistry,.maths,.biology) { --accent: color-mix(in srgb, var(--tint) 78%, var(--icon)) }
+.study-tabs { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); border-bottom: 1px solid var(--line) }
+.study-tabs button {
+  display: flex; position: relative; inset: auto; align-items: center; justify-content: center;
+  padding: 15px 8px; gap: .65em; min-height: 52px;
+  font-size: clamp(.9rem,1.15vw,1rem); line-height: 1.4; font-weight: 600;
+}
+.study-tabs button:first-child { border-top-left-radius: 15px }
+.study-tabs button:last-child { border-top-right-radius: 15px }
+.study-tabs button:hover { background: var(--paper) }
+.study-tabs button[aria-selected=true] {
+  color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+}
+.study-tabs button[aria-selected=true]::after {
+  content: ""; position: absolute; inset: auto 0 0; height: 3px; background: currentColor;
+}
+.study-tabs button:focus-visible, .study-surface [role=tabpanel]:focus-visible { outline-offset: -4px }
+.study-surface .subject-icon { width: 2.2em; height: 2.2em; border-radius: .62em }
+.study-surface :is(a,summary):hover { text-decoration: underline; text-underline-offset: 4px }
+.study-surface .sp-button:hover { text-decoration: none }
+.study-surface .text-link { color: var(--blue) }
+.study-surface summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px }
+.study-surface details[open] > summary svg { transform: rotate(180deg) }
+.study-surface:not(.is-interactive) article + article { border-top: 1px solid var(--line) }
+
+/* A diagram uses the space reserved for the worked solution before grading. */
+.study-sample { display: grid; grid-template-columns: minmax(0,56fr) minmax(0,44fr) }
+.sample-task { min-width: 0; padding: var(--inset) }
+.sample-task h3 { font-size: 1rem; line-height: 1.45; letter-spacing: -.012em; font-weight: 600 }
+.sample-task h3 span:first-child { color: var(--accent) }
+.sample-task h3 span + span { color: var(--muted); font-weight: 400; margin-inline: .34em }
+.sample-source { font-size: .82rem; color: var(--muted); margin-top: 2px }
+.sample-task fieldset { min-width: 0; margin: 18px 0 0 }
+.sample-task legend {
+  padding: 0; font-weight: 500; font-size: clamp(1.0625rem,1.32vw,1.15rem);
+  line-height: 1.65; letter-spacing: -.012em; max-width: 100%;
+}
+.study-sample var { font-weight: 500 }
+.study-sample :is(sup,sub) { line-height: 0; font-size: .75em }
+.study-equation { display: block; margin-block: .45em; font-weight: 500 }
+.study-math { display: inline-block; font-size: 1.25em; line-height: 1.1 }
+.study-math math + span { display: none }
+@supports not (math-style: normal) {
+  .study-math math { display: none }
+  .study-math math + span { display: inline }
+}
+.study-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-top: 22px }
+.study-options label {
+  position: relative; min-height: 58px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  cursor: pointer; padding: 10px 14px; font-size: 1rem; font-weight: 500;
+  border: 1px solid var(--line); border-radius: 11px; background: var(--surface);
+}
+.study-options input { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); margin: 0 }
+.choice-letter {
+  display: grid; place-items: center; width: 1.8rem; height: 1.8rem; background: var(--paper);
+  border: 1px solid var(--line); border-radius: 50%; font-size: .82rem; font-weight: 600; color: var(--muted);
+}
+.study-options label:has(:enabled):hover { border-color: var(--blue) }
+.study-options label:has(:focus-visible) { outline: 3px solid var(--blue); outline-offset: 3px }
+.study-options label:has(:checked), .study-options label[data-result] {
+  --choice: var(--blue);
+  border-color: var(--choice); box-shadow: inset 0 0 0 1px var(--choice);
+  background: color-mix(in srgb, var(--choice) 7%, var(--surface));
+}
+.study-options label:has(:checked) .choice-letter, .study-options [data-result] .choice-letter {
+  background: var(--choice); color: var(--surface); border-color: transparent;
+}
+.study-options label:has(:disabled) { cursor: default }
+.study-options label[data-result] { --choice: var(--success) }
+.study-sample[data-checked=wrong] label:has(:checked) { --choice: #aa410b }
+.dark .study-sample[data-checked=wrong] label:has(:checked) { --choice: #ffc08f }
+.study-options label[data-result]::after {
+  content: attr(data-result); color: var(--choice); margin-left: auto; font-size: .76rem; font-weight: 600;
+}
+.study-controls { margin-top: 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px }
+.study-controls button:disabled { cursor: default; background: var(--paper); color: var(--muted) }
+.study-controls .sp-button:disabled { box-shadow: inset 0 0 0 1px var(--line); background: var(--soft) }
+.study-controls .text-link:disabled { background: none }
+.answer-hint { font-size: .8rem; color: var(--muted) }
+.answer-feedback:not(:empty) {
+  font-size: .94rem; color: var(--ink); line-height: 1.65; margin-top: 20px;
+  padding-left: 14px; border-left: 3px solid var(--success);
+}
+.study-sample[data-checked=wrong] .answer-feedback { border-color: var(--accent) }
+.study-sample[data-checked] .study-controls { margin-top: 6px }
+.study-controls .retry-answer { padding-inline: 4px }
+.study-controls .answer-hint[aria-hidden=true] { visibility: hidden }
+.sample-visual {
+  align-self: stretch; margin: var(--inset) var(--inset) var(--inset) 0;
+  background: linear-gradient(145deg, var(--paper), color-mix(in srgb, var(--accent) 8%,var(--surface)));
+  border-radius: 12px; padding: 24px; display: grid; align-content: center; justify-items: center; gap: 18px;
+  color: var(--accent);
+}
+.sample-visual > div { width: min(100%, 360px) }
+.sample-visual figcaption { text-wrap: balance; color: var(--muted); font-size: .86rem; text-align: center }
+.wire-sketch { width: 100%; display: block; stroke: currentColor; stroke-width: 1.8; fill: var(--tint) }
+.wire-sketch text { fill: currentColor; font-size: 16px; font-weight: 600; stroke: none; text-anchor: middle }
+.wire-sketch .measure { stroke-width: 1.3; stroke-linecap: round; fill: none }
+.wire-sketch .shine { stroke: var(--surface); stroke-linecap: round; stroke-width: 3 }
+.wire-sketch ellipse { fill: var(--icon) }
+.dark .wire-sketch { fill: var(--soft) }
+.mole-sketch { display: grid; gap: 14px; font-size: .9rem }
+.mole-sketch div { display: grid; grid-template-columns: 1fr 1.5fr 1fr; align-items: center; gap: 10px }
+.mole-sketch span { display: grid; grid-template-columns: repeat(3,1fr); gap: 4px }
+.mole-sketch i { background: var(--accent); opacity: .8; aspect-ratio: 1; border-radius: 6px }
+.mole-sketch div + div i { background: var(--surface); border: 2px solid var(--accent) }
+.sequence-sketch, .cross-sketch { display: flex; align-items: center; justify-content: center; gap: 10px }
+.sequence-sketch b, .cross-sketch b, .cross-sketch span {
+  display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line);
+  padding: 8px; min-width: 2.5em; min-height: 2.5em; border-radius: 10px;
+}
+.sequence-sketch span { font-weight: 500; font-size: .84rem; text-align: center }
+.sequence-sketch span::after { display: block; content: "⟶"; line-height: 1; font-size: 1.6em }
+.cross-sketch div { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; text-align: center }
+.cross-sketch b { grid-column: 1/-1; border-color: var(--accent) }
+.cross-sketch strong { font-size: 1.4rem; margin: 0 8px }
+
+/* Reasoning stays selectable, printable and discoverable without scripts. */
+.study-sample[data-checked] .sample-visual { display: none }
+.study-surface:not(.is-interactive) .sample-visual { display: none }
+.sample-solution { border-left: 1px solid var(--line); padding: 0 var(--inset) 18px; min-width: 0 }
+.sample-solution summary { font-size: 1.06rem; font-weight: 600; padding-block: 20px 12px; color: var(--accent) }
+.solution-body { font-size: .92rem; line-height: 1.65 }
+.solution-result { font-weight: 600; color: var(--success) }
+.solution-body h4 { font-size: 1rem; margin-block: 14px 10px; line-height: 1.4 }
+.solution-body ol { padding-left: 1.45em }
+.solution-body li { padding-left: .3em; margin-block: .58em }
+.solution-body li::marker { color: var(--accent); font-weight: 600 }
+.study-mistake { padding-top: 12px; margin-top: 14px; border-top: 1px solid var(--line); color: var(--muted) }
+.study-mistake strong { color: var(--ink); display: block }
+.study-revise { margin-top: 5px; text-align: left }
+.sample-next {
+  padding: 18px var(--inset); display: flex; gap: 10px 24px; flex-wrap: wrap; align-items: center;
+  background: var(--paper); border-radius: 0 0 15px 15px; border-top: 1px solid var(--line);
+}
+.sample-next div { margin-right: auto }
+.sample-next h3 { font-size: 1.04rem }
+.sample-next p { color: var(--muted); font-size: .85rem; margin-top: 4px }
+
+/* Subject index with a vertical desktop rail and a two-column mobile picker. */
+.topic-browser.is-interactive { display: grid; grid-template-columns: minmax(13rem, 25%) minmax(0,1fr) }
+.topic-browser .study-tabs {
+  grid-template-columns: 1fr; align-content: start; border-right: 1px solid var(--line);
+  border-bottom: 0; background: var(--paper); border-radius: 15px 0 0 15px;
+}
+.topic-browser .study-tabs button { justify-content: flex-start; padding: 22px; text-align: left; border-bottom: 1px solid var(--line) }
+.topic-browser .study-tabs button:last-child { border-radius: 0 }
+.topic-browser .study-tabs button[aria-selected=true]::after { inset: 0 auto 0 0; height: auto; width: 4px }
+.topic-browser .study-tabs small { display: block; font-size: .79rem; font-weight: 400; color: var(--muted); margin-top: 3px }
+.topic-panel { padding: var(--inset) }
+.topic-panel h3 { font-size: clamp(1.2rem,1.7vw,1.45rem) }
+.topic-panel p, .quick-note { color: var(--muted); font-size: .875rem; margin-top: 5px }
+.topic-list { padding: 0; list-style: none }
+.topic-panel > .topic-list { margin-top: 20px; border-top: 1px solid var(--line) }
+.topic-list li {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+.topic-list h4 { font-size: .98rem; line-height: 1.5; font-weight: 600 }
+.topic-list p { font-size: .83rem; margin-top: 3px; font-variant-numeric: tabular-nums }
+.topic-list a, .quick-link, .topic-more summary {
+  display: inline-flex; align-items: center; flex: none; color: var(--blue); gap: .5em;
+  min-height: 44px; font-weight: 600; font-size: .88rem;
+}
+.topic-more summary { display: flex; min-height: 50px }
+.topic-actions { display: flex; flex-wrap: wrap; gap: 6px 24px; padding-top: 12px; border-top: 1px solid var(--line) }
+.topic-actions p { flex-basis: 100%; margin-bottom: 6px }
+.quick-link { margin: 6px 12px 0 0 }
+.quick-note { font-size: .8rem }
+@container study (width < 54rem) {
+  .study-surface { --inset: 20px }
+  .study-options label { padding: 9px; gap: 6px }
+  .sample-visual { padding: 12px }
+  .topic-browser .study-tabs button { padding: 16px }
+  .sequence-sketch { gap: 5px }
+}
+@container study (width < 45rem) {
+  .study-sample, .topic-browser.is-interactive { grid-template-columns: minmax(0,1fr) }
+  .sample-visual { display: none }
+  .sample-solution { border-top: 1px solid var(--line); border-left: 0 }
+  .sample-solution summary { padding-block: 14px }
+  .topic-browser .study-tabs {
+    grid-template-columns: repeat(4,minmax(0,1fr)); border-radius: 15px 15px 0 0; border-right: none;
+    background: var(--surface); border-bottom: 1px solid var(--line);
+  }
+  .topic-browser .study-tabs button { justify-content: center; border-bottom: 0; padding: 14px 6px }
+  .topic-browser .study-tabs button[aria-selected=true]::after { inset: auto 0 0 0; height: 3px; width: auto }
+  .sample-next { column-gap: 16px }
+}
+@container study (width < 38rem) {
+  .study-heading h2 { font-size: clamp(1.5rem,6.8vw,1.75rem) }
+  .study-heading h2 em { display: block; margin: .1em 0 0 }
+  .study-heading h2 + p { margin-top: 10px }
+  .study-surface { --inset: 16px }
+  .study-surface .study-tabs { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1px; background: var(--line); border-radius: 15px 15px 0 0 }
+  .study-surface .study-tabs button {
+    background-color: var(--surface); font-size: .84rem; gap: .5em; padding: 12px 10px;
+    justify-content: flex-start; text-align: left;
+  }
+  .study-tabs button:nth-child(2) { border-top-right-radius: 15px }
+  .study-tabs button:last-child { border-radius: 0 }
+  .study-tabs button[aria-selected=true] { background-image: linear-gradient(color-mix(in srgb,currentColor 7%,transparent) 0 100%) }
+  .study-tabs .subject-icon { width: 2em; height: 2em }
+  .sample-task legend { font-size: 1rem; line-height: 1.6 }
+  .sample-task fieldset, .study-options, .study-controls { margin-top: 16px }
+  .study-options { gap: 9px }
+  .study-options label { font-size: .94rem; min-height: 52px }
+  .study-options label[data-result]::after { margin: 0; flex-basis: 100%; text-align: center }
+  .study-controls { gap: 4px 14px }
+  .study-controls button { font-size: .84rem }
+  .study-controls .sp-button { padding-inline: .95em }
+  .sample-next { flex-direction: column; align-items: stretch; text-align: center; gap: 6px }
+  .sample-next div { margin: 0 auto 8px }
+  .topic-actions { gap: 4px 14px }
+  .topic-actions .sp-button, .topic-actions .text-link { font-size: .84rem }
+  .topic-list li { gap: 8px }
+  .topic-list h4 { font-size: .91rem }
+  .topic-list p, .topic-list a { font-size: .8rem }
+  .quick-note { display: block; margin: 0 }
+}
+@container study (width < 21rem) {
+  .study-surface { --inset: 13px }
+  .study-surface .study-tabs button { padding-inline: 7px; font-size: .79rem }
+  .study-surface .subject-icon { width: 1.8em; height: 1.8em }
+  .study-options label { font-size: .88rem; padding-inline: 7px }
+  .choice-letter { width: 1.5rem; height: 1.5rem }
+  .study-controls { column-gap: 10px }
+  .study-controls button { font-size: .78rem }
+  .study-controls .sp-button { padding-inline: .8em }
+}
+@container study (width < 17rem) {
+  .study-surface .study-tabs, .study-options { grid-template-columns: minmax(0,1fr) }
+  .study-surface .study-tabs button { border-radius: 0 }
+  .topic-list li { flex-wrap: wrap }
+  .study-sample h3 { font-size: .9rem }
+}
+@media (forced-colors: active) {
+  .study-options label:has(:checked), .study-tabs button[aria-selected=true] { outline: 2px solid Highlight; outline-offset: -3px }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .study-options label, .study-tabs button { transition: border-color .18s, background-color .18s, color .18s }
+  .sample-solution[open] .solution-body { animation: study-reveal .18s ease-out }
+  @keyframes study-reveal { from { opacity: .65; transform: translateY(3px) } }
+}
