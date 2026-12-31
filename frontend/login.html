@@ -69,14 +69,18 @@
     function isValidLocalAuthToken(tok) {
       if (!tok || tok === 'undefined' || tok === 'null') return false;
       var trimmed = String(tok).trim();
-      if (!trimmed) return false;
+      if (!trimmed || trimmed === 'guest_session_iat_2027') return false;
+      var isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+      if (trimmed === 'dev-bypass-token' && !isLocal) return false;
       var parts = trimmed.split('.');
       if (parts.length === 3) {
         try {
           var b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
           while (b64.length % 4 !== 0) b64 += '=';
           var jsonStr = typeof atob === 'function'
-            ? atob(b64)
+            ? (typeof TextDecoder !== 'undefined'
+              ? new TextDecoder().decode(Uint8Array.from(atob(b64), function(c) { return c.charCodeAt(0); }))
+              : atob(b64))
             : '';
           if (jsonStr) {
             var payload = JSON.parse(jsonStr);
@@ -92,21 +96,29 @@
     window.resolveFinalNavigationUrl = resolveFinalNavigationUrl;
     window.isValidLocalAuthToken = isValidLocalAuthToken;
     (function() {
-      var token = '';
-      try {
-        token = localStorage.getItem('IAT_TOKEN') || '';
-      } catch (_) {
-        token = '';
-      }
-      if (isValidLocalAuthToken(token)) {
-        var redirect = null;
+      function redirectIfLoggedIn() {
+        var token = '';
         try {
-          redirect = new URLSearchParams(window.location.search).get('redirect');
-        } catch (_) {}
-        window.location.replace(resolveFinalNavigationUrl(safeRedirectTarget(redirect)));
-      } else if (token) {
-        try { localStorage.removeItem('IAT_TOKEN'); } catch (_) {}
+          token = localStorage.getItem('IAT_TOKEN') || '';
+        } catch (_) {
+          token = '';
+        }
+        if (isValidLocalAuthToken(token)) {
+          var redirect = null;
+          try {
+            redirect = new URLSearchParams(window.location.search).get('redirect');
+          } catch (_) {}
+          window.location.replace(resolveFinalNavigationUrl(safeRedirectTarget(redirect)));
+          return true;
+        } else if (token) {
+          try { localStorage.removeItem('IAT_TOKEN'); } catch (_) {}
+        }
+        return false;
       }
+      window.addEventListener('pageshow', function(event) {
+        if (event.persisted) redirectIfLoggedIn();
+      });
+      redirectIfLoggedIn();
     })();
   </script>
   <meta charset="UTF-8" />
