@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const read = file => fs.readFileSync(path.join(__dirname,'..',file),'utf8');
+const read = file => fs.readFileSync(path.join(__dirname,'..',file),'utf8').replace(/\r\n/g,'\n');
 const html = read('frontend/pyqs/pyq.html');
 const home = read('frontend/index.html');
 const shell = read('frontend/assets/js/pyq-library.js');
